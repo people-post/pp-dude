@@ -1,0 +1,462 @@
+#include "present/document/DocumentBlocks.h"
+
+#include "present/document/PdfText.h"
+
+#include <algorithm>
+#include <cctype>
+#include <cstddef>
+#include <deque>
+#include <optional>
+
+namespace pp::dude::present {
+namespace {
+
+std::vector<std::string_view> SplitLines(std::string_view text) {
+  if (text.substr(0, 3) == "\xEF\xBB\xBF") {
+    text.remove_prefix(3); // a UTF-8 byte order mark
+  }
+  std::vector<std::string_view> lines;
+  size_t start = 0;
+  while (start <= text.size()) {
+    size_t end = text.find('\n', start);
+    if (end == std::string_view::npos) {
+      end = text.size();
+    }
+    std::string_view line = text.substr(start, end - start);
+    if (!line.empty() && line.back() == '\r') {
+      line.remove_suffix(1);
+    }
+    lines.push_back(line);
+    if (end == text.size()) {
+      break;
+    }
+    start = end + 1;
+  }
+  return lines;
+}
+
+bool IsSpace(const char c) {
+  return c == ' ' || c == '\t';
+}
+
+std::string_view TrimLeft(std::string_view s) {
+  while (!s.empty() && IsSpace(s.front())) {
+    s.remove_prefix(1);
+  }
+  return s;
+}
+
+std::string_view TrimRight(std::string_view s) {
+  while (!s.empty() && IsSpace(s.back())) {
+    s.remove_suffix(1);
+  }
+  return s;
+}
+
+std::string_view Trim(std::string_view s) {
+  return TrimRight(TrimLeft(s));
+}
+
+bool IsBlank(const std::string_view s) {
+  return Trim(s).empty();
+}
+
+/** The line's indent in columns (a tab counts 4). */
+size_t Indent(const std::string_view s) {
+  size_t columns = 0;
+  for (const char c : s) {
+    if (c == ' ') {
+      ++columns;
+    } else if (c == '\t') {
+      columns += 4;
+    } else {
+      break;
+    }
+  }
+  return columns;
+}
+
+/** The fence a line opens or closes (``` or ~~~, three or more), "" when it is not one. */
+std::string_view FenceOf(const std::string_view line) {
+  if (Indent(line) > 3) {
+    return {};
+  }
+  const std::string_view s = TrimLeft(line);
+  if (s.size() < 3 || (s[0] != '`' && s[0] != '~')) {
+    return {};
+  }
+  size_t n = 0;
+  while (n < s.size() && s[n] == s[0]) {
+    ++n;
+  }
+  return n >= 3 ? s.substr(0, n) : std::string_view{};
+}
+
+bool IsRule(const std::string_view line) {
+  if (Indent(line) > 3) {
+    return false;
+  }
+  const std::string_view s = Trim(line);
+  if (s.empty() || (s[0] != '-' && s[0] != '*' && s[0] != '_')) {
+    return false;
+  }
+  size_t marks = 0;
+  for (const char c : s) {
+    if (c == s[0]) {
+      ++marks;
+    } else if (!IsSpace(c)) {
+      return false;
+    }
+  }
+  return marks >= 3;
+}
+
+/** "=" or "-" all along (a setext underline); 0 when not. */
+int SetextLevel(const std::string_view line) {
+  const std::string_view s = Trim(line);
+  if (s.empty() || Indent(line) > 3) {
+    return 0;
+  }
+  if (std::all_of(s.begin(), s.end(), [](const char c) { return c == '='; })) {
+    return 1;
+  }
+  if (std::all_of(s.begin(), s.end(), [](const char c) { return c == '-'; })) {
+    return 2;
+  }
+  return 0;
+}
+
+struct Heading {
+  int level = 0;
+  std::string_view text;
+};
+
+std::optional<Heading> HeadingOf(const std::string_view line) {
+  if (Indent(line) > 3) {
+    return std::nullopt;
+  }
+  std::string_view s = TrimLeft(line);
+  int level = 0;
+  while (level < static_cast<int>(s.size()) && s[static_cast<size_t>(level)] == '#') {
+    ++level;
+  }
+  if (level < 1 || level > 6 || (static_cast<size_t>(level) < s.size() && !IsSpace(s[static_cast<size_t>(level)]))) {
+    return std::nullopt;
+  }
+  s = Trim(s.substr(static_cast<size_t>(level)));
+  // A closing run of #s goes with its space ("## Title ##").
+  const size_t hashes = s.find_last_not_of('#');
+  if (hashes == std::string_view::npos) {
+    s = {};
+  } else if (hashes + 1 < s.size() && IsSpace(s[hashes])) {
+    s = TrimRight(s.substr(0, hashes));
+  }
+  return Heading{level, s};
+}
+
+struct Item {
+  std::string marker;
+  std::string_view text;
+};
+
+std::optional<Item> ItemOf(const std::string_view line) {
+  const std::string_view s = TrimLeft(line);
+  if (s.size() >= 2 && (s[0] == '-' || s[0] == '*' || s[0] == '+') && IsSpace(s[1])) {
+    return Item{"\xE2\x80\xA2", Trim(s.substr(2))}; // •
+  }
+  size_t digits = 0;
+  while (digits < s.size() && digits < 9 && std::isdigit(static_cast<unsigned char>(s[digits]))) {
+    ++digits;
+  }
+  if (digits > 0 && digits + 1 < s.size() && (s[digits] == '.' || s[digits] == ')') && IsSpace(s[digits + 1])) {
+    return Item{std::string(s.substr(0, digits)) + ".", Trim(s.substr(digits + 2))};
+  }
+  return std::nullopt;
+}
+
+std::optional<std::string_view> QuoteOf(const std::string_view line) {
+  if (Indent(line) > 3) {
+    return std::nullopt;
+  }
+  std::string_view s = TrimLeft(line);
+  if (s.empty() || s[0] != '>') {
+    return std::nullopt;
+  }
+  s.remove_prefix(1);
+  return Trim(s);
+}
+
+bool IsTableLine(const std::string_view line) {
+  const std::string_view s = Trim(line);
+  return s.size() >= 2 && s.front() == '|';
+}
+
+/** A table's |---|:--:| row: only pipes, dashes, colons and spaces. */
+bool IsTableDelimiter(const std::string_view line) {
+  const std::string_view s = Trim(line);
+  return s.find('-') != std::string_view::npos &&
+         std::all_of(s.begin(), s.end(), [](const char c) { return c == '|' || c == '-' || c == ':' || IsSpace(c); });
+}
+
+/** Inline marks off: images keep their alt words, links their words, and `**`, `__` and backticks go. */
+std::string InlinePlain(const std::string_view s) {
+  std::string out;
+  out.reserve(s.size());
+  for (size_t i = 0; i < s.size();) {
+    const bool image = s[i] == '!' && i + 1 < s.size() && s[i + 1] == '[';
+    if (s[i] == '[' || image) {
+      const size_t open = image ? i + 1 : i;
+      const size_t close = s.find(']', open + 1);
+      if (close != std::string_view::npos && close + 1 < s.size() && s[close + 1] == '(') {
+        const size_t end = s.find(')', close + 2);
+        if (end != std::string_view::npos) {
+          out += InlinePlain(s.substr(open + 1, close - open - 1));
+          i = end + 1;
+          continue;
+        }
+      }
+    }
+    if (s[i] == '`') {
+      ++i;
+      continue;
+    }
+    if ((s[i] == '*' || s[i] == '_') && i + 1 < s.size() && s[i + 1] == s[i]) {
+      i += 2;
+      continue;
+    }
+    out += s[i];
+    ++i;
+  }
+  return out;
+}
+
+class MarkdownReader {
+public:
+  std::vector<DocumentBlock> Read(std::string_view text) {
+    const std::vector<std::string_view> lines = SplitLines(text);
+    for (size_t i = 0; i < lines.size(); ++i) {
+      const std::string_view line = lines[i];
+      if (in_comment_) {
+        const size_t end = line.find("-->");
+        if (end != std::string_view::npos) {
+          in_comment_ = false;
+          Line(line.substr(end + 3));
+        }
+        continue;
+      }
+      if (!fence_.empty()) {
+        const std::string_view fence = FenceOf(line);
+        if (fence.size() >= fence_.size() && fence[0] == fence_[0] && IsBlank(TrimLeft(line).substr(fence.size()))) {
+          fence_ = {};
+          Flush();
+        } else {
+          code_.push_back(line);
+        }
+        continue;
+      }
+      Line(line);
+    }
+    Flush();
+    return std::move(blocks_);
+  }
+
+private:
+  enum class Open { None, Paragraph, Item, Quote, Table };
+
+  void Line(std::string_view line) {
+    // An HTML comment outside code is dropped, across lines too.
+    for (size_t start = line.find("<!--"); start != std::string_view::npos; start = line.find("<!--")) {
+      const size_t end = line.find("-->", start + 4);
+      std::string kept(line.substr(0, start));
+      if (end == std::string_view::npos) {
+        in_comment_ = true;
+        if (!IsBlank(kept)) {
+          Line(scratch_.emplace_back(std::move(kept)));
+        }
+        return;
+      }
+      kept += line.substr(end + 3);
+      if (IsBlank(kept)) {
+        return;
+      }
+      line = scratch_.emplace_back(std::move(kept));
+    }
+    if (IsBlank(line)) {
+      Flush();
+      return;
+    }
+    if (const std::string_view fence = FenceOf(line); !fence.empty()) {
+      Flush();
+      fence_ = std::string(fence);
+      open_ = Open::None;
+      code_.clear();
+      code_open_ = true;
+      return;
+    }
+    if (open_ == Open::Paragraph && parts_.size() == 1 && SetextLevel(line) > 0) {
+      const std::string title = InlinePlain(parts_.front());
+      parts_.clear();
+      open_ = Open::None;
+      blocks_.push_back({DocumentBlock::Kind::Heading, SetextLevel(line), {}, title});
+      return;
+    }
+    if (IsRule(line)) {
+      Flush();
+      blocks_.push_back({DocumentBlock::Kind::Rule, 0, {}, {}});
+      return;
+    }
+    if (const auto heading = HeadingOf(line)) {
+      Flush();
+      blocks_.push_back({DocumentBlock::Kind::Heading, std::min(heading->level, 3), {}, InlinePlain(heading->text)});
+      return;
+    }
+    if (const auto item = ItemOf(line)) {
+      Flush();
+      open_ = Open::Item;
+      marker_ = item->marker;
+      parts_.push_back(item->text);
+      return;
+    }
+    if (const auto quote = QuoteOf(line)) {
+      if (open_ != Open::Quote) {
+        Flush();
+        open_ = Open::Quote;
+      }
+      if (!quote->empty()) {
+        parts_.push_back(*quote);
+      }
+      return;
+    }
+    if (IsTableLine(line)) {
+      if (open_ != Open::Table) {
+        Flush();
+        open_ = Open::Table;
+      }
+      if (!IsTableDelimiter(line)) {
+        parts_.push_back(Trim(line));
+      }
+      return;
+    }
+    if (open_ == Open::None || open_ == Open::Table) {
+      Flush();
+      open_ = Open::Paragraph;
+    }
+    parts_.push_back(Trim(line)); // a paragraph's next line, or an item's or a quote's going on
+  }
+
+  void Flush() {
+    if (code_open_) {
+      std::string text;
+      for (size_t i = 0; i < code_.size(); ++i) {
+        if (i > 0) {
+          text += '\n';
+        }
+        text += TrimRight(code_[i]);
+      }
+      blocks_.push_back({DocumentBlock::Kind::Code, 0, {}, std::move(text)});
+      code_.clear();
+      code_open_ = false;
+    }
+    if (open_ == Open::None) {
+      return;
+    }
+    std::string text;
+    for (const std::string_view part : parts_) {
+      if (!text.empty()) {
+        text += open_ == Open::Table ? '\n' : ' ';
+      }
+      text += open_ == Open::Table ? std::string(part) : InlinePlain(part);
+    }
+    switch (open_) {
+      case Open::Paragraph:
+        blocks_.push_back({DocumentBlock::Kind::Paragraph, 0, {}, std::move(text)});
+        break;
+      case Open::Item:
+        blocks_.push_back({DocumentBlock::Kind::Item, 0, marker_, std::move(text)});
+        break;
+      case Open::Quote:
+        if (!text.empty()) {
+          blocks_.push_back({DocumentBlock::Kind::Quote, 0, {}, std::move(text)});
+        }
+        break;
+      case Open::Table:
+        blocks_.push_back({DocumentBlock::Kind::Code, 0, {}, std::move(text)});
+        break;
+      case Open::None:
+        break;
+    }
+    parts_.clear();
+    marker_.clear();
+    open_ = Open::None;
+  }
+
+  std::vector<DocumentBlock> blocks_;
+  Open open_ = Open::None;
+  std::vector<std::string_view> parts_;
+  std::string marker_;
+  std::string fence_;
+  bool code_open_ = false;
+  std::vector<std::string_view> code_;
+  bool in_comment_ = false;
+  std::deque<std::string> scratch_; // lines with a comment cut out: the views above point into them, so they never move
+};
+
+} // namespace
+
+DocumentFormat DocumentFormatOfName(const std::string_view file_name) {
+  const size_t dot = file_name.rfind('.');
+  if (dot == std::string_view::npos) {
+    return DocumentFormat::Text;
+  }
+  std::string extension(file_name.substr(dot + 1));
+  std::transform(extension.begin(), extension.end(), extension.begin(),
+                 [](const unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  if (extension == "md" || extension == "markdown") {
+    return DocumentFormat::Markdown;
+  }
+  if (extension == "pdf") {
+    return DocumentFormat::Pdf;
+  }
+  return DocumentFormat::Text;
+}
+
+std::vector<DocumentBlock> TextBlocks(const std::string_view text) {
+  std::vector<DocumentBlock> blocks;
+  std::string paragraph;
+  const auto flush = [&]() {
+    if (!paragraph.empty()) {
+      blocks.push_back({DocumentBlock::Kind::Lines, 0, {}, std::move(paragraph)});
+      paragraph.clear();
+    }
+  };
+  for (const std::string_view line : SplitLines(text)) {
+    if (IsBlank(line)) {
+      flush();
+      continue;
+    }
+    if (!paragraph.empty()) {
+      paragraph += '\n';
+    }
+    paragraph += TrimRight(line);
+  }
+  flush();
+  return blocks;
+}
+
+std::vector<DocumentBlock> MarkdownBlocks(const std::string_view text) {
+  return MarkdownReader().Read(text);
+}
+
+std::vector<DocumentBlock> DocumentBlocksOf(const DocumentFormat format, const std::string_view bytes) {
+  switch (format) {
+    case DocumentFormat::Markdown:
+      return MarkdownBlocks(bytes);
+    case DocumentFormat::Pdf:
+      return PdfBlocks(bytes);
+    case DocumentFormat::Text:
+      break;
+  }
+  return TextBlocks(bytes);
+}
+
+} // namespace pp::dude::present

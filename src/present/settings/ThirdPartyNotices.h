@@ -30,10 +30,4 @@ struct ThirdPartyNotice {
  */
 std::vector<ThirdPartyNotice> IndexThirdPartyNotices(std::string_view joined);
 
-/**
- * A section's text as plain paragraphs, for showing one at a time: split at blank lines, fence lines dropped, and
- * outside fences the Markdown marks (`**`, backticks, `#### `) taken off. Lines inside a paragraph stay as lines.
- */
-std::vector<std::string> ThirdPartyNoticeParagraphs(std::string_view section);
-
 } // namespace pp::dude::present

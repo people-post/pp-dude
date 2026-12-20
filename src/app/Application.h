@@ -51,6 +51,7 @@ class ContactsController;
 
 namespace pp::dude::present {
 class PeoplePickerController;
+class DocumentPages;
 } // namespace pp::dude::present
 
 namespace pp::dude::present {
@@ -313,6 +314,8 @@ private:
   std::unique_ptr<ChatShellBridge> chat_shell_bridge_;
   std::unique_ptr<PeoplePickerShellBridge> people_picker_shell_bridge_;
   std::unique_ptr<PeoplePickerController> people_picker_;
+  /** A file on a page of its own (Help → Open-source licences opens each licence on one). */
+  std::unique_ptr<DocumentPages> documents_;
   std::unique_ptr<EmojiPicker> emoji_picker_;
   /** Developer builds only (kDevToolsBuild); null otherwise. */
   std::unique_ptr<UiPerfTestController> ui_perf_;

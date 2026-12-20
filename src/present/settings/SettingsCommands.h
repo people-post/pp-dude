@@ -12,6 +12,7 @@
 #include "core/net/ClientCompat.h"
 #include "messaging/hub/ConversationsFacade.h" // NodeRelayPayment, RelayOffer: a node relay's payment calls
 #include "common/Error.h"
+#include "present/document/Document.h"
 #include "present/settings/SettingsPortsViews.h"
 #include "present/settings/StorageManagerPorts.h"
 
@@ -264,6 +265,8 @@ struct SettingsCommands {
   std::function<int()> blocked_count;
   /** Phones: the list of blocked people, pushed over Settings (each with Unblock). */
   std::function<void()> open_blocked_people;
+  /** A file on a page of its own, pushed over what shows (Help → Open-source licences: one component's text). */
+  std::function<void(Document document)> open_document;
   /** Me → Storage → Manage storage. */
   StorageManagerPorts storage;
 };

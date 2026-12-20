@@ -27,7 +27,6 @@ bool SettingsLicences::ReadBundled(std::string& out) {
 }
 
 void SettingsLicences::Load() {
-  Close();
   if (loaded_) {
     return;
   }
@@ -44,23 +43,12 @@ void SettingsLicences::Load() {
   model_.ShowList(std::move(rows));
 }
 
-bool SettingsLicences::Open(const int index) {
+std::optional<Document> SettingsLicences::Open(const int index) const {
   if (index < 0 || static_cast<size_t>(index) >= notices_.size()) {
-    return false;
+    return std::nullopt;
   }
   const ThirdPartyNotice& notice = notices_[static_cast<size_t>(index)];
-  model_.ShowText(ThirdPartyNoticeParagraphs(std::string_view(text_).substr(notice.begin, notice.end - notice.begin)));
-  open_index_ = index;
-  return true;
-}
-
-void SettingsLicences::Close() {
-  open_index_ = -1;
-  model_.ShowListAgain();
-}
-
-std::string SettingsLicences::OpenName() const {
-  return model_.open() ? notices_[static_cast<size_t>(open_index_)].name : std::string();
+  return Document{notice.name, DocumentFormat::Markdown, text_.substr(notice.begin, notice.end - notice.begin)};
 }
 
 } // namespace pp::dude::present

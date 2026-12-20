@@ -10,6 +10,7 @@
 #include "view/settings/SettingsChoicePage.h"
 #include "view/settings/SettingsModel.h"
 #include "present/settings/SettingsHost.h"
+#include "present/settings/LegalTexts.h"
 #include "present/settings/SettingsLicences.h"
 #include "present/settings/SettingsProfileActions.h"
 #include "present/settings/SettingsMyRelays.h"
@@ -320,11 +321,11 @@ private:
   void SelectMeToOpen();
   void OnCloseSecurityPage() override;
   /**
-   * Help → Open-source licences: row `index` opens that component's text over the list, titled with its name; back
-   * (a local-back step of its own) returns to the list.
+   * Help → Open-source licences: row `index` opens that component's text on a document page of its own (open_document),
+   * titled with its name; its back and swipe are the stack's.
    */
   void OpenLicence(int index) override;
-  void CloseLicence();
+  void OpenLegalText(const std::string& name) override;
   /** Drops the open security page (state only; the local-back entry is the caller's). */
   void ApplyCloseSecurityPage();
   /** Closes the security page with no animation and forgets its local-back entry (the detail is going away). */
@@ -449,6 +450,7 @@ private:
   SettingsOwnDevices own_devices_{commands_, shell_feedback_, [this](const Error& err) { ReportFailure(err); }};
   SettingsMyRelays my_relays_{commands_, shell_feedback_, [this](const Error& err) { ReportFailure(err); }};
   SettingsLicences licences_;
+  LegalTexts legal_texts_;
   SettingsProfileActions profile_actions_{*this, commands_, unlock_ensure_};
   StorageManagerController storage_manager_{commands_, shell_navigation_, shell_feedback_, [this]() {
                                               const ShellChromeSnapshot chrome = ChromeSnapshot();

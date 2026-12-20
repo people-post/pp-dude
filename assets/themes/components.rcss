@@ -5615,7 +5615,8 @@ select selectbox option {
 }
 
 .shell-pane-transient .contact-detail-panel,
-.shell-pane-transient .blocked-page {
+.shell-pane-transient .blocked-page,
+.shell-pane-transient .document-page {
   padding-top: 48dp;
   box-sizing: border-box;
 }
@@ -11850,18 +11851,6 @@ input.checkbox {
   word-break: break-all;
 }
 
-/* Help → Open-source licences: one component's text, its line breaks kept (SettingsLicences). */
-.licence-text {
-  padding: 0 16dp 16dp 16dp;
-}
-
-.licence-paragraph {
-  font-size: 12dp;
-  white-space: pre-wrap;
-  word-break: break-word;
-  margin: 0 0 8dp 0;
-}
-
 .settings-actions {
   margin-top: 24dp;
   gap: 12dp;
@@ -14134,6 +14123,89 @@ input.checkbox {
 
 /* Phone "Blocked" list (Settings > Security; Kenneth 2026-11-04): a short note, a card of 60dp rows (avatar, name,
    a 44dp Unblock on the right); a tap on the avatar or name opens the person's page. The result line goes under it. */
+/* A file on a page of its own (views/document.rml, DocumentPages): one look per kind of block, very simple for now.
+   Colours: colors.rcss.tmpl. */
+.document-page {
+  height: 100%;
+  overflow-y: auto;
+  padding: 12dp 16dp 32dp 16dp;
+  box-sizing: border-box;
+}
+
+.document-note {
+  margin-top: 48dp;
+  font-size: 15dp;
+  line-height: 20dp;
+  text-align: center;
+}
+
+.document-block {
+  margin: 0 0 10dp 0;
+  font-size: 15dp;
+  line-height: 21dp;
+  word-break: break-word;
+}
+
+.document-block--h1 {
+  margin: 12dp 0 10dp 0;
+  font-size: 22dp;
+  line-height: 28dp;
+  font-family: Inter;
+  font-weight: bold;
+}
+
+.document-block--h2 {
+  margin: 10dp 0 8dp 0;
+  font-size: 19dp;
+  line-height: 24dp;
+  font-family: Inter;
+  font-weight: bold;
+}
+
+.document-block--h3 {
+  margin: 8dp 0 6dp 0;
+  font-size: 16dp;
+  line-height: 21dp;
+  font-family: Inter;
+  font-weight: bold;
+}
+
+.document-block--lines {
+  white-space: pre-wrap;
+}
+
+/* A list item hangs its "•" or "2." in the margin. */
+.document-block--item {
+  position: relative;
+  margin-bottom: 4dp;
+  padding-left: 22dp;
+}
+
+.document-marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.document-block--quote {
+  padding-left: 12dp;
+  border-left-width: 3dp;
+}
+
+/* Fenced code, tables and a licence's own text: its line breaks and spaces kept, small, on a light fill. */
+.document-block--code {
+  padding: 8dp 10dp;
+  border-radius: 8dp;
+  font-size: 12dp;
+  line-height: 17dp;
+  white-space: pre-wrap;
+}
+
+.document-block--rule {
+  height: 1dp;
+  margin: 14dp 0;
+}
+
 .blocked-page {
   height: 100%;
   overflow-y: auto;
@@ -14728,6 +14800,14 @@ input.checkbox {
    keep only the 8dp margin on the right. */
 .shell-chat-overlay .messages scrollbarvertical {
   width: 0dp;
+}
+
+/* A chat's transcript follows a vertical drag and springs back even when its few messages fit, as the root pages do
+   (`root-scroll`): `scroll` keeps touch scrolling and the rubber band on with nothing to scroll, `contain` lets a touch
+   on a short transcript pick it as its scroller. A wheel still moves only a transcript that overflows. */
+.shell-chat-overlay .chat-messages-wrap .messages {
+  overflow-y: scroll;
+  overscroll-behavior: contain;
 }
 
 /* A video card is a plain block on phones (a flex column would take the card's full 240dp). */
@@ -19367,7 +19447,8 @@ textarea:composing ~ .prompt-composer-label,
 }
 
 .shell-layer-transient.shell-layer-compact .contact-detail-panel,
-.shell-layer-transient.shell-layer-compact .blocked-page {
+.shell-layer-transient.shell-layer-compact .blocked-page,
+.shell-layer-transient.shell-layer-compact .document-page {
   padding-top: 56dp;
 }
 

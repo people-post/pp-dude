@@ -74,6 +74,7 @@ selection {
 .shell-body--rail .settings-detail-body scrollbarvertical sliderbar,
 .shell-body--rail .contact-detail-scroll scrollbarvertical sliderbar,
 .shell-body--rail .blocked-page scrollbarvertical sliderbar,
+.shell-body--rail .document-page scrollbarvertical sliderbar,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderbar,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderbar,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical sliderbar {
@@ -93,7 +94,9 @@ selection {
 .shell-body--rail .contact-detail-scroll scrollbarvertical sliderbar:hover,
 .shell-body--rail .contact-detail-scroll scrollbarvertical sliderbar:active,
 .shell-body--rail .blocked-page scrollbarvertical sliderbar:hover,
+.shell-body--rail .document-page scrollbarvertical sliderbar:hover,
 .shell-body--rail .blocked-page scrollbarvertical sliderbar:active,
+.shell-body--rail .document-page scrollbarvertical sliderbar:active,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderbar:hover,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderbar:active,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderbar:hover,
@@ -2139,6 +2142,30 @@ input.checkbox:checked {
 .shell-layer-compact .contact-detail-panel,
 .blocked-page {
   background-color: {{bg-grouped}};
+}
+
+/* A file on a page of its own (views/document.rml). */
+.document-page {
+  background-color: {{bg}};
+  color: {{label}};
+}
+
+.document-note,
+.document-marker {
+  color: {{label-2}};
+}
+
+.document-block--quote {
+  border-color: {{separator}};
+  color: {{label-2}};
+}
+
+.document-block--code {
+  background-color: {{fill-2}};
+}
+
+.document-block--rule {
+  background-color: {{separator}};
 }
 
 /* Same white sheet as New chat; the cards are a light fill so nothing frames the sheet's inner padding. */

@@ -1,6 +1,9 @@
-// The licences file's index (ThirdPartyNotices): the shipped components of each joined part, and one section's text as
-// paragraphs. The file this repository ships is read too: every component it lists must come out of the index.
+// The licences file's index (ThirdPartyNotices): the shipped components of each joined part, and one section read as
+// the Markdown its document page shows. The file this repository ships is read too: every component it lists must come
+// out of the index, with something to show.
 #include "present/settings/ThirdPartyNotices.h"
+
+#include "present/document/DocumentBlocks.h"
 
 #include <gtest/gtest.h>
 
@@ -77,18 +80,18 @@ TEST(ThirdPartyNoticesTest, IndexListsShippedComponentsByPart) {
   EXPECT_NE(Section(text, notices[2]).find("2.13.3"), std::string::npos);
 }
 
-TEST(ThirdPartyNoticesTest, ParagraphsDropMarkdownMarksButKeepLicenceText) {
+TEST(ThirdPartyNoticesTest, ASectionReadsAsMarkdownWithItsLicenceTextKept) {
   const std::string text = kJoined;
   const std::vector<ThirdPartyNotice> notices = IndexThirdPartyNotices(text);
   ASSERT_FALSE(notices.empty());
-  const std::vector<std::string> paragraphs = ThirdPartyNoticeParagraphs(Section(text, notices[0]));
-  const std::vector<std::string> expected = {
-      "- Version: 1.2\n- Licence: ISC",
-      "third_party/quirc/LICENSE",
-      "quirc -- QR-code recognition library",
-      "### not a heading inside a fence",
+  using Kind = DocumentBlock::Kind;
+  const std::vector<DocumentBlock> expected = {
+      {Kind::Item, 0, "\xE2\x80\xA2", "Version: 1.2"},
+      {Kind::Item, 0, "\xE2\x80\xA2", "Licence: ISC"},
+      {Kind::Heading, 3, "", "third_party/quirc/LICENSE"},
+      {Kind::Code, 0, "", "quirc -- QR-code recognition library\n\n### not a heading inside a fence"},
   };
-  EXPECT_EQ(paragraphs, expected);
+  EXPECT_EQ(MarkdownBlocks(Section(text, notices[0])), expected);
 }
 
 TEST(ThirdPartyNoticesTest, NoMarkerOrNoShippedPartListsNothingWrong) {
@@ -108,7 +111,7 @@ TEST(ThirdPartyNoticesTest, ThisRepositorysFileIndexesEveryShippedSection) {
   std::vector<std::string> names;
   for (const ThirdPartyNotice& notice : notices) {
     names.push_back(notice.name);
-    EXPECT_FALSE(ThirdPartyNoticeParagraphs(Section(text, notice)).empty()) << notice.name;
+    EXPECT_FALSE(MarkdownBlocks(Section(text, notice)).empty()) << notice.name;
   }
   EXPECT_NE(std::find(names.begin(), names.end(), "quirc"), names.end());
   EXPECT_NE(std::find(names.begin(), names.end(), "Noto Sans CJK"), names.end());

@@ -232,6 +232,8 @@ public:
   virtual void OnPickChoice(const std::string& id) = 0;
   virtual void OnResetSection(const std::string& section_id) = 0;
   virtual void OpenLicence(int index) = 0;
+  /** Help → Terms of Use ("terms") or Privacy Policy ("privacy"), on a document page. */
+  virtual void OpenLegalText(const std::string& name) = 0;
   virtual void OpenBlockedPeople() = 0;
   virtual void OnOpenSupportChat() = 0;
   virtual void OnAskSettingHelp(const std::string& label_key) = 0;
@@ -329,8 +331,6 @@ public:
   void MountSection(const std::string& body);
   /** The open section's mount was emptied by a shell remount (a page pushed over it and popped). */
   bool SectionMountEmpty() const;
-  /** An open licence's text starts at its top, wherever the list was scrolled. */
-  void ScrollLicenceToTop();
   /** The link page's QR code side as CSS ("340dp") on this window, beside the settings list on a desktop. */
   std::string LinkQrSide(bool compact) const;
 
