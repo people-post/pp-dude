@@ -70,6 +70,7 @@ pp_browser_add_feature_library(pp_dude_present
     chat/HomeFeed.cpp
     chat/SessionRowDisplay.cpp
     chat/MessagingReadyTasks.cpp
+    chat/MessagingUpkeep.cpp
     chat/NewsReaderSheet.cpp
     chat/OutgoingAttachmentPrep.cpp
     chat/PendingUploadRows.cpp

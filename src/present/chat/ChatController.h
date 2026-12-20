@@ -38,8 +38,6 @@
 #include "present/chat/ChatOpenMetrics.h"
 #include "view/chat/ChatPictureTextures.h"
 #include "view/chat/PreviewRedrawBatcher.h"
-#include "view/chat/RegistrationRecovery.h"
-#include "present/chat/SendFailureFix.h"
 #include "present/chat/VoiceComposer.h"
 #include "view/chat/VoicePressFollow.h"
 #include "present/chat/VoicePlayback.h"
@@ -62,7 +60,7 @@
 #include "present/chat/ChatTranscriptScroller.h"
 #include "present/chat/ChatWidgetHost.h"
 #include "view/chat/HeldAgentSend.h"
-#include "present/chat/MessagingReadyTasks.h"
+#include "present/chat/MessagingUpkeep.h"
 #include "view/chat/SessionListWindow.h"
 #include "present/chat/ThreadDrafts.h"
 #include "present/chat/WorkingSetController.h"
@@ -123,7 +121,8 @@ class ChatController : public Module,
                        private ChatListCardsHost,
                        private AskAiThreadsHost,
                        private ChatSearchHost,
-                       private NewsReaderHost {
+                       private NewsReaderHost,
+                       private MessagingUpkeepHost {
 public:
   using AgentConfig = AgentTurnController::AgentConfig;
 
@@ -134,12 +133,12 @@ public:
   void BindAgentPorts(AgentUiPorts ports) { agent_.BindPorts(std::move(ports)); }
   void ReloadAgentConfig() { agent_.ReloadAgentConfig(); }
   void ReloadAgentConfigWhenIdle() { agent_.ReloadAgentConfigWhenIdle(); }
-  /** Binds this device's push tokens off the UI thread (one run at a time; MessagingReadyTasks). */
-  void SyncPushDevices();
+  /** Binds this device's push tokens off the UI thread (one run at a time; MessagingUpkeep). */
+  void SyncPushDevices() { upkeep_.SyncPushDevices(); }
   /** The Brief key's mint run, shared with the 401 renewal (B183, Application). */
   const std::shared_ptr<CoalescedRun>& BriefKeyRun() const { return agent_.BriefKeyRun(); }
   /** A 401 renewal held the Brief key run while a mint was asked for: ask again (does nothing once a key is stored). */
-  void RetryBriefKeyMint();
+  void RetryBriefKeyMint() { upkeep_.RetryBriefKeyMint(); }
 
   /**
    * A peer's photo was fetched (new path: files are named after their bytes). Rebuilds what shows photos: the open
@@ -310,7 +309,7 @@ public:
   }
   /** The reconnect row and alert register again through Me → Profile's action (SettingsController::ReconnectAccount). */
   void BindReconnectAccount(std::function<void(std::function<void(bool ok)> done)> reconnect) {
-    reconnect_account_ = std::move(reconnect);
+    upkeep_.BindReconnectAccount(std::move(reconnect));
   }
   /**
    * A failed message's "update their card": the contact page's refresh (contacts_ports_.refresh_contact, one hub call),
@@ -330,7 +329,9 @@ public:
    * ("Reconnecting, please wait."), so the two never overlap. `run` holds the renewal's slot until it calls the
    * `release` it is given, once, on every way out. UI thread.
    */
-  void RunWhenRegistrationIdle(std::function<void(std::function<void()> release)> run);
+  void RunWhenRegistrationIdle(std::function<void(std::function<void()> release)> run) {
+    upkeep_.RunWhenRegistrationIdle(std::move(run));
+  }
   /** Messaging was torn down (reset): frees the renewal slot a registration still holds. Application calls it. */
   void OnMessagingTornDownForRegistration();
   /** The panel's sheet is a modal layer: the coordinator says when the shell closed it. */
@@ -1040,26 +1041,21 @@ private:
    * when the session it started in is still this one (MessagingReadyTasks).
    */
   uint64_t messaging_session_ = 0;
-  /** Push binding, registration renewal and the Brief key mint off the UI thread. Made in BindConversationsFacade. */
-  std::unique_ptr<MessagingReadyTasks> ready_tasks_;
-  void MakeReadyTasks();
-  /** B216: the relay does not know this account; register again, or ask the user (RegistrationRecovery). */
-  RegistrationRecovery recovery_;
-  std::function<void(std::function<void(bool ok)> done)> reconnect_account_;
+  /** Push binding, registration renewal, the Brief key mint, the registration recovery and a failed send's fix. */
+  MessagingUpkeep upkeep_{*this, shell_};
   std::function<bool(const std::string&, std::function<void(const ContactRefreshResult&)>)> refresh_contact_;
   std::function<bool(const std::string& account_id)> uses_node_;
-  /** The choice made on a failed message's red mark: update their card or ours, then send it again (in memory only). */
-  SendFailureFix send_fix_;
-  void MakeSendFixPorts();
-  void OnRelayRegistrationSignal(RelayRegistrationSignal signal);
-  /** A renewal ended (MessagingReadyTasks' renew_hint): tells the recovery how. */
-  void OnRecoveryRenewal(const RenewResult& result, bool auto_renew);
-  void ApplyRecovery(const RecoveryActions& actions);
-  /** What each recovery action does here (the renewal: mark the registration expired, stored, then run the task). */
-  RecoveryHooks MakeRecoveryHooks();
-  void OnReconnectTapped();
-  /** After messaging went away: the recovery starts over (the row goes). */
-  void ResetRecovery();
+  // MessagingUpkeepHost
+  uint64_t MessagingSession() const override { return messaging_session_; }
+  const std::shared_ptr<CoalescedRun>& UpkeepBriefKeyRun() const override { return agent_.BriefKeyRun(); }
+  void UpkeepBriefKeyMintEnded(const BriefKeyMintEnd& end) override { agent_.OnBriefKeyMintEnded(end); }
+  void UpkeepIdentityChanged() override;
+  bool UpkeepRefreshContact(const std::string& contact_id,
+                            std::function<void(const ContactRefreshResult&)> done) override {
+    return refresh_contact_ && refresh_contact_(contact_id, std::move(done));
+  }
+  void UpkeepResend(const std::string& thread_id, const std::string& message_id) override;
+  void UpkeepToast(const std::string& text) override { ShowToast(text); }
   /** Its AppLifecycle background listener (removed at Shutdown). */
   uint64_t lifecycle_background_id_ = 0;
   /** Its AppLifecycle foreground listener: the send marks are worked out again (a clock may be over). */
@@ -1244,11 +1240,7 @@ private:
   void NewsToast(const std::string& text) override { ShowToast(text); }
   void NewsOpenTrustedUrl(const std::string& url) override { OpenTrustedUrl(url); }
   int HomeOpenSheet(const PaneSpec& spec, std::function<void()> closed) override;
-  void MintBriefGuestKey(const std::string& llm_base_url) override {
-    if (ready_tasks_) {
-      ready_tasks_->MintBriefKey(llm_base_url);
-    }
-  }
+  void MintBriefGuestKey(const std::string& llm_base_url) override { upkeep_.MintBriefKey(llm_base_url); }
   void RegisterMessagingTools(ToolRegistry& tools) override {
     if (register_messaging_tools_) {
       register_messaging_tools_(tools);
