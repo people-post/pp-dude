@@ -97,7 +97,10 @@ their text needs the font's ToUnicode map. ir2 makes it read real files (`PdfObj
 - pages in the page tree's order, each page's content streams and resources;
 - fonts: ToUnicode maps (`bfchar`, `bfrange`), the standard encodings and `Differences` for simple fonts;
 - filters: ASCII85, ASCIIHex, LZW and the PNG predictors beside Flate;
-- a block per paragraph (a block per page until ir9), a rule between pages.
+- a block per paragraph (a block per page until ir9), a rule between pages;
+- bounds (IR005): every walk, and the content read: each stream once (what the filters may write, and as much again
+  stored unfiltered), and read again (a form drawn again, a part two pages list) only within 4 MiB, as re-lexing is
+  the cost a small file can multiply. A 2 KB header drawn on every page is read on 2000 pages.
 
 ir9 rejoins a paragraph's lines (`Rejoined` in `PdfText`): a page's text came as the lines it was drawn in. A line
 runs on into the next when the next is drawn at the usual step below it (its column's, else the page's), in the same

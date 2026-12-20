@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <chrono>
 #include <functional>
 #include <string>
@@ -416,8 +417,8 @@ TEST(PdfTextTest, AChainOfLoadsInsideLoadsStopsBeforeTheStackDoes) {
 
 TEST(PdfTextTest, AStreamListedOverAndOverIsNotCopiedEachTime) {
   // A 1 MiB unfiltered content stream, listed 200000 times in /Contents and drawn as a form 100000 times: each copy
-  // once held at once was gigabytes; now the file's own bytes are read in place and the content read stops at its
-  // budget.
+  // once held at once was gigabytes; now the file's own bytes are read in place, and reading it again stops at its
+  // budget (4 MiB): once, then three times again.
   const std::string content = "BT (a) Tj ET\n%" + std::string(1u << 20, 'x');
   std::vector<std::string> objects =
       Pages({"BT (unused) Tj ET"}, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
@@ -429,8 +430,7 @@ TEST(PdfTextTest, AStreamListedOverAndOverIsNotCopiedEachTime) {
   objects.push_back(Stream("", content)); // 6
   Quick([&objects] {
     const std::string text = Text(PdfBlocks(BuildPdf(objects)));
-    EXPECT_EQ(text.substr(0, 3), "aaa");
-    EXPECT_LE(text.size(), 300u) << "256 MiB of content at most";
+    EXPECT_EQ(text, "aaaa");
   });
 
   std::string draws;
@@ -440,7 +440,32 @@ TEST(PdfTextTest, AStreamListedOverAndOverIsNotCopiedEachTime) {
   objects[2] = "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /XObject << /Fm 7 0 R >> >> >>";
   objects[3] = Stream("", draws);
   objects.push_back(Stream(" /Subtype /Form", content)); // 7
-  Quick([&objects] { EXPECT_EQ(Text(PdfBlocks(BuildPdf(objects))).substr(0, 1), "a"); });
+  Quick([&objects] { EXPECT_EQ(Text(PdfBlocks(BuildPdf(objects))), "a\na\na\na"); });
+}
+
+TEST(PdfTextTest, FormsDrawnAgainInFormsAreReadAgainOnlyALittle) {
+  // The page draws G 100 times, G draws F 100 times, F draws E 100 times, and E (1 KiB) writes an x: a million draws,
+  // which the draws' budget cut to 65536, each reading its form's bytes again. Now each form is read once, and again
+  // only within 4 MiB: about 4000 times E's KiB (the other forms' reads take a little of it).
+  const auto draws = [](const char* name) {
+    std::string content;
+    for (int i = 0; i < 100; ++i) {
+      content += std::string("/") + name + " Do ";
+    }
+    return content;
+  };
+  std::vector<std::string> objects = Pages({draws("G")}, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  objects[2] = "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /XObject << /G 6 0 R >> >> >>";
+  objects.push_back(Stream(" /Subtype /Form /Resources << /XObject << /F 7 0 R >> >>", draws("F"))); // 6
+  objects.push_back(Stream(" /Subtype /Form /Resources << /XObject << /E 8 0 R >> >>", draws("E"))); // 7
+  const std::string mark = "BT (x) Tj ET\n%";
+  objects.push_back(Stream(" /Subtype /Form", mark + std::string(1024 - mark.size(), ' '))); // 8
+  Quick([&objects] {
+    const std::string text = Text(PdfBlocks(BuildPdf(objects)));
+    const auto xs = static_cast<size_t>(std::count(text.begin(), text.end(), 'x'));
+    EXPECT_GE(xs, 3500u);
+    EXPECT_LE(xs, 4097u) << "once, then 4 MiB of it again at most";
+  });
 }
 
 TEST(PdfTextTest, AFontWrittenIntoAFormDrawnManyTimesIsBuiltOnce) {

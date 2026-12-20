@@ -24,8 +24,13 @@ constexpr size_t kMaxPages = 100000;
 constexpr int kMaxTreeDepth = 64;
 constexpr int kMaxFormDepth = 8;
 constexpr size_t kMaxOperands = 16;
-constexpr size_t kMaxContentArray = 4096;       // a TJ array's parts kept
-constexpr size_t kMaxContentBytes = 256u << 20; // content read over the whole file (forms drawn again count again)
+constexpr size_t kMaxContentArray = 4096; // a TJ array's parts kept
+// Content read over the whole file: each stream the first time it is read, what the filters may write and as much
+// again stored unfiltered; then what is read again (a form drawn again, a part two pages list), a little, as the lexer
+// is the cost: a file of 2 KB that draws a form 100 times in a form nested 8 deep re-read 40 MB. A 2 KB header drawn
+// on 2000 pages fits.
+constexpr size_t kMaxContentBytes = 2 * kPdfMaxInflatedBytes;
+constexpr size_t kMaxContentBytesAgain = 4u << 20;
 constexpr size_t kMaxContentValues = 64u << 20; // operands and operators read over the whole file
 constexpr size_t kMaxTextBytes = 32u << 20;     // text written over the whole file
 constexpr size_t kMaxGlyphsPerString = 1u << 16;
@@ -366,6 +371,7 @@ struct Spend {
     return budget;
   }();
   size_t content_bytes = kMaxContentBytes;
+  size_t content_bytes_again = kMaxContentBytesAgain;
   size_t text_bytes = kMaxTextBytes;
   size_t form_draws = kMaxFormDraws;
   size_t fonts = kMaxFonts;
@@ -391,7 +397,7 @@ public:
     too_many_lines_ = false;
     Scope scope = ScopeOf(resources);
     for (const std::shared_ptr<const PdfStreamBytes>& content : contents) {
-      Interpret(content->View(), scope, 0);
+      Interpret(*content, scope, 0);
     }
     EndLine();
     return Tidy(too_many_lines_ ? text_ : Rejoined(text_, lines_));
@@ -442,11 +448,14 @@ private:
     return std::make_unique<PdfFont>(PdfFont::Load(document_, entry));
   }
 
-  void Interpret(const std::string_view content, Scope& scope, const int depth) {
-    if (content.size() > spend_.content_bytes) {
+  void Interpret(const PdfStreamBytes& stream, Scope& scope, const int depth) {
+    // A stream read before (the document keeps each one's bytes, so its address is the same) is charged as read again.
+    const std::string_view content = stream.View();
+    size_t& left = read_.insert(&stream).second ? spend_.content_bytes : spend_.content_bytes_again;
+    if (content.size() > left) {
       return;
     }
-    spend_.content_bytes -= content.size();
+    left -= content.size();
     // Operands keep one level: a TJ array's strings and numbers; an array in an array is read past.
     PdfLexer lexer(content, spend_.content, kMaxContentArray, /*kept_depth=*/1);
     std::vector<PdfObject> operands;
@@ -525,7 +534,7 @@ private:
     const State saved = state_;
     state_ = State{};
     force_line_ = true; // a form is a block of its own (a header, a stamp, a box): its text starts a line
-    Interpret(data->View(), inner, depth + 1);
+    Interpret(*data, inner, depth + 1);
     state_ = saved;
     force_line_ = true;
   }
@@ -743,6 +752,8 @@ private:
   std::unordered_map<uint32_t, std::unique_ptr<PdfFont>> fonts_by_object_;
   std::unordered_map<const PdfContainer*, std::pair<std::shared_ptr<const PdfContainer>, std::unique_ptr<PdfFont>>>
       direct_fonts_;
+  /** The content streams read so far (each held by the document's StreamData). */
+  std::unordered_set<const PdfStreamBytes*> read_;
 };
 
 struct Page {
