@@ -55,10 +55,10 @@ struct PictureViewerActions {
 /**
  * The picture viewer page (projects/in-app-reader ir3): a full-screen dark page, the picture fitted in it, zoomed by a
  * pinch, the wheel or a double tap and panned when zoomed. A pinch below the fit and a drag up or down at the fit
- * spring back on release; a drag far enough closes the page, like the close button, the back key and the edge swipe
- * (the touch side leaves the left edge strip to the shell). The bar has the close button, the title, "Open in another
- * app" and Share. Fingers come from its owner (touch(), ahead of the UI library); the mouse (drag, wheel, double click)
- * through DOM events on the picture's element. It knows nothing of files. UI thread.
+ * spring back on release; a one-finger drag far enough closes the page, like the close button, the back key and the
+ * edge swipe (the touch side leaves the left edge strip to the shell). The bar has the close button, the title, "Open
+ * in another app" and Share. Fingers come from its owner (touch(), ahead of the UI library); the mouse (drag, wheel,
+ * double click) through DOM events on the picture's element. It knows nothing of files. UI thread.
  */
 class PictureViewerPage : public ui::EventListener {
 public:
@@ -135,6 +135,8 @@ private:
   bool view_dirty_ = false;
   /** A finger or the mouse button was on the picture at the last Tick (its release may close the page). */
   bool held_ = false;
+  /** This hold had two fingers pinching: its pull springs back, never closes (a pinch drifts). */
+  bool pinched_ = false;
   std::chrono::steady_clock::time_point last_tick_{};
 
   // The data model.

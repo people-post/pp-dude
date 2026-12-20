@@ -462,6 +462,23 @@ TEST_F(PictureViewerPageTest, APullFarEnoughClosesAndAShortPullOrASmallPinchSpri
   settle();
   EXPECT_DOUBLE_EQ(page.frame()->zoom(), 1.0);
 
+  // A pinch that drifts down past kPullClosesDp while it shrinks the picture springs back too.
+  const float drift = static_cast<float>(PictureViewFrame::kPullClosesDp) + 40.f;
+  EXPECT_TRUE(feed(Finger(SDL_EVENT_FINGER_DOWN, 5, cx - 100, cy, 3000)));
+  EXPECT_TRUE(feed(Finger(SDL_EVENT_FINGER_DOWN, 6, cx + 100, cy, 3000)));
+  for (int i = 1; i <= 4; ++i) {
+    feed(Finger(SDL_EVENT_FINGER_MOTION, 5, cx - 100 + i * 10, cy + drift * i / 4, 3000 + i * 16));
+    feed(Finger(SDL_EVENT_FINGER_MOTION, 6, cx + 100 - i * 10, cy + drift * i / 4, 3000 + i * 16));
+    Frame();
+  }
+  ASSERT_GE(page.frame()->pull(), PictureViewFrame::kPullClosesDp) << "the premise: pulled as far as a closing drag";
+  feed(Finger(SDL_EVENT_FINGER_UP, 5, cx - 60, cy + drift, 3100));
+  feed(Finger(SDL_EVENT_FINGER_UP, 6, cx + 60, cy + drift, 3100));
+  Frame();
+  EXPECT_TRUE(page.IsOpen()) << "a drifting pinch does not close";
+  settle();
+  EXPECT_FALSE(page.frame()->Loose());
+
   drag(4, -(PictureViewFrame::kPullClosesDp + 10));
   EXPECT_FALSE(page.IsOpen());
   EXPECT_EQ(closed, std::vector<int>{5});

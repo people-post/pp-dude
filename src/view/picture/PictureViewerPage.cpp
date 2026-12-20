@@ -219,14 +219,18 @@ void PictureViewerPage::Tick() {
   if (const std::optional<FingerGestureDelta> moved = touch_.Take()) {
     // As the gesture header says: the pan, then the zoom about the fingers' midpoint (two fingers do not turn it).
     frame_->Pan(moved->pan_dx, moved->pan_dy, true);
+    pinched_ = pinched_ || moved->HasPinch();
     if (moved->scale != 1.0) {
       frame_->ZoomAt(moved->focus_x, moved->focus_y, moved->scale, true);
     }
     view_dirty_ = true;
   }
-  if (held_ && !held && frame_->PullCloses()) {
-    UserClosed(); // pulled far enough: let go, the page closes
+  if (held_ && !held && !pinched_ && frame_->PullCloses()) {
+    UserClosed(); // pulled far enough by one finger: let go, the page closes
     return;
+  }
+  if (!held) {
+    pinched_ = false; // a pinch's drift never closes; the next hold starts clean
   }
   held_ = held;
   const auto now = std::chrono::steady_clock::now();
@@ -375,6 +379,7 @@ void PictureViewerPage::Reset() {
   pending_ = false;
   view_dirty_ = false;
   held_ = false;
+  pinched_ = false;
   layer_id_ = -1;
   actions_ = {};
   title_ = "";
