@@ -1,0 +1,14 @@
+<svg width="680" height="120" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMinYMid meet">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="url(#g)"/>
+    </marker>
+    <linearGradient id="g" x1="0" x2="1" gradientTransform="skewX(10)"><stop offset="0" stop-color="#fff"/>
+      <stop offset="100%" stop-color="#000" stop-opacity=".5"/></linearGradient>
+    <radialGradient id="r" cx="50%" cy="50%" r="50%" fx="25%" spreadMethod="reflect"><stop offset="0" stop-color="red"/></radialGradient>
+  </defs>
+  <path d="M20 44 C 100 0, 200 100, 300 44 S 500 0, 660 44 Q 600 80 500 90 T 300 100 H 20 V 44 Z" stroke="#000"
+        fill="url(#r)" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text x="90" y="22" text-anchor="middle" dominant-baseline="middle" font-size="12">现阶段 &lt;now&gt;</text>
+  <text x="90" y="72" dx="1 2 3" font-style="italic"><![CDATA[a < b]]></text>
+</svg>

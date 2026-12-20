@@ -2134,6 +2134,7 @@ input.checkbox:checked {
   color: #ffffff;
 }
 
+.document-lead,
 .document-note,
 .document-marker {
   color: #ebebf599;
@@ -2150,6 +2151,25 @@ input.checkbox:checked {
 
 .document-block--rule {
   background-color: #54545899;
+}
+
+.document-code {
+  background-color: #7878803d;
+}
+
+.document-table,
+.document-cell {
+  border-color: #54545899;
+}
+
+/* A figure is drawn as on paper in both themes, and untinted (the svg rule above tints icons). */
+.document-figure {
+  background-color: #ffffff;
+  image-color: #ffffff;
+}
+
+.document-cell--head {
+  background-color: #7878803d;
 }
 
 /* Same white sheet as New chat; the cards are a light fill so nothing frames the sheet's inner padding. */

@@ -43,6 +43,9 @@ PDFs are read as text (ir2). A renderer (pdfium) is decided after ir2, with the 
 Hongwei: its build on every platform, its size, its licence notices. Encrypted PDFs likewise: out of scope, and the
 crypto primitives they need (pp-cpp-crypto has them, with no app-facing API) are the crypto owner's call.
 
+Decided 2026-12-20 (ir4, Hongwei): no external renderer for now. The renderers available are large; the app's own
+readers (text, structure, figures) and "Open in another app" cover a PDF. A new need opens this again.
+
 ## IR008 — Nothing read outlives the lock
 
 A document read from an attachment is plaintext in memory. The profile's lock, a sign-out and a profile switch pop
@@ -58,3 +61,26 @@ and every attribute are dropped; nothing is fetched (a remote picture, font or s
 was opened). Its look (layout, colours, fonts) is not kept: "Open in another app" is there for that. A page that only
 a script fills says so. The markup is never handed to the app's own markup engine (its attributes bind app actions),
 and a system web view would be its own decision, like IR007. Size limit 8 MiB, as for text.
+
+## IR010 — HTML structure is laid out by markup the app writes
+
+Added 2026-12-20 by Hongwei; amends IR009. The reader view keeps the structure our own documents depend on: tables,
+bold and italic, and diagrams drawn inline (`svg`). The file is still read only by the app's own reader
+(`present/document`), which keeps an allowlist of elements and drops every attribute but the few it reads itself
+(`colspan`, `rowspan`, `start`; an SVG's own allowlist below). From what it read, the view writes the app's own markup
+for the engine: its own elements and classes, every text escaped (`{{` is never bound). The file's markup never
+reaches the engine; IR009's other rules stand (nothing runs, nothing is fetched, its look is not kept).
+
+- Inline marks: `b`/`strong`, `i`/`em`, `code` within a block. Their depth is bounded; deeper marks keep their text.
+- Tables: rows and cells laid out as a table, header cells marked; `colspan` and `rowspan` read, each clamped to 16,
+  at most 4096 cells a table (the rest as text). A table wider than the page scrolls sideways on its own.
+- Figures: an inline `svg` is kept through its own allowlist (shapes, paths, text, groups, gradients and markers
+  defined in it; geometry, paint, stroke, opacity, transform and text attributes), with no `href`/`xlink:href`, no
+  `image`, `foreignObject`, `style`, `script`, animation or `url()` other than a reference to its own `#id`, and no
+  `use`. Path data, element count and depth are bounded, and the drawn size is capped before it is drawn. Its text is
+  drawn in the app's fonts. A figure's `figcaption` stays a paragraph under it.
+- Markdown gets the same inline marks and tables.
+- Limits (IR005): the new block kinds go through `SplitLongBlocks`, and the HTML, Markdown and document fuzz targets
+  cover them; the SVG allowlist has a fuzz target of its own and a hostile-input review round before it is merged,
+  as the PDF reader had.
+

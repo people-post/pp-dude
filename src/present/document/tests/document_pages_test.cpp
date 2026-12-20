@@ -129,6 +129,29 @@ TEST_F(DocumentPagesTest, OnlyAnAttachmentsPageOffersAnotherApp) {
   EXPECT_EQ(elsewhere_[0], (DocumentSource{"t1", "m9"}));
 }
 
+TEST_F(DocumentPagesTest, AnAttachmentsHtmlOrPdfSaysItIsASimpleView) {
+  // Read as an attachment is (ReadDocumentOf on a worker, then the source): HTML and PDF say so above their blocks.
+  ReadDocument html = ReadDocumentOf("page.html", DocumentFormat::Html, "<p>Hello</p>");
+  EXPECT_TRUE(html.simple_view);
+  html.source = DocumentSource{"t1", "m1"};
+  pages_.OpenRead(html);
+  EXPECT_EQ(std::string(pages_.ModelForTest().lead().c_str()).rfind("A simple view, kept inside this app", 0), 0u);
+
+  ReadDocument text = ReadDocumentOf("notes.txt", DocumentFormat::Text, "Hello");
+  EXPECT_FALSE(text.simple_view) << "text and Markdown are shown whole";
+  text.source = DocumentSource{"t1", "m2"};
+  pages_.OpenRead(text);
+  EXPECT_TRUE(pages_.ModelForTest().lead().empty());
+
+  pages_.Open({"Licences", DocumentFormat::Html, "<p>Licence</p>"});
+  EXPECT_TRUE(pages_.ModelForTest().lead().empty()) << "the app's own page has no other app to offer";
+
+  ReadDocument scan = ReadDocumentOf("scan.pdf", DocumentFormat::Pdf, "%PDF-1.4\n%%EOF\n");
+  scan.source = DocumentSource{"t1", "m3"};
+  pages_.OpenRead(scan);
+  EXPECT_TRUE(pages_.ModelForTest().lead().empty()) << "with nothing shown, the note says why instead";
+}
+
 TEST_F(DocumentPagesTest, TheLockPopsEveryAttachmentsPageAndClearsTheModel) {
   const int licence = pages_.Open({"Licence", DocumentFormat::Text, "licence text"});
   const int first = pages_.OpenRead(Read("a.txt", "secret a", "m1"));

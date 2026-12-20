@@ -4,10 +4,12 @@
 #include "present/document/HtmlText.h"
 
 #include "present/document/DocumentBlocks.h"
+#include "present/document/tests/DocumentBlockPrint.h"
 
 #include <gtest/gtest.h>
 
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace pp::dude::present {
@@ -35,7 +37,7 @@ TEST(HtmlTextTest, APageReadsAsHeadingsParagraphsItemsQuotesCodeAndRules) {
 </body></html>)";
   const std::vector<DocumentBlock> expected = {
       {Kind::Heading, 1, "", "Trip notes"},
-      {Kind::Paragraph, 0, "", "Leave at 8 am & meet at the station."},
+      {Kind::Paragraph, 0, "", "Leave at 8 am & meet at the station.", {{9, kDocumentBold}, {14, 0}}},
       {Kind::Lines, 0, "", "Line one\nLine two"},
       {Kind::Item, 0, kBullet, "Tickets"},
       {Kind::Item, 0, kBullet, "Water"},
@@ -50,17 +52,88 @@ TEST(HtmlTextTest, APageReadsAsHeadingsParagraphsItemsQuotesCodeAndRules) {
   EXPECT_EQ(HtmlBlocks(page), expected);
 }
 
-TEST(HtmlTextTest, ATablesRowsAreCodeWithItsCellsSplit) {
+DocumentBlock TableBlock(std::string text, std::vector<std::vector<DocumentCell>> rows) {
+  DocumentBlock block{Kind::Table, 0, "", std::move(text)};
+  block.rows = std::move(rows);
+  return block;
+}
+
+// A table keeps its rows and cells (IR010): header cells marked, spans read, its caption a paragraph above it; its
+// text is the same rows, cells split by " | ".
+TEST(HtmlTextTest, ATableKeepsItsRowsAndCells) {
   const std::string page =
       "<p>Before</p><table><caption>Times</caption><thead><tr><th>Stop</th><th>Time</th></tr>"
-      "</thead><tr><td><p>A</p></td><td>9:00<br>daily</td></tr><tr><td>B<td>9:30</table>"
+      "</thead><tr><td><p>A</p></td><td>9:00<br><b>daily</b></td></tr><tr><td>B<td>9:30</table>"
       "<p>After</p>";
   const std::vector<DocumentBlock> expected = {
       {Kind::Paragraph, 0, "", "Before"},
-      {Kind::Code, 0, "", "Times\nStop | Time\nA | 9:00 daily\nB | 9:30"},
+      {Kind::Paragraph, 0, "", "Times"},
+      TableBlock(
+          "Stop | Time\nA | 9:00 daily\nB | 9:30",
+          {{{"Stop", {}, true}, {"Time", {}, true}}, {{"A"}, {"9:00 daily", {{5, kDocumentBold}}}}, {{"B"}, {"9:30"}}}),
       {Kind::Paragraph, 0, "", "After"},
   };
   EXPECT_EQ(HtmlBlocks(page), expected);
+}
+
+// Spans are clamped (kDocumentMaxCellSpan), an empty cell keeps its place, a table inside a cell is its text, and
+// attributes other than the spans leave nothing.
+TEST(HtmlTextTest, ATablesSpansAreBoundedAndItsCellsKeepTheirPlaces) {
+  const std::vector<DocumentBlock> expected = {
+      TableBlock("a | b\nc | x y", {{{"a", {}, false, 16, 1}, {"", {}, false, 1, 2}, {"b", {}, false, 2, 1}},
+                                    {{"c", {}, false, 1, 1}, {"x y"}}}),
+  };
+  EXPECT_EQ(HtmlBlocks("<table><tr><td colspan=\"99999999999\">a<td rowspan=2 onclick=\"x()\"></td>"
+                       "<td colspan=' 2x' style=\"color:red\">b<tr><td colspan=0>c<td><table><tr><td>x<td>y"
+                       "</table></table>"),
+            expected);
+}
+
+// A table of more than kDocumentMaxTableCells cells is shown as text: its rows as code.
+TEST(HtmlTextTest, AHugeTableIsShownAsText) {
+  std::string page = "<table>";
+  for (size_t row = 0; row < 2 * kDocumentMaxTableCells / 4; ++row) {
+    page += "<tr><td>1<td>2<td>3<td>4";
+  }
+  page += "</table>";
+  const std::vector<DocumentBlock> blocks = HtmlBlocks(page);
+  ASSERT_EQ(blocks.size(), 1u);
+  EXPECT_EQ(blocks[0].kind, Kind::Code);
+  EXPECT_TRUE(blocks[0].rows.empty());
+  EXPECT_EQ(blocks[0].text.substr(0, 28), "1 | 2 | 3 | 4\n1 | 2 | 3 | 4\n");
+}
+
+// Bold, italic and code are kept as style runs (IR010); a space between two styles is in what they share; preformatted
+// text is code already; marks nest deep without growing.
+TEST(HtmlTextTest, BoldItalicAndCodeAreKept) {
+  EXPECT_EQ(HtmlBlocks("<p>a <strong>b <em>c</em></strong> <code>{{x}}</code> <kbd>K</kbd><i>i</i></p>"),
+            (std::vector<DocumentBlock>{{Kind::Paragraph,
+                                         0,
+                                         "",
+                                         "a b c {{x}} Ki",
+                                         {{2, kDocumentBold},
+                                          {4, kDocumentBold | kDocumentItalic},
+                                          {5, 0},
+                                          {6, kDocumentCode}, // the space between two codes is code
+                                          {13, kDocumentItalic}}}}));
+  EXPECT_EQ(HtmlBlocks("<pre><b>kept</b> as is</pre>"),
+            (std::vector<DocumentBlock>{{Kind::Code, 0, "", "kept as is"}}));
+  EXPECT_EQ(HtmlBlocks("<p><b>unclosed</p><p>next</p>"),
+            (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "unclosed", {{0, kDocumentBold}}},
+                                        {Kind::Paragraph, 0, "", "next", {{0, kDocumentBold}}}}))
+      << "as in a browser, an unclosed mark goes on";
+  std::string deep = "<p>";
+  for (int k = 0; k < 10000; ++k) {
+    deep += "<b><i>";
+  }
+  deep += "x";
+  for (int k = 0; k < 10000; ++k) {
+    deep += "</i></b>";
+  }
+  deep += "y</p>";
+  EXPECT_EQ(
+      HtmlBlocks(deep),
+      (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "xy", {{0, kDocumentBold | kDocumentItalic}, {1, 0}}}}));
 }
 
 // Nothing runs and nothing is fetched: a script's, a style's and a frame's content are dropped (markup inside a script
@@ -105,6 +178,31 @@ TEST(HtmlTextTest, WhiteSpaceIsCollapsedOutsidePre) {
 
 // What browsers forgive is read too: no html, head or body, unclosed elements, a head never closed, a lone '<', end
 // tags with nothing open, upper case and attributes with or without quotes.
+// A heading's number label, which the page's style set apart, gets a space before the title. Sibling spans stay
+// joined, though a flex row would set them apart: rich-text exports cut sentences and words into spans, and the markup
+// cannot tell the two apart without the style.
+TEST(HtmlTextTest, AHeadingsLabelIsKeptApartAndSiblingSpansStayJoined) {
+  EXPECT_EQ(HtmlBlocks("<h2><span class=\"no\">一</span>账本是什么</h2><h3><span>2.</span> <b>Two</b></h3>"),
+            (std::vector<DocumentBlock>{{Kind::Heading, 2, "", "一 账本是什么"},
+                                        {Kind::Heading, 3, "", "2. Two", {{3, kDocumentBold}}}}));
+  EXPECT_EQ(HtmlBlocks("<h1>Title <span>v2</span>beta</h1>"),
+            (std::vector<DocumentBlock>{{Kind::Heading, 1, "", "Title v2beta"}}))
+      << "only a span that starts the heading is a label";
+  EXPECT_EQ(HtmlBlocks("<h2><span class=\"c1\">账本</span><span class=\"c2\">是什么</span></h2>"),
+            (std::vector<DocumentBlock>{{Kind::Heading, 2, "", "账本是什么"}}))
+      << "a heading of rich-text runs: a span after the first is no title";
+  EXPECT_EQ(HtmlBlocks("<p><span>重要</span><span>的事情</span></p><p><span class=c1>Ex</span><span class=c2>ample"
+                       "</span></p>"),
+            (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "重要的事情"}, {Kind::Paragraph, 0, "", "Example"}}))
+      << "a rich-text export's runs";
+  EXPECT_EQ(HtmlBlocks("<div class=\"meta\"><span>用户简介</span><span>2026 年 12 月</span></div>"),
+            (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "用户简介2026 年 12 月"}}))
+      << "a flex row's pieces too: only a block between them breaks them apart";
+  EXPECT_EQ(HtmlBlocks("<p>Un<span>believ</span>able, <b>bold</b><i>italic</i></p>"),
+            (std::vector<DocumentBlock>{
+                {Kind::Paragraph, 0, "", "Unbelievable, bolditalic", {{14, kDocumentBold}, {18, kDocumentItalic}}}}));
+}
+
 TEST(HtmlTextTest, ATolerantReaderReadsUntidyPages) {
   EXPECT_EQ(HtmlBlocks("just text"), (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "just text"}}));
   EXPECT_EQ(HtmlBlocks("<HTML><HEAD><TITLE>t</TITLE><BODY><P CLASS=x>One<P>Two</div></span>"),

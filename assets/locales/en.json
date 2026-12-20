@@ -133,6 +133,7 @@
     "document.open_elsewhere": "Open in another app",
     "document.too_large": "This file is too large to show here.",
     "document.unreadable": "This file can't be shown here.",
+    "document.simple_view": "A simple view, kept inside this app so the file stays private: its text and structure, not its full look. To see everything, open it in another app, which then gets a copy of the file.",
     "document.open_elsewhere_title": "Open in another app?",
     "document.open_elsewhere_body": "The other app gets a copy of this file and can keep it.",
     "settings.help.tap_open": "{n} more taps to show Test options",

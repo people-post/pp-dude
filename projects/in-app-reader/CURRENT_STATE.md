@@ -61,8 +61,10 @@ stream copied per listing, a font rebuilt per form drawn, a lexer sent back over
 codespace ranges, an object stream's wrong indices, nested arrays in a content stream, huge numbers cast); each is
 bounded now, with a test, and small versions are seeds in the PDF corpus. A second pass found two more hangs (a filter
 that writes nothing, listed a million times; a long string copied per lookup), bounded the same way, and made a code's
-length in a composite font a few lookups. Five minutes of the fuzz target under ASan and UBSan found nothing. Files from pdfLaTeX, LibreOffice (Chinese, Japanese) and
-Ghostscript read as their text; they are seeds in the PDF corpus.
+length in a composite font a few lookups. A third, a fuzz run on the branch, found a form that draws itself 100 times,
+nested 8 deep: each draw lexed its bytes again (2 KB, 24 s under ASan); reading a stream again has its own budget now
+(4 MiB, about a second). Five minutes of the fuzz target under ASan and UBSan found nothing. Files from pdfLaTeX,
+LibreOffice (Chinese, Japanese) and Ghostscript read as their text; they are seeds in the PDF corpus.
 
 **ir5 built (IR009, added 2026-12-20).** An HTML file (text/html, application/xhtml+xml, `.html`, `.htm`, `.xhtml`)
 is read on the document page as a reader view (`HtmlBlocks`, `DocumentFormat::Html`): headings, paragraphs, line
@@ -71,11 +73,42 @@ and the head dropped; nothing fetched or run. Bytes that are not UTF-8 are read 
 another encoding. A page only its scripts fill says so (`document.html_needs_scripts`). Fuzz target
 `html_blocks_fuzz`. Links show as their words until blocks have inline links.
 
+**ir6 built: our own documents read cleanly.** A PDF's CJK radical and stroke code points become the ideographs
+they stand for (`CjkRadicals`, by the catalog's `/Lang`); our two Chrome-printed documents read as poppler reads them.
+An HTML heading's number label is set apart from its title; sibling spans stay joined.
+
+**ir7 built: inline marks and tables (IR010).** HTML and Markdown keep bold, italic and code, and tables as tables
+(header cells, spans, a caption above); the view writes the page's markup for them with every text escaped
+(`DocumentMarkup`), and a wide table scrolls on its own. The fuzz targets check the blocks and that the markup gives
+back exactly the document's text. Our two HTML documents show their tables (with their row spans) and bold.
+
+**ir8 built: figures (IR010).** An HTML page's inline `svg` is a figure block: read through its own allowlist into
+nodes, every value read and written again, `use` drawn by copying what it names, markers, patterns and gradients kept by
+their ids, and bounds on what it keeps and on what the renderer draws (DESIGN § Structure, Figures). The view writes the
+app's `svg` with everything escaped, its text in the app's fonts, on white and untinted in both themes. A fuzz target of
+its own reads any bytes and has the renderer draw what it keeps. Our two HTML documents' five figures draw as in a
+browser (`scripts/dev/page_shot.sh`). The hostile-input review round IR010 asks for (2026-12-20) found no injection and
+no external load, and seven ways to make a figure cost far more than its bounds meant (markers on rects, text in
+markers, dashed curves huge in their own units, stacked glyphs, opacity on many shapes, reflected curve points, a long
+points list copied); each is bounded now, with a test, and the review's inputs draw in milliseconds (DESIGN § Structure,
+Figures).
+
 **Long documents drawn a window at a time (ir2).** The document page draws at most four chunks of a document (16 KiB
 of text or 50 blocks each) and moves that window as the reader scrolls near either end (`DocumentWindow`); a space as
 tall as the chunks left above stands in their place, so the view does not jump. Every document page has it: text,
 Markdown, HTML and PDF. Tests: the rule alone, and the real page on the real stylesheets scrolled down and back up
 with the line in view kept in place.
 
-Not yet: ir4 (the renderer decision). Tried on an iPhone: pinch zoom (2026-12-20); the pull and the edge swipe are
-not yet tried on a device. Not tried: trackpads.
+**ir9 built: PDF paragraphs.** A page's lines are joined back into paragraphs where the text runs on, each paragraph a
+block of its own (DESIGN § PDF): our two Chinese documents, a Chrome-printed page and a LaTeX one read as paragraphs,
+with tables, short lines, indented starts and two-line labels kept as drawn, and the gaps between paragraphs drawn
+(`scripts/dev/page_shot.sh`). Chrome's files have their paragraph gaps read too (their page is turned over).
+
+**A simple view says so.** An attachment's HTML or PDF page says above its text that it is a simple view kept in the app
+for privacy, and that another app shows everything but gets a copy (DESIGN, "A simple view says so"); English and
+Chinese drawn (`scripts/dev/page_shot.sh ... attachment FILE`, `--language`).
+
+**ir4 decided (IR007, 2026-12-20):** no external PDF renderer for now; renderers are large. Every phase is done.
+
+Tried on an iPhone: pinch zoom (2026-12-20); the pull and the edge swipe are not yet tried on a device. Not tried:
+trackpads.

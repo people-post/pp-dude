@@ -5,3 +5,12 @@
 # from C2y. quirc is vendored as-is (third_party/README.md, re-imported by script), so this one stays.
 [nonnull-attribute]
 src:*/third_party/quirc/lib/quirc.c
+
+# plutovg (lunasvg's rasterizer, vendored in pp-cpp-ui; found by svg_figure_fuzz, projects/in-app-reader IR010) on an
+# empty outline: ft_stroke_border_export copies 0 points from a still-null border, memcpy(dst, NULL, 0), and
+# plutovg_span_buffer_intersect sets an end pointer from an empty span array, NULL + 0. Both harmless (no byte read)
+# and defined from C2y; with pp-cpp-ui, dropped by the pin that brings its fix.
+[nonnull-attribute]
+src:*/third_party/lunasvg/plutovg/source/plutovg-ft-stroker.c
+[pointer-overflow]
+src:*/third_party/lunasvg/plutovg/source/plutovg-rasterize.c

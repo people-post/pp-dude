@@ -7,7 +7,7 @@
 
 namespace pp::dude::view {
 
-/** A chunk of a document's blocks ends once it holds this much text or this many blocks (a PDF page is one block). */
+/** A chunk of a document's blocks ends once it holds this much text or this many blocks (a PDF paragraph is one). */
 inline constexpr size_t kDocumentChunkBytes = 16 * 1024;
 inline constexpr size_t kDocumentChunkBlocks = 50;
 /** The page draws at most this many chunks at once: a long document never puts more than a few hundred blocks, or

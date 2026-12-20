@@ -18,7 +18,8 @@ auto& log() {
   return logger;
 }
 
-/** Process-lifetime buffer for a font file (valid until after ui::Shutdown). Empty when it could not be read. */
+} // namespace
+
 const std::vector<ui::byte>& FontFileBytes(const std::string& path) {
   static std::map<std::string, std::vector<ui::byte>> buffers;
   auto [it, added] = buffers.try_emplace(path);
@@ -58,8 +59,6 @@ const std::vector<ui::byte>& FontFileBytes(const std::string& path) {
   log().info << "Loaded font file once (" << (length / (1024 * 1024)) << " MiB): " << path;
   return bytes;
 }
-
-} // namespace
 
 bool LoadFallbackFaceFromFile(const std::string& path, const std::string& family, const int weight,
                               const int face_index) {

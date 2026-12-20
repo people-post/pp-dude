@@ -1,12 +1,18 @@
 #include "present/document/HtmlText.h"
 
+#include "present/document/SvgFigure.h"
+
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 
 namespace pp::dude::present {
 namespace {
+
+/** Open bold, italic or code marks counted at most (deeper ones keep their text, IR005). */
+constexpr int kMaxMarkDepth = 32;
 
 /** The elements the reader acts on; any other tag (span, a, b, font, a custom one) is ignored, its text kept. */
 enum class Tag : uint8_t {
@@ -430,8 +436,13 @@ private:
       ++at;
     }
     const Tag tag = TagOf(name);
+    if (tag == Tag::Svg && !closing && skip_ == 0 && table_ == 0 && pre_ == 0) {
+      return Figure(lt);
+    }
     Attributes attributes;
     at = ReadAttributes(at, tag, attributes);
+    Spans(name == "span", closing);
+    Marks(name, closing);
     if (closing) {
       EndTag(tag);
       return at;
@@ -449,9 +460,66 @@ private:
     return at;
   }
 
+  /**
+   * An inline `svg` at `lt`: a figure block when it is one (projects/in-app-reader IR010, SvgFigure.h), else left out
+   * with its content as before (an icon leaves a space). Where reading goes on: after its end tag.
+   */
+  size_t Figure(const size_t lt) {
+    const size_t end = SvgEnd(lt);
+    std::optional<DocumentFigure> figure = ReadSvgFigure(text_.substr(lt, end - lt));
+    if (!figure) {
+      Space();
+      return end;
+    }
+    Flush();
+    DocumentBlock block;
+    block.kind = DocumentBlock::Kind::Figure;
+    block.text = FigureWords(*figure);
+    block.figure = std::move(*figure);
+    blocks_.push_back(std::move(block));
+    return end;
+  }
+
+  /** After the '>' of the end tag of the `svg` at `lt` (an `svg` inside it counted), or the page's end. */
+  size_t SvgEnd(const size_t lt) const {
+    constexpr std::string_view kName = "svg";
+    int depth = 0;
+    for (size_t at = text_.find('<', lt); at != std::string_view::npos; at = text_.find('<', at + 1)) {
+      const bool closing = at + 1 < text_.size() && text_[at + 1] == '/';
+      const size_t name_at = at + (closing ? 2 : 1);
+      const size_t after = name_at + kName.size();
+      if (after >= text_.size()) {
+        break;
+      }
+      bool same = true;
+      for (size_t k = 0; k < kName.size() && same; ++k) {
+        same = Lower(text_[name_at + k]) == kName[k];
+      }
+      if (!same || !(IsHtmlSpace(text_[after]) || text_[after] == '/' || text_[after] == '>')) {
+        continue;
+      }
+      const size_t close = text_.find('>', after);
+      if (close == std::string_view::npos) {
+        break;
+      }
+      if (closing) {
+        if (--depth <= 0) {
+          return close + 1;
+        }
+      } else if (text_[close - 1] != '/') {
+        ++depth;
+      } else if (depth == 0) {
+        return close + 1; // <svg/>
+      }
+    }
+    return text_.size();
+  }
+
   struct Attributes {
     std::string alt;
     std::string start;
+    int colspan = 1;
+    int rowspan = 1;
     bool self_closing = false;
   };
 
@@ -505,6 +573,9 @@ private:
         attributes.alt = Decoded(text_.substr(value_at, value_end - value_at));
       } else if (tag == Tag::Ol && name == "start") {
         attributes.start = std::string(text_.substr(value_at, std::min<size_t>(value_end - value_at, 12)));
+      } else if ((tag == Tag::Td || tag == Tag::Th) && (name == "colspan" || name == "rowspan")) {
+        const int span = ParseSpan(text_.substr(value_at, value_end - value_at));
+        (name == "colspan" ? attributes.colspan : attributes.rowspan) = span;
       }
     }
     return text_.size();
@@ -560,6 +631,15 @@ private:
       EndTag(Tag::Li); // a new item ends the one open, as in a browser
     }
     Breaks(tag);
+    if ((tag == Tag::Td || tag == Tag::Th) && table_ == 1) {
+      cell_open_ = true; // the cell before it was ended by Breaks
+      cell_header_ = tag == Tag::Th;
+      cell_colspan_ = attributes.colspan;
+      cell_rowspan_ = attributes.rowspan;
+    }
+    if (tag == Tag::Caption && table_ == 1) {
+      caption_open_ = true; // its text goes above the table, not into a row
+    }
     Open open{tag};
     if (IsList(tag)) {
       open.ordered = tag == Tag::Ol;
@@ -688,6 +768,19 @@ private:
     }
   }
 
+  /** A cell's colspan or rowspan: its leading digits, 1 to kDocumentMaxCellSpan (1 when there are none). */
+  static int ParseSpan(const std::string_view value) {
+    int number = 0;
+    size_t k = 0;
+    while (k < value.size() && IsHtmlSpace(value[k])) {
+      ++k;
+    }
+    for (; k < value.size() && value[k] >= '0' && value[k] <= '9'; ++k) {
+      number = std::min(number * 10 + (value[k] - '0'), 1000);
+    }
+    return std::clamp(number, 1, kDocumentMaxCellSpan);
+  }
+
   static int ParseStart(const std::string& value) {
     int number = 0;
     bool negative = false;
@@ -705,11 +798,75 @@ private:
     return negative ? -number : number;
   }
 
+  /**
+   * A heading's number label (`<h2><span class="no">1</span>Title</h2>`) is set apart by the page's style; with the
+   * style gone, a space keeps it from the title. Only a span that starts the heading's text and is followed by text
+   * outside a span counts (a heading made of spans is runs: no space). Sibling spans stay joined: rich-text exports
+   * (word processors, saved articles) cut a sentence, even a word, into spans.
+   */
+  void Spans(const bool span, const bool closing) {
+    if (!span || skip_ > 0 || pre_ > 0) {
+      return;
+    }
+    if (!closing) {
+      if (label_ended_) {
+        label_ended_ = false; // a second span: the heading is runs of text, not a label and a title
+        return;
+      }
+      label_span_ = heading_ > 0 && buffer_.empty();
+    } else if (label_span_) {
+      label_ended_ = true;
+      label_span_ = false;
+    }
+  }
+
+  /**
+   * Bold (`b`, `strong`), italic (`i`, `em`) and code (`code`, `kbd`, `samp`, `tt`) as the text's styles. Each is a
+   * count of open marks, at most kMaxMarkDepth (deeper ones keep their text); an end tag with none open is nothing.
+   * They are not open elements: a mark left open runs on, as a browser carries it into the next paragraph.
+   */
+  void Marks(const std::string& name, const bool closing) {
+    int* count = nullptr;
+    if (name == "b" || name == "strong") {
+      count = &bold_;
+    } else if (name == "i" || name == "em") {
+      count = &italic_;
+    } else if (name == "code" || name == "kbd" || name == "samp" || name == "tt") {
+      count = &code_;
+    }
+    if (!count || skip_ > 0) {
+      return;
+    }
+    if (!closing) {
+      *count = std::min(*count + 1, kMaxMarkDepth);
+    } else if (*count > 0) {
+      --*count;
+    }
+  }
+
+  /** The style text gets here: none in preformatted text (a code block already). */
+  uint8_t Style() const {
+    if (pre_ > 0) {
+      return 0;
+    }
+    return static_cast<uint8_t>((bold_ > 0 ? kDocumentBold : 0) | (italic_ > 0 ? kDocumentItalic : 0) |
+                                (code_ > 0 ? kDocumentCode : 0));
+  }
+
+  void Append(const char c) {
+    buffer_.push_back(c);
+    buffer_styles_.push_back(Style());
+  }
+
   // Text.
 
   void Text(const std::string& text) {
     if (skip_ > 0 || text.empty()) {
       return;
+    }
+    if (label_ended_ && text.find_first_not_of(" \t\n\r\f") != std::string::npos) {
+      label_ended_ = false;
+      Space(); // a heading's label before its title
     }
     if (pre_ > 0 && table_ == 0) {
       for (size_t k = 0; k < text.size(); ++k) {
@@ -725,7 +882,7 @@ private:
           continue;
         }
         pre_fresh_ = false;
-        buffer_.push_back(c);
+        Append(c);
       }
       return;
     }
@@ -735,10 +892,12 @@ private:
         continue;
       }
       if (pending_space_ && !buffer_.empty() && buffer_.back() != '\n') {
+        // A space between styles is in what both sides share: "at <b>8 am</b> and" bolds no space.
         buffer_.push_back(' ');
+        buffer_styles_.push_back(static_cast<uint8_t>(buffer_styles_.back() & Style()));
       }
       pending_space_ = false;
-      buffer_.push_back(c);
+      Append(c);
     }
   }
 
@@ -746,19 +905,27 @@ private:
 
   void LineBreak() {
     if (pre_ > 0) {
-      buffer_.push_back('\n');
+      Append('\n');
       return;
     }
     if (!buffer_.empty()) {
-      buffer_.push_back('\n');
+      Append('\n');
     }
     pending_space_ = false;
   }
 
-  /** The buffer's text: trimmed, at most one empty line in a row (code keeps its leading spaces). */
-  std::string TakeBuffer(const bool code) {
+  /** A text taken from the buffer, with its styles. */
+  struct Taken {
     std::string text;
+    std::vector<DocumentStyleRun> styles;
+  };
+
+  /** The buffer's text: trimmed, at most one empty line in a row (code keeps its leading spaces); its styles kept. */
+  Taken TakeBuffer(const bool code) {
+    std::string text;
+    std::vector<uint8_t> styles;
     text.swap(buffer_);
+    styles.swap(buffer_styles_);
     pending_space_ = false;
     size_t begin = 0;
     while (begin < text.size() && (text[begin] == '\n' || (!code && IsHtmlSpace(text[begin])))) {
@@ -768,8 +935,10 @@ private:
     while (end > begin && IsHtmlSpace(text[end - 1])) {
       --end;
     }
-    std::string out;
-    out.reserve(end - begin);
+    Taken out;
+    out.text.reserve(end - begin);
+    std::vector<uint8_t> kept;
+    kept.reserve(end - begin);
     int newlines = 0;
     for (size_t k = begin; k < end; ++k) {
       if (text[k] == '\n') {
@@ -778,67 +947,102 @@ private:
           continue;
         }
         if (!code) {
-          while (!out.empty() && out.back() == ' ') {
-            out.pop_back();
+          while (!out.text.empty() && out.text.back() == ' ') {
+            out.text.pop_back();
+            kept.pop_back();
           }
         }
       } else {
         newlines = 0;
       }
-      out.push_back(text[k]);
+      out.text.push_back(text[k]);
+      kept.push_back(k < styles.size() ? styles[k] : 0);
+    }
+    for (size_t k = 0; k < kept.size(); ++k) {
+      AppendStyleRun(out.styles, static_cast<uint32_t>(k), kept[k]);
     }
     return out;
   }
 
   /** The text so far as a block of the kind its place says. */
   void Flush() {
+    label_span_ = false;
+    label_ended_ = false;
     if (table_ > 0) {
       return; // a table's text goes into its cells
     }
     const bool code = pre_ > 0;
-    std::string text = TakeBuffer(code);
-    if (text.empty()) {
+    Taken taken = TakeBuffer(code);
+    if (taken.text.empty()) {
       return;
     }
+    DocumentBlock block;
+    block.text = std::move(taken.text);
+    block.styles = std::move(taken.styles);
     if (code) {
-      blocks_.push_back({DocumentBlock::Kind::Code, 0, {}, std::move(text)});
-      return;
-    }
-    if (heading_ > 0) {
-      for (char& c : text) {
+      block.kind = DocumentBlock::Kind::Code;
+    } else if (heading_ > 0) {
+      for (char& c : block.text) {
         c = c == '\n' ? ' ' : c;
       }
-      blocks_.push_back({DocumentBlock::Kind::Heading, std::min(heading_level_, 3), {}, std::move(text)});
-      return;
-    }
-    if (!lists_.empty() && open_[lists_.back()].tag == Tag::Li && !open_[lists_.back()].marker_used) {
+      block.kind = DocumentBlock::Kind::Heading;
+      block.level = std::min(heading_level_, 3);
+    } else if (!lists_.empty() && open_[lists_.back()].tag == Tag::Li && !open_[lists_.back()].marker_used) {
       Open& item = open_[lists_.back()];
       item.marker_used = true; // an item's later paragraphs are plain ones
-      blocks_.push_back({DocumentBlock::Kind::Item, 0, item.marker, std::move(text)});
-      return;
+      block.kind = DocumentBlock::Kind::Item;
+      block.marker = item.marker;
+    } else if (quote_ > 0) {
+      block.kind = DocumentBlock::Kind::Quote;
+    } else {
+      block.kind =
+          block.text.find('\n') != std::string::npos ? DocumentBlock::Kind::Lines : DocumentBlock::Kind::Paragraph;
     }
-    if (quote_ > 0) {
-      blocks_.push_back({DocumentBlock::Kind::Quote, 0, {}, std::move(text)});
-      return;
-    }
-    const bool lines = text.find('\n') != std::string::npos;
-    blocks_.push_back({lines ? DocumentBlock::Kind::Lines : DocumentBlock::Kind::Paragraph, 0, {}, std::move(text)});
+    blocks_.push_back(std::move(block));
   }
 
-  // Tables: their rows as code, cells split by " | ".
+  // Tables: their rows and cells (a Table block), and the same rows as text, cells split by " | ".
 
   void EndCell() {
-    std::string cell = TakeBuffer(false);
-    for (char& c : cell) {
+    Taken cell = TakeBuffer(false);
+    for (char& c : cell.text) {
       c = c == '\n' ? ' ' : c;
     }
-    if (!cell.empty()) {
-      cells_.push_back(std::move(cell));
+    if (!cell.text.empty()) {
+      cells_.push_back(cell.text);
     }
+    if (cell_open_ || !cell.text.empty()) { // an empty cell keeps its place; stray text in a row is a cell of its own
+      row_cells_.push_back({std::move(cell.text), std::move(cell.styles), cell_header_, cell_colspan_, cell_rowspan_});
+    }
+    cell_open_ = false;
+    cell_header_ = false;
+    cell_colspan_ = 1;
+    cell_rowspan_ = 1;
   }
 
   void EndRow() {
+    if (caption_open_) {
+      caption_open_ = false;
+      Taken caption = TakeBuffer(false);
+      for (char& c : caption.text) {
+        c = c == '\n' ? ' ' : c;
+      }
+      if (caption_.text.empty()) {
+        caption_ = std::move(caption);
+      }
+      return;
+    }
     EndCell();
+    if (!row_cells_.empty()) {
+      table_cells_ += row_cells_.size();
+      if (table_cells_ > kDocumentMaxTableCells) {
+        too_many_cells_ = true; // shown as text
+        table_rows_.clear();
+      } else if (!too_many_cells_) {
+        table_rows_.push_back(std::move(row_cells_));
+      }
+      row_cells_.clear();
+    }
     if (cells_.empty()) {
       return;
     }
@@ -854,10 +1058,26 @@ private:
 
   void EndTable() {
     EndRow();
-    if (!rows_.empty()) {
-      blocks_.push_back({DocumentBlock::Kind::Code, 0, {}, std::move(rows_)});
-      rows_.clear();
+    if (!caption_.text.empty()) {
+      DocumentBlock block;
+      block.text = std::move(caption_.text);
+      block.styles = std::move(caption_.styles);
+      blocks_.push_back(std::move(block));
     }
+    caption_ = {};
+    if (!rows_.empty()) {
+      DocumentBlock block;
+      block.kind = too_many_cells_ || table_rows_.empty() ? DocumentBlock::Kind::Code : DocumentBlock::Kind::Table;
+      block.text = std::move(rows_);
+      if (block.kind == DocumentBlock::Kind::Table) {
+        block.rows = std::move(table_rows_);
+      }
+      blocks_.push_back(std::move(block));
+    }
+    rows_.clear();
+    table_rows_.clear();
+    table_cells_ = 0;
+    too_many_cells_ = false;
   }
 
   std::string_view text_;
@@ -874,15 +1094,35 @@ private:
   int heading_level_ = 1;
   int table_ = 0;
   std::string buffer_;
+  std::vector<uint8_t> buffer_styles_; ///< each byte of buffer_'s style
+  bool caption_open_ = false;          ///< the table's caption is being read
+  Taken caption_;                      ///< a table's caption: a paragraph above it
+  int bold_ = 0;
+  int italic_ = 0;
+  int code_ = 0;
   bool pending_space_ = false;
+  bool label_span_ = false;  ///< the open span started a heading's text
+  bool label_ended_ = false; ///< that span ended; the heading's text that follows gets a space before it
   std::vector<std::string> cells_;
   std::string rows_;
+  std::vector<DocumentCell> row_cells_;
+  std::vector<std::vector<DocumentCell>> table_rows_;
+  size_t table_cells_ = 0;
+  bool too_many_cells_ = false;
+  bool cell_open_ = false;
+  bool cell_header_ = false;
+  int cell_colspan_ = 1;
+  int cell_rowspan_ = 1;
 };
 
 } // namespace
 
 std::vector<DocumentBlock> HtmlBlocks(const std::string_view text) {
   return HtmlReader().Read(text);
+}
+
+std::string HtmlDecoded(const std::string_view text) {
+  return Decoded(text);
 }
 
 bool HtmlHasScript(const std::string_view text) {

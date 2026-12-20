@@ -1,5 +1,6 @@
 #pragma once
 
+#include "view/document/DocumentMarkup.h"
 #include "view/document/DocumentWindow.h"
 
 #include <ui/base/Types.h>
@@ -26,12 +27,23 @@ namespace pp::dude::view {
  */
 class DocumentModel {
 public:
-  /** One block. `kind` names its look: h1, h2, h3, p, lines, item, quote, code or rule. */
+  /** One block. `kind` names its look: h1, h2, h3, p, lines, item, quote, code, rule or table. */
   struct Row {
     ui::String kind;
     /** A list item's "•" or "2."; "" otherwise. */
     ui::String marker;
     ui::String text;
+    /** Where `text` is bold, italic or code; empty when it is all plain. */
+    std::vector<StyleRun> styles;
+    /** A table's rows of cells; `text` is the same table as text. */
+    std::vector<std::vector<TableCell>> table;
+    /** A figure's nodes (IR010); `text` is its words. */
+    Figure figure;
+    /**
+     * What the page draws in place of `text` when the block is styled, a table or a figure (DocumentMarkup); ""
+     * otherwise. Only the rows drawn have it: it is made when the window takes them.
+     */
+    ui::String body_rml;
 
     bool operator==(const Row&) const = default;
   };
@@ -41,10 +53,11 @@ public:
   void Bind(ui::DataModelConstructor& ctor);
 
   /**
-   * Shows `rows`; with none, `note` says why. `open_elsewhere`: the page offers "Open in another app". The same rows
-   * again (the page back on top) keep the window where the reader left it; others start at the top.
+   * Shows `rows`; with none, `note` says why. `open_elsewhere`: the page offers "Open in another app". `lead`, said
+   * above the rows when there are some: a simple view says so. The same rows again (the page back on top) keep the
+   * window where the reader left it; others start at the top.
    */
-  void Show(std::vector<Row> rows, ui::String note, bool open_elsewhere = false);
+  void Show(std::vector<Row> rows, ui::String note, bool open_elsewhere = false, ui::String lead = {});
   /**
    * The page scrolled to `scroll_top` of `scroll_height` in a viewport `client_height` tall: near the bottom the window
    * takes the next chunk (`space_before`, as DocumentWindow::GrowDown), near the top the chunk above. True when the
@@ -64,6 +77,7 @@ public:
   /** The space drawn above the first row, in the page's pixels ("12.5px"). */
   const ui::String& top_space() const { return top_space_; }
   const ui::String& note() const { return note_; }
+  const ui::String& lead() const { return lead_; }
   bool open_elsewhere() const { return open_elsewhere_; }
 
 private:
@@ -76,6 +90,7 @@ private:
   std::vector<Row> rows_;
   ui::String top_space_ = "0px";
   ui::String note_;
+  ui::String lead_;
   bool open_elsewhere_ = false;
   std::function<void()> on_open_elsewhere_;
 };

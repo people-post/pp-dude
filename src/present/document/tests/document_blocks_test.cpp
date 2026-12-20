@@ -1,6 +1,7 @@
 // How a document page reads a file (DocumentBlocks): the format by the file's name, plain text as paragraphs with their
 // line breaks, and Markdown simply (headings, paragraphs, items, quotes, code, tables, rules; inline marks taken off).
 #include "present/document/DocumentBlocks.h"
+#include "present/document/tests/DocumentBlockPrint.h"
 
 #include <gtest/gtest.h>
 
@@ -31,6 +32,12 @@ TEST(DocumentBlocksTest, PlainTextIsParagraphsThatKeepTheirLines) {
   EXPECT_EQ(TextBlocks("\xEF\xBB\xBFMIT License\r\n\r\n\r\nPermission is hereby granted,  \r\nfree of charge,\r\n"),
             expected);
   EXPECT_TRUE(TextBlocks("  \n\n").empty());
+}
+
+DocumentBlock TableOf(std::string text, std::vector<std::vector<DocumentCell>> rows) {
+  DocumentBlock block{Kind::Table, 0, "", std::move(text)};
+  block.rows = std::move(rows);
+  return block;
 }
 
 TEST(DocumentBlocksTest, MarkdownReadsItsBlocks) {
@@ -65,7 +72,11 @@ keep   this
 )";
   const std::vector<DocumentBlock> expected = {
       {Kind::Heading, 1, "", "Title"},
-      {Kind::Paragraph, 0, "", "Some bold words and code on two lines, with a link and a picture."},
+      {Kind::Paragraph,
+       0,
+       "",
+       "Some bold words and code on two lines, with a link and a picture.",
+       {{5, kDocumentBold}, {9, 0}, {20, kDocumentCode}, {24, 0}}},
       {Kind::Heading, 1, "", "Second"},
       {Kind::Heading, 2, "", "Section"},
       {Kind::Item, 0, kBullet, "one"},
@@ -74,10 +85,79 @@ keep   this
       {Kind::Quote, 0, "", "quoted words"},
       {Kind::Rule, 0, "", ""},
       {Kind::Code, 0, "", "keep   this\n  ### not a heading"},
-      {Kind::Code, 0, "", "| a | b |\n| 1 | 2 |"},
+      TableOf("a | b\n1 | 2", {{{"a", {}, true}, {"b", {}, true}}, {{"1"}, {"2"}}}),
       {Kind::Heading, 3, "", "Deep heading"},
   };
   EXPECT_EQ(MarkdownBlocks(text), expected);
+}
+
+// Markdown's inline marks (IR010): code, bold and italic with `*` or `_` (never `_` inside a word), three marks for
+// both, over a line's end too; an emphasis never closed, an escaped mark and a lone backtick are their characters.
+TEST(DocumentBlocksTest, MarkdownsBoldItalicAndCodeAreKept) {
+  const auto one = [](const char* text) {
+    const std::vector<DocumentBlock> blocks = MarkdownBlocks(text);
+    return blocks.size() == 1 ? blocks[0] : DocumentBlock{};
+  };
+  EXPECT_EQ(one("a *it* __bo__ ***both*** _x_"), (DocumentBlock{Kind::Paragraph,
+                                                                0,
+                                                                "",
+                                                                "a it bo both x",
+                                                                {{2, kDocumentItalic},
+                                                                 {4, 0},
+                                                                 {5, kDocumentBold},
+                                                                 {7, 0},
+                                                                 {8, kDocumentBold | kDocumentItalic},
+                                                                 {12, 0},
+                                                                 {13, kDocumentItalic}}}));
+  EXPECT_EQ(one("**bold\nover lines**"),
+            (DocumentBlock{Kind::Paragraph, 0, "", "bold over lines", {{0, kDocumentBold}}}));
+  EXPECT_EQ(one("snake_case_name and 2 * 3 * 4 and *open"),
+            (DocumentBlock{Kind::Paragraph, 0, "", "snake_case_name and 2 * 3 * 4 and *open"}));
+  EXPECT_EQ(one("\\*not\\* \\`x\\` a ` b"), (DocumentBlock{Kind::Paragraph, 0, "", "*not* `x` a ` b"}));
+  EXPECT_EQ(one("``a `tick` b`` and `**not bold**` [*see* `x`](u)"), (DocumentBlock{Kind::Paragraph,
+                                                                                    0,
+                                                                                    "",
+                                                                                    "a `tick` b and **not bold** see x",
+                                                                                    {{0, kDocumentCode},
+                                                                                     {10, 0},
+                                                                                     {15, kDocumentCode},
+                                                                                     {27, 0},
+                                                                                     {28, kDocumentItalic},
+                                                                                     {31, 0},
+                                                                                     {32, kDocumentCode}}}));
+  EXPECT_EQ(one("## A `code` title"),
+            (DocumentBlock{Kind::Heading, 2, "", "A code title", {{2, kDocumentCode}, {6, 0}}}));
+}
+
+// A table needs its |---| row after the header; cells keep their marks and `\|` is a pipe in one; a table of too many
+// cells, or with no |---| row, is its lines.
+TEST(DocumentBlocksTest, AMarkdownTableKeepsItsCells) {
+  EXPECT_EQ(MarkdownBlocks("| *a* | b \\| c |\n|:-|-:|\n| `1` |\n| 3 | 4 | 5 |\n"),
+            (std::vector<DocumentBlock>{
+                TableOf("a | b | c\n1\n3 | 4 | 5", {{{"a", {{0, kDocumentItalic}}, true}, {"b | c", {}, true}},
+                                                    {{"1", {{0, kDocumentCode}}}},
+                                                    {{"3"}, {"4"}, {"5"}}})}));
+  EXPECT_EQ(MarkdownBlocks("| no | rule |\n| 1 | 2 |"),
+            (std::vector<DocumentBlock>{{Kind::Code, 0, "", "| no | rule |\n| 1 | 2 |"}}));
+  std::string huge = "| a | b |\n|---|---|\n";
+  for (size_t row = 0; row < kDocumentMaxTableCells; ++row) {
+    huge += "| 1 | 2 |\n";
+  }
+  const std::vector<DocumentBlock> blocks = MarkdownBlocks(huge);
+  ASSERT_EQ(blocks.size(), 1u);
+  EXPECT_EQ(blocks[0].kind, Kind::Code);
+}
+
+// The marks are read in time linear in the text, however it is made to search.
+TEST(DocumentBlocksTest, MarkdownsMarksStayLinearOnHostileText) {
+  for (const char* unit : {"[", "[a](", "`` ` ", "*a ", "_a* ", "![x]", "\\*", "**a __b "}) {
+    std::string text;
+    while (text.size() < 2'000'000) {
+      text += unit;
+    }
+    const std::vector<DocumentBlock> blocks = SplitLongBlocks(MarkdownBlocks(text));
+    ASSERT_FALSE(blocks.empty()) << unit;
+  }
 }
 
 TEST(DocumentBlocksTest, ACommentRunningOverLinesIsDropped) {
@@ -172,6 +252,116 @@ TEST(DocumentBlocksTest, ALongBlockIsCutIntoBlocksOfTheSameKind) {
 
   const std::vector<DocumentBlock> small = {{Kind::Heading, 1, "", "Title"}, {Kind::Rule, 0, "", ""}};
   EXPECT_EQ(SplitLongBlocks(small), small);
+}
+
+// A table of empty cells is no small block (each cell counts kDocumentCellBytes): it is cut between rows into tables
+// of at most 256 cells, and a row of more cells than that alone is shown as text. From a page: 4096 cells, 37 KB.
+TEST(DocumentBlocksTest, ATableOfEmptyCellsIsCutByItsCells) {
+  DocumentBlock table{Kind::Table, 0, "", "x"};
+  for (int row = 0; row < 64; ++row) {
+    table.rows.emplace_back(64);
+  }
+  table.rows[0][0].text = "x";
+  const std::vector<DocumentBlock> parts = SplitLongBlocks({table});
+  ASSERT_EQ(parts.size(), 22u) << "three rows of 64 cells a part (a row: 64 x 32 bytes, its text and a line break)";
+  size_t cells = 0;
+  for (const DocumentBlock& part : parts) {
+    EXPECT_EQ(part.kind, Kind::Table);
+    EXPECT_LE(DocumentBlockBytes(part), kDocumentBlockMaxBytes);
+    for (const std::vector<DocumentCell>& row : part.rows) {
+      cells += row.size();
+    }
+  }
+  EXPECT_EQ(cells, 4096u);
+
+  DocumentBlock wide{Kind::Table, 0, "", "x"};
+  wide.rows.emplace_back(300);
+  wide.rows[0][0].text = "x";
+  EXPECT_EQ(SplitLongBlocks({wide}), (std::vector<DocumentBlock>{{Kind::Code, 0, "", "x"}}))
+      << "300 cells in a row: shown as its text";
+
+  std::string page = "<table>";
+  for (int row = 0; row < 64; ++row) {
+    page += "<tr>";
+    for (int cell = 0; cell < 64; ++cell) {
+      page += "<td></td>";
+    }
+  }
+  page += "</table><p>x</p>";
+  for (const DocumentBlock& block : DocumentBlocksOf(DocumentFormat::Html, page)) {
+    EXPECT_LE(DocumentBlockBytes(block), kDocumentBlockMaxBytes);
+  }
+}
+
+// A style run starts where the style changes; one with no bytes is replaced; past kDocumentMaxStyleRuns the rest is
+// plain. A part of a text gets the runs of its bytes, counted from its own start.
+TEST(DocumentBlocksTest, StyleRunsStartWhereTheStyleChanges) {
+  std::vector<DocumentStyleRun> runs;
+  AppendStyleRun(runs, 0, 0);
+  AppendStyleRun(runs, 2, kDocumentBold);
+  AppendStyleRun(runs, 3, kDocumentBold);
+  AppendStyleRun(runs, 5, kDocumentItalic);
+  AppendStyleRun(runs, 5, kDocumentCode);
+  AppendStyleRun(runs, 7, 0);
+  EXPECT_EQ(runs, (std::vector<DocumentStyleRun>{{2, kDocumentBold}, {5, kDocumentCode}, {7, 0}}));
+  AppendStyleRun(runs, 7, kDocumentCode);
+  EXPECT_EQ(runs, (std::vector<DocumentStyleRun>{{2, kDocumentBold}, {5, kDocumentCode}}))
+      << "back to the style before the run with no bytes: merged";
+
+  EXPECT_EQ(StyleRunsIn(runs, 3, 6), (std::vector<DocumentStyleRun>{{0, kDocumentBold}, {2, kDocumentCode}}));
+  EXPECT_EQ(StyleRunsIn(runs, 0, 2), (std::vector<DocumentStyleRun>{}));
+  EXPECT_EQ(StyleRunsIn(runs, 5, 9), (std::vector<DocumentStyleRun>{{0, kDocumentCode}}));
+
+  std::vector<DocumentStyleRun> many;
+  for (uint32_t at = 0; at < 4 * kDocumentMaxStyleRuns; ++at) {
+    AppendStyleRun(many, at, at % 2 == 0 ? kDocumentBold : 0);
+  }
+  ASSERT_EQ(many.size(), kDocumentMaxStyleRuns);
+  EXPECT_EQ(many.back().style, 0) << "the rest plain";
+  EXPECT_EQ(many.back().begin, kDocumentMaxStyleRuns - 1);
+}
+
+// A long styled text keeps its styles in its parts; a long table is cut between rows into tables (a row span stops at
+// its part's end), and a row too long for a block alone is shown as text.
+TEST(DocumentBlocksTest, ALongTableIsCutBetweenRowsAndStylesGoWithTheirText) {
+  const std::string text = std::string(kDocumentBlockMaxBytes - 6, 'a') + " bold"; // cut at the space after it
+  const auto bold_at = static_cast<uint32_t>(kDocumentBlockMaxBytes - 5);
+  DocumentBlock styled{Kind::Paragraph, 0, "", text + " " + std::string(100, 'c')};
+  styled.styles = {{bold_at, kDocumentBold}};
+  const std::vector<DocumentBlock> parts = SplitLongBlocks({styled});
+  ASSERT_EQ(parts.size(), 2u);
+  EXPECT_TRUE(parts[0].text == text);
+  EXPECT_EQ(parts[0].styles, (std::vector<DocumentStyleRun>{{bold_at, kDocumentBold}}));
+  EXPECT_EQ(parts[1].styles, (std::vector<DocumentStyleRun>{{0, kDocumentBold}})) << "the bold goes on";
+
+  DocumentBlock table{Kind::Table, 0, "", ""};
+  const std::string cell(1000, 'x');
+  for (int row = 0; row < 20; ++row) {
+    table.rows.push_back({{cell, {}, false, 1, row == 6 ? 5 : 1}, {"b"}});
+  }
+  table.rows.push_back({{std::string(kDocumentBlockMaxBytes + 10, 'w')}});
+  table.rows.push_back({{"last"}});
+  for (const std::vector<DocumentCell>& row : table.rows) {
+    table.text += (table.text.empty() ? "" : "\n") + row[0].text + (row.size() > 1 ? " | b" : "");
+  }
+  const std::vector<DocumentBlock> cut = SplitLongBlocks({table});
+  ASSERT_EQ(cut.size(), 6u);
+  size_t rows = 0;
+  for (size_t k : {0u, 1u, 2u}) {
+    EXPECT_EQ(cut[k].kind, Kind::Table);
+    EXPECT_LE(cut[k].text.size(), kDocumentBlockMaxBytes);
+    EXPECT_EQ(cut[k].text.substr(0, 3), "xxx");
+    rows += cut[k].rows.size();
+  }
+  EXPECT_EQ(rows, 20u);
+  ASSERT_EQ(cut[0].rows.size(), 7u) << "a row: its 1004 bytes of text, a line break and two cells of 32";
+  EXPECT_EQ(cut[0].rows[6][0].rowspan, 1) << "the last row of 7: its span of 5 stops at the part's end";
+  EXPECT_EQ(cut[3].kind, Kind::Code) << "the row too long alone, as text";
+  EXPECT_EQ(cut[4].kind, Kind::Code);
+  EXPECT_EQ(cut[3].text.size() + cut[4].text.size(), kDocumentBlockMaxBytes + 10);
+  EXPECT_EQ(cut[5].kind, Kind::Table);
+  EXPECT_EQ(cut[5].rows, (std::vector<std::vector<DocumentCell>>{{{"last"}}}));
+  EXPECT_EQ(cut[5].text, "last");
 }
 
 } // namespace

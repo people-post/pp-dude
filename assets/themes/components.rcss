@@ -14128,6 +14128,13 @@ input.checkbox {
   padding-top: 1px;
 }
 
+/* A simple view says so above the document (an attachment's HTML or PDF): quiet, one short paragraph. */
+.document-lead {
+  margin: 0 0 16dp 0;
+  font-size: 13dp;
+  line-height: 18dp;
+}
+
 .document-note {
   margin-top: 48dp;
   font-size: 15dp;
@@ -14200,6 +14207,67 @@ input.checkbox {
 .document-block--rule {
   height: 1dp;
   margin: 14dp 0;
+}
+
+/* Bold, italic and code inside a block's text (DocumentMarkup). Bold is Inter's; there is no italic or monospace face
+   yet, so italic stays upright and code is set off by a light fill. */
+.document-bold {
+  font-family: Inter;
+  font-weight: bold;
+}
+
+.document-italic {
+  font-style: italic;
+}
+
+.document-code {
+  padding: 0 3dp;
+  border-radius: 4dp;
+  font-size: 13dp;
+}
+
+/* A table: cells with a hairline grid, header cells bold on a fill; one wider than the page scrolls sideways. */
+.document-block--table .document-rich {
+  overflow-x: auto;
+}
+
+/* A figure (an HTML file's inline SVG, IR010) at its own size, no wider than the page: the engine keeps its shape. */
+.document-figure {
+  display: block;
+  max-width: 100%;
+}
+
+/* One hairline between cells (the engine has no border-collapse): the table draws the top and left, each cell its
+   right and bottom. */
+.document-table {
+  display: table;
+  border-width: 1dp 0 0 1dp;
+  font-size: 14dp;
+  line-height: 19dp;
+}
+
+.document-table tr {
+  display: table-row;
+}
+
+/* Each column's share of the width, by its longest text (DocumentMarkup writes the widths). */
+.document-table col {
+  display: table-column;
+}
+
+/* A cell breaks its text at spaces only: a word too long for the page widens its column, and the table scrolls. Its
+   padding is counted in a short column's width (DocumentMarkup's kCellSpareEms). */
+.document-cell {
+  display: table-cell;
+  padding: 4dp 8dp;
+  border-width: 0 1dp 1dp 0;
+  min-width: 32dp;
+  word-break: normal;
+}
+
+.document-cell--head {
+  font-family: Inter;
+  font-weight: bold;
 }
 
 .blocked-page {

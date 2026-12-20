@@ -133,6 +133,7 @@
     "document.open_elsewhere": "在其他应用中打开",
     "document.too_large": "此文件太大，无法在此显示。",
     "document.unreadable": "此文件无法在此显示。",
+    "document.simple_view": "这是简化视图：文件留在本应用内，以保护隐私，只显示文字和结构，不保留完整排版。如需完整查看，可在其他应用中打开，但该应用会得到文件的副本。",
     "document.open_elsewhere_title": "在其他应用中打开？",
     "document.open_elsewhere_body": "其他应用会得到此文件的副本，并可以保留它。",
     "settings.help.tap_open": "再点 {n} 次打开测试选项",
