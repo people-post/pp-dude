@@ -138,7 +138,10 @@ A block carries its inline styles and, for a table, its cells; the page draws th
   then rows; `\|` is a pipe in a cell. A table of more than 4096 cells, or Markdown lines with no `|---|` row, is shown
   as its text (a code block).
 - Long blocks (`SplitLongBlocks`): a styled text's runs go with its parts; a long table is cut between rows into
-  tables (a row span stops at its part's end); a row too long for a block alone is shown as text.
+  tables (a row span stops at its part's end); a row too long for a block alone is shown as text. A table's cells
+  count beside its text, 32 bytes each (`kDocumentCellBytes`), as each is laid out even when empty: a block holds at
+  most 256 cells, and the page's window counts them the same way (`kTableCellBytes`), so a page of empty cells never
+  lays out more than a few thousand at once.
 - The page (`view/document/DocumentMarkup`): plain blocks are bound as text, as before. A styled block or a table is
   drawn from markup the model writes for the rows in the window only: the app's own elements and classes
   (`document-bold`, `document-italic`, `document-code`, `document-table`, `document-cell`), every byte of the

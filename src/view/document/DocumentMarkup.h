@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -19,6 +20,12 @@ struct StyleRun {
 
   bool operator==(const StyleRun&) const = default;
 };
+
+/**
+ * What a table's cell counts for beside its text when the page sizes its window (DocumentWindow's chunks), as each one
+ * is laid out: present's kDocumentCellBytes.
+ */
+inline constexpr size_t kTableCellBytes = 32;
 
 /** One cell of a table block. */
 struct TableCell {

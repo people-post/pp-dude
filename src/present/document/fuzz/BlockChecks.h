@@ -2,7 +2,8 @@
 
 // What every reader's blocks keep, checked on each fuzz input (a broken one traps, which libFuzzer reports): style runs
 // inside their text, in order, each a change, at most kDocumentMaxStyleRuns; a table's cells at most
-// kDocumentMaxTableCells, spans 1..kDocumentMaxCellSpan; after SplitLongBlocks no block over kDocumentBlockMaxBytes.
+// kDocumentMaxTableCells, spans 1..kDocumentMaxCellSpan; after SplitLongBlocks no block over kDocumentBlockMaxBytes,
+// its cells counted (DocumentBlockBytes).
 // And IR010 itself: the markup the page draws for a styled text or a table (view's DocumentMarkup) holds no brace, and
 // with the app's own tags taken out and its entities decoded it is the document's text again, byte for byte.
 
@@ -104,7 +105,7 @@ inline void CheckBlocks(std::vector<DocumentBlock> blocks) {
   }
   for (const DocumentBlock& block : SplitLongBlocks(std::move(blocks))) {
     CheckBlock(block);
-    Check(block.text.size() <= kDocumentBlockMaxBytes);
+    Check(DocumentBlockBytes(block) <= kDocumentBlockMaxBytes); // at most 256 cells a block
   }
 }
 

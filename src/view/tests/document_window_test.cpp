@@ -146,6 +146,40 @@ TEST(DocumentModelWindowTest, TheModelDrawsTheWindowAndMovesItNearEitherEnd) {
   EXPECT_FALSE(model.Scrolled(0.f, 0.f, 0.f, Measured));
 }
 
+// A table's cells count in the window's chunks (kTableCellBytes each, an empty one too): 200 tables of 256 empty
+// cells, one byte of text each, put at most a few thousand cells on the page, not 51200.
+TEST(DocumentModelWindowTest, ATablesCellsCountInTheWindow) {
+  std::vector<DocumentModel::Row> rows;
+  for (int k = 0; k < 200; ++k) {
+    DocumentModel::Row row{"table", "", "x"};
+    for (int r = 0; r < 4; ++r) {
+      row.table.emplace_back(64);
+    }
+    rows.push_back(std::move(row));
+  }
+  DocumentModel model;
+  model.Show(rows, "");
+  const auto drawn = [&model]() {
+    size_t cells = 0;
+    for (const DocumentModel::Row& row : model.rows()) {
+      for (const std::vector<TableCell>& cells_of_row : row.table) {
+        cells += cells_of_row.size();
+      }
+    }
+    return cells;
+  };
+  // A chunk ends once it holds kDocumentChunkBytes: two such tables (16 KiB and a byte), so 512 cells.
+  const size_t most = kDocumentWindowChunks * 2 * 256;
+  EXPECT_LE(drawn(), kDocumentFirstChunks * 2 * 256);
+  float height = 10000.f;
+  for (int step = 0; step < 20; ++step) {
+    model.Scrolled(height - 800.f, height, 800.f, Measured);
+    height += 5000.f;
+    EXPECT_LE(drawn(), most);
+  }
+  EXPECT_GT(model.first_row(), 0u) << "the window moved down";
+}
+
 TEST(DocumentModelWindowTest, TheSameRowsKeepTheWindowAndOthersStartAtTheTop) {
   DocumentModel model;
   model.Show(Pages(500), "");

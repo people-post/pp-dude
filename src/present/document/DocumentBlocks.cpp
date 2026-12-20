@@ -915,7 +915,7 @@ void SplitTable(DocumentBlock& block, std::vector<DocumentBlock>& out) {
   };
   for (std::vector<DocumentCell>& row : block.rows) {
     std::vector<std::vector<DocumentCell>> alone{row};
-    const size_t bytes = TableText(alone).size() + 1;
+    const size_t bytes = TableText(alone).size() + 1 + row.size() * kDocumentCellBytes;
     if (bytes > kDocumentBlockMaxBytes) {
       flush();
       DocumentBlock text;
@@ -935,9 +935,17 @@ void SplitTable(DocumentBlock& block, std::vector<DocumentBlock>& out) {
 
 } // namespace
 
+size_t DocumentBlockBytes(const DocumentBlock& block) {
+  size_t cells = 0;
+  for (const std::vector<DocumentCell>& row : block.rows) {
+    cells += row.size();
+  }
+  return block.text.size() + cells * kDocumentCellBytes;
+}
+
 std::vector<DocumentBlock> SplitLongBlocks(std::vector<DocumentBlock> blocks) {
   const bool any_long = std::any_of(blocks.begin(), blocks.end(), [](const DocumentBlock& block) {
-    return block.text.size() > kDocumentBlockMaxBytes;
+    return DocumentBlockBytes(block) > kDocumentBlockMaxBytes;
   });
   if (!any_long) {
     return blocks;
@@ -945,7 +953,7 @@ std::vector<DocumentBlock> SplitLongBlocks(std::vector<DocumentBlock> blocks) {
   std::vector<DocumentBlock> out;
   out.reserve(blocks.size());
   for (DocumentBlock& block : blocks) {
-    if (block.text.size() <= kDocumentBlockMaxBytes) {
+    if (DocumentBlockBytes(block) <= kDocumentBlockMaxBytes) {
       out.push_back(std::move(block));
     } else if (block.kind == DocumentBlock::Kind::Table && !block.rows.empty()) {
       SplitTable(block, out);

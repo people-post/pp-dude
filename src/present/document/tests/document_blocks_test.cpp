@@ -254,6 +254,45 @@ TEST(DocumentBlocksTest, ALongBlockIsCutIntoBlocksOfTheSameKind) {
   EXPECT_EQ(SplitLongBlocks(small), small);
 }
 
+// A table of empty cells is no small block (each cell counts kDocumentCellBytes): it is cut between rows into tables
+// of at most 256 cells, and a row of more cells than that alone is shown as text. From a page: 4096 cells, 37 KB.
+TEST(DocumentBlocksTest, ATableOfEmptyCellsIsCutByItsCells) {
+  DocumentBlock table{Kind::Table, 0, "", "x"};
+  for (int row = 0; row < 64; ++row) {
+    table.rows.emplace_back(64);
+  }
+  table.rows[0][0].text = "x";
+  const std::vector<DocumentBlock> parts = SplitLongBlocks({table});
+  ASSERT_EQ(parts.size(), 22u) << "three rows of 64 cells a part (a row: 64 x 32 bytes, its text and a line break)";
+  size_t cells = 0;
+  for (const DocumentBlock& part : parts) {
+    EXPECT_EQ(part.kind, Kind::Table);
+    EXPECT_LE(DocumentBlockBytes(part), kDocumentBlockMaxBytes);
+    for (const std::vector<DocumentCell>& row : part.rows) {
+      cells += row.size();
+    }
+  }
+  EXPECT_EQ(cells, 4096u);
+
+  DocumentBlock wide{Kind::Table, 0, "", "x"};
+  wide.rows.emplace_back(300);
+  wide.rows[0][0].text = "x";
+  EXPECT_EQ(SplitLongBlocks({wide}), (std::vector<DocumentBlock>{{Kind::Code, 0, "", "x"}}))
+      << "300 cells in a row: shown as its text";
+
+  std::string page = "<table>";
+  for (int row = 0; row < 64; ++row) {
+    page += "<tr>";
+    for (int cell = 0; cell < 64; ++cell) {
+      page += "<td></td>";
+    }
+  }
+  page += "</table><p>x</p>";
+  for (const DocumentBlock& block : DocumentBlocksOf(DocumentFormat::Html, page)) {
+    EXPECT_LE(DocumentBlockBytes(block), kDocumentBlockMaxBytes);
+  }
+}
+
 // A style run starts where the style changes; one with no bytes is replaced; past kDocumentMaxStyleRuns the rest is
 // plain. A part of a text gets the runs of its bytes, counted from its own start.
 TEST(DocumentBlocksTest, StyleRunsStartWhereTheStyleChanges) {
@@ -315,8 +354,8 @@ TEST(DocumentBlocksTest, ALongTableIsCutBetweenRowsAndStylesGoWithTheirText) {
     rows += cut[k].rows.size();
   }
   EXPECT_EQ(rows, 20u);
-  ASSERT_EQ(cut[0].rows.size(), 8u);
-  EXPECT_EQ(cut[0].rows[6][0].rowspan, 2) << "row 6 of 8: its span of 5 stops at the part's end";
+  ASSERT_EQ(cut[0].rows.size(), 7u) << "a row: its 1004 bytes of text, a line break and two cells of 32";
+  EXPECT_EQ(cut[0].rows[6][0].rowspan, 1) << "the last row of 7: its span of 5 stops at the part's end";
   EXPECT_EQ(cut[3].kind, Kind::Code) << "the row too long alone, as text";
   EXPECT_EQ(cut[4].kind, Kind::Code);
   EXPECT_EQ(cut[3].text.size() + cut[4].text.size(), kDocumentBlockMaxBytes + 10);

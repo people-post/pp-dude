@@ -90,8 +90,13 @@ std::vector<DocumentBlock> MarkdownBlocks(std::string_view text);
  * draws a long document a few blocks at a time (projects/in-app-reader, design § Long documents), and one block is
  * never all of it. An item's or a heading's later parts are paragraphs; the styles go with their text. A long table is
  * cut between rows into tables (a row span stops at its part's end); a row longer than that alone is shown as text.
+ * A table counts its cells too (kDocumentCellBytes each): a table of empty cells is no small block.
  */
 inline constexpr size_t kDocumentBlockMaxBytes = 8 * 1024;
+/** What a table's cell counts for beside its text, as the page lays out each one: at most 256 cells a block. */
+inline constexpr size_t kDocumentCellBytes = 32;
+/** A block's size against kDocumentBlockMaxBytes: its text, and kDocumentCellBytes for each cell of a table. */
+size_t DocumentBlockBytes(const DocumentBlock& block);
 std::vector<DocumentBlock> SplitLongBlocks(std::vector<DocumentBlock> blocks);
 
 /** `bytes` read as `format` says, long blocks cut (SplitLongBlocks); an empty result means there is nothing to show. */

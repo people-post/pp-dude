@@ -64,7 +64,11 @@ void DocumentModel::Show(std::vector<Row> rows, ui::String note, const bool open
     std::vector<size_t> sizes;
     sizes.reserve(all_rows_.size());
     for (const Row& row : all_rows_) {
-      sizes.push_back(row.marker.size() + row.text.size());
+      size_t cells = 0;
+      for (const std::vector<TableCell>& cells_of_row : row.table) {
+        cells += cells_of_row.size();
+      }
+      sizes.push_back(row.marker.size() + row.text.size() + cells * kTableCellBytes); // an empty cell is laid out too
     }
     window_.Reset(sizes);
   }

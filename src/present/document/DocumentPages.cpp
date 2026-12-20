@@ -33,6 +33,7 @@ const char* KindName(const DocumentBlock& block) {
 
 static_assert(kDocumentBold == view::kTextBold && kDocumentItalic == view::kTextItalic &&
               kDocumentCode == view::kTextCode);
+static_assert(kDocumentCellBytes == view::kTableCellBytes);
 
 std::vector<view::StyleRun> StyleRunsOf(const std::vector<DocumentStyleRun>& runs) {
   std::vector<view::StyleRun> out;
