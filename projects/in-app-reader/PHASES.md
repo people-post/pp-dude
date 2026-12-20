@@ -11,7 +11,7 @@ every step leaves the app working. Builds on the document page (`present/documen
   switch pop the attachment pages and clear the model (IR008); AT_REST_ENCRYPTION says so. Today's PDF reader: a PDF
   it cannot read says "no text". Tests: a file over the limit never reads its bytes (a fake plaintext port counts the
   calls); the lock drops the page; a page shown again does not parse again.
-- [ ] **ir2 PDF text from real files.** Cross-references, object streams, the page tree, ToUnicode maps and the
+- [x] **ir2 PDF text from real files.** Cross-references, object streams, the page tree, ToUnicode maps and the
   simple encodings, the other filters (design § PDF); a block per page; long documents shown a page at a time. Fuzz
   targets for the PDF, Markdown and text readers (IR005).
 - [ ] **ir3 Pictures in the app.** A picture viewer over the chat: fit, pinch and double tap to zoom, "Open in another
