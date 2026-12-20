@@ -1,6 +1,7 @@
 # The document readers' libFuzzer targets (projects/in-app-reader IR005; cmake/Fuzz.cmake): each reader's sources
 # compiled in, its seeds under corpus/<target>.
 set(readers
+    ${CMAKE_CURRENT_SOURCE_DIR}/../CjkRadicals.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../DocumentBlocks.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../DocumentBytes.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../HtmlText.cpp
