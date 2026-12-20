@@ -146,14 +146,28 @@ TEST(DocumentBlocksTest, ALongBlockIsCutIntoBlocksOfTheSameKind) {
   // A letter with its combining mark, and a family emoji joined by U+200D, across the cut: kept whole.
   const std::string accent = "e\u0301";                                    // 3 bytes
   const std::string family = "\U0001F469\u200D\U0001F469\u200D\U0001F467"; // 18 bytes
-  // Each starts where the cut would land inside it: on the mark, on the first joiner.
-  for (const auto& [cluster, starts_before_limit] : {std::pair{accent, size_t{2}}, std::pair{family, size_t{6}}}) {
+  const std::string thai = "\u0E19\u0E49\u0E33";                           // น้ำ: a letter and two marks, 9 bytes
+  const std::string hindi = "\u0915\u094D\u0937\u093F";                    // क्षि: a conjunct and a vowel sign, 12 bytes
+  const std::string flags = "\U0001F1EF\U0001F1F5\U0001F1EB\U0001F1F7";    // two flags, 16 bytes
+  // Each starts where the cut would land inside it: on the mark, on the first joiner, on a mark, after the virama, inside
+  // the second flag.
+  for (const auto& [cluster, starts_before_limit] : {std::pair{accent, size_t{2}}, std::pair{family, size_t{6}},
+                                                     std::pair{thai, size_t{3}}, std::pair{hindi, size_t{6}}}) {
     const std::string before(kDocumentBlockMaxBytes - starts_before_limit, 'y');
     const std::string text = before + cluster + std::string(20, 'z');
     const std::vector<DocumentBlock> parts = SplitLongBlocks({{Kind::Paragraph, 0, "", text}});
     ASSERT_EQ(parts.size(), 2u);
     EXPECT_EQ(parts[0].text, before);
     EXPECT_EQ(parts[1].text.substr(0, cluster.size()), cluster);
+  }
+  {
+    // The cut lands between the second flag's two indicators: the first flag stays, the second goes whole.
+    const std::string before(kDocumentBlockMaxBytes - 12, 'y');
+    const std::vector<DocumentBlock> parts =
+        SplitLongBlocks({{Kind::Paragraph, 0, "", before + flags + std::string(20, 'z')}});
+    ASSERT_EQ(parts.size(), 2u);
+    EXPECT_EQ(parts[0].text, before + flags.substr(0, 8));
+    EXPECT_EQ(parts[1].text.substr(0, 8), flags.substr(8));
   }
 
   const std::vector<DocumentBlock> small = {{Kind::Heading, 1, "", "Title"}, {Kind::Rule, 0, "", ""}};

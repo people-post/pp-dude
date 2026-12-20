@@ -469,19 +469,68 @@ uint32_t CodePointAt(const std::string_view text, const size_t at) {
   return point;
 }
 
-/** A code point that belongs with the one before it: a combining mark, a variation selector, a joiner, a skin tone. */
+/** In the Indic blocks (Devanagari to Malayalam), where their shared layout puts vowel signs, viramas and other marks. */
+bool IsIndicMark(const uint32_t point) {
+  if (point < 0x0900 || point > 0x0D7F) {
+    return false;
+  }
+  const uint32_t offset = point & 0x7F;
+  return offset <= 0x03 || offset == 0x3A || offset == 0x3B || offset == 0x3C || (offset >= 0x3E && offset <= 0x4F) ||
+         (offset >= 0x51 && offset <= 0x57) || offset == 0x62 || offset == 0x63;
+}
+
+bool IsIndicVirama(const uint32_t point) {
+  return point >= 0x0900 && point <= 0x0D7F && (point & 0x7F) == 0x4D;
+}
+
+bool IsRegionalIndicator(const uint32_t point) {
+  return point >= 0x1F1E6 && point <= 0x1F1FF;
+}
+
+/**
+ * A code point that belongs with the one before it: a combining mark (the generic ranges, Hebrew points, Arabic
+ * vowel marks, Indic vowel signs and viramas, Thai and Lao marks), a variation selector, a joiner, a skin tone, an
+ * emoji tag. Not the whole of the Unicode rules (UAX #29); enough that a cut keeps what it can see whole.
+ */
 bool JoinsTheOneBefore(const uint32_t point) {
-  return (point >= 0x0300 && point <= 0x036F) || (point >= 0x1AB0 && point <= 0x1AFF) ||
-         (point >= 0x1DC0 && point <= 0x1DFF) || (point >= 0x20D0 && point <= 0x20FF) ||
-         (point >= 0xFE00 && point <= 0xFE0F) || (point >= 0xFE20 && point <= 0xFE2F) || point == 0x200D ||
-         (point >= 0x1F3FB && point <= 0x1F3FF) || (point >= 0xE0020 && point <= 0xE007F) ||
-         (point >= 0xE0100 && point <= 0xE01EF);
+  return (point >= 0x0300 && point <= 0x036F) || (point >= 0x0591 && point <= 0x05C7) ||
+         (point >= 0x0610 && point <= 0x061A) || (point >= 0x064B && point <= 0x065F) || point == 0x0670 ||
+         (point >= 0x06D6 && point <= 0x06ED) || IsIndicMark(point) || point == 0x0E31 ||
+         (point >= 0x0E34 && point <= 0x0E3A) || (point >= 0x0E47 && point <= 0x0E4E) || point == 0x0EB1 ||
+         (point >= 0x0EB4 && point <= 0x0EBC) || (point >= 0x0EC8 && point <= 0x0ECE) ||
+         (point >= 0x1AB0 && point <= 0x1AFF) || (point >= 0x1DC0 && point <= 0x1DFF) ||
+         (point >= 0x20D0 && point <= 0x20FF) || (point >= 0xFE00 && point <= 0xFE0F) ||
+         (point >= 0xFE20 && point <= 0xFE2F) || point == 0x200D || (point >= 0x1F3FB && point <= 0x1F3FF) ||
+         (point >= 0xE0020 && point <= 0xE007F) || (point >= 0xE0100 && point <= 0xE01EF);
+}
+
+/** The start of the code point that ends just before `end` (> `at`). */
+size_t PreviousCodePoint(const std::string_view text, const size_t at, const size_t end) {
+  size_t before = end - 1;
+  while (before > at && IsContinuationByte(text[before])) {
+    --before;
+  }
+  return before;
+}
+
+/** Regional indicators run back from `end` an odd number of times: `end` is inside a flag (they pair from the start). */
+bool InsideAFlag(const std::string_view text, const size_t at, const size_t end) {
+  constexpr int kLongestRun = 64;
+  int run = 0;
+  for (size_t cursor = end; cursor > at && run < kLongestRun; ++run) {
+    const size_t before = PreviousCodePoint(text, at, cursor);
+    if (!IsRegionalIndicator(CodePointAt(text, before))) {
+      break;
+    }
+    cursor = before;
+  }
+  return run % 2 == 1;
 }
 
 /**
  * Where to cut `text` at or before `limit` (> `at`) with no line break or space to cut at: on a code point boundary,
- * and, looking back a few code points, not inside a character made of several (a letter and its marks, an emoji
- * joined by U+200D).
+ * and, looking back a few code points, not inside a character made of several (a letter and its marks, an Indic
+ * conjunct, an emoji joined by U+200D, a flag).
  */
 size_t CharacterCut(const std::string_view text, const size_t at, size_t limit) {
   while (limit > at + 1 && IsContinuationByte(text[limit])) {
@@ -490,11 +539,11 @@ size_t CharacterCut(const std::string_view text, const size_t at, size_t limit) 
   constexpr int kLookBack = 32; // code points; a longer cluster is cut on a code point boundary
   size_t cut = limit;
   for (int k = 0; k < kLookBack && cut > at + 1; ++k) {
-    size_t before = cut - 1;
-    while (before > at && IsContinuationByte(text[before])) {
-      --before;
-    }
-    const bool joined = JoinsTheOneBefore(CodePointAt(text, cut)) || CodePointAt(text, before) == 0x200D;
+    const size_t before = PreviousCodePoint(text, at, cut);
+    const uint32_t here = CodePointAt(text, cut);
+    const uint32_t previous = CodePointAt(text, before);
+    const bool joined = JoinsTheOneBefore(here) || previous == 0x200D || IsIndicVirama(previous) ||
+                        (IsRegionalIndicator(here) && InsideAFlag(text, at, cut));
     if (!joined) {
       return cut;
     }
