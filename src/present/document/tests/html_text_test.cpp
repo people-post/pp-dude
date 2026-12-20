@@ -1,0 +1,179 @@
+// An HTML page read as a reader view (projects/in-app-reader IR009): its text and structure as the document page's
+// blocks; scripts, styles, frames and remote pictures leave nothing; nothing runs or is fetched; deep nesting and
+// unclosed tags stay bounded.
+#include "present/document/HtmlText.h"
+
+#include "present/document/DocumentBlocks.h"
+
+#include <gtest/gtest.h>
+
+#include <string>
+#include <vector>
+
+namespace pp::dude::present {
+namespace {
+
+using Kind = DocumentBlock::Kind;
+constexpr const char* kBullet = "\xE2\x80\xA2";
+
+TEST(HtmlTextTest, APageReadsAsHeadingsParagraphsItemsQuotesCodeAndRules) {
+  const std::string page = R"(<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Ignored</title>
+<style>p { color: red }</style><script>document.write("<p>injected</p>")</script></head>
+<body>
+<h1>Trip   notes</h1>
+<p>Leave at <b>8&nbsp;am</b> &amp; meet at the <a href="https://example.org">station</a>.</p>
+<p>Line one<br>Line two</p>
+<ul><li>Tickets<li>Water</ul>
+<ol start="3"><li><p>Third</p><p>More</p></li><li>Fourth</li></ol>
+<blockquote><p>Quoted &ldquo;words&rdquo;</p></blockquote>
+<pre>
+  code  kept
+    as is</pre>
+<hr>
+<h5>Small</h5>
+</body></html>)";
+  const std::vector<DocumentBlock> expected = {
+      {Kind::Heading, 1, "", "Trip notes"},
+      {Kind::Paragraph, 0, "", "Leave at 8 am & meet at the station."},
+      {Kind::Lines, 0, "", "Line one\nLine two"},
+      {Kind::Item, 0, kBullet, "Tickets"},
+      {Kind::Item, 0, kBullet, "Water"},
+      {Kind::Item, 0, "3.", "Third"},
+      {Kind::Paragraph, 0, "", "More"},
+      {Kind::Item, 0, "4.", "Fourth"},
+      {Kind::Quote, 0, "", "Quoted “words”"},
+      {Kind::Code, 0, "", "  code  kept\n    as is"},
+      {Kind::Rule, 0, "", ""},
+      {Kind::Heading, 3, "", "Small"},
+  };
+  EXPECT_EQ(HtmlBlocks(page), expected);
+}
+
+TEST(HtmlTextTest, ATablesRowsAreCodeWithItsCellsSplit) {
+  const std::string page =
+      "<p>Before</p><table><caption>Times</caption><thead><tr><th>Stop</th><th>Time</th></tr>"
+      "</thead><tr><td><p>A</p></td><td>9:00<br>daily</td></tr><tr><td>B<td>9:30</table>"
+      "<p>After</p>";
+  const std::vector<DocumentBlock> expected = {
+      {Kind::Paragraph, 0, "", "Before"},
+      {Kind::Code, 0, "", "Times\nStop | Time\nA | 9:00 daily\nB | 9:30"},
+      {Kind::Paragraph, 0, "", "After"},
+  };
+  EXPECT_EQ(HtmlBlocks(page), expected);
+}
+
+// Nothing runs and nothing is fetched: a script's, a style's and a frame's content are dropped (markup inside a script
+// is no markup), a picture keeps only its alt text, and an icon or a button inside a paragraph leaves a space.
+TEST(HtmlTextTest, ScriptsStylesFramesAndPicturesLeaveNothingButAltText) {
+  const std::string page =
+      "<p>One<script>var s = '</p><h1>not a heading</h1>';</script>two</p>"
+      "<style>h1 { display: none }</style><iframe src=\"https://example.org\">frame</iframe>"
+      "<p>Map: <img src=\"https://tracker.example/pixel.gif\" alt=\"the route\"><img src=x></p>"
+      "<p>Save<svg viewBox=\"0 0 1 1\"><text>icon</text></svg>now<button>Click</button></p>"
+      "<noscript><p>Turn on scripts</p></noscript><template><p>later</p></template>"
+      "<object data=\"x.swf\">fallback</object><video src=\"v.mp4\">Your browser...</video>"
+      "<form><input value=\"secret\"><select><option>a</option></select>"
+      "<textarea>typed <b>text</b></textarea></form>";
+  const std::vector<DocumentBlock> expected = {
+      {Kind::Paragraph, 0, "", "Onetwo"},
+      {Kind::Paragraph, 0, "", "Map: [the route]"},
+      {Kind::Paragraph, 0, "", "Save now"},
+  };
+  EXPECT_EQ(HtmlBlocks(page), expected);
+}
+
+TEST(HtmlTextTest, CharacterReferencesAreDecoded) {
+  const std::vector<DocumentBlock> expected = {
+      {Kind::Paragraph, 0, "", "< > & \" ' © € – \U0001F600 € ½ � &unknown; & AT&T &lt"},
+  };
+  EXPECT_EQ(HtmlBlocks("<p>&lt; &gt; &amp; &quot; &#39; &copy; &euro; &#150; &#x1F600; &#8364; &frac12; &#0; "
+                       "&unknown; & AT&T &amp;lt</p>"),
+            expected)
+      << "a numeric reference in 0x80..0x9F is windows-1252's; 0 becomes U+FFFD";
+  EXPECT_EQ(HtmlBlocks("<p>a&nbspb &ampc</p>"), (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "a b &c"}}))
+      << "the old references with no ';'";
+  EXPECT_EQ(HtmlBlocks("<p>&#99999999999999999999;</p>"), (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "�"}}));
+}
+
+TEST(HtmlTextTest, WhiteSpaceIsCollapsedOutsidePre) {
+  EXPECT_EQ(HtmlBlocks("  <p>\n  a \t\r\n b  </p>\n\n<div>c<br><br><br><br>d<br></div>"),
+            (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "a b"}, {Kind::Lines, 0, "", "c\n\nd"}}))
+      << "at most one empty line in a row";
+  EXPECT_EQ(HtmlBlocks("<pre>\r\nx\r\n  y\r</pre>"), (std::vector<DocumentBlock>{{Kind::Code, 0, "", "x\n  y"}}));
+}
+
+// What browsers forgive is read too: no html, head or body, unclosed elements, a head never closed, a lone '<', end
+// tags with nothing open, upper case and attributes with or without quotes.
+TEST(HtmlTextTest, ATolerantReaderReadsUntidyPages) {
+  EXPECT_EQ(HtmlBlocks("just text"), (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "just text"}}));
+  EXPECT_EQ(HtmlBlocks("<HTML><HEAD><TITLE>t</TITLE><BODY><P CLASS=x>One<P>Two</div></span>"),
+            (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "One"}, {Kind::Paragraph, 0, "", "Two"}}));
+  EXPECT_EQ(HtmlBlocks("<head><meta charset=utf-8><p>no body tag</p>"),
+            (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "no body tag"}}))
+      << "content ends a head left open";
+  EXPECT_EQ(HtmlBlocks("<p>1 < 2 and a <> b</p>"),
+            (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "1 < 2 and a <> b"}}));
+  EXPECT_EQ(HtmlBlocks("<p title='a > b' data-x=\"<p>\">kept</p>"),
+            (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "kept"}}));
+  EXPECT_EQ(HtmlBlocks("<p>a<!-- <p>hidden</p> -->b<!-- never closed"),
+            (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "ab"}}));
+  EXPECT_EQ(HtmlBlocks("<?xml version=\"1.0\"?><html xmlns=\"http://www.w3.org/1999/xhtml\"><p/>"
+                       "<p>A<![CDATA[ <b> ]]>B</p><script/><p>after</p></html>"),
+            (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "A <b> B"}, {Kind::Paragraph, 0, "", "after"}}))
+      << "XHTML: a self-closed script has no content";
+  EXPECT_EQ(HtmlBlocks("<p>a</br>b</p>"), (std::vector<DocumentBlock>{{Kind::Lines, 0, "", "a\nb"}}));
+  EXPECT_EQ(HtmlBlocks("<p>open <script>never closed <p>x"),
+            (std::vector<DocumentBlock>{{Kind::Paragraph, 0, "", "open"}}))
+      << "a script never closed runs to the end, as in a browser";
+}
+
+TEST(HtmlTextTest, AnOrderedListCountsFromItsStartAndListsNest) {
+  EXPECT_EQ(HtmlBlocks("<ol start=\"-2\"><li>a<li>b<ul><li>c</ul><li>d</ol><ol start=99999999999999><li>e</ol>"),
+            (std::vector<DocumentBlock>{{Kind::Item, 0, "-2.", "a"},
+                                        {Kind::Item, 0, "-1.", "b"},
+                                        {Kind::Item, 0, kBullet, "c"},
+                                        {Kind::Item, 0, "0.", "d"},
+                                        {Kind::Item, 0, "999999999.", "e"}}));
+  EXPECT_EQ(HtmlBlocks("<li>loose</li>"), (std::vector<DocumentBlock>{{Kind::Item, 0, kBullet, "loose"}}));
+}
+
+TEST(HtmlTextTest, DeepNestingAndHugePagesStayBounded) {
+  std::string deep;
+  for (int k = 0; k < 100'000; ++k) {
+    deep += "<div><blockquote><ul><li>";
+  }
+  deep += "bottom";
+  const std::vector<DocumentBlock> blocks = HtmlBlocks(deep);
+  ASSERT_EQ(blocks.size(), 1u);
+  EXPECT_EQ(blocks[0].text, "bottom");
+
+  std::string wide;
+  for (int k = 0; k < 200'000; ++k) {
+    wide += "<td>x</td></tr></p></div></li>";
+  }
+  const std::vector<DocumentBlock> flat = HtmlBlocks("<table><tr>" + wide);
+  ASSERT_EQ(flat.size(), 1u) << "every end tag with nothing open costs nothing";
+
+  std::string tables(500'000, ' ');
+  for (size_t k = 0; k + 7 < tables.size(); k += 7) {
+    tables.replace(k, 7, "<table>");
+  }
+  EXPECT_TRUE(HtmlBlocks(tables).empty());
+}
+
+TEST(HtmlTextTest, APageWithNothingButScriptsSaysItNeedsThem) {
+  const std::string app =
+      "<!doctype html><html><head><SCRIPT src=\"app.js\"></SCRIPT></head><body><div id=\"root\">"
+      "</div><noscript>You need to enable JavaScript to run this app.</noscript></body></html>";
+  EXPECT_TRUE(HtmlBlocks(app).empty());
+  EXPECT_TRUE(HtmlHasScript(app));
+  EXPECT_FALSE(HtmlHasScript("<p>a <scripture> b</p>"));
+  const ReadDocument read = ReadDocumentOf("app.html", DocumentFormat::Html, app);
+  EXPECT_EQ(read.note_key, kDocumentHtmlNeedsScriptsNote);
+  EXPECT_EQ(ReadDocumentOf("empty.html", DocumentFormat::Html, "<p> </p>").note_key, kDocumentEmptyNote);
+  EXPECT_EQ(DocumentFormatOfName("Saved.HTM"), DocumentFormat::Html);
+}
+
+} // namespace
+} // namespace pp::dude::present

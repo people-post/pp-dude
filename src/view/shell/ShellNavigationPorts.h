@@ -154,9 +154,6 @@ struct ShellNavigationPorts {
    *  page's id; 0 when nothing was pushed (the tab, or the list already on top). */
   std::function<int()> open_contacts;
 
-  /** Settings (phone): a secret page is open over a section, so the tab bar is off (ShellHost::SetSecretPageOpen). */
-  std::function<void(bool open)> set_secret_page_open;
-
   std::function<void(NavTab tab)> select_nav_tab;
   /** Something is about to open on `tab` (a chat, a settings section): shown at its first page (ShellHost::SelectNavTabToOpen). */
   std::function<void(NavTab tab)> select_nav_tab_to_open;

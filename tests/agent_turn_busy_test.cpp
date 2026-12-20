@@ -4,6 +4,7 @@
 #include "present/chat/AgentTurnController.h"
 #include "present/NewsReader.h"
 #include "config/SessionStore.h"
+#include "core/product/DevTools.h"
 #include "i18n/LocalizationService.h"
 #include "view/UserFeedback.h"
 #include "present/chat/ThreadDrafts.h"
@@ -116,9 +117,11 @@ std::vector<std::string> Threads(const std::vector<QueuedAgentSend>& items) {
 class AgentTurnBusyTest : public ::testing::Test {
 protected:
   AgentTurnBusyTest() {
-    // A mock-reply setup (no base_url): "ready" then only needs the agent session to exist.
+    // A model of the user's own, with no key needed: ready once the session says so (BindSession).
     host_.store.Initialize(BootstrapResult{});
-    host_.store.Mutable().config.llm.base_url.clear();
+    host_.store.Mutable().config.llm.base_url = "https://llm.example/v1";
+    host_.store.Mutable().config.llm.preset = "custom";
+    host_.store.Mutable().config.llm.require_api_key = false;
     host_.on_started = [this](const std::string& thread_id) { controller_.MarkAgentBusy(thread_id); };
   }
 
@@ -127,10 +130,11 @@ protected:
     controller_.RefreshBusyForActiveThread();
   }
 
-  /** The agent session port: exists, counts how often Stop reached it. */
+  /** The agent session port: exists, ready for a turn, counts how often Stop reached it. */
   void BindSession() {
     AgentUiPorts ports;
     ports.has_session = [] { return true; };
+    ports.snapshot = [] { return AgentView{.configured = true, .cloud_ready = true}; };
     ports.cancel = [this](const std::string& thread_id) {
       ++cancel_calls_;
       cancelled_thread_ = thread_id;
@@ -479,6 +483,29 @@ TEST(AgentTurnHomeSendTest, TheWideAiConversationHasItsOwnDraftAndAFirstSendStay
   const size_t allowed = text.find("bool ChatController::ComposerSendAllowed(");
   ASSERT_NE(allowed, std::string::npos);
   EXPECT_NE(text.substr(allowed, 500).find("AiConversationOpenBesideList(ChromeSnapshot())"), std::string::npos);
+}
+
+// No AI model: a send meant for the AI stops before Home opens a thread, and its text stays in the composer (the
+// composer's gate says no first). ChatController cannot run here: the order is read from the source.
+TEST(AgentTurnHomeSendTest, NoModelStopsBeforeAThreadOpensAndKeepsTheDraft) {
+  std::ifstream in(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
+  std::stringstream source;
+  source << in.rdbuf();
+  const std::string text = source.str();
+  const size_t send = text.find("void ChatController::SendUserText(");
+  ASSERT_NE(send, std::string::npos);
+  const std::string body = text.substr(send, text.find("\n}\n", send) - send);
+  const size_t no_model = body.find("if (NoAiModel() && SendStartsHomeConversation(ChromeSnapshot()))");
+  const size_t opens = body.find("EnsureHomeOutboundSession(");
+  ASSERT_NE(no_model, std::string::npos);
+  ASSERT_NE(opens, std::string::npos);
+  EXPECT_LT(no_model, opens) << "no empty AI thread is made for a send that gets no answer";
+  EXPECT_NE(body.find("if (expect_agent_work && NoAiModel())"), std::string::npos) << "an open AI chat too";
+  const size_t allowed = text.find("bool ChatController::ComposerSendAllowed(");
+  ASSERT_NE(allowed, std::string::npos);
+  const std::string gate = text.substr(allowed, text.find("\n}\n", allowed) - allowed);
+  EXPECT_NE(gate.find("if (no_model) {"), std::string::npos) << "Home: the draft stays";
+  EXPECT_NE(gate.find("if (is_ai_send && no_model) {"), std::string::npos) << "an AI chat: the draft stays";
 }
 
 // Kenneth 2026-11-07 (round 11): a picture asked in an AI conversation opened from the drawer went to a brand-new
@@ -1115,6 +1142,42 @@ TEST_F(AgentTurnBusyTest, NoBriefUnavailableBannerWhileTheKeyMintIsInFlight) {
   EXPECT_EQ(banners.size(), 1u) << "no key and no mint: the banner says so";
 
   UserFeedback::BindPorts({});
+}
+
+// No AI model set up: no AI answers. The sticky hint says where to set one up, and no AI turn is "ready".
+TEST_F(AgentTurnBusyTest, NoModelShowsTheSetupHintAndNoTurnIsReady) {
+  ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+  BindSession();
+  host_.store.Mutable().config.llm.base_url.clear();
+  std::vector<std::pair<std::string, bool>> banners;
+  ShellFeedbackPorts ports;
+  ports.show_banner = [&](const std::string& message, bool sticky) { banners.emplace_back(message, sticky); };
+  UserFeedback::BindPorts(ports);
+
+  controller_.RefreshLlmSetupBanner();
+  EXPECT_FALSE(controller_.UseLlm());
+  ASSERT_EQ(banners.size(), 1u);
+  EXPECT_EQ(banners[0].first, Tr("chat.hint.no_model"));
+  EXPECT_TRUE(banners[0].second) << "it stays until a model is set up";
+  EXPECT_EQ(controller_.AgentCloudReady(), kUiDemoBuild) << "only the demo app answers with no model";
+
+  UserFeedback::BindPorts({});
+}
+
+// The hint names the real way to the model settings, in each language.
+TEST(NoModelHintTest, NamesTheSettingsPathInEachLanguage) {
+  ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+  for (const char* language : {"en", "zh-Hans"}) {
+    LocalizationService::Instance().SetPreferredLanguage(language);
+    const std::string hint = Tr("chat.hint.no_model");
+    EXPECT_NE(hint, "chat.hint.no_model") << language;
+    // Advanced is listed only once "Show advanced settings" (under Help) is on, so the hint says that first.
+    for (const char* step : {"nav.me", "settings.help.title", "settings.help.show_advanced", "settings.advanced.title",
+                             "settings.advanced.group.ai"}) {
+      EXPECT_NE(hint.find(Tr(step)), std::string::npos) << language << ": the hint misses " << step;
+    }
+  }
+  LocalizationService::Instance().SetPreferredLanguage("en");
 }
 
 // The Home plus menu always lists Camera first, then Photos (the camera's own notice tells when it is unavailable).

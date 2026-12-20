@@ -1,0 +1,63 @@
+# In-app reader — current state
+
+2026-12-19: design proposed (IR001–IR008); direction agreed by Hongwei.
+
+**ir1 built (local branch, not pushed).** A tap on a ready text, Markdown or PDF attachment reads it on a document page
+on every platform (`AttachmentExitKind::Document`, `AttachmentTap::Read`); a computer no longer offers to save such a
+file on a click ("Save as…" stays in its menu). `AttachmentReadFlow` checks the declared and stored sizes before
+anything is decrypted (`OverDocumentReadLimit`), reads `StoredAttachmentPlaintext` on a worker, checks the bytes
+(`DocumentTextOf`: the PDF header, clean UTF-8, UTF-16 after a byte order mark) and reads them into blocks there. Every
+document page now keeps blocks (`ReadDocument`), never bytes, the licences' too. "Open in another app" is the bar's
+item on phones (`document_bar`) and the page's own row in a split column; its first use asks once
+(`open_elsewhere_note_seen`, a profile preference). The lock, a sign-out and a profile switch drop the attachment pages
+(`DocumentPages::DropAttachmentPages`) and any read still on its worker (`AttachmentReadFlow::Forget`).
+
+**Fuzz targets built (IR005).** `PP_FUZZ` (clang) builds a libFuzzer target per reader in
+`src/present/document/fuzz` with a seed corpus; the sanitizer job runs each for 60 s (docs/ops/BUILD.md, Fuzzing).
+
+**ir3 built: pictures open in the app's viewer.** `view/picture/PictureViewerPage` is a full-screen dark
+page (`picture_viewer.rml`, edge to edge on phones and on a desktop computer; an iPad's expanded layout keeps the framed
+panel): the bar has close, the file's name, "Open in another app" and Share (each shown only when offered); the picture
+is fitted (`PictureViewFrame`) and drawn by `ElementPictureViewer` from the shared pixels, never copied, with a note in
+its place when there are none. One finger pans when zoomed, two zoom about their midpoint, a double tap zooms in about
+the tap or back (the shared `view/touch` module: `SurfaceTouch` with `DoubleTap`, SDL timestamps); the mouse drags,
+the wheel zooms at the pointer, a double click zooms in or back. The close button, the back key and a swipe tell the
+owner (`dismissed`); `Close` and a replacing `Open` do not.
+
+**ir3 present side.** A tap on a ready picture is `AttachmentTap::ViewPicture` on
+every platform. `AttachmentReadFlow` (`AttachmentReadKind::Picture`) checks the sizes before decrypting (64 MiB),
+decrypts into memory on a worker and decodes there (`DecodePictureBytes`: EXIF upright, refused above 64 MP from the
+header, scaled to a 4096 px long side, premultiplied RGBA); the bytes are dropped there and only the pixels reach the
+viewer (`ReaderPagePorts::open_picture`), with "Open in another app" and "Share…" (`PictureViewCallbacks`). A format
+the decoder lacks (HEIC, WebP) or a picture over the limits opens the viewer with its note and the offer. The lock
+closes the viewer (`close_all`). `PictureViewerController` (present/picture) binds the page in the app: it hands it
+the pixels shared, the note in the user's language, the bar's items, and the fingers (`FeedSurfaceTouch`) only while
+it is open. An AI question's picture keeps the system viewer.
+
+**ir2 PDF reader built.** The reader reads a file's structure
+(`PdfObjects`: cross-reference tables and streams, /Prev, object streams, a scan for `n g obj` where those are missing
+or wrong), pages in the page tree's order with the forms they draw, strings through their fonts (`PdfFonts`: ToUnicode,
+the standard encodings and Differences, Unicode CMaps) and the other filters (`PdfFilters`). Lines and spaces follow
+where the text is placed. An encrypted file says it can't be shown. Every walk is bounded (IR005). A review with
+crafted files found nine ways a small file could still crash, fill memory or hang (loads nested across objects, a
+stream copied per listing, a font rebuilt per form drawn, a lexer sent back over the same bytes, unclosed strings,
+codespace ranges, an object stream's wrong indices, nested arrays in a content stream, huge numbers cast); each is
+bounded now, with a test, and small versions are seeds in the PDF corpus. A second pass found two more hangs (a filter
+that writes nothing, listed a million times; a long string copied per lookup), bounded the same way, and made a code's
+length in a composite font a few lookups. Five minutes of the fuzz target under ASan and UBSan found nothing. Files from pdfLaTeX, LibreOffice (Chinese, Japanese) and
+Ghostscript read as their text; they are seeds in the PDF corpus.
+
+**ir5 built (IR009, added 2026-12-20).** An HTML file (text/html, application/xhtml+xml, `.html`, `.htm`, `.xhtml`)
+is read on the document page as a reader view (`HtmlBlocks`, `DocumentFormat::Html`): headings, paragraphs, line
+breaks, items, quotes, `pre`, tables as rows of text, rules; scripts, styles, frames, objects, forms' controls, SVG
+and the head dropped; nothing fetched or run. Bytes that are not UTF-8 are read as windows-1252 unless the page names
+another encoding. A page only its scripts fill says so (`document.html_needs_scripts`). Fuzz target
+`html_blocks_fuzz`. Links show as their words until blocks have inline links.
+
+**Long documents drawn a window at a time (ir2).** The document page draws at most four chunks of a document (16 KiB
+of text or 50 blocks each) and moves that window as the reader scrolls near either end (`DocumentWindow`); a space as
+tall as the chunks left above stands in their place, so the view does not jump. Every document page has it: text,
+Markdown, HTML and PDF. Tests: the rule alone, and the real page on the real stylesheets scrolled down and back up
+with the line in view kept in place.
+
+Not yet: ir4 (the renderer decision). Not tried here: real fingers and trackpads on devices (pinch, double tap).

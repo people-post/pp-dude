@@ -6,6 +6,7 @@
 #include "messaging/AttachmentCache.h"
 #include "messaging/voice/AudioFilePlayer.h"
 #include "messaging/voice/VoiceFile.h"
+#include "present/document/DocumentBytes.h"
 
 #include <chrono>
 #include <cstring>
@@ -35,6 +36,9 @@ AttachmentExitKind KindOfAttachment(const std::string& mime, const std::string& 
   }
   if (IsAudioFileAttachment(mime, filename)) {
     return AttachmentExitKind::AudioFile;
+  }
+  if (ReadableDocumentFormat(mime, filename)) {
+    return AttachmentExitKind::Document;
   }
   return AttachmentExitKind::File;
 }
@@ -78,11 +82,17 @@ std::optional<AttachmentExitKind> MenuKindOf(const std::optional<DrawnAttachment
 
 AttachmentTap DecideAttachmentTap(const AttachmentLayout layout, const AttachmentExitKind kind, const bool ready,
                                   const bool plays_in_app, const bool save_busy) {
+  if (kind == AttachmentExitKind::Document) {
+    return ready ? AttachmentTap::Read : AttachmentTap::NotReady; // every platform: no save dialog, no other app
+  }
+  if (kind == AttachmentExitKind::Picture) {
+    return ready ? AttachmentTap::ViewPicture : AttachmentTap::NotReady; // the app's viewer, every platform
+  }
   if (layout == AttachmentLayout::Phone) {
     return AttachmentTap::Open;
   }
   switch (kind) {
-    case AttachmentExitKind::Picture:
+    case AttachmentExitKind::Picture: // viewed above
     case AttachmentExitKind::Video:
     case AttachmentExitKind::Voice:
       return AttachmentTap::Open;
@@ -91,6 +101,7 @@ AttachmentTap DecideAttachmentTap(const AttachmentLayout layout, const Attachmen
         return AttachmentTap::PlayInApp;
       }
       break;
+    case AttachmentExitKind::Document: // read above
     case AttachmentExitKind::File:
       break;
   }

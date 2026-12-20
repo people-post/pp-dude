@@ -170,11 +170,6 @@ struct PaneSpec {
    */
   bool full_screen = false;
   /**
-   * PushTransient on phones: the tab bar does not show over this page nor over anything pushed on it (projects/nav-stacks
-   * NV008; a chat hides it too). Other pushed pages have the tab bar drawn over them, and end above it.
-   */
-  bool hides_tab_bar = false;
-  /**
    * PushLayer on phones, a page sheet whose view draws its own bar with a Cancel at the left (a sheet with steps,
    * projects/nav-stacks § 4): the shell leaves out its close button. Desktop is unchanged.
    */
@@ -819,9 +814,6 @@ struct ShellState {
   ui::String column_layout_str = "split";
   NavTab nav_tab = NavTab::Home;
   ui::String nav_tab_str = "home";
-  /** Phone Settings: a secret page is pushed over a section (Security > Move to a new device). It keeps the tab bar
-   *  off (SettingsController sets it through the navigation ports). */
-  bool secret_page_open = false;
   std::vector<PaneState> panes;
   /**
    * Each tab's stack, indexed by NavTab (ShellLayout::Stack): the phone's chat, the pages pushed over the tab and the

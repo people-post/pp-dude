@@ -1,6 +1,6 @@
 // Fingers on the avatar crop page (PLAN-avatar-edit item 8): one finger drags, two pinch and turn about their
 // midpoint, nothing jumps when a finger lifts, is reused or is cancelled.
-#include "view/avatar/TwoFingerGesture.h"
+#include "view/touch/TwoFingerGesture.h"
 
 #include <gtest/gtest.h>
 

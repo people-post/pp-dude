@@ -1121,12 +1121,6 @@ select selectbox option:hover {
   background-color: transparent;
 }
 
-/* A page pushed from Settings ends above the band (ShellHost: the transient layer's padding), so the band is not over
-   content there: it takes the colour of those grouped pages. */
-.shell-bottom-chrome--over-page {
-  background-color: {{bg-grouped}};
-}
-
 /* The capsule is the round buttons' glass: opaque, or a fixed see-through tint over its blur while the bar is the
    frosted one; the chosen word's pill is a fill on it. */
 .shell-nav-capsule-material {
@@ -4116,10 +4110,6 @@ input.checkbox:checked {
   image-color: {{accent}};
 }
 
-.storage-nav-action {
-  color: {{accent}};
-}
-
 .storage-seg {
   background-color: {{fill-2}};
 }
@@ -4412,6 +4402,34 @@ input.checkbox:checked {
 
 .avatar-view-close .shell-circle-btn-face svg,
 .avatar-crop-close .shell-circle-btn-face svg {
+  image-color: {{x-scan-ink}};
+}
+
+/* The picture viewer: always dark, like the avatar crop page. */
+.picture-viewer-bg,
+.picture-viewer-stage {
+  background-color: {{x-crop-bg}};
+}
+
+.picture-viewer-title,
+.picture-viewer-note {
+  color: {{x-scan-ink}};
+}
+
+.picture-viewer-btn,
+.picture-viewer-btn:active {
+  background-color: transparent;
+}
+
+.picture-viewer-btn .shell-circle-btn-face,
+.picture-viewer-btn:active .shell-circle-btn-face,
+.shell-layer-compact .picture-viewer-btn.press-held .shell-circle-btn-face {
+  background-color: {{scrim}};
+  decorator: none;
+  box-shadow: none;
+}
+
+.picture-viewer-btn .shell-circle-btn-face svg {
   image-color: {{x-scan-ink}};
 }
 

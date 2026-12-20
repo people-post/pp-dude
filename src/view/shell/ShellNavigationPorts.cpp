@@ -12,7 +12,6 @@ ShellNavigationPorts MakeShellNavigationPorts(ShellHost& shell) {
   navigation.show_page = [&shell](const PaneSpec& spec) { return shell.ShowPage(spec); };
   navigation.push_page = [&shell](const PaneSpec& spec) { return shell.PushTransient(spec); };
   navigation.open_contacts = [&shell]() { return shell.OpenContacts(); };
-  navigation.set_secret_page_open = [&shell](const bool open) { shell.SetSecretPageOpen(open); };
   navigation.select_nav_tab = [&shell](const NavTab tab) { shell.SelectNavTab(tab); };
   navigation.select_nav_tab_to_open = [&shell](const NavTab tab) { shell.SelectNavTabToOpen(tab); };
   navigation.push_transient = [&shell](const PaneSpec& spec) { return shell.PushTransient(spec); };

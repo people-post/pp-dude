@@ -794,10 +794,11 @@ TEST_F(ShellDrawerTest, TheHomeIndicatorStripCoversTheInsetUnderGroupedPages) {
   EXPECT_EQ(height(), 0.f) << "Chats: the tab bar";
   host_.PushTransient({.key = "new_chat"});
   host_.SyncLayout();
-  EXPECT_EQ(height(), 0.f) << "the tab bar over the pushed page";
-  host_.PushTransient({.key = "contacts", .hides_tab_bar = true});
+  EXPECT_EQ(height(), 34.f) << "no tab bar over a pushed page: the band covers the inset";
+  EXPECT_TRUE(bottom->IsClassSet("shell-home-indicator-strip--new_chat")) << "in New chat's colour";
+  host_.PushTransient({.key = "contacts"});
   host_.SyncLayout();
-  EXPECT_EQ(height(), 34.f) << "no tab bar over Contacts: the band covers the inset";
+  EXPECT_EQ(height(), 34.f);
   EXPECT_FALSE(bottom->IsClassSet("shell-home-indicator-strip--new_chat")) << "Contacts' colour, not New chat's";
 }
 

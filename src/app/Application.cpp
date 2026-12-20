@@ -127,9 +127,11 @@
 #include "app/PeoplePickerShellBridge.h"
 #include "present/contacts/ContactsController.h"
 #include "present/avatar/AvatarCropController.h"
+#include "present/picture/PictureViewerController.h"
 #include "view/avatar/AvatarViewController.h"
 #include "view/QrFullController.h"
 #include "view/avatar/ElementAvatarCrop.h"
+#include "view/picture/ElementPictureViewer.h"
 #include "view/ElementEmojiGrid.h"
 #include "present/scan/QrScanController.h"
 #include "view/scan/ElementScanPreview.h"
@@ -855,6 +857,7 @@ Application::Application() {
   contacts_ = std::make_unique<ContactsController>();
   qr_scan_ = std::make_unique<QrScanController>(MediaDeviceArbiter::Default());
   avatar_crop_ = std::make_unique<AvatarCropController>();
+  picture_viewer_ = std::make_unique<PictureViewerController>();
   avatar_view_ = std::make_unique<AvatarViewController>();
   qr_full_ = std::make_unique<QrFullController>();
   ContactsController::InstallInstance(*contacts_);
@@ -1474,6 +1477,7 @@ bool Application::InitializeUiHost(const char* window_title, int window_width, i
   RegisterCallVideoTileElement();
   RegisterScanPreviewElement();
   RegisterAvatarCropElement();
+  RegisterPictureViewerElement();
   RegisterEmojiGridElement();
 
 #ifdef PP_ENABLE_DEBUGGER
@@ -2137,6 +2141,7 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   contacts_->BindAvatarViewer([this](const std::string& image_src) { avatar_view_->Open(image_src); });
   qr_scan_->BindShellNavigation(shell_navigation);
   avatar_crop_->BindShellNavigation(shell_navigation);
+  picture_viewer_->BindShellNavigation(shell_navigation);
   avatar_view_->BindShellNavigation(shell_navigation);
   qr_full_->BindShellNavigation(shell_navigation);
   qr_scan_->BindShowMyQr([this]() { contacts_->OpenMyQr(); });
@@ -2303,6 +2308,21 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   people_picker_->BindShellNavigation(shell_navigation);
   people_picker_->BindShellFeedback(shared_feedback);
   documents_->BindShellNavigation(shell_navigation);
+  // A chat's text, Markdown, HTML and PDF files are read on document pages and its pictures in the picture viewer
+  // (projects/in-app-reader): the chat opens them and drops them at the lock; "Open in another app" goes back to it.
+  documents_->BindOpenElsewhere([this](const DocumentSource& source) { chat_->OpenAttachmentElsewhere(source); });
+  chat_->BindReaderPages(ReaderPagePorts{
+      .open_document = [this](ReadDocument document) { documents_->OpenRead(std::move(document)); },
+      .open_picture =
+          [this](ReadPicture picture, PictureViewCallbacks callbacks) {
+            picture_viewer_->Open(std::move(picture), std::move(callbacks));
+          },
+      .close_all =
+          [this]() {
+            documents_->DropAttachmentPages();
+            picture_viewer_->Close();
+          },
+  });
   people_picker_shell_bridge_->BindApply(MakeShellChromeApplyPorts(shell, "people_picker_chrome"));
   people_picker_->BindSurfaceNotify(PeoplePickerSurfaceNotifyPorts{
       .push_surface = [this](const PeoplePickerSurfaceSnapshot& snap) { people_picker_shell_bridge_->OnSurface(snap); },
@@ -3011,6 +3031,7 @@ void Application::WireUnlockPinAndFlow() {
     chat_->BindFlowCoordinator(flow_ports);
     qr_scan_->BindFlowCoordinator(flow_ports);
     avatar_crop_->BindFlowCoordinator(flow_ports);
+    picture_viewer_->BindFlowCoordinator(flow_ports);
     avatar_view_->BindFlowCoordinator(flow_ports);
     qr_full_->BindFlowCoordinator(flow_ports);
     emoji_picker_->BindFlowCoordinator(std::move(flow_ports));
@@ -3203,6 +3224,11 @@ bool Application::MountPresenters(ui::Context* context) {
     return false;
   }
 
+  if (!picture_viewer_->RegisterModel(context)) {
+    log().error << "PictureViewerController RegisterModel failed";
+    return false;
+  }
+
   if (!qr_full_->RegisterModel(context)) {
     log().error << "QrFullController RegisterModel failed";
   }
@@ -3349,6 +3375,8 @@ bool Application::MountPresenters(ui::Context* context) {
     settings_->BindOpenHomeEdit({});
     chat_->BindShellNavigation({});
     chat_->BindShellFeedback({});
+    chat_->BindReaderPages({});
+    documents_->BindOpenElsewhere({});
     chat_->BindSurfaceNotify({});
     if (chat_shell_bridge_) {
       chat_shell_bridge_->Clear();
@@ -4018,6 +4046,7 @@ void Application::Run() {
     qr_scan_->Tick();
     pin_gate_->Tick(); // the link code's 15 minutes, the camera's 30 seconds
     avatar_crop_->Tick();
+    picture_viewer_->Tick();
     SdlAppEvents::TickDrop(); // the drop hint's one second
     {
       UiCostTimer timer(&UiCostCounters::AddChatUpdateUs);
@@ -4039,6 +4068,7 @@ void Application::Run() {
     shell_->NotifyFrameEnd(context);
     qr_scan_->NotifyFrameEnd();
     avatar_crop_->NotifyFrameEnd();
+    picture_viewer_->NotifyFrameEnd();
     // A phone in the background: events and posted tasks run above, nothing draws (B127).
     // A desktop window the close button hid (macOS) draws nothing either, and draws again on the first frame after it is shown.
     const bool draw_frame =
@@ -4180,6 +4210,11 @@ void Application::Shutdown() {
     avatar_crop_->Shutdown();
     avatar_crop_->BindShellNavigation({});
     avatar_crop_->BindFlowCoordinator({});
+  }
+  if (picture_viewer_) {
+    picture_viewer_->Close();
+    picture_viewer_->BindShellNavigation({});
+    picture_viewer_->BindFlowCoordinator({});
   }
   if (qr_scan_) {
     qr_scan_->Shutdown();

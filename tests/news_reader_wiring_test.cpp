@@ -1,13 +1,14 @@
-// The news reader's wiring in ChatController (DEV/PLAN-news-inline-digest.md). ChatController cannot be built in a unit
-// test (a started messaging hub, the shell), so, as OpenLinkSourceTest and ChatPictureWiringTest do, its calls are read
-// from the source: deleting one of them fails here. The decisions themselves are tested in NewsReaderTest,
-// ChatAnswerTest, AgentTurnBusyTest and NewsReaderTranscriptTest.
+// The news reader's wiring in ChatController and NewsReaderSheet (DEV/PLAN-news-inline-digest.md). ChatController cannot
+// be built in a unit test (a started messaging hub, the shell), so, as OpenLinkSourceTest and ChatPictureWiringTest do,
+// its calls are read from the source: deleting one of them fails here. The decisions themselves are tested in
+// NewsReaderTest, NewsReaderSheetTest, ChatAnswerTest, AgentTurnBusyTest and NewsReaderTranscriptTest.
 #include <gtest/gtest.h>
 
 #include <fstream>
 #include <optional>
 #include <sstream>
 #include <string>
+#include <utility>
 
 namespace pbr {
 namespace {
@@ -41,26 +42,38 @@ std::string Body(const std::string& file, const std::string& signature) {
 }
 
 constexpr const char* kController = "src/present/chat/ChatController.cpp";
+constexpr const char* kSheet = "src/present/chat/NewsReaderSheet.cpp";
 
 TEST(NewsReaderWiringTest, TheSheetClosesOnLockSignOutDeleteAndClear) {
   // The lock check runs in Update; sign-out and a profile reset tear the chat down.
-  for (const char* signature :
-       {"void ChatController::Update(", "void ChatController::Shutdown(", "void ChatController::OnProfileDataReset(",
-        "void ChatController::CloseChatWith(", "void ChatController::AfterHistoryCleared("}) {
-    EXPECT_NE(Body(kController, signature).find("CloseNewsReader();"), std::string::npos) << signature;
+  const std::pair<const char*, const char*> calls[] = {
+      {"void ChatController::Update(", "news_.OnLocked();"},
+      {"void ChatController::Shutdown(", "news_.ForgetAll();"},
+      {"void ChatController::OnProfileDataReset(", "news_.ForgetAll();"},
+      {"void ChatController::CloseChatWith(", "news_.OnChatDeleted(thread_id);"},
+      {"void ChatController::AfterHistoryCleared(", "news_.OnChatCleared(thread_id);"},
+  };
+  for (const auto& [signature, call] : calls) {
+    EXPECT_NE(Body(kController, signature).find(call), std::string::npos) << signature;
+  }
+  for (const char* signature : {"void NewsReaderSheet::OnLocked(", "void NewsReaderSheet::ForgetAll(",
+                                "void NewsReaderSheet::OnChatDeleted(", "void NewsReaderSheet::OnChatCleared("}) {
+    EXPECT_NE(Body(kSheet, signature).find("Close();"), std::string::npos) << signature;
   }
 }
 
 // The desktop reader is modal (PaneSpec::modal): it registers as THE modal flow (Escape / Back), is refused while another
 // modal flow holds the slot, takes the keyboard (Tab stays in its panel) and reaches its scrim over the whole window.
 TEST(NewsReaderWiringTest, TheReaderIsAModalPanelThatIsRefusedWhileAnotherModalFlowIsUp) {
-  const std::string open = Body(kController, "void ChatController::OpenNewsReader(");
+  const std::string open = Body(kSheet, "void NewsReaderSheet::Open(");
   EXPECT_NE(open.find("spec.modal = true;"), std::string::npos);
-  const size_t refused = open.find("flow_coordinator_.is_modal_active()");
+  const size_t refused = open.find("flow_.is_modal_active()");
   ASSERT_NE(refused, std::string::npos) << "a second modal panel would take Escape from the first";
-  EXPECT_LT(refused, open.find("ShowNewsItem(index);")) << "refused before a read starts";
-  EXPECT_NE(open.find("flow_coordinator_.begin_modal(news_reader_layer_"), std::string::npos);
-  EXPECT_NE(Body(kController, "void ChatController::RegisterNewsReaderKeys(").find("KI_TAB"), std::string::npos);
+  EXPECT_LT(refused, open.find("ShowItem(index);")) << "refused before a read starts";
+  EXPECT_NE(open.find("flow_.begin_modal(layer_"), std::string::npos);
+  const std::string keys = Body(kController, "void ChatController::RegisterNewsReaderKeys(");
+  EXPECT_NE(keys.find("KI_TAB"), std::string::npos);
+  EXPECT_NE(keys.find("return news_.IsUp();"), std::string::npos) << "Tab stays in the sheet while it is up";
   const std::string setup = ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   EXPECT_NE(setup.find("RegisterMentionPickerKeys();\n  RegisterNewsReaderKeys();"), std::string::npos);
   const std::string app = ReadFile(std::string(PP_SOURCE_DIR) + "/src/app/Application.cpp");
@@ -74,36 +87,39 @@ TEST(NewsReaderWiringTest, TheReaderIsAModalPanelThatIsRefusedWhileAnotherModalF
 }
 
 TEST(NewsReaderWiringTest, TheEndOfAReadReachesTheReaderAndTheList) {
-  EXPECT_NE(Body(kController, "void ChatController::OnAgentTurnEnded(").find("OnNewsReadEnded(thread_id)"),
+  EXPECT_NE(Body(kController, "void ChatController::OnAgentTurnEnded(").find("news_.OnReadEnded(thread_id)"),
             std::string::npos);
   // A read that ends with the sheet closed regreys its item at once: the rows are rebuilt and redrawn (e2e 2026-11-23:
   // the item stayed blue until something else redrew the chat).
-  const std::string ended = Body(kController, "void ChatController::OnNewsReadEnded(");
-  const size_t sync = ended.find("SyncDisplayFromThread();");
+  const std::string ended = Body(kSheet, "void NewsReaderSheet::OnReadEnded(");
+  const size_t sync = ended.find("host_.SyncDisplayFromThread();");
   ASSERT_NE(sync, std::string::npos);
   EXPECT_NE(ended.find("DirtyChatTurns();", sync), std::string::npos);
   EXPECT_NE(Body(kController, "std::vector<MessageDisplayRow> ChatController::BuildMessageRows(")
-                .find("MarkReadNewsItems(rows, thread_id, news_texts)"),
+                .find("news_.MarkReadItems(rows, thread_id, news_texts)"),
             std::string::npos);
 }
 
 // The read goes through the session's own entry: never the send path that names the chat, moves it up the list or
 // changes its preview.
 TEST(NewsReaderWiringTest, AReadNeverNamesTheChatOrChangesItsPreview) {
-  const std::string show = Body(kController, "void ChatController::ShowNewsItem(");
-  EXPECT_NE(show.find("agent_.StartNewsRead("), std::string::npos);
+  const std::string show = Body(kSheet, "void NewsReaderSheet::ShowItem(");
+  EXPECT_NE(show.find("host_.NewsStartRead("), std::string::npos);
   EXPECT_NE(show.find("NewsReadRequestText(item.url,"), std::string::npos) << "the request carries the item's URL";
   for (const char* forbidden :
        {"NameAiThreadFromFirstMessage", "UpdateSidebarPreview", "UpdatePreview", "SendUserText", "IncrementUnread"}) {
     EXPECT_EQ(show.find(forbidden), std::string::npos) << forbidden;
   }
+  const std::string header = ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.h");
+  EXPECT_NE(header.find("return agent_.StartNewsRead(thread_id, request_text, title, retry);"), std::string::npos)
+      << "the host's read is the agent's own news read";
 }
 
 // Closing the sheet mid-read only closes the sheet: the read goes on and its digest is stored (the session stores it,
 // AgentSessionBriefStreamTest.ANewsReadStoresAHiddenRequestAndDigest); only the stop key stops it.
 TEST(NewsReaderWiringTest, ClosingTheSheetNeverStopsTheRead) {
-  for (const char* signature : {"void ChatController::OpenNewsReader(", "void ChatController::CloseNewsReader("}) {
-    const std::string body = Body(kController, signature);
+  for (const char* signature : {"void NewsReaderSheet::Open(", "void NewsReaderSheet::Close("}) {
+    const std::string body = Body(kSheet, signature);
     EXPECT_EQ(body.find("OnStopTurn"), std::string::npos) << signature;
     EXPECT_EQ(body.find("cancel"), std::string::npos) << signature;
   }
@@ -113,7 +129,7 @@ TEST(NewsReaderWiringTest, TheAskAiPanelAndItsQuestionCheckIgnoreTheReader) {
   const std::string header = ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.h");
   EXPECT_NE(header.find("OpenChatLinkIn(thread_id, entry_id, link_index, /*news_reader=*/false);"), std::string::npos)
       << "a news item in the ask-AI panel opens the browser (one sheet at a time there)";
-  EXPECT_NE(Body(kController, "bool ChatController::AskAiLastIsQuestion(").find("NewestShownMessage("),
+  EXPECT_NE(Body("src/present/chat/AskAiThreads.cpp", "bool AskAiThreads::LastIsQuestion(").find("NewestShownMessage("),
             std::string::npos);
   // The panel's rows are the chat page's rows (BuildMessageRows), which draw no hidden message.
   EXPECT_NE(Body(kController, "std::vector<AskAiRow> ChatController::AskAiRecentRows(").find("BuildMessageRows("),
@@ -124,25 +140,27 @@ TEST(NewsReaderWiringTest, TheAskAiPanelAndItsQuestionCheckIgnoreTheReader) {
 // tick draws what a skipped redraw held back), lives in memory only, and goes when the read ends (the stored answer is
 // shown then), on a lock, sign-out, a profile reset and when its chat is deleted.
 TEST(NewsReaderWiringTest, AStreamingReadDrawsThrottledAndLeavesNothingBehind) {
-  const std::string text = Body(kController, "void ChatController::OnNewsReadText(");
-  EXPECT_NE(text.find("news_streams_[thread_id].Grow(text_so_far);"), std::string::npos);
-  EXPECT_NE(text.find("DrawNewsStream();"), std::string::npos);
-  const std::string draw = Body(kController, "void ChatController::DrawNewsStream(");
-  EXPECT_NE(draw.find("if (!news_reader_) {"), std::string::npos) << "a closed sheet draws nothing";
+  const std::string header = ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.h");
+  EXPECT_NE(header.find("news_.OnReadText(thread_id, text_so_far);"), std::string::npos);
+  const std::string text = Body(kSheet, "void NewsReaderSheet::OnReadText(");
+  EXPECT_NE(text.find("streams_[thread_id].Grow(text_so_far);"), std::string::npos);
+  EXPECT_NE(text.find("DrawStream();"), std::string::npos);
+  const std::string draw = Body(kSheet, "void NewsReaderSheet::DrawStream(");
+  EXPECT_NE(draw.find("if (!reader_) {"), std::string::npos) << "a closed sheet draws nothing";
   EXPECT_NE(draw.find("DrawDue("), std::string::npos);
-  EXPECT_NE(Body(kController, "void ChatController::ApplyNewsReader(").find("stream->second.Drawn("),
-            std::string::npos);
-  EXPECT_NE(Body(kController, "void ChatController::Update(").find("DrawNewsStream();"), std::string::npos);
+  EXPECT_NE(Body(kSheet, "void NewsReaderSheet::Apply(").find("stream->second.Drawn("), std::string::npos);
+  EXPECT_NE(Body(kController, "void ChatController::Update(").find("news_.DrawStream();"), std::string::npos);
 
-  const std::string ended = Body(kController, "void ChatController::OnNewsReadEnded(");
-  const size_t erased = ended.find("news_streams_.erase(thread_id);");
+  const std::string ended = Body(kSheet, "void NewsReaderSheet::OnReadEnded(");
+  const size_t erased = ended.find("streams_.erase(thread_id);");
   ASSERT_NE(erased, std::string::npos);
-  EXPECT_LT(erased, ended.find("ApplyNewsReader();")) << "the stored answer replaces the streamed text";
-  for (const char* signature : {"void ChatController::Update(", "void ChatController::Shutdown(",
-                                "void ChatController::OnProfileDataReset(", "void ChatController::CloseChatWith("}) {
-    const std::string body = Body(kController, signature);
-    EXPECT_TRUE(body.find("news_streams_.clear();") != std::string::npos ||
-                body.find("news_streams_.erase(thread_id);") != std::string::npos)
+  EXPECT_LT(erased, ended.find("Apply();")) << "the stored answer replaces the streamed text";
+  // A lock, sign-out, a profile reset and a deleted chat (the controller's calls are checked above).
+  for (const char* signature : {"void NewsReaderSheet::OnLocked(", "void NewsReaderSheet::ForgetAll(",
+                                "void NewsReaderSheet::OnChatDeleted("}) {
+    const std::string body = Body(kSheet, signature);
+    EXPECT_TRUE(body.find("streams_.clear();") != std::string::npos ||
+                body.find("streams_.erase(thread_id);") != std::string::npos)
         << signature;
   }
   // Only the stored answer is ever written: nothing in the reader's code stores the streamed text.
@@ -152,24 +170,24 @@ TEST(NewsReaderWiringTest, AStreamingReadDrawsThrottledAndLeavesNothingBehind) {
 // "Try again" reads the same item again through ShowNewsItem (the decision a tap on an unread item takes: read, or
 // the "wait" pill), marked as a retry, and ignores taps for a second after the failure line appeared.
 TEST(NewsReaderWiringTest, TryAgainReadsTheSameItemThroughTheTapDecision) {
-  const std::string retry = Body(kController, "void ChatController::RetryNewsItem(");
+  const std::string retry = Body(kSheet, "void NewsReaderSheet::Retry(");
   EXPECT_NE(retry.find("!chat_.news_reader_can_retry"), std::string::npos);
-  EXPECT_NE(retry.find("NewsRetryTakesTap(news_failed_since_,"), std::string::npos);
-  EXPECT_NE(retry.find("ShowNewsItem(news_reader_->index, /*retry=*/true);"), std::string::npos);
-  const std::string show = Body(kController, "void ChatController::ShowNewsItem(");
+  EXPECT_NE(retry.find("NewsRetryTakesTap(failed_since_,"), std::string::npos);
+  EXPECT_NE(retry.find("ShowItem(reader_->index, /*retry=*/true);"), std::string::npos);
+  const std::string show = Body(kSheet, "void NewsReaderSheet::ShowItem(");
   EXPECT_NE(show.find("item.title, retry)"), std::string::npos) << "the retry flag reaches the read";
   EXPECT_NE(show.find("DecideNewsTapFor("), std::string::npos);
-  const std::string apply = Body(kController, "void ChatController::ApplyNewsReader(");
+  const std::string apply = Body(kSheet, "void NewsReaderSheet::Apply(");
   EXPECT_NE(apply.find("chat_.news_reader_can_retry = shows.can_retry;"), std::string::npos);
-  EXPECT_NE(apply.find("news_failed_since_ = std::chrono::steady_clock::now();"), std::string::npos);
+  EXPECT_NE(apply.find("failed_since_ = std::chrono::steady_clock::now();"), std::string::npos);
   EXPECT_NE(apply.find("\"news_reader_can_retry\""), std::string::npos);
   const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/" + kController);
-  EXPECT_NE(source.find("a.news_reader_retry = [this] { RetryNewsItem(); };"), std::string::npos);
+  EXPECT_NE(source.find("a.news_reader_retry = [this] { news_.Retry(); };"), std::string::npos);
 }
 
 TEST(NewsReaderWiringTest, TheDigestHasNothingToTap) {
   // The article is untrusted: no link in the digest is tappable ("Open original" is the way out).
-  const std::string apply = Body(kController, "void ChatController::ApplyNewsReader(");
+  const std::string apply = Body(kSheet, "void NewsReaderSheet::Apply(");
   EXPECT_NE(apply.find("MarkdownToRml(shows.digest->text, MarkdownOptions{.links = false})"), std::string::npos);
   EXPECT_NE(apply.find("MarkdownToRml(shows.partial, MarkdownOptions{.links = false})"), std::string::npos)
       << "the streamed text is as inert as the digest";

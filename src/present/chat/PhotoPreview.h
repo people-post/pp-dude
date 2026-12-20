@@ -33,6 +33,12 @@ public:
     return true;
   }
   bool Up() const { return !message_id_.empty(); }
+  /** Whatever is up goes (the lock); true when one was. */
+  bool Clear() {
+    const bool was_up = Up();
+    message_id_.clear();
+    return was_up;
+  }
 
 private:
   std::string message_id_;

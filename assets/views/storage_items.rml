@@ -9,9 +9,9 @@
         <div class="settings-section stack storage-section">
           <div class="storage-nav row only-wide">
             <p class="storage-nav-title settings-toggle-label">{{storage_items_title}}</p>
-            <button class="storage-nav-action" type="button" data-if="!storage_selecting && !storage_list_empty"
+            <button class="stack-bar-text-btn" type="button" data-if="!storage_selecting && !storage_list_empty"
                     data-event-click="storage_toggle_select()">{{i18n:settings.storage.manage.select}}</button>
-            <button class="storage-nav-action" type="button" data-if="storage_selecting"
+            <button class="stack-bar-text-btn" type="button" data-if="storage_selecting"
                     data-event-click="storage_toggle_select()">{{i18n:common.cancel}}</button>
           </div>
           <div class="storage-seg row">

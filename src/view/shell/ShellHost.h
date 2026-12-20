@@ -181,7 +181,6 @@ public:
   /** A tab-bar click (the select_nav_tab event); a second tap on the AI tab stays put. */
   void OnNavTabClicked(const std::string& tab_name);
   /** Phone Settings: a secret page (Move to a new device) is shown over a section; the tab bar is off while it is. */
-  void SetSecretPageOpen(bool open);
   /**
    * Phone AI page: the AI conversation list slides in from the left (DEV/PLAN-minimal-nav.md C). Opening first lets
    * go of the composer (keyboard down, its inset back to the home indicator's). No-op on the desktop. The drawer is

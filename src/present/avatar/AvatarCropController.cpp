@@ -104,7 +104,7 @@ bool AvatarCropController::HandleSdlEvent(ui::Context* context, const SDL_Event&
   if (!IsOpen() || !context) {
     return false;
   }
-  return FeedAvatarCropTouch(page_.touch(), event, page_.TouchSpace(context));
+  return FeedSurfaceTouch(page_.touch(), event, page_.CurrentTouchSpace(context));
 }
 
 void AvatarCropController::Tick() {

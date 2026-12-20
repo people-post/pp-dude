@@ -564,7 +564,8 @@ jobs:
           path: ${{ env.CCACHE_DIR }}
           key: ${{ steps.ccache-restore.outputs.cache-primary-key }}
 
-  # The whole test suite under ASan + UBSan (Linux, Clang, -DPP_SANITIZE): memory and undefined-behaviour bugs a
+  # The whole test suite under ASan + UBSan (Linux, Clang, -DPP_SANITIZE), and the readers' fuzz targets a minute each
+  # (-DPP_FUZZ, cmake/Fuzz.cmake; projects/in-app-reader IR005): memory and undefined-behaviour bugs a
   # Release build hides until a platform's allocator trips on them (2026-12-13: a Windows-only TearDown crash was shell
   # listeners outliving their owner, #1023; the same run found pp-cpp-ui's scrollbar teardown use-after-free, v0.9.3).
   # Its own ccache (sanitized objects differ from Release ones).
@@ -610,7 +611,8 @@ jobs:
         run: |
           cmake -B build -S . -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
-            -DPP_SANITIZE=address,undefined -DPP_COMPILER_CACHE=ON
+            -DPP_SANITIZE=address,undefined -DPP_COMPILER_CACHE=ON \
+            -DPP_FUZZ=ON -DPP_FUZZ_SECONDS=60
 
       - name: Build
         run: cmake --build build -j "$(cmake -P cmake/HostCores.cmake)"

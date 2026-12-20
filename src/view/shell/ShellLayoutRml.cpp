@@ -281,9 +281,9 @@ std::string ShellLayoutRml::CompactBase() const {
     if (home_inline) {
       out << " shell-nav-page--home";
     }
-    // A list clears no capsule beside the rail; Settings' list clears it only while it shows (a secret page pushed over
-    // it hides the capsule).
-    if (state_.rail || (state_.nav_tab == NavTab::Me && !ShellLayout::TabBarShown(state_))) {
+    // A list clears no capsule beside the rail. Under a pushed page it keeps the room it has on top, so it does not move
+    // while the page slides away.
+    if (state_.rail) {
       out << " shell-nav-page--no-tab-bar";
     }
     // Under the first page pushed over it: drifted left and dimmed, and it moves with the page (Slide::Push).
@@ -353,16 +353,11 @@ std::string ShellLayoutRml::CompactBase() const {
     out << "</div>";
   }
 
-  // The tab bar only where it shows over the stack's top (ShellLayout::TabBarShown, NV008): not over a chat, Contacts or
-  // anything pushed on them.
+  // The tab bar on a tab's first page only (ShellLayout::TabBarShown, NV008).
   if (ShellLayout::TabBarShown(state_)) {
     out << "<div class=\"shell-bottom-chrome";
     if (frosts.bottom == CompactChromeFrostSurface::BottomNav && frost_enabled) {
       out << " shell-bottom-chrome--frost";
-    }
-    if (ShellLayout::Stack(state_).HasPages()) {
-      // Above the pushed pages (z 30), which end above it.
-      out << " shell-bottom-chrome--over-page";
     }
     if (solid) {
       out << " shell-bottom-chrome--solid";
@@ -439,9 +434,11 @@ std::string ShellLayoutRml::TransientPage(const PaneState& page, const bool unde
 std::string ShellLayoutRml::Overlays() const {
   std::ostringstream out;
   for (const OverlayEntry& overlay : state_.overlay_stack) {
-    // The scanner is also edge to edge on a desktop computer, in any window width (the camera shows larger; an iPad's
-    // expanded layout keeps the framed panel). Its own class: the phone's rules do not apply there.
-    const bool computer_scan = overlay.full_screen && overlay.key == "qr_scan" && state_.desktop_computer;
+    // The scanner and the picture viewer are also edge to edge on a desktop computer, in any window width (the camera
+    // and the picture show larger; an iPad's expanded layout keeps the framed panel). Their own class: the phone's
+    // rules do not apply there.
+    const bool computer_scan =
+        overlay.full_screen && (overlay.key == "qr_scan" || overlay.key == "picture_viewer") && state_.desktop_computer;
     if (overlay.full_screen && (!state_.rail || computer_scan)) {
       // Phone full-screen page (the scanner): no scrim, frame or close button; the view has its own back. ShellHost
       // lifts the layer under the status bar and pads the body by the safe areas.

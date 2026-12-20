@@ -130,6 +130,8 @@ struct ProfilePreferences {
   bool onboarding_completed = false;
   /** The ask-AI panel's one-time privacy card was dismissed ("Got it"; DEV/PLAN-ui-batch5-ask-ai.md 5a). */
   bool ai_panel_intro_seen = false;
+  /** "Open in another app" on a file read in the app has said once what it means (projects/in-app-reader IR002). */
+  bool open_elsewhere_note_seen = false;
   /** Phone AI dot (DESIGN-pp-ui §8.14): Me → AI assistant → Show AI dot. */
   bool ai_dot_shown = true;
   /**

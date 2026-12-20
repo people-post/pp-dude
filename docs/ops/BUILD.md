@@ -334,6 +334,19 @@ LSAN_OPTIONS=suppressions=$PWD/cmake/lsan-suppressions.txt ctest --test-dir buil
 
 To repeat one flaky suite until it fails: `./build-asan/tests/pp_dude_screens_test --gtest_filter='AskSideLayoutTest.*' --gtest_repeat=40`.
 
+### Fuzzing
+
+The readers of untrusted input (a received file read in the app: `DocumentTextOf`, the text, Markdown and PDF readers; [in-app-reader IR005](../../projects/in-app-reader/DECISIONS.md#ir005--readers-are-bounded-and-fuzzed)) have libFuzzer targets under `src/present/document/fuzz/`, built with `-DPP_FUZZ=ON` (Clang only; [`cmake/Fuzz.cmake`](../../cmake/Fuzz.cmake), `pp_add_fuzz_target`). Each compiles its reader's sources in, so libFuzzer follows their coverage. With tests on, each target's seeds (`corpus/<target>/`) run once as a ctest test (`fuzz.<target>`, label `fuzz`); `-DPP_FUZZ_SECONDS=<n>` adds an n-second run of each (`fuzz.<target>.run`, new inputs kept in the build folder's `fuzz/<target>.corpus/`). CI's `sanitizers` job builds them under ASan + UBSan and runs each for 60 seconds. Locally:
+
+```bash
+cmake -S . -B build-fuzz -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+  -DPP_SANITIZE=address,undefined -DPP_FUZZ=ON
+cmake --build build-fuzz --target pdf_blocks_fuzz
+./build-fuzz/fuzz/pdf_blocks_fuzz -max_total_time=600 /tmp/pdf-corpus src/present/document/fuzz/corpus/pdf_blocks_fuzz
+```
+
+A crash leaves its input as `crash-<sha1>` (in the build folder's `fuzz/` when run by ctest; libFuzzer prints a small one in base64 too). Fix the reader, then add the input to the target's corpus folder, so `fuzz.<target>` keeps it fixed. The seeds are byte files (`-text` in `.gitattributes`).
+
 ## Android (local)
 
 Build a debug APK with the Gradle project under [`android/`](../../android/). The native library is built from the repo root [`CMakeLists.txt`](../../CMakeLists.txt) via NDK and produces `libmain.so` (SDL convention).

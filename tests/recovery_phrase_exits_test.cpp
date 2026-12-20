@@ -168,7 +168,6 @@ protected:
     pages.on_popped = [this](const std::string& key, const int page_id) { settings.OnShellPagePopped(key, page_id); };
     // The arrow, the system back and the edge swipe all end here: the top page goes.
     nav.request_dismiss_instant = [this]() { return pages.Back(); };
-    nav.set_secret_page_open = [this](const bool open) { secret_page_open = open; };
     settings.BindShellNavigation(std::move(nav));
   }
   void Settle() {
@@ -193,7 +192,6 @@ protected:
     Click("show");
     ASSERT_EQ(Text("sp"), "recovery");
     ASSERT_TRUE(Actions().RecoveryPhraseShown());
-    ASSERT_TRUE(secret_page_open);
     ASSERT_EQ(Actions().RecoverySecretCountForTest(), 24u) << "covered: the words wait in the private copy";
   }
   void OpenAndReveal() {
@@ -208,7 +206,6 @@ protected:
     EXPECT_TRUE(Actions().RecoveryWordsForTest().empty()) << "no word stays bound";
     EXPECT_EQ(Actions().RecoverySecretCountForTest(), 0u) << "the private copy is cleared";
     EXPECT_EQ(Text("sp"), "") << "the page is closed";
-    EXPECT_FALSE(secret_page_open);
   }
   void ExpectGoneWhenRevealedOrCovered(const std::function<void()>& exit) {
     for (const bool reveal : {false, true}) {
@@ -262,7 +259,6 @@ protected:
     EXPECT_TRUE(Actions().RecoveryWordsForTest().empty());
     EXPECT_NE(Text("sp"), "recovery") << "no page opens";
     EXPECT_EQ(PagesOnTheBackStack(), 0u) << "no back entry: the next Escape reaches what is on screen";
-    EXPECT_FALSE(secret_page_open);
 
     come_back();
     Settle();
@@ -270,7 +266,6 @@ protected:
     Click("show");
     PassHeldPin();
     EXPECT_EQ(Text("sp"), "recovery") << "with the page on screen the PIN opens it";
-    EXPECT_TRUE(secret_page_open);
     EXPECT_EQ(Actions().RecoverySecretCountForTest(), 24u) << "covered";
     Click("reveal");
     EXPECT_EQ(Actions().RecoveryWordsForTest(), kWords) << "shown on the tap";
@@ -287,7 +282,6 @@ protected:
   ui::Context* context = nullptr;
   ui::ElementDocument* document = nullptr;
   bool initialized = false;
-  bool secret_page_open = false;
   NavTab nav_tab = NavTab::Me;
   PinGateCheck held_check;
   std::function<void()> held_ok;

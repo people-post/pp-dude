@@ -49,12 +49,16 @@ bool Has(const std::string& text, const std::string& part) {
 }
 
 constexpr const char* kController = "src/present/chat/ChatController.cpp";
+constexpr const char* kDownloads = "src/present/chat/AttachmentDownloads.cpp";
 constexpr const char* kHub = "modules/messaging/hub/ConversationsHub.cpp";
 
 TEST(DownloadRingWiring, ProgressDrawsTheRingsAndTouchesNothingElse) {
-  const std::string draw = Body(kController, "void ChatController::DrawDownloadProgress(");
-  EXPECT_TRUE(Has(draw, "download_rings_.Apply(page_.Document(), percents)"));
-  EXPECT_TRUE(Has(draw, "ChatShowing()")) << "a chat that is not shown draws nothing";
+  const std::string draw = Body(kDownloads, "void AttachmentDownloads::DrawProgress(");
+  EXPECT_TRUE(Has(draw, "rings_.Apply(root, percents)"));
+  EXPECT_TRUE(Has(draw, "host_.ShownChatRoot()"));
+  EXPECT_TRUE(Has(Body(kController, "ui::Element* ChatController::ShownChatRoot()"), "ChatShowing()"))
+      << "a chat that is not shown draws nothing";
+  EXPECT_TRUE(Has(Source(kController), "downloads_.DrawProgress(percents);"));
   for (const char* forbidden : {"SyncDisplayFromThread", "RefreshFromMessaging", "Dirty", "facade_", "chat_.messages",
                                 "scroller_", "BuildMessageRows", "GetMessage"}) {
     EXPECT_FALSE(Has(draw, forbidden)) << "no " << forbidden << ": no store read, no rows, no data model, no shell";
@@ -63,30 +67,30 @@ TEST(DownloadRingWiring, ProgressDrawsTheRingsAndTouchesNothingElse) {
 
 TEST(DownloadRingWiring, TheControllerListensForProgressAndRedrawsTheTouchedRingsAfterAFullSync) {
   EXPECT_TRUE(Has(Source(kController), "facade_->SetOnAttachmentProgress("));
-  EXPECT_TRUE(Has(Body(kController, "void ChatController::SyncDisplayFromThread()"), "download_rings_.FullSyncDone()"));
-  const std::string after = Body(kController, "void ChatController::AfterLayout()");
-  EXPECT_TRUE(Has(after, "download_rings_.RedrawDue()"));
-  EXPECT_TRUE(Has(after, "download_rings_.Redraw("));
+  EXPECT_TRUE(Has(Body(kController, "void ChatController::SyncDisplayFromThread()"), "downloads_.FullSyncDone()"));
+  EXPECT_TRUE(Has(Body(kController, "void ChatController::AfterLayout()"), "downloads_.AfterLayout("));
+  const std::string after = Body(kDownloads, "void AttachmentDownloads::AfterLayout(");
+  EXPECT_TRUE(Has(after, "rings_.RedrawDue()"));
+  EXPECT_TRUE(Has(after, "rings_.Redraw("));
   EXPECT_TRUE(Has(after, "AttachmentProgressForKey")) << "the true value, not the one that was drawn";
 }
 
 TEST(DownloadRingWiring, ATapOnlyNotesTheCardAndTheDrawHappensInAPostedTaskAfterTheClickHasFinished) {
   // The tapped button lives in the markup the redraw replaces: drawing inside the click's dispatch freed its
   // data-event-click controller while it ran (macOS crash, 2026-11-29).
-  const std::string show = Body(kController, "void ChatController::ShowDownloadCard(");
-  EXPECT_TRUE(Has(show, "download_rings_.NoteTapped("));
+  const std::string show = Body(kDownloads, "void AttachmentDownloads::ShowCard(");
+  EXPECT_TRUE(Has(show, "rings_.NoteTapped("));
   EXPECT_TRUE(Has(show, "AppRuntime::PostUI("));
-  EXPECT_TRUE(Has(show, "chat_window_alive_")) << "a destroyed controller draws nothing";
-  EXPECT_TRUE(Has(show, "download_rings_.ShowNoted("));
+  EXPECT_TRUE(Has(show, "alive_")) << "a destroyed controller draws nothing";
+  EXPECT_TRUE(Has(show, "rings_.ShowNoted("));
   const size_t post = show.find("AppRuntime::PostUI(");
   EXPECT_EQ(show.substr(0, post).find("ShowNoted("), std::string::npos)
       << "not drawn before the post, i.e. in the click";
   EXPECT_EQ(show.find("ShowTapped("), std::string::npos);
-  for (const char* handler :
-       {"void ChatController::DownloadAttachment(", "void ChatController::CancelAttachmentDownload(",
-        "void ChatController::RetryAttachmentDownload("}) {
-    const std::string body = Body(kController, handler);
-    EXPECT_TRUE(Has(body, "ShowDownloadCard(")) << handler;
+  for (const char* handler : {"void AttachmentDownloads::Download(", "void AttachmentDownloads::Cancel(",
+                              "void AttachmentDownloads::Retry("}) {
+    const std::string body = Body(kDownloads, handler);
+    EXPECT_TRUE(Has(body, "ShowCard(")) << handler;
     EXPECT_FALSE(Has(body, "ShowNoted(") || Has(body, "ShowTapped(") || Has(body, "SetInnerRML")) << handler;
   }
 }
@@ -114,36 +118,33 @@ TEST(DownloadRingWiring, ProgressOnlyReachesTheChatByTheNarrowCallbackNotTheMess
 // A tap on the ring, Download or Retry redraws that card only (DownloadRings::ShowTapped, tested in download_ring_test.cpp
 // on a real document); the controller cannot be built here, so its wiring is read from the source.
 TEST(DownloadRingWiring, ATapOnTheRingDownloadOrRetryRedrawsItsCardsAndNoRow) {
-  for (const char* handler :
-       {"void ChatController::DownloadAttachment(", "void ChatController::CancelAttachmentDownload(",
-        "void ChatController::RetryAttachmentDownload("}) {
+  for (const char* handler : {"void AttachmentDownloads::Download(", "void AttachmentDownloads::Cancel(",
+                              "void AttachmentDownloads::Retry("}) {
     SCOPED_TRACE(handler);
-    const std::string body = Body(kController, handler);
-    EXPECT_TRUE(Has(body, "ShowDownloadCard(message_id)")) << "the card changes right after the workflow call";
-    EXPECT_LT(body.find("facade_->"), body.find("ShowDownloadCard(message_id)")) << "from the state after the call";
+    const std::string body = Body(kDownloads, handler);
+    EXPECT_TRUE(Has(body, "ShowCard(message_id)")) << "the card changes right after the workflow call";
+    EXPECT_LT(body.find("facade->"), body.find("ShowCard(message_id)")) << "from the state after the call";
     for (const char* forbidden : {"SyncDisplayFromThread", "RefreshFromMessaging", "Dirty", "chat_.messages",
                                   "scroller_", "BuildMessageRows", "GetMessagesPage", "Rows("}) {
       EXPECT_FALSE(Has(body, forbidden)) << "no " << forbidden << ": no transcript read, rows or data model";
     }
   }
-  const std::string show = Body(kController, "void ChatController::ShowDownloadCard(");
-  EXPECT_TRUE(Has(show, "download_rings_.ShowNoted("));
+  const std::string show = Body(kDownloads, "void AttachmentDownloads::ShowCard(");
+  EXPECT_TRUE(Has(show, "rings_.ShowNoted("));
   for (const char* forbidden : {"SyncDisplayFromThread", "RefreshFromMessaging", "Dirty", "chat_.messages", "scroller_",
-                                "BuildMessageRows", "GetMessagesPage", "Rows(", "facade_"}) {
+                                "BuildMessageRows", "GetMessagesPage", "Rows(", "facade"}) {
     EXPECT_FALSE(Has(show, forbidden)) << "no " << forbidden;
   }
   // The one read: the tapped message, by its id.
-  const std::string state =
-      Body(kController, "std::optional<DownloadRings::CardState> ChatController::DownloadCardState(");
-  EXPECT_TRUE(Has(state, "facade_->GetMessage(ActiveThreadId(), message_id)"));
+  const std::string state = Body(kDownloads, "std::optional<DownloadRings::CardState> AttachmentDownloads::CardState(");
+  EXPECT_TRUE(Has(state, "facade->GetMessage(host_.ActiveThreadId(), message_id)"));
   EXPECT_FALSE(Has(state, "GetMessagesPage"));
   EXPECT_FALSE(Has(state, "Rows("));
 }
 
 TEST(DownloadRingWiring, ATappedCardIsDrawnFromTheTrueStateAfterTheNextFullSync) {
-  const std::string after = Body(kController, "void ChatController::AfterLayout()");
-  EXPECT_TRUE(Has(after, "download_rings_.RedrawCards("));
-  EXPECT_TRUE(Has(Body(kController, "void ChatController::SyncDisplayFromThread()"), "download_rings_.FullSyncDone()"));
+  EXPECT_TRUE(Has(Body(kDownloads, "void AttachmentDownloads::AfterLayout("), "rings_.RedrawCards("));
+  EXPECT_TRUE(Has(Body(kController, "void ChatController::SyncDisplayFromThread()"), "downloads_.FullSyncDone()"));
 }
 
 } // namespace

@@ -31,7 +31,15 @@ const char* KindName(const DocumentBlock& block) {
 
 } // namespace
 
-int DocumentPages::Open(Document document) {
+DocumentPages::DocumentPages() {
+  model_.SetOnOpenElsewhere([this]() { OpenElsewhere(); });
+}
+
+int DocumentPages::Open(const Document& document) {
+  return OpenRead(ReadDocumentOf(document.title, document.format, document.bytes));
+}
+
+int DocumentPages::OpenRead(ReadDocument document) {
   if (!shell_.push_page) {
     return 0;
   }
@@ -43,6 +51,25 @@ int DocumentPages::Open(Document document) {
     pages_[page_id] = std::move(document);
   }
   return page_id;
+}
+
+void DocumentPages::DropAttachmentPages() {
+  std::vector<int> drop;
+  for (const auto& [page_id, page] : pages_) {
+    if (page.source) {
+      drop.push_back(page_id);
+    }
+  }
+  for (const int page_id : drop) {
+    if (shell_.close_transient && (!shell_.has_transient || shell_.has_transient(page_id))) {
+      shell_.close_transient(page_id); // its popped notice forgets it too
+    }
+    pages_.erase(page_id);
+  }
+  if (shown_source_) {
+    shown_source_.reset();
+    model_.Show({}, ui::String());
+  }
 }
 
 void DocumentPages::OnPageShown(const int page_id) {
@@ -61,16 +88,21 @@ std::string DocumentPages::PageTitle(const int page_id) const {
   return page != pages_.end() ? page->second.title : std::string();
 }
 
-void DocumentPages::Show(const Document& document) {
-  const std::vector<DocumentBlock> blocks = DocumentBlocksOf(document.format, document.bytes);
+void DocumentPages::Show(const ReadDocument& document) {
   std::vector<view::DocumentModel::Row> rows;
-  rows.reserve(blocks.size());
-  for (const DocumentBlock& block : blocks) {
+  rows.reserve(document.blocks.size());
+  for (const DocumentBlock& block : document.blocks) {
     rows.push_back({KindName(block), block.marker.c_str(), block.text.c_str()});
   }
-  const char* note =
-      document.format == DocumentFormat::Pdf && !document.bytes.empty() ? "document.pdf_no_text" : "document.empty";
-  model_.Show(std::move(rows), view::ViewText(note).c_str());
+  shown_source_ = document.source;
+  const std::string note = document.note_key.empty() ? std::string() : view::ViewText(document.note_key);
+  model_.Show(std::move(rows), note.c_str(), document.source.has_value());
+}
+
+void DocumentPages::OpenElsewhere() {
+  if (shown_source_ && open_elsewhere_) {
+    open_elsewhere_(*shown_source_);
+  }
 }
 
 } // namespace pp::dude::present

@@ -84,6 +84,9 @@ not on the Contacts pages).
 **Amended (Hongwei, 2026-12-19):** Settings shows the tab bar on its first page only, as Chats does on its list: a
 section, or any page pushed over Settings, hides it.
 
+**Amended again (Hongwei, 2026-12-19):** the tab bar shows on each tab's first page only. A chat or any page pushed on
+a tab hides it, on Home and Chats too; a page no longer says whether it shows.
+
 ## NV009 — Home has no title
 
 **Status:** Accepted (Hongwei, 2026-12-17)

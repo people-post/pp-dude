@@ -1,6 +1,6 @@
 #pragma once
 
-#include "present/avatar/AvatarCropSdlTouch.h"
+#include "present/touch/SurfaceTouchSdl.h"
 #include "platform/PickedFileLease.h"
 #include "platform/ProfileIconImagePrep.h"
 #include "view/FlowCoordinatorPorts.h"

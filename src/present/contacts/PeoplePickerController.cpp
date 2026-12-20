@@ -288,9 +288,7 @@ void PeoplePickerController::PresentGroupPage() {
   PaneSpec spec;
   spec.key = "people_picker";
   // A place of the group's (Add members continues it), in every layout (adaptive-layout AL006): pushed, its back
-  // returns to what it was pushed over. Its footer (the name step's back, Done) is at the bottom: no tab bar over it
-  // (projects/nav-stacks NV008).
-  spec.hides_tab_bar = true;
+  // returns to what it was pushed over.
   if (shell_navigation_.push_page) {
     const int page_id = shell_navigation_.push_page(spec);
     page_ids_.push_back(page_id);

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "view/touch/TwoFingerGesture.h"
+
 #include <array>
 #include "view/types/Names.h"
 
@@ -52,6 +54,8 @@ public:
   void Pinch(Point focus_dp, double scale_factor, double dtheta);
   /** Mouse wheel: `Pinch` without a turn. */
   void ZoomAt(Point focus_dp, double factor);
+  /** A finger gesture's (summed) delta, in the order its header says: `Pan`, then `Pinch` when it has one. */
+  void ApplyGesture(const FingerGestureDelta& delta);
   /** The rotate button: +90 degrees clockwise; the point under the circle's centre stays. */
   void RotateQuarter();
 

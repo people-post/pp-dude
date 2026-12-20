@@ -3,3 +3,5 @@
 *_vectors.json -text
 # Golden traces (pp_live_testing) are compared byte for byte too: never convert their line endings on checkout.
 *.trace -text
+# Fuzz seeds (src/present/document/fuzz/corpus) are files as received, byte for byte: never convert their line endings.
+src/present/document/fuzz/corpus/** -text

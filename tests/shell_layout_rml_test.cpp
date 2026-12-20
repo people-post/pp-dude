@@ -139,10 +139,6 @@ TEST(ShellLayoutRmlTest, ACompactWindowHasTheTabBarAndSettingsIsItsThirdSegment)
   const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(rml, "id=\"shell-bottom-chrome\""));
   EXPECT_FALSE(Has(rml, "shell-nav-page--no-tab-bar")) << "its list clears the bar";
-  state.secret_page_open = true;
-  EXPECT_TRUE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "shell-nav-page--no-tab-bar"))
-      << "under a secret page there is no bar to clear";
-  state.secret_page_open = false;
   EXPECT_TRUE(Has(rml, "id=\"pane-body-settings\""));
   EXPECT_FALSE(Has(rml, "account-sheet"));
   EXPECT_FALSE(Has(rml, "close_account_sheet"));
@@ -244,10 +240,9 @@ TEST(ShellLayoutRmlTest, TheTabBarIsOnlyOnTheAiAndChatsPages) {
   pushed.spec.key = "new_chat";
   pushed.id = 3;
   PushPage(state, pushed);
-  // The bar stays over a pushed page, drawn above it (NV008).
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(state), ShellConfig{}.compact_nav_height_dp) << "a pushed page";
-  EXPECT_TRUE(bar_drawn());
-  EXPECT_TRUE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "shell-bottom-chrome--over-page"));
+  // A pushed page has no bar: it is on each tab's first page only (NV008).
+  EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << "a pushed page";
+  EXPECT_FALSE(bar_drawn());
   PopAllPages(state);
   state.column_layout = ColumnLayout::Split;
   state.rail = true;
@@ -255,52 +250,35 @@ TEST(ShellLayoutRmlTest, TheTabBarIsOnlyOnTheAiAndChatsPages) {
   EXPECT_EQ(ShellConfig{}.compact_nav_height_dp, 66.f);
 }
 
-// Settings shows the tab bar on its first page only, as Chats does on its list (projects/nav-stacks NV008, amended
-// 2026-12-19): a section, any page pushed over Settings or a secret page hides it. On Chats it stays over a pushed page,
-// above it, until a page that hides it (Contacts, the people picker's group pages).
-TEST(ShellLayoutRmlTest, SettingsKeepsTheTabBarOnItsFirstPageOnly) {
+// The tab bar is on each tab's first page only (projects/nav-stacks NV008, amended 2026-12-19): a section or any page
+// pushed hides it, on every tab. The list under a pushed page keeps its room for the bar, so it doesn't move while the
+// page slides.
+TEST(ShellLayoutRmlTest, TheTabBarIsOnEachTabsFirstPageOnly) {
   ShellState state = WithChatPane(ColumnLayout::Stacked);
   SetChat(state, false);
   state.nav_tab = NavTab::Me;
   const auto root = [&state]() { return ShellLayoutRml(state, false, "").ShellRoot(); };
-  const auto push = [&state](const char* key, const bool hides_tab_bar = false) {
+  const auto push = [&state](const char* key) {
     PaneState pane;
     pane.spec.key = key;
-    pane.spec.hides_tab_bar = hides_tab_bar;
     pane.id = 7;
     PushPage(state, pane);
   };
 
-  EXPECT_TRUE(Has(root(), "id=\"shell-bottom-chrome\""));
-  EXPECT_FALSE(Has(root(), "shell-bottom-chrome--over-page")) << "nothing pushed";
-  for (const char* key : {"settings_section", "settings_page", "contact_detail", "blocked_people"}) {
+  for (const NavTab tab : {NavTab::Me, NavTab::Sessions, NavTab::Home}) {
+    state.nav_tab = tab;
+    EXPECT_TRUE(Has(root(), "id=\"shell-bottom-chrome\"")) << "nothing pushed";
+    for (const char* key : {"settings_section", "settings_page", "contact_detail", "new_chat", "people_picker"}) {
+      PopAllPages(state);
+      push(key);
+      EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << key;
+      EXPECT_FALSE(Has(root(), "id=\"shell-bottom-chrome\"")) << key;
+      EXPECT_FALSE(Has(root(), "shell-nav-page--no-tab-bar")) << key << ": the list under keeps its room";
+    }
     PopAllPages(state);
-    push(key);
-    EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << key;
-    EXPECT_FALSE(Has(root(), "id=\"shell-bottom-chrome\"")) << key;
-    EXPECT_TRUE(Has(root(), "shell-nav-page--no-tab-bar")) << key << ": Settings' page under clears no bar";
+    EXPECT_TRUE(Has(root(), "id=\"shell-bottom-chrome\"")) << "back on its first page";
   }
-  PopAllPages(state);
-  EXPECT_TRUE(Has(root(), "id=\"shell-bottom-chrome\"")) << "back on its first page";
-
-  // Chats keeps it over a pushed page, drawn above it; a page that hides it hides it over every page pushed on that one.
-  state.nav_tab = NavTab::Sessions;
-  push("contact_detail");
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(state), ShellConfig{}.compact_nav_height_dp);
-  EXPECT_TRUE(Has(root(), "shell-bottom-chrome--over-page")) << "drawn above the pushed page";
-  push("people_picker", true);
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f);
-  EXPECT_FALSE(Has(root(), "id=\"shell-bottom-chrome\""));
-  push("contact_detail");
-  EXPECT_FALSE(ShellLayout::TabBarShown(state)) << "a page over the one that hides it";
-  PopAllPages(state);
   state.nav_tab = NavTab::Me;
-
-  // A secret page (the transfer code) is bare.
-  state.secret_page_open = true;
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f);
-  EXPECT_FALSE(Has(root(), "id=\"shell-bottom-chrome\""));
-  state.secret_page_open = false;
 
   // A chat kept on Chats' stack is not on screen under Settings: Settings keeps its bar, and the chat view has none.
   state.nav_tab = NavTab::Sessions;
@@ -317,7 +295,7 @@ TEST(ShellLayoutRmlTest, SettingsKeepsTheTabBarOnItsFirstPageOnly) {
   state.column_layout = ColumnLayout::Split;
   state.rail = true;
   EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << "the desktop has its rail";
-  EXPECT_FALSE(Has(root(), "shell-nav-page--no-tab-bar"));
+  EXPECT_FALSE(Has(root(), "shell-nav-page--no-tab-bar")) << "the wide layout has no compact list";
 }
 
 // Phones have no Contacts tab (projects/nav-stacks NV006): Contacts is pushed over what shows, a chat too, which its
@@ -777,6 +755,27 @@ TEST(ShellLayoutRmlTest, TheScannerFillsTheWindowOnADesktopComputerOnly) {
   const std::string ipad = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_FALSE(Has(ipad, "shell-layer-full-screen"));
   EXPECT_TRUE(Has(ipad, "close_layer(9)"));
+}
+
+// The picture viewer (projects/in-app-reader ir3) fills a desktop computer's window like the scanner, with the same
+// class; an iPad's expanded layout keeps the framed panel.
+TEST(ShellLayoutRmlTest, ThePictureViewerFillsTheWindowOnADesktopComputer) {
+  ShellState state = WithChatPane(ColumnLayout::Split);
+  state.rail = true;
+  OverlayEntry viewer;
+  viewer.id = 11;
+  viewer.key = "picture_viewer";
+  viewer.full_screen = true;
+  state.overlay_stack.push_back(viewer);
+  state.desktop_computer = true;
+  const std::string computer = ShellLayoutRml(state, false, "").ShellRoot();
+  EXPECT_TRUE(Has(computer, "shell-layer-full-screen\" id=\"shell-full-screen-11\""));
+  EXPECT_TRUE(Has(computer, "<div class=\"shell-overlay-body shell-layer-computer\" id=\"overlay-body-11\">"));
+  EXPECT_FALSE(Has(computer, "close_layer(11)"));
+  state.desktop_computer = false; // an iPad
+  const std::string ipad = ShellLayoutRml(state, false, "").ShellRoot();
+  EXPECT_FALSE(Has(ipad, "shell-layer-full-screen"));
+  EXPECT_TRUE(Has(ipad, "close_layer(11)"));
 }
 
 // The phone chat draws no bar of its own: the stack bar over it has the back, the chat's header (chat_bar.rml, mounted

@@ -1,0 +1,28 @@
+<!-- The picture viewer (projects/in-app-reader ir3): a dark full-screen page, the bar on top (close, the file's name,
+     "Open in another app", Share), the picture filling the rest. Edge to edge on phones and on a desktop computer;
+     colours always dark, like the avatar crop page. -->
+<div class="picture-viewer" data-model="picture_viewer">
+  <div class="picture-viewer-bg"></div>
+  <div class="picture-viewer-bar">
+    <button class="picture-viewer-btn shell-circle-btn" type="button" data-event-click="pv_close()"
+            title="{{i18n:common.close}}">
+      <span class="shell-circle-btn-face"><svg src="../icons/v2/close.svg" width="24" height="24"></svg></span>
+    </button>
+    <h2 class="picture-viewer-title">{{pv_title}}</h2>
+    <button class="picture-viewer-btn shell-circle-btn" type="button" data-if="pv_can_open"
+            data-event-click="pv_open_elsewhere()" title="{{i18n:document.open_elsewhere}}">
+      <span class="shell-circle-btn-face"><svg src="../icons/v2/arrow-up-right.svg" width="24" height="24"></svg></span>
+    </button>
+    <button class="picture-viewer-btn shell-circle-btn" type="button" data-if="pv_can_share"
+            data-event-click="pv_share()" title="{{i18n:common.share}}">
+      <span class="shell-circle-btn-face"><svg src="../icons/v2/share.svg" width="24" height="24"></svg></span>
+    </button>
+  </div>
+  <!-- The picture: one custom element (ElementPictureViewer). Fingers are taken before the UI library sees them
+       (SdlAppEvents): one pans, two zoom, a double tap zooms in or back. The mouse drags, the wheel zooms at the
+       pointer, a double click zooms in or back. -->
+  <div class="picture-viewer-stage">
+    <picture-viewer id="picture-viewer-surface" class="picture-viewer-surface" data-if="pv_has_picture"></picture-viewer>
+    <p class="picture-viewer-note" data-if="!pv_has_picture">{{pv_note}}</p>
+  </div>
+</div>

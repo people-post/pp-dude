@@ -84,6 +84,7 @@ class OnboardingController;
 
 namespace pp::dude::present {
 class AvatarCropController;
+class PictureViewerController;
 } // namespace pp::dude::present
 
 namespace pp::dude::present {
@@ -307,6 +308,8 @@ private:
   std::unique_ptr<ContactsController> contacts_;
   std::unique_ptr<QrScanController> qr_scan_;
   std::unique_ptr<AvatarCropController> avatar_crop_;
+  /** A chat's picture read in the app (projects/in-app-reader ir3). */
+  std::unique_ptr<PictureViewerController> picture_viewer_;
   std::unique_ptr<AvatarViewController> avatar_view_;
   /** A link code full screen (the new device's offer, the main device's reply). */
   std::unique_ptr<QrFullController> qr_full_;

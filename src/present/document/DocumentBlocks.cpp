@@ -1,10 +1,12 @@
 #include "present/document/DocumentBlocks.h"
 
+#include "present/document/HtmlText.h"
 #include "present/document/PdfText.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <optional>
 
@@ -417,6 +419,9 @@ DocumentFormat DocumentFormatOfName(const std::string_view file_name) {
   if (extension == "pdf") {
     return DocumentFormat::Pdf;
   }
+  if (extension == "html" || extension == "htm" || extension == "xhtml") {
+    return DocumentFormat::Html;
+  }
   return DocumentFormat::Text;
 }
 
@@ -447,16 +452,194 @@ std::vector<DocumentBlock> MarkdownBlocks(const std::string_view text) {
   return MarkdownReader().Read(text);
 }
 
+namespace {
+
+bool IsContinuationByte(const char c) {
+  return (static_cast<unsigned char>(c) & 0xC0) == 0x80;
+}
+
+/** The code point starting at `text[at]` (a lead byte of well-formed UTF-8). */
+uint32_t CodePointAt(const std::string_view text, const size_t at) {
+  const auto lead = static_cast<unsigned char>(text[at]);
+  const size_t length = lead < 0x80 ? 1 : lead < 0xE0 ? 2 : lead < 0xF0 ? 3 : 4;
+  uint32_t point = length == 1 ? lead : lead & (0xFF >> (length + 1));
+  for (size_t k = 1; k < length && at + k < text.size(); ++k) {
+    point = (point << 6) | (static_cast<unsigned char>(text[at + k]) & 0x3F);
+  }
+  return point;
+}
+
+/** In the Indic blocks (Devanagari to Malayalam), where their shared layout puts vowel signs, viramas and other marks. */
+bool IsIndicMark(const uint32_t point) {
+  if (point < 0x0900 || point > 0x0D7F) {
+    return false;
+  }
+  const uint32_t offset = point & 0x7F;
+  return offset <= 0x03 || offset == 0x3A || offset == 0x3B || offset == 0x3C || (offset >= 0x3E && offset <= 0x4F) ||
+         (offset >= 0x51 && offset <= 0x57) || offset == 0x62 || offset == 0x63;
+}
+
+bool IsIndicVirama(const uint32_t point) {
+  return point >= 0x0900 && point <= 0x0D7F && (point & 0x7F) == 0x4D;
+}
+
+bool IsRegionalIndicator(const uint32_t point) {
+  return point >= 0x1F1E6 && point <= 0x1F1FF;
+}
+
+/**
+ * A code point that belongs with the one before it: a combining mark (the generic ranges, Hebrew points, Arabic
+ * vowel marks, Indic vowel signs and viramas, Thai and Lao marks), a variation selector, a joiner, a skin tone, an
+ * emoji tag. Not the whole of the Unicode rules (UAX #29); enough that a cut keeps what it can see whole.
+ */
+bool JoinsTheOneBefore(const uint32_t point) {
+  return (point >= 0x0300 && point <= 0x036F) || (point >= 0x0591 && point <= 0x05C7) ||
+         (point >= 0x0610 && point <= 0x061A) || (point >= 0x064B && point <= 0x065F) || point == 0x0670 ||
+         (point >= 0x06D6 && point <= 0x06ED) || IsIndicMark(point) || point == 0x0E31 ||
+         (point >= 0x0E34 && point <= 0x0E3A) || (point >= 0x0E47 && point <= 0x0E4E) || point == 0x0EB1 ||
+         (point >= 0x0EB4 && point <= 0x0EBC) || (point >= 0x0EC8 && point <= 0x0ECE) ||
+         (point >= 0x1AB0 && point <= 0x1AFF) || (point >= 0x1DC0 && point <= 0x1DFF) ||
+         (point >= 0x20D0 && point <= 0x20FF) || (point >= 0xFE00 && point <= 0xFE0F) ||
+         (point >= 0xFE20 && point <= 0xFE2F) || point == 0x200D || (point >= 0x1F3FB && point <= 0x1F3FF) ||
+         (point >= 0xE0020 && point <= 0xE007F) || (point >= 0xE0100 && point <= 0xE01EF);
+}
+
+/** The start of the code point that ends just before `end` (> `at`). */
+size_t PreviousCodePoint(const std::string_view text, const size_t at, const size_t end) {
+  size_t before = end - 1;
+  while (before > at && IsContinuationByte(text[before])) {
+    --before;
+  }
+  return before;
+}
+
+/** Regional indicators run back from `end` an odd number of times: `end` is inside a flag (they pair from the start). */
+bool InsideAFlag(const std::string_view text, const size_t at, const size_t end) {
+  constexpr int kLongestRun = 64;
+  int run = 0;
+  for (size_t cursor = end; cursor > at && run < kLongestRun; ++run) {
+    const size_t before = PreviousCodePoint(text, at, cursor);
+    if (!IsRegionalIndicator(CodePointAt(text, before))) {
+      break;
+    }
+    cursor = before;
+  }
+  return run % 2 == 1;
+}
+
+/**
+ * Where to cut `text` at or before `limit` (> `at`) with no line break or space to cut at: on a code point boundary,
+ * and, looking back a few code points, not inside a character made of several (a letter and its marks, an Indic
+ * conjunct, an emoji joined by U+200D, a flag).
+ */
+size_t CharacterCut(const std::string_view text, const size_t at, size_t limit) {
+  while (limit > at + 1 && IsContinuationByte(text[limit])) {
+    --limit;
+  }
+  constexpr int kLookBack = 32; // code points; a longer cluster is cut on a code point boundary
+  size_t cut = limit;
+  for (int k = 0; k < kLookBack && cut > at + 1; ++k) {
+    const size_t before = PreviousCodePoint(text, at, cut);
+    const uint32_t here = CodePointAt(text, cut);
+    const uint32_t previous = CodePointAt(text, before);
+    const bool joined = JoinsTheOneBefore(here) || previous == 0x200D || IsIndicVirama(previous) ||
+                        (IsRegionalIndicator(here) && InsideAFlag(text, at, cut));
+    if (!joined) {
+      return cut;
+    }
+    cut = before;
+  }
+  return limit;
+}
+
+} // namespace
+
+std::vector<DocumentBlock> SplitLongBlocks(std::vector<DocumentBlock> blocks) {
+  const bool any_long = std::any_of(blocks.begin(), blocks.end(), [](const DocumentBlock& block) {
+    return block.text.size() > kDocumentBlockMaxBytes;
+  });
+  if (!any_long) {
+    return blocks;
+  }
+  std::vector<DocumentBlock> out;
+  out.reserve(blocks.size());
+  for (DocumentBlock& block : blocks) {
+    if (block.text.size() <= kDocumentBlockMaxBytes) {
+      out.push_back(std::move(block));
+      continue;
+    }
+    const std::string_view text = block.text;
+    size_t at = 0;
+    bool first = true;
+    while (at < text.size()) {
+      size_t end = text.size();
+      size_t next = end;
+      if (end - at > kDocumentBlockMaxBytes) {
+        const std::string_view window = text.substr(at, kDocumentBlockMaxBytes);
+        size_t cut = window.rfind('\n');
+        if (cut == std::string_view::npos || cut == 0) {
+          cut = window.rfind(' ');
+        }
+        if (cut != std::string_view::npos && cut > 0) {
+          end = at + cut;
+          next = end + 1; // the break itself goes
+        } else {
+          end = CharacterCut(text, at, at + kDocumentBlockMaxBytes);
+          next = end;
+        }
+      }
+      DocumentBlock part;
+      const bool continues =
+          !first && (block.kind == DocumentBlock::Kind::Item || block.kind == DocumentBlock::Kind::Heading);
+      part.kind = continues ? DocumentBlock::Kind::Paragraph : block.kind;
+      part.level = continues ? 0 : block.level;
+      part.marker = first ? block.marker : std::string();
+      part.text = std::string(text.substr(at, end - at));
+      if (!part.text.empty()) {
+        out.push_back(std::move(part));
+      }
+      first = false;
+      at = next;
+    }
+  }
+  return out;
+}
+
 std::vector<DocumentBlock> DocumentBlocksOf(const DocumentFormat format, const std::string_view bytes) {
   switch (format) {
     case DocumentFormat::Markdown:
-      return MarkdownBlocks(bytes);
+      return SplitLongBlocks(MarkdownBlocks(bytes));
     case DocumentFormat::Pdf:
-      return PdfBlocks(bytes);
+      return SplitLongBlocks(PdfBlocks(bytes));
+    case DocumentFormat::Html:
+      return SplitLongBlocks(HtmlBlocks(bytes));
     case DocumentFormat::Text:
       break;
   }
-  return TextBlocks(bytes);
+  return SplitLongBlocks(TextBlocks(bytes));
+}
+
+ReadDocument ReadDocumentOf(std::string title, const DocumentFormat format, const std::string_view bytes) {
+  ReadDocument read;
+  read.title = std::move(title);
+  if (format == DocumentFormat::Pdf) {
+    PdfText pdf = PdfReadText(bytes);
+    read.blocks = SplitLongBlocks(std::move(pdf.blocks));
+    if (read.blocks.empty()) {
+      // An encrypted file is one the app cannot read (design § PDF); another with bytes has no text it can find.
+      read.note_key = pdf.encrypted   ? kDocumentUnreadableNote
+                      : bytes.empty() ? kDocumentEmptyNote
+                                      : kDocumentPdfNoTextNote;
+    }
+    return read;
+  }
+  read.blocks = DocumentBlocksOf(format, bytes);
+  if (read.blocks.empty()) {
+    read.note_key = format == DocumentFormat::Html && HtmlHasScript(bytes)
+                        ? kDocumentHtmlNeedsScriptsNote // a page only its scripts fill (IR009)
+                        : kDocumentEmptyNote;
+  }
+  return read;
 }
 
 } // namespace pp::dude::present
