@@ -97,5 +97,10 @@ tall as the chunks left above stands in their place, so the view does not jump. 
 Markdown, HTML and PDF. Tests: the rule alone, and the real page on the real stylesheets scrolled down and back up
 with the line in view kept in place.
 
-Not yet: ir4 (the renderer decision), ir9 (PDF paragraphs). Tried on an iPhone: pinch zoom (2026-12-20); the pull and
-the edge swipe are not yet tried on a device. Not tried: trackpads.
+**ir9 built: PDF paragraphs.** A page's lines are joined back into paragraphs where the text runs on, each paragraph a
+block of its own (DESIGN § PDF): our two Chinese documents, a Chrome-printed page and a LaTeX one read as paragraphs,
+with tables, short lines, indented starts and two-line labels kept as drawn, and the gaps between paragraphs drawn
+(`scripts/dev/page_shot.sh`). Chrome's files have their paragraph gaps read too (their page is turned over).
+
+Not yet: ir4 (the renderer decision, IR007: a decision, not code). Tried on an iPhone: pinch zoom (2026-12-20); the pull
+and the edge swipe are not yet tried on a device. Not tried: trackpads.

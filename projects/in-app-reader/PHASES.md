@@ -33,9 +33,9 @@ every step leaves the app working. Builds on the document page (`present/documen
   cells, header cells, clamped spans); the HTML and Markdown readers fill them; the view writes the markup for them
   with every text escaped. Fuzz targets cover the new kinds. Tests: a hostile table stays bounded; `{{` in a file
   shows as text; a wide table scrolls on its own.
-- [ ] **ir8 Figures** (IR010). The inline-SVG allowlist and its bounds; the figure drawn in the app's fonts at a capped
+- [x] **ir8 Figures** (IR010). The inline-SVG allowlist and its bounds; the figure drawn in the app's fonts at a capped
   size; its own fuzz target; a hostile-input review round before merging.
-- [ ] **ir9 PDF paragraphs.** A page's lines rejoined into paragraphs where the text runs on (the line reaches the
+- [x] **ir9 PDF paragraphs.** A page's lines rejoined into paragraphs where the text runs on (the line reaches the
   right edge and the next starts at the left at the usual step); Chinese and Japanese joined without a space.
 
 Each step updates docs/ui/WINDOW_SHELL.md (or the chat docs) for what it changes, and

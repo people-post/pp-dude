@@ -71,7 +71,7 @@ its header before decoding when it says), and one is decoded scaled to a long si
 zoom can show), never kept at full size when larger.
 
 **Long documents** (ir2). The document page draws a long document a window at a time (`DocumentWindow`, view). Its
-blocks are cut into chunks of 16 KiB of text or 50 blocks (a PDF page is one block), and at most four chunks are
+blocks are cut into chunks of 16 KiB of text or 50 blocks (a PDF paragraph is one block), and at most four chunks are
 drawn: never more than 200 blocks or about 96 KiB of text, as the readers cut any block over 8 KiB
 (`SplitLongBlocks`: a text with no empty line, a long table, a dense page) at a line break or a space. The next chunk is drawn a viewport before the reader gets
 to the end of what is. When the window is full its first chunk goes, and a space as tall as it was, measured before it
@@ -90,7 +90,18 @@ their text needs the font's ToUnicode map. ir2 makes it read real files (`PdfObj
 - pages in the page tree's order, each page's content streams and resources;
 - fonts: ToUnicode maps (`bfchar`, `bfrange`), the standard encodings and `Differences` for simple fonts;
 - filters: ASCII85, ASCIIHex, LZW and the PNG predictors beside Flate;
-- a block per page, a rule between pages.
+- a block per paragraph (a block per page until ir9), a rule between pages.
+
+ir9 rejoins a paragraph's lines (`Rejoined` in `PdfText`): a page's text came as the lines it was drawn in. A line
+runs on into the next when the next is drawn at the usual step below it (its column's, else the page's), in the same
+size and direction, starts no further in, and begins with a word that would not have fitted at the end of the line:
+the line reaches the right edge (the edge its column's lines reach, else the page's, each when two lines of three or
+more reach it). Joined with a space; with none after a hyphen (a soft hyphen goes), between two Chinese or Japanese
+characters, or beside full-width punctuation; between Chinese and a Latin word or a number a space stays. A line with
+a gap of more than two em in it is a table's row and keeps its lines. "Below" is up the glyphs' own way, so a file that
+turns its page over (Chrome's) has its paragraph gaps read too. Indented first lines start a paragraph; a list item's
+hanging indent keeps its lines. Each paragraph is a block of its own, so the gaps between them are drawn (the engine
+draws no empty line inside a block).
 
 Not in ir2: layout (columns, tables) beyond line order, pictures inside a PDF, forms, and encrypted PDFs (even with an
 empty password). Those would need RC4, AES-CBC, MD5 and SHA-256 from pp-cpp-crypto (its BoringSSL has them; there is no

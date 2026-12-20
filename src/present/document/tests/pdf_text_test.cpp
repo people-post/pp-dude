@@ -10,6 +10,7 @@
 #include <chrono>
 #include <functional>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -136,10 +137,15 @@ std::vector<std::string> Pages(const std::vector<std::string>& contents, const s
   return objects;
 }
 
+/** The blocks' text: a page's paragraphs (a block each) apart by a blank line, a rule between pages as "|". */
 std::string Text(const std::vector<DocumentBlock>& blocks) {
   std::string out;
   for (const DocumentBlock& block : blocks) {
-    out += block.kind == Kind::Rule ? std::string("|") : block.text;
+    if (block.kind == Kind::Rule) {
+      out += "|";
+    } else {
+      out += (out.empty() || out.back() == '|' ? "" : "\n\n") + block.text;
+    }
   }
   return out;
 }
@@ -653,6 +659,88 @@ TEST(PdfTextTest, ChromesRadicalCodePointsReadAsTheIdeographsOfTheDocumentsLangu
   EXPECT_EQ(read("<< /Type /Catalog /Pages 2 0 R /Lang (zh-CN) >>"), "用户页丿A");
   EXPECT_EQ(read("<< /Type /Catalog /Pages 2 0 R /Lang (ja) >>"), "用戸页丿A");
   EXPECT_EQ(read("<< /Type /Catalog /Pages 2 0 R >>"), "用戶页丿A") << "no language: Unicode's table";
+}
+
+// --- paragraphs (ir9) ----------------------------------------------------------------------------------------------
+
+/** Courier-like: every character half an em wide, so a line of n characters at size 10 is 5n long. */
+std::string HalfEmFont() {
+  std::string widths;
+  for (int i = 32; i <= 126; ++i) {
+    widths += "500 ";
+  }
+  return "<< /Type /Font /Subtype /Type1 /BaseFont /Courier /FirstChar 32 /LastChar 126 /Widths [" + widths + "] >>";
+}
+
+/** `lines` at size 10 from (72, 700) down, each placed by its own Tm: {x, y, text}. */
+std::string Placed(const std::vector<std::tuple<int, int, std::string>>& lines, const std::string& head = "") {
+  std::string content = head + "BT /F1 10 Tf ";
+  for (const auto& [x, y, text] : lines) {
+    content += "1 0 0 1 " + std::to_string(x) + " " + std::to_string(y) + " Tm (" + text + ") Tj ";
+  }
+  return content + "ET";
+}
+
+TEST(PdfTextTest, AParagraphsLinesRunOnWhereTheyReachTheRightEdge) {
+  // The first two lines end at the right edge (both reach it) and the next starts at the left at the usual step; the
+  // third ends short. After a paragraph's gap, a short line keeps the line after it.
+  const std::string content = Placed({{72, 700, "one two three four five six"},
+                                      {72, 688, "seven eight nine ten eleven"},
+                                      {72, 676, "twelve."},
+                                      {72, 640, "A short line"},
+                                      {72, 628, "next line here"}});
+  EXPECT_EQ(Text(PdfBlocks(BuildPdf(Pages({content}, HalfEmFont())))),
+            "one two three four five six seven eight nine ten eleven twelve.\n\nA short line\nnext line here");
+}
+
+TEST(PdfTextTest, AHyphenJoinsWithNoSpaceAndAnIndentOrATablesGapKeepsTheLine) {
+  const std::string content = Placed({{72, 700, "the answer is well-"},
+                                      {72, 688, "known and it is the"},
+                                      {92, 676, "next one"},
+                                      {72, 664, "Name"},
+                                      {152, 664, "Value"},
+                                      {72, 652, "Alpha"},
+                                      {152, 652, "One"}});
+  EXPECT_EQ(Text(PdfBlocks(BuildPdf(Pages({content}, HalfEmFont())))),
+            "the answer is well-known and it is the\nnext one\nName Value\nAlpha One")
+      << "an indented line starts a paragraph; a row with columns six em apart is a table's";
+}
+
+TEST(PdfTextTest, AFileThatTurnsItsPageOverHasItsLinesAndParagraphsRead) {
+  // Chrome's: the page turned over (y down) and the text turned back (d = -1), so the next line has a larger y.
+  const std::string content =
+      "1 0 0 -1 0 792 cm BT /F1 10 Tf "
+      "1 0 0 -1 72 100 Tm (one two three four five six) Tj "
+      "1 0 0 -1 72 112 Tm (seven eight nine ten eleven) Tj "
+      "1 0 0 -1 72 124 Tm (twelve.) Tj "
+      "1 0 0 -1 72 160 Tm (A new paragraph.) Tj ET";
+  EXPECT_EQ(Text(PdfBlocks(BuildPdf(Pages({content}, HalfEmFont())))),
+            "one two three four five six seven eight nine ten eleven twelve.\n\nA new paragraph.");
+}
+
+TEST(PdfTextTest, ChineseAndJapaneseRunOnWithNoSpace) {
+  // One em a glyph: 中 文 。 あ A. Between two CJK characters and after full-width punctuation no space; between a
+  // Latin word and Chinese one.
+  const std::string cmap =
+      "/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n"
+      "1 begincodespacerange <00> <FF> endcodespacerange\n"
+      "5 beginbfchar <01> <4E2D> <02> <6587> <03> <3002> <04> <3042> <05> <0041> endbfchar\n"
+      "endcmap CMapName currentdict /CMap defineresource pop end end";
+  const std::string type3 =
+      "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << >> "
+      "/Encoding << /Differences [1 /g1 /g2 /g3 /g4 /g5] >> /FirstChar 1 /LastChar 5 "
+      "/Widths [1000 1000 1000 1000 1000] /ToUnicode 6 0 R >>";
+  const std::string content =
+      "BT /F1 10 Tf 1 0 0 1 72 700 Tm <0102010201020104> Tj "
+      "1 0 0 1 72 688 Tm <0401020102010203> Tj "
+      "1 0 0 1 72 676 Tm <0505050505050505> Tj "
+      "1 0 0 1 72 664 Tm <01> Tj ET";
+  std::vector<std::string> objects = Pages({content}, type3);
+  objects.push_back(Stream("", cmap));
+  EXPECT_EQ(Text(PdfBlocks(BuildPdf(objects))),
+            "中文中文中文中あ"
+            "あ中文中文中文。"
+            "AAAAAAAA 中");
 }
 
 } // namespace
