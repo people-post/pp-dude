@@ -1169,7 +1169,8 @@ TEST_P(PictureSendPageTest, TappingASmallPictureShowsItAndTheBackAndSendButtonsA
 
 std::string ControllerSource() {
   return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
-         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp");
+         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp") +
+         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/PictureSends.cpp");
 }
 
 std::string BodyOf(const std::string& source, const std::string& signature) {
@@ -1679,24 +1680,22 @@ TEST(PictureSendWiringPinTest, EveryExitClosesThePageBeforeTheQueueLeaves) {
   // Lock (Update), chat deleted, sign-out and teardown: the page's own close first, so it is not a Back that would put
   // the text back; then the queue's exit.
   const std::string update = BodyOf(source, "void ChatController::Update(");
-  const size_t locked = update.find("picture_queue_->Locked();");
+  const size_t locked = update.find("pictures_.OnLocked();");
   ASSERT_NE(locked, std::string::npos);
-  const size_t close_on_lock = update.find("picture_send_.CloseForExit();");
+  const size_t close_on_lock = update.find("pictures_.Page().CloseForExit();");
   ASSERT_NE(close_on_lock, std::string::npos);
   EXPECT_LT(close_on_lock, locked);
-  EXPECT_NE(update.find("picture_send_.Update();"), std::string::npos) << "the picture is fitted again each frame";
-  size_t at = 0;
-  int exits = 0;
-  while ((at = source.find("picture_queue_->SignedOut();", at)) != std::string::npos) {
-    EXPECT_NE(source.substr(at > 200 ? at - 200 : 0, 200).find("picture_send_.CloseForExit();"), std::string::npos);
-    ++exits;
-    at += 10;
-  }
-  EXPECT_EQ(exits, 2) << "the profile reset and the teardown";
-  const size_t deleted = source.find("picture_queue_->ChatDeleted();");
-  ASSERT_NE(deleted, std::string::npos);
-  EXPECT_NE(source.substr(deleted > 250 ? deleted - 250 : 0, 250).find("picture_send_.CloseForExit();"),
+  EXPECT_NE(update.find("pictures_.Page().Update();"), std::string::npos) << "the picture is fitted again each frame";
+  // The profile reset and the teardown both leave through ForgetAll: the page first, then the queue.
+  EXPECT_NE(BodyOf(source, "void ChatController::OnProfileDataReset(").find("pictures_.ForgetAll();"),
             std::string::npos);
+  EXPECT_NE(BodyOf(source, "void ChatController::Shutdown(").find("pictures_.ForgetAll();"), std::string::npos);
+  const std::string forget = BodyOf(source, "void PictureSends::ForgetAll(");
+  ASSERT_NE(forget.find("queue_->SignedOut();"), std::string::npos);
+  EXPECT_LT(forget.find("page_.CloseForExit();"), forget.find("queue_->SignedOut();"));
+  const std::string deleted = BodyOf(source, "void PictureSends::OnChatDeleted(");
+  ASSERT_NE(deleted.find("queue_->ChatDeleted();"), std::string::npos);
+  EXPECT_LT(deleted.find("page_.CloseForExit();"), deleted.find("queue_->ChatDeleted();"));
 }
 
 TEST(PictureSendWiringPinTest, PendingRowsAreAddressedByIdDuringABatch) {
@@ -1725,12 +1724,12 @@ TEST(PictureSendWiringPinTest, PendingRowsAreAddressedByIdDuringABatch) {
 }
 
 TEST(PictureSendWiringPinTest, EveryPictureOfAPickIsCheckedWhenItArrives) {
-  const std::string arrive = BodyOf(ControllerSource(), "void ChatController::OnPhotoBatchItem(");
+  const std::string arrive = BodyOf(ControllerSource(), "void PictureSends::OnPhotoBatchItem(");
   ASSERT_FALSE(arrive.empty());
-  EXPECT_NE(arrive.find("!MessagingReady()"), std::string::npos) << "the live lock check";
-  EXPECT_NE(arrive.find("batch.session != messaging_session_"), std::string::npos);
+  EXPECT_NE(arrive.find("!host_.MessagingReady()"), std::string::npos) << "the live lock check";
+  EXPECT_NE(arrive.find("batch.session != host_.MessagingSession()"), std::string::npos);
   EXPECT_NE(arrive.find("!sends_.PickCurrent(pick_serial)"), std::string::npos);
-  EXPECT_NE(arrive.find("batch.thread_id != ActiveThreadId()"), std::string::npos) << "the chat it was picked in";
+  EXPECT_NE(arrive.find("batch.thread_id != host_.ActiveThreadId()"), std::string::npos) << "the chat it was picked in";
   EXPECT_NE(arrive.find("drop(path)"), std::string::npos) << "a refused picture's copy is released";
   EXPECT_EQ(arrive.find("picked_picture"), std::string::npos) << "the batch never goes through the single-pick path";
 }

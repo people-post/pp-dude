@@ -64,6 +64,7 @@
 #include "present/chat/AttachmentOpener.h"
 #include "present/chat/AttachDropPaste.h"
 #include "present/chat/AttachmentSends.h"
+#include "present/chat/PictureSends.h"
 #include "view/chat/SessionListWindow.h"
 #include "present/chat/ThreadDrafts.h"
 #include "present/chat/WorkingSetController.h"
@@ -129,7 +130,8 @@ class ChatController : public Module,
                        private AttachmentDownloadsHost,
                        private AttachmentOpenerHost,
                        private AttachDropPasteHost,
-                       private AttachmentSendsHost {
+                       private AttachmentSendsHost,
+                       private PictureSendsHost {
 public:
   using AgentConfig = AgentTurnController::AgentConfig;
 
@@ -345,7 +347,7 @@ public:
   void OnMessagingTornDownForRegistration();
   /** The panel's sheet is a modal layer: the coordinator says when the shell closed it. */
   void BindFlowCoordinator(FlowCoordinatorPorts ports) {
-    picture_send_.BindFlowCoordinator(ports);
+    pictures_.Page().BindFlowCoordinator(ports);
     forward_progress_.BindFlowCoordinator(ports);
     flow_coordinator_ = std::move(ports);
   }
@@ -468,45 +470,24 @@ private:
    * entry greyed meanwhile, asks this.
    */
   bool AttachmentBusy() const;
-  /**
-   * A queue for the pictures of one pick in `thread_id` (DEV/PLAN-picture-send-preview.md), wired to
-   * StartAttachmentUpload, the drafts, the clock and the pills; null when one is still there or messaging is down.
-   */
-  PictureSendQueue* BeginPictureQueue(const std::string& thread_id);
-  /** The queue's ports: everything it asks for, for queue `serial` only (a late call for an older one does nothing). */
-  PictureSendPorts MakePictureSendPorts(uint64_t serial);
   /** `thread_id` is an AI conversation (its pictures go to the assistant, not to a peer). */
-  bool IsAiThread(const std::string& thread_id) const;
+  bool IsAiThread(const std::string& thread_id) const override;
   /** The key files and pictures are taken for: the open chat's id, or ThreadDrafts::kHome on the AI page's own composer. */
   std::string AttachChatId() const;
   bool OpenAiPicturePreview(std::string path) override;
   void OpenPictureFile(const std::string& path) override;
-  /** After any call into the queue: the composer follows the slot, and a queue with nothing left to happen goes. */
-  void SettlePictureQueue();
-  /** What the picture preview page needs from this screen (its queue, files, textures, words). */
-  PictureSendHost MakePictureSendHost();
-  /** One picture of a several-photo pick arrived from the library (`path` empty: it could not be copied). */
-  void OnPhotoBatchItem(uint64_t pick_serial, size_t index, size_t total, std::string path);
-  /** The library has handed over every picture of the pick (or none: it was cancelled). */
-  void OnPhotoBatchDone(uint64_t pick_serial);
   /** The chat title the header shows for `thread_id` (not the open chat's live title); empty when unknown. */
-  std::string ThreadTitleFor(const std::string& thread_id);
+  std::string ThreadTitleFor(const std::string& thread_id) override;
   /** What AttachIntake decides on, read from the controller now. */
   AttachState CurrentAttachState() const;
   // AttachDropPasteHost
   AttachState IntakeState() const override { return CurrentAttachState(); }
   std::string IntakeChatId() const override { return AttachChatId(); }
   bool IntakeOpenItems(const std::string& thread_id, std::vector<AttachPlannedItem> items) override {
-    return OpenAttachItems(thread_id, std::move(items));
+    return pictures_.OpenAttachItems(thread_id, std::move(items));
   }
   bool IntakeChatPaneContains(DropUiPoint point) const override;
   void IntakeToast(const std::string& text) override { ShowToast(text); }
-  /** AttachIntake's last step: the queue and the page for `items` in `thread_id`; false when the page could not open. */
-  bool OpenAttachItems(const std::string& thread_id, std::vector<AttachPlannedItem> items);
-  /** The bottom pill follows the queue: "Sending 3 of 9" while it runs. */
-  void ShowPictureProgress();
-  /** How the queue ended: the pill's last word, and the metrics line. */
-  void OnPictureQueueDone(const PictureSendReport& report);
   /** The composer sends to an AI thread: an open AI thread, or Home (its first send opens one). */
   bool InAiComposerContext() const override;
   /** Phones: "Photo / File / Cancel" before a picker (both composers). */
@@ -613,29 +594,6 @@ private:
   /** The hover bar's reactions follow the recently used emoji (the same row the message menu opens with). */
   void RefreshBarEmojis();
   void ResetChatPanelState();
-  /** The pictures of one pick being chosen or sent one at a time (none most of the time); see BeginPictureQueue. */
-  std::unique_ptr<PictureSendQueue> picture_queue_;
-  /** Names the current queue: an item's late end or a late tick for an older one is told apart. */
-  uint64_t picture_queue_serial_ = 0;
-  /** The preview page of the pictures picked together (hosted here like OpenHomeEdit's layer). */
-  PictureSendController picture_send_;
-  /** The several-photo pick being copied out of the library (iPhone / iPad); none otherwise. */
-  struct PhotoBatch {
-    uint64_t pick_serial = 0;
-    std::string thread_id;
-    uint64_t session = 0;
-    /** The queue made for it (0: none yet). */
-    uint64_t queue_serial = 0;
-    size_t seen = 0;
-  };
-  /** When the system picker finished (the preview page's first picture is timed from here); 0: not timing. */
-  int64_t picture_picker_done_ms_ = 0;
-  std::optional<PhotoBatch> photo_batch_;
-  /** The progress pill's last text, and the time spent waiting out the send pace (the batch metric). */
-  std::string picture_progress_text_;
-  bool picture_paced_ = false;
-  int64_t picture_pace_since_ms_ = 0;
-  int64_t picture_wait_ms_ = 0;
   std::chrono::steady_clock::time_point last_voice_call_check_{};
   /** Where the attach menu ends: just above the attach button (B90), refreshed on each tap. */
   int attach_menu_x_ = 12;
@@ -861,6 +819,8 @@ private:
   AttachDropPaste intake_{*this, chat_};
   /** The attachment slot: the pick, preparing, the upload, the chip, the bubbles and the voice line. */
   AttachmentSends sends_{*this, chat_};
+  /** The pictures of one pick (a queue) and their send-preview page. */
+  PictureSends pictures_{*this, sends_};
   ShellState shell_;
   HomeFeed home_{*this, shell_};       // the phone Home page's widgets and Edit Home
   ChatListCards cards_{*this, shell_}; // the recovery-phrase and update cards over the chats list
@@ -956,7 +916,7 @@ private:
   std::vector<std::string> textures_release_queued_;
   std::vector<std::string> textures_release_ready_;
   void SyncPictureTextures();
-  void QueueTextureRelease(std::vector<std::string> srcs);
+  void QueueTextureRelease(std::vector<std::string> srcs) override;
   void ReleaseQueuedTextures();
   /** The vault was seen locked (the chat's pictures were turned into placeholders); unlocked, the rows are redrawn. */
   bool vault_locked_seen_ = false;
@@ -970,9 +930,19 @@ private:
   bool SendSlotBusy() const override { return AttachmentBusy(); }
   bool SendRefusedWhileHeld(const std::string& thread_id) override { return RefuseSendWhileHeld(thread_id); }
   void SendsScrollToLatest() override;
-  bool SendsPreviewOpen() const override { return picture_send_.IsOpen(); }
+  bool SendsPreviewOpen() const override { return pictures_.Page().IsOpen(); }
   void SendsVoiceRefresh() override;
   ui::Element* SendsPageRoot() const override;
+  // PictureSendsHost
+  void PicturesToast(const std::string& text) override { ShowToast(text); }
+  void PicturesPutTextBack(const std::string& thread_id, const std::string& text) override {
+    PutTextBack(thread_id, text, DraftPutBack::Append);
+  }
+  void PicturesSendAi(const std::string& thread_id, const std::string& path, const std::string& caption,
+                      std::function<void(bool)> done) override {
+    agent_.SendAiPicture(thread_id, path, caption, std::move(done));
+  }
+  bool PicturesMayStartAi(const std::string& thread_id) override { return agent_.MayStartAiPicture(thread_id); }
   std::unordered_set<std::string> previews_failed_;
   void OnChatPreviewDone(const std::string& thread_id, const std::vector<uint8_t>& content_hash, bool made);
   void RedrawPreviews();

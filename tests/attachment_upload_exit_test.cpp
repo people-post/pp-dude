@@ -28,7 +28,8 @@ std::string ReadAll(const std::string& path) {
 
 std::string Controller() {
   return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
-         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp");
+         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp") +
+         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/PictureSends.cpp");
 }
 
 std::string Header() {
@@ -181,7 +182,10 @@ TEST(AttachmentUploadExit, PictureQueueOneBusyCheckHoldsTheSlotForTheQueue) {
   const std::string source = Controller();
   const std::string busy = Body(source, "bool ChatController::AttachmentBusy() const {");
   // The picture queue holds the slot, and so does a forward's upload (the run's, or one let go of that has not answered).
-  EXPECT_NE(busy.find("(picture_queue_ && picture_queue_->Active()) ||"), std::string::npos);
+  EXPECT_NE(busy.find("pictures_.Active() ||"), std::string::npos);
+  EXPECT_NE(ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/PictureSends.h")
+                .find("bool Active() const { return queue_ && queue_->Active(); }"),
+            std::string::npos);
   EXPECT_NE(busy.find("presenter_.ForwardUploadBusy()"), std::string::npos);
   // The former ad-hoc checks (step1.md §7: 1-4, 6-11, 13), each now the predicate.
   struct Site {
@@ -231,7 +235,7 @@ TEST(AttachmentUploadExit, PictureQueueASingleSendWithoutAQueueIsUnchanged) {
   const std::string body = Upload();
   // Only the queue passes from_picture_queue = true; every other caller keeps the defaults.
   EXPECT_EQ(Count(source, "/*from_picture_queue=*/true"), 1u);
-  EXPECT_NE(Body(source, "PictureSendPorts ChatController::MakePictureSendPorts(").find("/*from_picture_queue=*/true"),
+  EXPECT_NE(Body(source, "PictureSendPorts PictureSends::MakePictureSendPorts(").find("/*from_picture_queue=*/true"),
             std::string::npos);
   // Busy: without a queue AttachmentBusy() is uploading || preparing (above); the refusal still says why.
   EXPECT_NE(body.find("UserFeedback::Fail(ViewText(\"chat.attach.previous_still_sending\"));"), std::string::npos);
@@ -262,28 +266,29 @@ TEST(AttachmentUploadExit, PictureQueueAnUnusedWrapperDoesNothing) {
 
 TEST(AttachmentUploadExit, PictureQueueIsWiredToTheExitsAndTheOriginChat) {
   const std::string source = Controller();
-  const std::string ports = Body(source, "PictureSendPorts ChatController::MakePictureSendPorts(");
+  const std::string ports = Body(source, "PictureSendPorts PictureSends::MakePictureSendPorts(");
   ASSERT_FALSE(ports.empty());
   EXPECT_NE(ports.find("AppRuntime::PostUI([this, id, path, owned, current, alive, outcome]()"), std::string::npos)
       << "an item's end is taken in a later UI task";
-  EXPECT_NE(ports.find("picture_queue_->ThreadId()"), std::string::npos) << "sent to the chat it was picked in";
-  EXPECT_NE(ports.find("facade_->RouteMessage(thread_id, text, std::nullopt)"), std::string::npos);
+  EXPECT_NE(ports.find("queue_->ThreadId()"), std::string::npos) << "sent to the chat it was picked in";
+  EXPECT_NE(ports.find("host_.Facade()->RouteMessage(thread_id, text, std::nullopt)"), std::string::npos);
   EXPECT_EQ(ports.find("SendUserText"), std::string::npos) << "never the chat open now";
   EXPECT_EQ(ports.find("SendWithMentions"), std::string::npos) << "groups only";
-  EXPECT_NE(ports.find("PutTextBack(thread_id, text, DraftPutBack::Append);"), std::string::npos);
+  EXPECT_NE(ports.find("host_.PicturesPutTextBack(thread_id, text);"), std::string::npos);
   // Its queue is gone: the copy it held is released here, once — a pasted picture (owned) by the folder-bound release,
   // anything else (the user's own file, a picked copy) as before.
   EXPECT_NE(ports.find("its queue is gone (sign-out, teardown)"), std::string::npos);
   EXPECT_NE(ports.find("ReleasePastedFile(path, AttachDropPaste::PastedDir());"), std::string::npos);
   EXPECT_NE(ports.find("sends_.ReleasePick(path);"), std::string::npos);
-  EXPECT_NE(Body(source, "void ChatController::Update(").find("picture_queue_->Locked();"), std::string::npos);
-  EXPECT_NE(Body(source, "void ChatController::OnProfileDataReset(").find("picture_queue_->SignedOut();"),
+  EXPECT_NE(Body(source, "void ChatController::Update(").find("pictures_.OnLocked();"), std::string::npos);
+  EXPECT_NE(Body(source, "void PictureSends::OnLocked(").find("queue_->Locked();"), std::string::npos);
+  EXPECT_NE(Body(source, "void ChatController::OnProfileDataReset(").find("pictures_.ForgetAll();"), std::string::npos);
+  EXPECT_NE(Body(source, "void ChatController::Shutdown(").find("pictures_.ForgetAll();"), std::string::npos);
+  EXPECT_NE(Body(source, "void PictureSends::ForgetAll(").find("queue_->SignedOut();"), std::string::npos);
+  EXPECT_NE(Body(source, "void ChatController::CloseChatWith(").find("pictures_.OnChatDeleted(thread_id);"),
             std::string::npos);
-  EXPECT_NE(Body(source, "void ChatController::Shutdown(").find("picture_queue_->SignedOut();"), std::string::npos);
-  EXPECT_NE(Body(source, "void ChatController::CloseChatWith(").find("picture_queue_->ChatDeleted();"),
-            std::string::npos);
-  EXPECT_NE(Body(source, "void ChatController::SettlePictureQueue(").find("picture_queue_->Settled()"),
-            std::string::npos);
+  EXPECT_NE(Body(source, "void PictureSends::OnChatDeleted(").find("queue_->ChatDeleted();"), std::string::npos);
+  EXPECT_NE(Body(source, "void PictureSends::SettlePictureQueue(").find("queue_->Settled()"), std::string::npos);
 }
 
 } // namespace

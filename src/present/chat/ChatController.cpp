@@ -705,7 +705,7 @@ void ChatController::BindShellNavigation(ShellNavigationPorts ports) {
   }
   chrome_.BindShellNavigation(shell_navigation_);
   working_set_.BindShellNavigation(shell_navigation_);
-  picture_send_.BindShellNavigation(shell_navigation_);
+  pictures_.Page().BindShellNavigation(shell_navigation_);
   forward_progress_.BindShellNavigation(shell_navigation_);
 }
 
@@ -1165,12 +1165,8 @@ void ChatController::CloseChatWith(const std::string& thread_id, const std::func
   }
   (void)agent_.TakeQueued(thread_id); // a question queued for a closed chat has nowhere to go
   ForgetComposerExtras(thread_id);
-  sends_.OnChatDeleted(thread_id); // its pick, its waiting voice messages and its failed recordings go with it
-  if (picture_queue_ && picture_queue_->ThreadId() == thread_id) {
-    picture_send_.CloseForExit();  // the page goes first, so its close is not a "Back" that would revive the draft
-    picture_queue_->ChatDeleted(); // never revived in its draft
-    SettlePictureQueue();
-  }
+  sends_.OnChatDeleted(thread_id);    // its pick, its waiting voice messages and its failed recordings go with it
+  pictures_.OnChatDeleted(thread_id); // its queue and page go, never revived in its draft
   news_.OnChatDeleted(thread_id);
   if (was_open) {
     search_.Close();
@@ -1475,13 +1471,9 @@ void ChatController::OnProfileDataReset() {
   vault_locked_seen_ = false;
   preview_batcher_.Clear();
   previews_probe_ = ChatPreviewsProbe{};
-  sends_.ForgetAll(); // waiting recordings, the bubbles (and their plaintext thumbnails), the pick
-  picture_send_.CloseForExit();
+  sends_.ForgetAll();    // waiting recordings, the bubbles (and their plaintext thumbnails), the pick
+  pictures_.ForgetAll(); // the page closes; the queue's rest is released, an item in flight releases its own copy
   news_.ForgetAll();
-  if (picture_queue_) {
-    picture_queue_->SignedOut(); // the rest released, the text dropped; an item in flight releases its own copy
-    picture_queue_.reset();
-  }
   messaging_ready_ = false;
   cards_.ForgetRecoveryPhrase();
   device_removed_.Forget();
@@ -1995,19 +1987,18 @@ void ChatController::OnAttachFile(const MenuButton* button) {
       if (CurrentViewPlatform() == ViewPlatform::IOS) {
         // iPhone / iPad: up to nine, in the order tapped, one at a time into the preview page (the picture and the
         // text go out as separate messages). The pictures arrive through on_item; the plain callback only says "done".
-        photo_batch_ = PhotoBatch{.pick_serial = serial, .thread_id = thread_id, .session = messaging_session_};
-        picture_picker_done_ms_ = 0;
+        pictures_.BeginPhotoBatch(serial, thread_id, messaging_session_);
         ShowOpenPhotoLibraryDialog(
             Backend::GetWindow(),
             [this, serial](std::vector<std::string> /*never any: the items came through on_item*/) {
-              AppRuntime::PostUI([this, serial]() { OnPhotoBatchDone(serial); });
+              AppRuntime::PostUI([this, serial]() { pictures_.OnPhotoBatchDone(serial); });
             },
             [this, serial](const std::string& /*name*/) {
               AppRuntime::PostUI([this, serial]() {
                 if (!sends_.PickCurrent(serial)) {
                   return;
                 }
-                picture_picker_done_ms_ = SteadyNowMs();
+                pictures_.StartPickerClock();
                 sends_.BeginAttachmentPreparing({});
                 sends_.ShowPick(serial); // the copy out of the library runs: "Preparing…" until the first picture is up
               });
@@ -2015,7 +2006,7 @@ void ChatController::OnAttachFile(const MenuButton* button) {
             static_cast<int>(PictureSendQueue::kMaxItems),
             [this, serial](const size_t index, const size_t total, const std::string& path) {
               AppRuntime::PostUI(
-                  [this, serial, index, total, path]() { OnPhotoBatchItem(serial, index, total, path); });
+                  [this, serial, index, total, path]() { pictures_.OnPhotoBatchItem(serial, index, total, path); });
             });
         return;
       }
@@ -2201,58 +2192,8 @@ CaptureFlowPorts ChatController::MakeCaptureFlowPorts(const uint64_t pick_serial
 }
 
 bool ChatController::AttachmentBusy() const {
-  return chat_.attachment_uploading || chat_.attachment_preparing || (picture_queue_ && picture_queue_->Active()) ||
+  return chat_.attachment_uploading || chat_.attachment_preparing || pictures_.Active() ||
          presenter_.ForwardUploadBusy(); // a forward's upload is an attachment being sent too
-}
-
-PictureSendQueue* ChatController::BeginPictureQueue(const std::string& thread_id) {
-  if (picture_queue_ || !messaging_ready_ || !facade_ || thread_id.empty()) {
-    return nullptr;
-  }
-  const uint64_t serial = ++picture_queue_serial_;
-  PictureSendPorts ports = MakePictureSendPorts(serial);
-  // One decision, tested without the controller (RoutePictureQueue): the AI home and an AI thread send to the
-  // assistant, a chat uploads to its people, anything else is refused.
-  std::optional<ThreadKind> kind;
-  if (thread_id != ThreadDrafts::kHome) {
-    if (const auto thread = facade_->GetThread(thread_id); thread && *thread) {
-      kind = (*thread)->kind;
-    }
-  }
-  const auto make_ai_deps = [this, serial]() {
-    AiPictureSendDeps deps;
-    deps.send = [this](const std::string& thread, const std::string& path, const std::string& caption,
-                       std::function<void(bool)> done) {
-      agent_.SendAiPicture(thread, path, caption, std::move(done));
-    };
-    deps.caption = [this]() { return picture_queue_ ? picture_queue_->Text() : std::string(); };
-    deps.post_ui = [alive = std::weak_ptr<int>(send_mark_alive_)](std::function<void()> work) {
-      AppRuntime::PostUI([alive, work = std::move(work)]() {
-        if (alive.lock()) {
-          work();
-        }
-      });
-    };
-    deps.queue_current = [this, serial]() { return picture_queue_ && picture_queue_serial_ == serial; };
-    deps.finished = [this](const uint64_t id, const AttachmentSendOutcome outcome) {
-      picture_queue_->OnItemFinished(id, outcome);
-      SettlePictureQueue();
-    };
-    // Its queue is gone (sign-out, lock): the copy it held is released here, as the peer path does.
-    deps.release_gone = [this](const std::string& path, const bool owned) {
-      if (owned) {
-        ReleasePastedFile(path, AttachDropPaste::PastedDir());
-      } else {
-        sends_.ReleasePick(path);
-      }
-    };
-    return deps;
-  };
-  if (!ApplyPictureRoute(ports, thread_id, ThreadDrafts::kHome, kind, make_ai_deps)) {
-    return nullptr;
-  }
-  picture_queue_ = std::make_unique<PictureSendQueue>(thread_id, facade_->CurrentAttachmentLimits(), std::move(ports));
-  return picture_queue_.get();
 }
 
 std::string ChatController::AttachChatId() const {
@@ -2291,282 +2232,6 @@ void ChatController::OpenPictureFile(const std::string& path) {
   }
 }
 
-PictureSendPorts ChatController::MakePictureSendPorts(const uint64_t serial) {
-  // Every answer that comes later (an item's end, a tick) checks it is still for queue `serial` on a live controller.
-  const auto current = [this, serial, alive = std::weak_ptr<int>(send_mark_alive_)]() {
-    return alive.lock() && picture_queue_ && picture_queue_serial_ == serial;
-  };
-  PictureSendPorts ports;
-  ports.send_item = [this, current](const PictureSendItem& item, const bool original) {
-    const uint64_t id = item.id;
-    const std::string path = item.path;
-    const bool owned = item.owned;
-    auto on_finished = [this, id, path, owned, current,
-                        alive = std::weak_ptr<int>(send_mark_alive_)](const AttachmentSendOutcome outcome) {
-      // Always a later UI task: never inside StartAttachmentUpload's own callback, which goes on after it.
-      AppRuntime::PostUI([this, id, path, owned, current, alive, outcome]() {
-        if (!alive.lock()) {
-          return;
-        }
-        if (!current()) {
-          // its queue is gone (sign-out, teardown): the copy it held is released here, once
-          if (owned) {
-            ReleasePastedFile(path, AttachDropPaste::PastedDir());
-          } else {
-            sends_.ReleasePick(path);
-          }
-          return;
-        }
-        picture_queue_->OnItemFinished(id, outcome);
-        SettlePictureQueue();
-      });
-    };
-    // A file goes the way a file picked with "attach file" goes (source File, a file bubble); a picture as it is or
-    // shrunk; a video as it is. One send path for all three.
-    const bool file = item.kind == PictureSendKind::File;
-    const bool video = item.kind == PictureSendKind::Video;
-    const OutgoingPickSource source =
-        file ? OutgoingPickSource::File
-             : (original && !video ? OutgoingPickSource::Original : OutgoingPickSource::Photo);
-    const PendingUploadKind bubble =
-        file ? PendingUploadKind::File : (video ? PendingUploadKind::Video : PendingUploadKind::Picture);
-    sends_.StartAttachmentUpload(path, source, /*voice_file=*/false, picture_queue_->ThreadId(), bubble,
-                                 /*pick_serial=*/0, std::move(on_finished), /*from_picture_queue=*/true);
-  };
-  ports.send_text = [this](const std::string& thread_id, const std::string& text) {
-    if (!messaging_ready_ || !facade_) {
-      return false;
-    }
-    if (auto valid = ChatPresenter::ValidateDraft(text); !valid) {
-      ShowToast(ViewText(valid.error().message));
-      return false;
-    }
-    // A plain message in the chat the pictures went to (never the one open now), as if typed there.
-    if (auto routed = facade_->RouteMessage(thread_id, text, std::nullopt); !routed) {
-      log().warning << "picture queue: the text did not go: " << routed.error().message;
-      UserFeedback::Fail(PaymentErrorUserMessage(routed.error()));
-      return false;
-    }
-    if (thread_id == ActiveThreadId()) {
-      SyncDisplayFromThread();
-      DirtyChatTurns();
-      scroller_.RequestScrollToLatest();
-    }
-    SyncShellSessions();
-    return true;
-  };
-  ports.put_back_text = [this](const std::string& thread_id, const std::string& text) {
-    PutTextBack(thread_id, text, DraftPutBack::Append);
-  };
-  ports.release = [this](const std::string& path) { sends_.ReleasePick(path); };
-  ports.release_owned = [dir = AttachDropPaste::PastedDir()](const std::string& path) { ReleasePastedFile(path, dir); };
-  ports.remove_file = [](const std::string& path) {
-    std::error_code ec;
-    std::filesystem::remove(PathFromUtf8(path), ec);
-  };
-  ports.now_ms = []() { return SteadyNowMs(); };
-  ports.schedule_tick = [this, current](const int64_t delay_ms) {
-    AppRuntime::ScheduleCoordinatorOneShot(std::chrono::milliseconds(std::max<int64_t>(delay_ms, 1)),
-                                           [this, current]() {
-                                             AppRuntime::PostUI([this, current]() {
-                                               if (current()) {
-                                                 picture_queue_->Tick();
-                                                 SettlePictureQueue();
-                                               }
-                                             });
-                                           });
-  };
-  ports.offline = [this]() { return facade_ && facade_->DeviceOffline(); };
-  ports.done = [this](const PictureSendReport& report) { OnPictureQueueDone(report); };
-  return ports;
-}
-
-namespace {
-
-/**
- * The preview page's two pictures of a picked file, on a worker: the large one (long edge 1280) from the file, the
- * small one from the large one. The cancel flag is looked at before and after each write; what was written is deleted
- * when it says stop.
- */
-PictureSendPreviewFiles MakePicturePreviewFiles(const std::string& path, const PictureSendKind kind,
-                                                const std::string& dir, const uint64_t max_bytes,
-                                                const std::function<bool()>& cancelled) {
-  constexpr int kPreviewLongEdgePx = 1280;
-  constexpr int kThumbLongEdgePx = 144;
-  PictureSendPreviewFiles files;
-  if (cancelled()) {
-    return files;
-  }
-  const UploadThumbnail large = kind == PictureSendKind::Video
-                                    ? WriteVideoPosterThumbnail(path, dir, kPreviewLongEdgePx)
-                                    : WritePickedPictureThumbnail(path, dir, max_bytes, kPreviewLongEdgePx);
-  const auto drop = [](const std::string& file) {
-    if (!file.empty()) {
-      std::error_code ec;
-      std::filesystem::remove(PathFromUtf8(file), ec);
-    }
-  };
-  if (large.path.empty()) {
-    return files;
-  }
-  if (cancelled()) {
-    drop(large.path);
-    return files;
-  }
-  const UploadThumbnail small = WritePickedPictureThumbnail(large.path, dir, max_bytes, kThumbLongEdgePx);
-  if (cancelled()) {
-    drop(large.path);
-    drop(small.path);
-    return files;
-  }
-  files.preview_path = large.path;
-  files.thumb_path = small.path;
-  files.width = large.width;
-  files.height = large.height;
-  return files;
-}
-
-} // namespace
-
-PictureSendHost ChatController::MakePictureSendHost() {
-  PictureSendHost host;
-  host.queue = [this]() { return picture_queue_.get(); };
-  host.preview_root = [this]() {
-    return facade_ ? PathToUtf8(PathFromUtf8(facade_->ProfileDataDir()) / "picked" / "preview") : std::string();
-  };
-  host.make_preview = &MakePicturePreviewFiles;
-  // The computer page names who it goes to (the chat header's own title) and says how many items a batch with a file has.
-  host.is_desktop = []() { return !ViewOnMobile(); };
-  host.recipient = [this]() {
-    // The queue's own chat, not whichever chat is open now (the title there can have changed or the chat can be another).
-    return ViewText("picture_send.recipient",
-                    {{"name", ThreadTitleFor(picture_queue_ ? picture_queue_->ThreadId() : std::string())}});
-  };
-  host.recipient_words = [this]() {
-    const std::string name = ThreadTitleFor(picture_queue_ ? picture_queue_->ThreadId() : std::string());
-    return SplitAtNameMarker(ViewText("picture_send.recipient", {{"name", std::string(1, kNameMarker)}}), name);
-  };
-  host.items_title = [](const size_t items) {
-    return ViewText(PictureSendItemsTitleKey(items), {{"n", std::to_string(items)}});
-  };
-  host.play_video = [](const std::string& path) {
-    // The system player a chat video opens in (AttachmentOpener::Open): QuickLook on the iPhone, over the page.
-    if (!PlatformOpenFile(path)) {
-      UserFeedback::Fail(ViewText("chat.attachment.video_unplayable"));
-      return false;
-    }
-    return true;
-  };
-  host.release_textures = [this](std::vector<std::string> srcs) { QueueTextureRelease(std::move(srcs)); };
-  host.queue_changed = [this]() { SettlePictureQueue(); };
-  host.left = [this]() {
-    picture_picker_done_ms_ = 0;
-    sends_.AbandonPick(); // later pictures of the pick are released as they arrive
-  };
-  host.first_preview_shown = [this]() {
-    if (picture_picker_done_ms_ > 0) {
-      MetricsLine("picture.preview_open").Add("first_ms", SteadyNowMs() - picture_picker_done_ms_).Emit();
-      picture_picker_done_ms_ = 0;
-    }
-  };
-  // B236: the preview's Send in a held chat says why and leaves the page open (nothing is queued).
-  host.may_send = [this]() {
-    // The assistant's page: Send waits while the assistant answers (the picture is not queued), with its own pill.
-    if (picture_queue_ && IsAiThread(picture_queue_->ThreadId())) {
-      return agent_.MayStartAiPicture(picture_queue_->ThreadId());
-    }
-    return !RefuseSendWhileHeld(ActiveThreadId());
-  };
-  host.allow_original = [this]() { return !(picture_queue_ && IsAiThread(picture_queue_->ThreadId())); };
-  host.send_label = [](const size_t sendable) {
-    return sendable <= 1 ? ViewText("picture_send.send_one")
-                         : ViewText("picture_send.send_n", {{"n", std::to_string(sendable)}});
-  };
-  host.size_label = [](const uint64_t bytes) {
-    return ViewText("picture_send.size_total", {{"size", FormatPickedSize(bytes)}});
-  };
-  return host;
-}
-
-void ChatController::OnPhotoBatchItem(const uint64_t pick_serial, const size_t /*index*/, const size_t total,
-                                      std::string path) {
-  const auto drop = [this](const std::string& file) {
-    if (!file.empty()) {
-      sends_.ReleasePick(file);
-    }
-  };
-  if (!photo_batch_ || photo_batch_->pick_serial != pick_serial) {
-    drop(path); // an older pick's late picture
-    return;
-  }
-  PhotoBatch& batch = *photo_batch_;
-  ++batch.seen;
-  const bool more = batch.seen < total;
-  PictureSendQueue* queue = batch.queue_serial != 0 && picture_queue_ && picture_queue_serial_ == batch.queue_serial
-                                ? picture_queue_.get()
-                                : nullptr;
-  if (path.empty()) {
-    // This one could not be copied: the rest carry on.
-    if (queue) {
-      queue->SetArriving(more);
-      if (!queue->Started()) {
-        picture_send_.SetArriving(more);
-      }
-    }
-    return;
-  }
-  // Every picture is checked as it arrives: the vault still unlocked, the same session, the pick not over (cancelled,
-  // replaced, or the page left), and its queue still there once there was one. Otherwise its copy is released here.
-  if (!messaging_ready_ || !MessagingReady() || batch.session != messaging_session_ ||
-      !sends_.PickCurrent(pick_serial) || (batch.queue_serial != 0 && !queue)) {
-    drop(path);
-    return;
-  }
-  const bool started = queue && queue->Started();
-  if (!started && batch.thread_id != ActiveThreadId()) {
-    drop(path); // its chat is no longer the open one: nothing is sent, and the rest of the pick is let go
-    sends_.AbandonPick();
-    UserFeedback::Fail(ViewText("chat.attach.not_sent_left_chat"));
-    return;
-  }
-  if (!queue) {
-    queue = BeginPictureQueue(batch.thread_id);
-    if (!queue) {
-      drop(path);
-      sends_.AbandonPick();
-      UserFeedback::Fail(ViewText("chat.attach.previous_still_sending"));
-      return;
-    }
-    batch.queue_serial = picture_queue_serial_;
-    sends_.EndAttachmentPreparing(); // the page replaces "Preparing…"
-  }
-  std::error_code ec;
-  const uint64_t bytes = static_cast<uint64_t>(std::filesystem::file_size(path, ec));
-  const PictureSendKind kind =
-      AttachmentMimeFromFilename(path).rfind("video/", 0) == 0 ? PictureSendKind::Video : PictureSendKind::Picture;
-  uint64_t pixels = 0;
-  if (kind == PictureSendKind::Picture) {
-    if (const auto header = ReadImageHeader(path)) {
-      pixels = static_cast<uint64_t>(header->width) * static_cast<uint64_t>(header->height);
-    }
-  }
-  const std::optional<uint64_t> id = queue->Add(path, kind, ec ? 0 : bytes, pixels); // a full queue releases it
-  queue->SetArriving(more);
-  if (!id) {
-    return;
-  }
-  if (!queue->Started()) {
-    if (!picture_send_.OnItemAdded(*id)) {
-      queue->Back(); // no page to show them on: nothing is sent, the copies are released
-      sends_.AbandonPick();
-    } else {
-      picture_send_.SetArriving(more);
-      sends_.RefreshPickOverlay();
-    }
-  }
-  SettlePictureQueue();
-}
-
 AttachState ChatController::CurrentAttachState() const {
   AttachState state;
   state.ready = messaging_ready_ && facade_ && MessagingReady();
@@ -2584,7 +2249,7 @@ AttachState ChatController::CurrentAttachState() const {
   state.editing_message = chat_.editing_message;
   state.input_disabled = chat_.composer_input_disabled;
   state.send_held = state.chat_open && presenter_.SendHeld(thread_id);
-  state.preview_open = picture_send_.IsOpen();
+  state.preview_open = pictures_.Page().IsOpen();
   state.layer_above = ChromeSnapshot().layer_over_chat;
   state.paste_in_flight = intake_.PasteInFlight();
   state.attachment_busy = AttachmentBusy();
@@ -2610,131 +2275,6 @@ std::string ChatController::ThreadTitleFor(const std::string& thread_id) {
     }
   }
   return thread_id == ActiveThreadId() ? std::string(chat_.thread_title.c_str()) : std::string();
-}
-
-bool ChatController::OpenAttachItems(const std::string& thread_id, std::vector<AttachPlannedItem> items) {
-  // Every item has exactly one owner from here: the queue once it took it (Add / Back release what it holds), this
-  // function for the ones it never handed over. AttachIntake releases nothing after this call (N1).
-  const auto release_from = [&items](const size_t from) {
-    for (size_t i = from; i < items.size(); ++i) {
-      if (items[i].owned) {
-        ReleasePastedFile(items[i].path, AttachDropPaste::PastedDir());
-      }
-    }
-  };
-  PictureSendQueue* queue = BeginPictureQueue(thread_id);
-  if (!queue) {
-    ShowToast(ViewText("chat.attach.previous_still_sending"));
-    release_from(0);
-    return false;
-  }
-  picture_picker_done_ms_ = 0;
-  bool shown = false;
-  for (size_t index = 0; index < items.size(); ++index) {
-    AttachPlannedItem& item = items[index];
-    const std::optional<uint64_t> id = queue->Add(std::move(item.path), item.kind, item.bytes, item.pixels,
-                                                  std::move(item.display_name), item.owned); // a full queue releases it
-    if (!id) {
-      continue;
-    }
-    if (!picture_send_.OnItemAdded(*id)) {
-      queue->Back(); // no page to show them on: nothing is sent, the copies are released
-      SettlePictureQueue();
-      release_from(index + 1); // the ones after it never reached the queue
-      return false;
-    }
-    shown = true;
-  }
-  if (!shown) {
-    queue->Back();
-  }
-  SettlePictureQueue();
-  return shown;
-}
-
-void ChatController::OnPhotoBatchDone(const uint64_t pick_serial) {
-  if (!photo_batch_ || photo_batch_->pick_serial != pick_serial) {
-    return;
-  }
-  const bool had_queue = photo_batch_->queue_serial != 0;
-  PictureSendQueue* queue = had_queue && picture_queue_ && picture_queue_serial_ == photo_batch_->queue_serial
-                                ? picture_queue_.get()
-                                : nullptr;
-  photo_batch_.reset();
-  if (queue) {
-    queue->SetArriving(false); // a started queue that waited only for these goes on (or ends)
-    if (!queue->Started()) {
-      picture_send_.SetArriving(false);
-    }
-    SettlePictureQueue();
-  }
-  sends_.EndPick(pick_serial);
-  if (!had_queue) {
-    sends_.EndAttachmentPreparing(); // nothing came: cancelled, or every copy failed
-  }
-}
-
-void ChatController::ShowPictureProgress() {
-  if (!picture_queue_ || !picture_queue_->Active()) {
-    return;
-  }
-  const PictureSendProgress progress = picture_queue_->Progress();
-  const int64_t now = SteadyNowMs();
-  if (progress.paced && !picture_paced_) {
-    picture_paced_ = true;
-    picture_pace_since_ms_ = now;
-  } else if (!progress.paced && picture_paced_) {
-    picture_paced_ = false;
-    picture_wait_ms_ += now - picture_pace_since_ms_;
-  }
-  if (progress.of <= 1 && !progress.paced) {
-    return; // one picture: its own bubble shows the sending
-  }
-  const std::string text = progress.paced ? ViewText("picture_send.paced")
-                                          : ViewText("picture_send.progress", {{"i", std::to_string(progress.number)},
-                                                                               {"n", std::to_string(progress.of)}});
-  if (text != picture_progress_text_) {
-    picture_progress_text_ = text;
-    UserFeedback::Note(text);
-  }
-}
-
-void ChatController::OnPictureQueueDone(const PictureSendReport& report) {
-  log().info << "picture queue ended: exit=" << static_cast<int>(report.exit) << " sent=" << report.sent
-             << " not_sent=" << report.NotSent() << " text=" << static_cast<int>(report.text);
-  if (picture_paced_) {
-    picture_paced_ = false;
-    picture_wait_ms_ += SteadyNowMs() - picture_pace_since_ms_;
-  }
-  const bool went = report.exit == PictureSendExit::Finished || report.exit == PictureSendExit::Cancelled ||
-                    report.exit == PictureSendExit::Offline;
-  if (went) {
-    MetricsLine("picture.send_batch")
-        .Add("count", report.sent + report.NotSent() + report.in_flight)
-        .Add("original", picture_queue_ && picture_queue_->Original())
-        .Add("not_sent", report.NotSent())
-        .Add("wait_ms", picture_wait_ms_)
-        .Emit();
-  }
-  picture_wait_ms_ = 0;
-  const bool pill_shown = !picture_progress_text_.empty();
-  picture_progress_text_.clear();
-  if (report.exit == PictureSendExit::Offline) {
-    UserFeedback::Fail(ViewText("picture_send.offline_stop"));
-  } else if (went && report.NotSent() > 0) {
-    UserFeedback::Fail(ViewText("picture_send.not_sent", {{"n", std::to_string(report.NotSent())}}));
-  } else if (pill_shown) {
-    UserFeedback::DismissToast(); // the progress words end with the sending
-  }
-}
-
-void ChatController::SettlePictureQueue() {
-  ShowPictureProgress();
-  if (picture_queue_ && picture_queue_->Settled()) {
-    picture_queue_.reset();
-    sends_.RefreshPendingAttachmentChip(/*force=*/true); // the chip waited while the queue held the slot
-  }
-  SyncComposerInputState(); // the entries follow AttachmentBusy()
 }
 
 bool ChatController::InAiComposerContext() const {
@@ -5110,8 +4650,8 @@ bool ChatController::Setup(ui::Context* context) {
     }
     input_->Register(ComposerReturnBinding(
         key,
-        composer_return_ports([this](ui::Context* ctx) { return FocusIs(ctx, "ps-text") && picture_send_.IsOpen(); },
-                              [this]() { picture_send_.OnSend(); })));
+        composer_return_ports([this](ui::Context* ctx) { return FocusIs(ctx, "ps-text") && pictures_.Page().IsOpen(); },
+                              [this]() { pictures_.Page().OnSend(); })));
   }
   RegisterMentionPickerKeys();
   RegisterNewsReaderKeys();
@@ -5148,8 +4688,7 @@ bool ChatController::Setup(ui::Context* context) {
   if (!group_link_->Register(context)) {
     return false;
   }
-  picture_send_.SetHost(MakePictureSendHost());
-  if (!picture_send_.RegisterModel(context)) {
+  if (!pictures_.RegisterModel(context)) {
     return false;
   }
   if (!forward_progress_.RegisterModel(context)) {
@@ -5281,7 +4820,7 @@ void ChatController::OnApplicationPause() {
 }
 
 void ChatController::Update() {
-  picture_send_.Update();
+  pictures_.Page().Update();
   intake_.Update(); // the drop hint goes when locked or under the preview page
   // The "Forwarding" page: its numbers; and its leaving when a call starts (the call's controls sit under it).
   if (forward_flow_->ProgressOpen() && ChromeSnapshot().call_in_progress) {
@@ -5351,7 +4890,7 @@ void ChatController::Update() {
     sends_.AbandonPick(); // locked: a pick's late results are dropped and released, the entries come back
   }
   if (messaging_ready_ && !MessagingReady()) {
-    picture_send_.CloseForExit(); // an open preview page closes by itself (nothing else closes layers on a lock)
+    pictures_.Page().CloseForExit(); // an open preview page closes by itself (nothing else closes layers on a lock)
     news_.OnLocked(); // the digest on screen and what was read or streamed are plaintext: they go with the lock
   }
   if (messaging_ready_ && !MessagingReady()) {
@@ -5359,9 +4898,8 @@ void ChatController::Update() {
         .DropWaitingVoice(); // recordings that have not started are plaintext under the lock: they go, as the lock wipes them
     sends_.DropFailedVoiceRecordings(); // the same for failed ones holding their recording: the lock wiped those files
   }
-  if (messaging_ready_ && !MessagingReady() && picture_queue_ && !picture_queue_->Ended()) {
-    picture_queue_->Locked(); // the rest is released, the text dropped; an item in flight still reports its end
-    SettlePictureQueue();
+  if (messaging_ready_ && !MessagingReady()) {
+    pictures_.OnLocked(); // the queue's rest is released, the text dropped; an item in flight still reports its end
   }
   if (messaging_ready_ && !MessagingReady()) {
     sends_.DropThumbnailsOnLock(SendsPageRoot());
@@ -5653,13 +5191,9 @@ void ChatController::Shutdown() {
     }
   }
   // Hub + ProfileSecrets lifetime is owned by Application::ShutdownMessaging.
-  sends_.ForgetAll(); // waiting recordings, the bubbles (and their plaintext thumbnails), the pick
-  picture_send_.CloseForExit();
+  sends_.ForgetAll();    // waiting recordings, the bubbles (and their plaintext thumbnails), the pick
+  pictures_.ForgetAll(); // the page closes; the queue's rest is released, an item in flight releases its own copy
   news_.ForgetAll();
-  if (picture_queue_) {
-    picture_queue_->SignedOut(); // the rest released, the text dropped; an item in flight releases its own copy
-    picture_queue_.reset();
-  }
   messaging_ready_ = false;
   cards_.ForgetRecoveryPhrase();
   device_removed_.Forget();

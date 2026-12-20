@@ -491,7 +491,8 @@ std::string ReadAll(const std::string& path) {
 
 std::string Controller() {
   return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
-         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp");
+         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp") +
+         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/PictureSends.cpp");
 }
 
 /** The body of the function whose definition starts with `signature` (to its closing brace at column 0). */
@@ -806,7 +807,7 @@ TEST(AttachPathsUtf8PinTest, NoNarrowStringBecomesAPathInTheAttachCodeOutsideThe
   // The same on the call sites of ChatController the attach flow added.
   const std::string controller = Controller();
   EXPECT_NE(controller.find("std::filesystem::remove(PathFromUtf8(file), ec);"), std::string::npos);
-  EXPECT_NE(controller.find("PathToUtf8(PathFromUtf8(facade_->ProfileDataDir()) / \"picked\" / \"preview\")"),
+  EXPECT_NE(controller.find("PathToUtf8(PathFromUtf8(host_.Facade()->ProfileDataDir()) / \"picked\" / \"preview\")"),
             std::string::npos);
   EXPECT_NE(ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachDropPaste.cpp")
                 .find("return PathFromUtf8(AppPaths::CacheDir()) / \"pasted\";"),
@@ -822,8 +823,9 @@ TEST(AttachIntakeSourcePinTest, TheIntakeIsWiredToTheRealStateThePresenterTheWor
   EXPECT_NE(open.find("AttachIntake"), std::string::npos);
   const std::string state = Body(source, "AttachState ChatController::CurrentAttachState(");
   ASSERT_FALSE(state.empty());
-  for (const char* part : {"chat_.editing_message", "chat_.composer_input_disabled", "InAiComposerContext()",
-                           "presenter_.SendHeld(", "picture_send_.IsOpen()", "layer_over_chat", "AttachmentBusy()"}) {
+  for (const char* part :
+       {"chat_.editing_message", "chat_.composer_input_disabled", "InAiComposerContext()", "presenter_.SendHeld(",
+        "pictures_.Page().IsOpen()", "layer_over_chat", "AttachmentBusy()"}) {
     EXPECT_NE(state.find(part), std::string::npos) << part;
   }
   const std::string ports = Body(intake, "AttachIntakePorts AttachDropPaste::MakeAttachIntakePorts(");
@@ -836,12 +838,12 @@ TEST(AttachIntakeSourcePinTest, TheIntakeIsWiredToTheRealStateThePresenterTheWor
   EXPECT_NE(ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.h")
                 .find("void IntakeToast(const std::string& text) override { ShowToast(text); }"),
             std::string::npos);
-  const std::string page = Body(source, "bool ChatController::OpenAttachItems(");
+  const std::string page = Body(source, "bool PictureSends::OpenAttachItems(");
   ASSERT_FALSE(page.empty());
   EXPECT_NE(ports.find("host_.IntakeOpenItems("), std::string::npos);
   EXPECT_NE(page.find("BeginPictureQueue("), std::string::npos);
   EXPECT_NE(page.find("queue->Add("), std::string::npos);
-  EXPECT_NE(page.find("picture_send_.OnItemAdded("), std::string::npos);
+  EXPECT_NE(page.find("page_.OnItemAdded("), std::string::npos);
 }
 
 TEST(AttachIntakeSourcePinTest, TheFileDialogTakesAHowManyAndTheComputerPassesItOn) {
