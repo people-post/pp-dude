@@ -3982,7 +3982,11 @@ void Application::Run() {
     if (AppRuntime::HasPendingUITasks()) {
       Backend::RequestForceFrame();
     }
-    if (!Backend::ProcessEvents(context, ProcessKeyDown, true)) {
+    // Nothing drawn (a phone in the background, a hidden window): the loop waits for an event, a task or a wake, not for
+    // the screen's next update.
+    const bool draws_this_turn =
+        ShouldDrawFrame(Platform::IsMobile(), AppLifecycle::IsForeground(), DesktopWindowChrome::IsHidden());
+    if (!Backend::ProcessEvents(context, ProcessKeyDown, true, draws_this_turn)) {
       break;
     }
     UiCostCounters::Instance().AddLoop();
