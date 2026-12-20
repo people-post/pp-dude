@@ -219,8 +219,8 @@ public:
   void Refresh();
   /**
    * MC002 3: `group_id`'s roster changed (a catch-up landed): the call on screen, when it is that group's, reads its
-   * people again, so an Unverified one reads as a Member or a Guest once this device's copy lists them (calls'
-   * CallMembershipOf reads the copy live; nothing is kept here). Another group's change: nothing. UI thread.
+   * people again, so an Unverified one reads as a Member or a Guest once this device's copy lists them (the standings
+   * FillGuests keeps for a second are dropped). Another group's change: nothing. Any thread: it runs on the UI thread.
    */
   void OnGroupRosterChanged(const std::string& group_id);
   /** The app was woken for a call: look for its ring now. */
@@ -454,6 +454,9 @@ private:
    * do about a non-member, and Add people.
    */
   void FillGuests(CallScreen& s, CallUiBackend& backend, const std::string& group_id, const std::string& local);
+  /** `identity`'s standing in `group_id`, from the last second's reads (FillGuests). */
+  std::optional<CallGroupStanding> GuestStanding(CallUiBackend& backend, const std::string& group_id,
+                                                 const std::string& identity);
   /** V062 5: the ring on `s` brings this device in as a guest: how many it shows them to. */
   void FillGuestRing(CallScreen& s, CallUiBackend& backend, const PendingCallInvite& invite, const std::string& local);
   /** A ring over `active`: answering ends it (who with, for the ring's words and the call-back offer). */
@@ -556,6 +559,13 @@ private:
   std::string active_call_id_;
   /** The group of the active call (empty: none). */
   std::string active_group_id_;
+  /**
+   * FillGuests' group standings (each a read of the group's roster store), kept for `standings_group_` and read again
+   * at most once a second: Refresh runs every frame in a call. A member not in it yet is read at once.
+   */
+  std::string standings_group_;
+  int64_t standings_read_ms_ = 0;
+  std::map<std::string, std::optional<CallGroupStanding>> standings_;
   /** V062 1: the guests announced in the call `announced_call_id_`. */
   std::string announced_call_id_;
   std::set<std::string> announced_guests_;

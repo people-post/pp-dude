@@ -454,7 +454,12 @@ void CallPresenter::MaybePlayCallEndTone(const CallScreen& before, const CallEnd
 }
 
 void CallPresenter::OnGroupRosterChanged(const std::string& group_id) {
+  if (!AppRuntime::CurrentlyOnUI()) {
+    AppRuntime::PostUI([this, group_id]() { OnGroupRosterChanged(group_id); }); // the store's thread: the screen's
+    return;
+  }
   if (!group_id.empty() && group_id == active_group_id_) {
+    standings_group_.clear(); // its standings are read again, not in a second
     Refresh();
   }
 }
@@ -1419,7 +1424,7 @@ void CallPresenter::FillGuests(CallScreen& s, CallUiBackend& backend, const std:
   if (group_id.empty() || !backend.ChecksGuests()) {
     return; // V062 6: a call with no group has no guests
   }
-  const std::optional<CallGroupStanding> self = backend.GroupStanding(group_id, local);
+  const std::optional<CallGroupStanding> self = GuestStanding(backend, group_id, local);
   std::map<std::string, std::string> brought_by_of;
   for (const CallParticipant& row : backend.ListParticipants(s.call_id).valueOr(std::vector<CallParticipant>{})) {
     brought_by_of[row.identity] = row.brought_by;
@@ -1429,7 +1434,7 @@ void CallPresenter::FillGuests(CallScreen& s, CallUiBackend& backend, const std:
   s.show_invite = s.show_invite && AddsPeopleToCall(true, self, !brought_by_of[local].empty());
   for (CallScreen::Member& member : s.members) {
     const std::string& brought_by = brought_by_of[member.identity];
-    const std::optional<CallGroupStanding> standing = backend.GroupStanding(group_id, member.identity);
+    const std::optional<CallGroupStanding> standing = GuestStanding(backend, group_id, member.identity);
     // MC002 7: a label, never a drop. Guest and Unverified both offer "Remove from call…" to whoever may remove one
     // not in the group's list; "Add to the group" stays a guest's.
     member.membership = CallMembershipOf(true, brought_by, standing);
@@ -1441,6 +1446,21 @@ void CallPresenter::FillGuests(CallScreen& s, CallUiBackend& backend, const std:
     member.can_add_to_group =
         member.membership == CallMembership::Guest && !member.is_local && OffersGroupInvite(true, self, standing);
   }
+}
+
+std::optional<CallGroupStanding> CallPresenter::GuestStanding(CallUiBackend& backend, const std::string& group_id,
+                                                              const std::string& identity) {
+  const int64_t now = steady_ms_();
+  if (standings_group_ != group_id || now - standings_read_ms_ >= 1'000) {
+    standings_group_ = group_id;
+    standings_read_ms_ = now;
+    standings_.clear();
+  }
+  const auto it = standings_.find(identity);
+  if (it != standings_.end()) {
+    return it->second;
+  }
+  return standings_.emplace(identity, backend.GroupStanding(group_id, identity)).first->second;
 }
 
 void CallPresenter::FillGuestRing(CallScreen& s, CallUiBackend& backend, const PendingCallInvite& invite,
