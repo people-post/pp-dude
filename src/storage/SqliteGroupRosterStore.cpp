@@ -158,6 +158,12 @@ bool SqliteGroupRosterStore::OpenDb(sqlite3** db) const {
     return false;
   }
   sqlite3_busy_timeout(*db, 5000);
+  // The tables once per opening of the file (its ladder ran: chat_store_gate::OpenGeneration), not on every open: a
+  // call screen reads members and metadata each refresh, and the DDL is a write transaction each time.
+  const uint64_t generation = chat_store_gate::OpenGeneration(profile_db_path_);
+  if (schema_generation_.load() != generation && EnsureSchema(*db)) {
+    schema_generation_.store(generation);
+  }
   return true;
 }
 
@@ -211,7 +217,6 @@ Roe<std::optional<GroupMetadata>> SqliteGroupRosterStore::LoadMetadata(const std
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(
           db,
@@ -260,7 +265,6 @@ Roe<std::vector<std::string>> SqliteGroupRosterStore::ListGroupIds() const {
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db, "SELECT group_id FROM group_metadata ORDER BY group_id;", -1, &stmt, nullptr) !=
       SQLITE_OK) {
@@ -283,7 +287,6 @@ Roe<void> SqliteGroupRosterStore::UpsertMember(const std::string& group_id, cons
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   const char* sql =
       "INSERT INTO group_rosters (group_id, member_identity, contact_id, role, joined_at, added_by) VALUES (?, ?, ?, "
@@ -316,7 +319,6 @@ Roe<void> SqliteGroupRosterStore::RemoveMember(const std::string& group_id, cons
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db, "DELETE FROM group_rosters WHERE group_id = ? AND member_identity = ?;", -1, &stmt,
                          nullptr) != SQLITE_OK) {
@@ -338,7 +340,6 @@ Roe<std::vector<GroupRosterMember>> SqliteGroupRosterStore::ListMembers(const st
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db,
                          "SELECT member_identity, contact_id, role, joined_at, added_by FROM group_rosters WHERE "
@@ -394,7 +395,6 @@ Roe<void> SqliteGroupRosterStore::UpsertPendingInvite(const PendingGroupInvite& 
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   const char* sql =
       // A stored invite is never rewritten by another one with the same nonce (status changes go
@@ -438,7 +438,6 @@ Roe<std::optional<PendingGroupInvite>> SqliteGroupRosterStore::LoadPendingInvite
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db,
                          "SELECT group_id, group_title, inviter_identity, invitee_identity, roster_epoch, status, "
@@ -481,7 +480,6 @@ Roe<void> SqliteGroupRosterStore::UpdateInviteStatus(const std::string& invite_n
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db, "UPDATE pending_group_invites SET status = ? WHERE invite_nonce = ?;", -1, &stmt,
                          nullptr) != SQLITE_OK) {
@@ -502,7 +500,6 @@ Roe<std::vector<PendingGroupInvite>> SqliteGroupRosterStore::ListOutboundPending
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db,
                          "SELECT invite_nonce, group_title, inviter_identity, invitee_identity, roster_epoch, "
@@ -550,7 +547,6 @@ Roe<void> SqliteGroupRosterStore::ExpireOutboundInvitesTo(const std::string& gro
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db,
                          "UPDATE pending_group_invites SET status = 'expired' WHERE group_id = ? AND "
@@ -643,7 +639,6 @@ Roe<std::vector<PendingGroupInvite>> SqliteGroupRosterStore::ExpireInboundInvite
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db,
                          "SELECT invite_nonce, group_title, invitee_identity, roster_epoch FROM pending_group_invites "
@@ -684,7 +679,6 @@ Roe<std::vector<PendingGroupInvite>> SqliteGroupRosterStore::ExpirePendingInvite
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   auto voided = VoidPendingInvites(db, group_id);
   sqlite3_close(db);
   return voided;
@@ -696,7 +690,6 @@ Roe<std::optional<std::vector<PendingGroupInvite>>> SqliteGroupRosterStore::EndG
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   const auto fail = [&db](const std::string& what) -> Roe<std::optional<std::vector<PendingGroupInvite>>> {
     sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
     sqlite3_close(db);
@@ -762,7 +755,6 @@ Roe<std::vector<PendingGroupSend>> SqliteGroupRosterStore::ListPendingSends(cons
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   const std::string sql = std::string(
                               "SELECT group_id, recipient, control_type, detail_json, display FROM "
@@ -793,7 +785,6 @@ Roe<void> SqliteGroupRosterStore::DeletePendingSend(const PendingGroupSend& send
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   const bool done =
       RunBound(db, "DELETE FROM group_pending_sends WHERE group_id = ? AND recipient = ? AND control_type = ?;",
                {send.group_id, send.recipient, send.control_type});
@@ -809,7 +800,6 @@ Roe<void> SqliteGroupRosterStore::UpsertGroupChange(const StoredGroupChange& cha
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   const bool done = RunBound(db,
                              "INSERT OR REPLACE INTO group_changes (group_id, change_id, change_json, received_at, "
                              "line_shown) VALUES (?, ?, ?, ?, ?);",
@@ -827,7 +817,6 @@ Roe<std::vector<StoredGroupChange>> SqliteGroupRosterStore::ListGroupChanges(con
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db,
                          "SELECT change_id, change_json, received_at, line_shown FROM group_changes WHERE group_id = ? "
@@ -863,7 +852,6 @@ Roe<void> SqliteGroupRosterStore::DeleteGroupChanges(const std::string& group_id
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   bool done = sqlite3_exec(db, "BEGIN IMMEDIATE;", nullptr, nullptr, nullptr) == SQLITE_OK;
   for (const std::string& id : change_ids) {
     done = done && RunBound(db, "DELETE FROM group_changes WHERE group_id = ? AND change_id = ?;", {group_id, id});
@@ -884,7 +872,6 @@ Roe<std::vector<std::string>> SqliteGroupRosterStore::ListGroupsWithChanges() co
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db, "SELECT DISTINCT group_id FROM group_changes ORDER BY group_id;", -1, &stmt, nullptr) !=
       SQLITE_OK) {
@@ -907,7 +894,6 @@ Roe<size_t> SqliteGroupRosterStore::CountPendingInvitesSince(const int64_t since
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(
           db,
@@ -933,7 +919,6 @@ Roe<void> SqliteGroupRosterStore::UpsertGroupTarget(const std::string& group_id,
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   const char* sql =
       "INSERT INTO group_targets (group_id, local_thread_id, session_epoch, next_outgoing_seq) VALUES (?, ?, ?, ?) "
@@ -962,7 +947,6 @@ Roe<void> SqliteGroupRosterStore::ClearGroupTarget(const std::string& group_id) 
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db, "DELETE FROM group_targets WHERE group_id = ?;", -1, &stmt, nullptr) != SQLITE_OK) {
     sqlite3_close(db);
@@ -980,7 +964,6 @@ Roe<void> SqliteGroupRosterStore::ClearGroupTargetByThreadId(const std::string& 
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db, "DELETE FROM group_targets WHERE local_thread_id = ?;", -1, &stmt, nullptr) != SQLITE_OK) {
     sqlite3_close(db);
@@ -998,7 +981,6 @@ Roe<std::optional<std::string>> SqliteGroupRosterStore::FindThreadIdForGroup(con
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db, "SELECT local_thread_id FROM group_targets WHERE group_id = ? LIMIT 1;", -1, &stmt,
                          nullptr) != SQLITE_OK) {
@@ -1020,7 +1002,6 @@ Roe<uint64_t> SqliteGroupRosterStore::AllocateGroupSenderSeq(const std::string& 
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db, "SELECT next_outgoing_seq FROM group_targets WHERE group_id = ? LIMIT 1;", -1, &stmt,
                          nullptr) != SQLITE_OK) {
@@ -1056,7 +1037,6 @@ Roe<uint64_t> SqliteGroupRosterStore::AllocateMemberSeq(const std::string& group
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   // One statement: a new pair epoch starts the count at 1; the same one continues it. (An older epoch than
   // the one held never comes — pair epochs only rise — and would continue the count, never repeat it.)
   sqlite3_stmt* stmt = nullptr;
@@ -1090,7 +1070,6 @@ Roe<uint32_t> SqliteGroupRosterStore::GetGroupSessionEpoch(const std::string& gr
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db, "SELECT session_epoch FROM group_targets WHERE group_id = ? LIMIT 1;", -1, &stmt,
                          nullptr) != SQLITE_OK) {
@@ -1114,7 +1093,6 @@ Roe<void> SqliteGroupRosterStore::BumpGroupSessionEpoch(const std::string& group
   if (!OpenDb(&db)) {
     return Error("Failed to open profile.db");
   }
-  (void)EnsureSchema(db);
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db, "UPDATE group_targets SET session_epoch = ?, next_outgoing_seq = 1 WHERE group_id = ?;",
                          -1, &stmt, nullptr) != SQLITE_OK) {
