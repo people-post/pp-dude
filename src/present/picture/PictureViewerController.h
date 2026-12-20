@@ -70,7 +70,7 @@ private:
   /** Bumped by every Open, OpenPhoto and Close: a photo read before it is not shown. */
   uint64_t seq_ = 0;
   /** Gone with the controller: a photo answered after it does nothing. */
-  std::shared_ptr<char> alive_ = std::make_shared<char>(0);
+  std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
 };
 
 /** `picture` as the page shows it: `note` is the text said when there are no pixels. */

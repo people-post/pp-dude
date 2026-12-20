@@ -69,7 +69,7 @@ void PictureViewerController::OpenPhoto(const std::string& path, std::string tit
     return;
   }
   photo_ports_.post_worker(
-      [ports = photo_ports_, path, title = std::move(title), seq, alive = std::weak_ptr<char>(alive_), this]() mutable {
+      [ports = photo_ports_, path, title = std::move(title), seq, alive = std::weak_ptr<bool>(alive_), this]() mutable {
         ReadPicture picture = ReadProfilePhoto(path, std::move(title), ports);
         ports.post_ui([picture = std::move(picture), seq, alive = std::move(alive), this]() mutable {
           if (alive.expired() || seq != seq_) {
