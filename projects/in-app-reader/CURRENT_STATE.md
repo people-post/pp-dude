@@ -27,8 +27,12 @@ closes the viewer (`close_all`). Until the viewer page is bound, a tap keeps tod
 (`PdfObjects`: cross-reference tables and streams, /Prev, object streams, a scan for `n g obj` where those are missing
 or wrong), pages in the page tree's order with the forms they draw, strings through their fonts (`PdfFonts`: ToUnicode,
 the standard encodings and Differences, Unicode CMaps) and the other filters (`PdfFilters`). Lines and spaces follow
-where the text is placed. An encrypted file says it can't be shown. Every walk is bounded (IR005); five minutes of
-the fuzz target under ASan and UBSan found nothing. Files from pdfLaTeX, LibreOffice (Chinese, Japanese) and
+where the text is placed. An encrypted file says it can't be shown. Every walk is bounded (IR005). A review with
+crafted files found nine ways a small file could still crash, fill memory or hang (loads nested across objects, a
+stream copied per listing, a font rebuilt per form drawn, a lexer sent back over the same bytes, unclosed strings,
+codespace ranges, an object stream's wrong indices, nested arrays in a content stream, huge numbers cast); each is
+bounded now, with a test, and small versions are seeds in the PDF corpus. Five minutes of the fuzz target under ASan
+and UBSan found nothing. Files from pdfLaTeX, LibreOffice (Chinese, Japanese) and
 Ghostscript read as their text; they are seeds in the PDF corpus.
 
 **ir5 built (IR009, added 2026-12-20).** An HTML file (text/html, application/xhtml+xml, `.html`, `.htm`, `.xhtml`)

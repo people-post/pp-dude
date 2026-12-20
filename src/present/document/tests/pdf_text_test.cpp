@@ -7,6 +7,8 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -380,6 +382,208 @@ TEST(PdfTextTest, AnInflateBombStopsAtTheBudget) {
   objects.push_back(Stream(" /Filter /FlateDecode", bomb));
   objects[2] = "<< /Type /Page /Parent 2 0 R /Contents [6 0 R 4 0 R] >>";
   EXPECT_EQ(Text(PdfBlocks(BuildPdf(objects))), "after");
+}
+
+// --- hostile files (a review of the reader): each was a crash, gigabytes or minutes from a small file ----------------
+
+/** `read` done in well under the time a quadratic walk or a rebuilt font per draw took (minutes). */
+void Quick(const std::function<void()>& read) {
+  const auto start = std::chrono::steady_clock::now();
+  read();
+  const auto seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+  EXPECT_LT(seconds, 20.0) << "sanitizer builds are slower; a release build takes well under a second";
+}
+
+TEST(PdfTextTest, AChainOfLoadsInsideLoadsStopsBeforeTheStackDoes) {
+  // Each stream's /Length is in the next object, which is a stream whose /Length is in the next...: 50000 deep.
+  std::string pdf = "%PDF-1.4\n";
+  for (int k = 1; k <= 50000; ++k) {
+    pdf += std::to_string(k) + " 0 obj<</Length " + std::to_string(k + 1) +
+           " 0 R>>stream\nBT (x) Tj ET\nendstream\nendobj\n";
+  }
+  Quick([&pdf] {
+    const std::vector<DocumentBlock> blocks = PdfBlocks(pdf);
+    ASSERT_FALSE(blocks.empty());
+    EXPECT_EQ(blocks.front().text, "x");
+  });
+}
+
+TEST(PdfTextTest, AStreamListedOverAndOverIsNotCopiedEachTime) {
+  // A 1 MiB unfiltered content stream, listed 200000 times in /Contents and drawn as a form 100000 times: each copy
+  // once held at once was gigabytes; now the file's own bytes are read in place and the content read stops at its
+  // budget.
+  const std::string content = "BT (a) Tj ET\n%" + std::string(1u << 20, 'x');
+  std::vector<std::string> objects =
+      Pages({"BT (unused) Tj ET"}, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  std::string list = "[";
+  for (int i = 0; i < 200000; ++i) {
+    list += "6 0 R ";
+  }
+  objects[2] = "<< /Type /Page /Parent 2 0 R /Contents " + list + "] >>";
+  objects.push_back(Stream("", content)); // 6
+  Quick([&objects] {
+    const std::string text = Text(PdfBlocks(BuildPdf(objects)));
+    EXPECT_EQ(text.substr(0, 3), "aaa");
+    EXPECT_LE(text.size(), 300u) << "256 MiB of content at most";
+  });
+
+  std::string draws;
+  for (int i = 0; i < 100000; ++i) {
+    draws += "/Fm Do ";
+  }
+  objects[2] = "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /XObject << /Fm 7 0 R >> >> >>";
+  objects[3] = Stream("", draws);
+  objects.push_back(Stream(" /Subtype /Form", content)); // 7
+  Quick([&objects] { EXPECT_EQ(Text(PdfBlocks(BuildPdf(objects))).substr(0, 1), "a"); });
+}
+
+TEST(PdfTextTest, AFontWrittenIntoAFormDrawnManyTimesIsBuiltOnce) {
+  // Form G draws form F 3000 times; the page draws G 3000 times; F sets a font written into its own resources.
+  std::string thousands;
+  for (int i = 0; i < 3000; ++i) {
+    thousands += "/F Do ";
+  }
+  std::string page;
+  for (int i = 0; i < 3000; ++i) {
+    page += "/G Do ";
+  }
+  std::vector<std::string> objects = Pages({page}, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  objects[2] = "<< /Type /Page /Parent 2 0 R /Contents 4 0 R /Resources << /XObject << /G 6 0 R >> >> >>";
+  objects.push_back(Stream(" /Subtype /Form /Resources << /XObject << /F 7 0 R >> >>", thousands)); // 6
+  objects.push_back(
+      Stream(" /Subtype /Form /Resources << /Font << /A << /Type /Font /Subtype /Type1 /BaseFont "
+             "/Helvetica /Encoding /WinAnsiEncoding >> >> >>",
+             "BT /A 1 Tf (y) Tj ET")); // 7
+  Quick([&objects] { EXPECT_EQ(Text(PdfBlocks(BuildPdf(objects))).substr(0, 1), "y"); });
+}
+
+TEST(PdfTextTest, ALexerSentOverTheSameBytesAgainStopsAtItsBudget) {
+  // No startxref: the scan reads each "trailer", and each one's comment runs to the end of the file.
+  std::string trailers = "%PDF-1.4\n";
+  for (int i = 0; i < 50000; ++i) {
+    trailers += "trailer%";
+  }
+  Quick([&trailers] { EXPECT_TRUE(PdfBlocks(trailers).empty()); });
+
+  // Objects that are each an unclosed string to the end of the file, each a kid of the page tree.
+  std::string strings = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[";
+  for (int k = 10; k < 20010; ++k) {
+    strings += std::to_string(k) + " 0 R ";
+  }
+  strings += "]>>endobj\n";
+  for (int k = 10; k < 20010; ++k) {
+    strings += std::to_string(k) + " 0 obj (";
+  }
+  Quick([&strings] { EXPECT_TRUE(PdfBlocks(strings).empty()); });
+}
+
+TEST(PdfTextTest, CodespaceRangesAreFew) {
+  // 1.2 million codespace ranges that match nothing, then a string of 60000 codes: each code was tried against every
+  // range.
+  std::string cmap;
+  for (int block = 0; block < 40; ++block) {
+    cmap += "30000 begincodespacerange\n";
+    for (int i = 0; i < 30000; ++i) {
+      cmap += "<FFFFFFFF> <FFFFFFFF>\n";
+    }
+    cmap += "endcodespacerange\n";
+  }
+  cmap += "1 beginbfchar <0041> <0042> endbfchar\n";
+  std::string codes = "BT /F1 12 Tf <";
+  for (int i = 0; i < 60000; ++i) {
+    codes += "0102";
+  }
+  codes += "> Tj ET";
+  std::vector<std::string> objects =
+      Pages({codes}, "<< /Type /Font /Subtype /Type0 /Encoding /Identity-H /ToUnicode 6 0 R >>");
+  objects.push_back(Stream(" /Filter /FlateDecode", Deflate(cmap))); // 6
+  Quick([&objects] { (void)PdfBlocks(BuildPdf(objects)); });
+}
+
+TEST(PdfTextTest, AnObjectStreamWithWrongIndicesIsLookedUpOnce) {
+  // 50000 objects in object stream 5, the cross-reference stream giving each the index 0; the page tree names each.
+  constexpr int kCount = 50000;
+  std::string header;
+  std::string body;
+  for (int i = 0; i < kCount; ++i) {
+    header += std::to_string(100 + i) + " " + std::to_string(body.size()) + " ";
+    body += "(s) ";
+  }
+  std::string kids;
+  for (int i = 0; i < kCount; ++i) {
+    kids += std::to_string(100 + i) + " 0 R ";
+  }
+  std::string pdf = "%PDF-1.5\n";
+  const size_t catalog = pdf.size();
+  pdf += "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n";
+  const size_t pages = pdf.size();
+  pdf += "2 0 obj\n<< /Type /Pages /Kids [3 0 R " + kids + "] >>\nendobj\n";
+  const size_t page = pdf.size();
+  pdf += "3 0 obj\n<< /Type /Page /Contents 4 0 R /Resources << /Font << /F1 6 0 R >> >> >>\nendobj\n";
+  const size_t content = pdf.size();
+  pdf += "4 0 obj\n" + Stream("", "BT /F1 12 Tf (found) Tj ET") + "\nendobj\n";
+  const size_t stream = pdf.size();
+  pdf += "5 0 obj\n" +
+         Stream(" /Type /ObjStm /N " + std::to_string(kCount) + " /First " + std::to_string(header.size()) +
+                    " /Filter /FlateDecode",
+                Deflate(header + body)) +
+         "\nendobj\n";
+  const size_t font = pdf.size();
+  pdf += "6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n";
+  const size_t xref = pdf.size();
+  // Rows of W [1 4 4]: type, offset or stream, generation or index.
+  std::string rows;
+  const auto row = [&rows](const int type, const size_t second, const size_t third) {
+    rows += static_cast<char>(type);
+    for (int shift = 24; shift >= 0; shift -= 8) {
+      rows += static_cast<char>((second >> shift) & 255);
+    }
+    for (int shift = 24; shift >= 0; shift -= 8) {
+      rows += static_cast<char>((third >> shift) & 255);
+    }
+  };
+  row(0, 0, 0);
+  for (const size_t offset : {catalog, pages, page, content, stream, font, xref}) {
+    row(1, offset, 0);
+  }
+  for (int i = 0; i < kCount; ++i) {
+    row(2, 5, 0); // all but object 100's index is wrong
+  }
+  pdf += "7 0 obj\n" +
+         Stream(" /Type /XRef /Size " + std::to_string(100 + kCount) + " /Index [0 8 100 " + std::to_string(kCount) +
+                    "] /W [1 4 4] /Root 1 0 R /Filter /FlateDecode",
+                Deflate(rows)) +
+         "\nendobj\nstartxref\n" + std::to_string(xref) + "\n%%EOF\n";
+  Quick([&pdf] { EXPECT_EQ(Text(PdfBlocks(pdf)), "found"); });
+}
+
+TEST(PdfTextTest, ArraysNestedInAContentStreamAreReadPastNotKept) {
+  // 2000 arrays of 4096 numbers inside one TJ: eight million values, all once kept.
+  std::string content = "BT /F1 12 Tf [(before) ";
+  std::string inner = "[";
+  for (int i = 0; i < 4096; ++i) {
+    inner += "1 ";
+  }
+  inner += "] ";
+  for (int i = 0; i < 2000; ++i) {
+    content += inner;
+  }
+  content += "(after)] TJ ET";
+  const std::vector<std::string> objects = Pages({content}, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  Quick([&objects] { EXPECT_EQ(Text(PdfBlocks(BuildPdf(objects))), "beforeafter"); });
+}
+
+TEST(PdfTextTest, HugeNumbersInTheCrossReferencesAreClamped) {
+  // A table whose first object number has 300 digits, and /Prev and /XRefStm far past the file: read past, not cast.
+  const std::string huge(300, '9');
+  std::vector<std::string> objects =
+      Pages({"BT /F1 12 Tf (kept) Tj ET"}, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  std::string pdf = BuildPdf(objects, " /Prev " + huge + " /XRefStm " + huge);
+  const size_t xref = pdf.find("xref\n0 ");
+  ASSERT_NE(xref, std::string::npos);
+  pdf.insert(xref + 5, huge + " 1\n0000000000 00000 n \n");
+  pdf.replace(pdf.rfind("startxref\n") + 10, std::string::npos, std::to_string(xref) + "\n%%EOF\n");
+  EXPECT_EQ(Text(PdfBlocks(pdf)), "kept");
 }
 
 } // namespace

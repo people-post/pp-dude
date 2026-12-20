@@ -15,7 +15,10 @@ constexpr int kMaxResolve = 16;  // references followed to reach a value
 constexpr int kMaxSections = 64; // cross-reference sections in a /Prev chain
 constexpr int kMaxFilters = 8;   // filters on one stream
 constexpr uint32_t kMaxObjectNumber = 1u << 24;
-constexpr size_t kMaxStreamObjects = 1u << 20; // objects in one object stream
+constexpr size_t kMaxStreamObjects = 1u << 20;  // objects in one object stream
+constexpr int kMaxLoadDepth = 32;               // objects loaded while loading another (a /Length in another stream)
+constexpr size_t kMaxStringBytes = 1u << 20;    // a string's bytes kept (the rest is read past)
+constexpr size_t kMaxSpaceBeforeEndstream = 64; // whitespace between a stream's data and its "endstream"
 
 bool IsSpace(const char c) {
   return c == ' ' || c == '\n' || c == '\r' || c == '\t' || c == '\f' || c == '\0';
@@ -116,10 +119,41 @@ std::optional<double> PdfNumber(const std::string_view word) {
 
 // --- PdfLexer ---------------------------------------------------------------------------------------------------
 
-PdfLexer::PdfLexer(const std::string_view bytes, PdfBudget& budget, const size_t max_items)
-    : bytes_(bytes), budget_(budget), max_items_(max_items) {}
+PdfLexer::PdfLexer(const std::string_view bytes, PdfBudget& budget, const size_t max_items, const int kept_depth)
+    : bytes_(bytes), budget_(budget), max_items_(max_items), kept_depth_(kept_depth) {}
+
+void PdfLexer::Stop() {
+  spent_ = true;
+  pos_ = bytes_.size(); // nothing more is read: every loop over this lexer ends
+}
+
+bool PdfLexer::Walked(const size_t from) {
+  const size_t walked = pos_ - from;
+  if (walked > budget_.lexed_bytes) {
+    budget_.lexed_bytes = 0;
+    Stop();
+    return false;
+  }
+  budget_.lexed_bytes -= walked;
+  return true;
+}
+
+bool PdfLexer::Kept(const size_t bytes) {
+  if (bytes > budget_.value_bytes) {
+    budget_.value_bytes = 0;
+    Stop();
+    return false;
+  }
+  budget_.value_bytes -= bytes;
+  return true;
+}
 
 bool PdfLexer::AtEnd() {
+  if (budget_.lexed_bytes == 0 && pos_ < bytes_.size()) {
+    Stop();
+    return true;
+  }
+  const size_t from = pos_;
   while (pos_ < bytes_.size()) {
     const char c = bytes_[pos_];
     if (IsSpace(c)) {
@@ -129,19 +163,19 @@ bool PdfLexer::AtEnd() {
         ++pos_;
       }
     } else {
-      return false;
+      break;
     }
   }
-  return true;
+  return !Walked(from) || pos_ >= bytes_.size();
 }
 
 bool PdfLexer::Count() {
-  if (spent_ || budget_.values == 0) {
-    spent_ = true;
-    pos_ = bytes_.size(); // nothing more is read: every loop over this lexer ends
+  if (spent_ || budget_.values == 0 || budget_.value_bytes < sizeof(PdfObject)) {
+    Stop();
     return false;
   }
   --budget_.values;
+  budget_.value_bytes -= sizeof(PdfObject);
   return true;
 }
 
@@ -149,6 +183,9 @@ std::string_view PdfLexer::Word() {
   const size_t start = pos_;
   while (pos_ < bytes_.size() && IsRegular(bytes_[pos_])) {
     ++pos_;
+  }
+  if (!Walked(start)) {
+    return {};
   }
   return bytes_.substr(start, pos_ - start);
 }
@@ -159,6 +196,9 @@ std::string_view PdfLexer::Keyword() {
   }
   const size_t start = pos_;
   const std::string_view word = Word();
+  if (spent_) {
+    return {};
+  }
   if (PdfNumber(word) || word == "true" || word == "false" || word == "null") {
     pos_ = start;
     return {};
@@ -179,10 +219,10 @@ PdfObject PdfLexer::Value(const int depth, std::string* keyword, const bool refs
     return object;
   }
   if (depth > kMaxDepth) {
-    spent_ = true;
-    pos_ = bytes_.size();
+    Stop();
     return object;
   }
+  const bool keep = depth < kept_depth_; // this value's items are kept
   const char c = bytes_[pos_];
   if (c == '/') {
     ++pos_;
@@ -225,7 +265,7 @@ PdfObject PdfLexer::Value(const int depth, std::string* keyword, const bool refs
       if (!word.empty()) {
         break; // `/Key endobj`: the dictionary was never closed
       }
-      if (items->keys.size() < max_items_) {
+      if (keep && items->keys.size() < max_items_) {
         items->keys.push_back(std::move(key));
         items->values.push_back(std::move(value));
       }
@@ -258,7 +298,7 @@ PdfObject PdfLexer::Value(const int depth, std::string* keyword, const bool refs
         ++pos_; // a stray delimiter
         continue;
       }
-      if (items->values.size() < max_items_) {
+      if (keep && items->values.size() < max_items_) {
         items->values.push_back(std::move(value));
       }
     }
@@ -272,6 +312,9 @@ PdfObject PdfLexer::Value(const int depth, std::string* keyword, const bool refs
   }
   const size_t start = pos_;
   const std::string_view word = Word();
+  if (spent_) {
+    return object;
+  }
   if (const std::optional<double> number = PdfNumber(word)) {
     object.type = PdfObject::Type::Number;
     object.number = *number;
@@ -280,6 +323,9 @@ PdfObject PdfLexer::Value(const int depth, std::string* keyword, const bool refs
       const size_t after = pos_;
       if (!AtEnd()) {
         const std::string_view generation = Word();
+        if (spent_) {
+          return object;
+        }
         if (IsDigits(generation) && !AtEnd() && bytes_[pos_] == 'R' &&
             (pos_ + 1 == bytes_.size() || !IsRegular(bytes_[pos_ + 1])) && word.size() <= 10 &&
             generation.size() <= 10) {
@@ -289,6 +335,9 @@ PdfObject PdfLexer::Value(const int depth, std::string* keyword, const bool refs
           object.ref_generation = static_cast<uint32_t>(std::min(*PdfNumber(generation), 4294967295.0));
           return object;
         }
+      }
+      if (spent_) {
+        return object;
       }
       pos_ = after;
     }
@@ -312,21 +361,32 @@ PdfObject PdfLexer::Value(const int depth, std::string* keyword, const bool refs
 }
 
 std::string PdfLexer::Name() {
+  const size_t start = pos_;
   std::string name;
   while (pos_ < bytes_.size() && IsRegular(bytes_[pos_])) {
-    const char c = bytes_[pos_++];
+    char c = bytes_[pos_++];
     if (c == '#' && pos_ + 1 < bytes_.size() && HexValue(bytes_[pos_]) >= 0 && HexValue(bytes_[pos_ + 1]) >= 0) {
-      name += static_cast<char>((HexValue(bytes_[pos_]) << 4) | HexValue(bytes_[pos_ + 1]));
+      c = static_cast<char>((HexValue(bytes_[pos_]) << 4) | HexValue(bytes_[pos_ + 1]));
       pos_ += 2;
-    } else {
+    }
+    if (name.size() < kMaxStringBytes) {
       name += c;
     }
+  }
+  if (!Walked(start) || !Kept(name.size())) {
+    return {};
   }
   return name;
 }
 
 std::string PdfLexer::LiteralString() {
+  const size_t start = pos_;
   std::string out;
+  const auto put = [&out](const char c) {
+    if (out.size() < kMaxStringBytes) {
+      out += c;
+    }
+  };
   int depth = 1;
   while (pos_ < bytes_.size()) {
     const char c = bytes_[pos_++];
@@ -334,19 +394,19 @@ std::string PdfLexer::LiteralString() {
       const char e = bytes_[pos_++];
       switch (e) {
         case 'n':
-          out += '\n';
+          put('\n');
           break;
         case 'r':
-          out += '\r';
+          put('\r');
           break;
         case 't':
-          out += '\t';
+          put('\t');
           break;
         case 'b':
-          out += '\b';
+          put('\b');
           break;
         case 'f':
-          out += '\f';
+          put('\f');
           break;
         case '\r':
           if (pos_ < bytes_.size() && bytes_[pos_] == '\n') {
@@ -362,9 +422,9 @@ std::string PdfLexer::LiteralString() {
                  ++digits) {
               value = value * 8 + (bytes_[pos_++] - '0');
             }
-            out += static_cast<char>(value & 0xFF);
+            put(static_cast<char>(value & 0xFF));
           } else {
-            out += e; // \( \) \\ and any other: the character itself
+            put(e); // \( \) \\ and any other: the character itself
           }
       }
       continue;
@@ -374,12 +434,16 @@ std::string PdfLexer::LiteralString() {
     } else if (c == ')' && --depth == 0) {
       break;
     }
-    out += c;
+    put(c);
+  }
+  if (!Walked(start) || !Kept(out.size())) {
+    return {};
   }
   return out;
 }
 
 std::string PdfLexer::HexString() {
+  const size_t start = pos_;
   std::string out;
   int high = -1;
   while (pos_ < bytes_.size() && bytes_[pos_] != '>') {
@@ -390,15 +454,20 @@ std::string PdfLexer::HexString() {
     if (high < 0) {
       high = value;
     } else {
-      out += static_cast<char>((high << 4) | value);
+      if (out.size() < kMaxStringBytes) {
+        out += static_cast<char>((high << 4) | value);
+      }
       high = -1;
     }
   }
-  if (high >= 0) {
+  if (high >= 0 && out.size() < kMaxStringBytes) {
     out += static_cast<char>(high << 4);
   }
   if (pos_ < bytes_.size()) {
     ++pos_; // >
+  }
+  if (!Walked(start) || !Kept(out.size())) {
+    return {};
   }
   return out;
 }
@@ -443,7 +512,8 @@ bool PdfDocument::ReadSection(const size_t offset, std::unordered_set<size_t>& s
     }
     // A hybrid file's table names a cross-reference stream for the objects in object streams.
     const PdfObject& xref_stream = dictionary.Get("XRefStm");
-    if (xref_stream.Is(PdfObject::Type::Number) && xref_stream.number >= 0) {
+    if (xref_stream.Is(PdfObject::Type::Number) && xref_stream.number >= 0 &&
+        xref_stream.number < static_cast<double>(bytes_.size())) {
       (void)ReadSection(static_cast<size_t>(xref_stream.number), seen, depth + 1);
     }
   } else {
@@ -458,7 +528,8 @@ bool PdfDocument::ReadSection(const size_t offset, std::unordered_set<size_t>& s
     trailer_ = dictionary; // the newest section's
   }
   const PdfObject& previous = dictionary.Get("Prev");
-  if (previous.Is(PdfObject::Type::Number) && previous.number >= 0) {
+  if (previous.Is(PdfObject::Type::Number) && previous.number >= 0 &&
+      previous.number < static_cast<double>(bytes_.size())) {
     (void)ReadSection(static_cast<size_t>(previous.number), seen, depth + 1);
   }
   return true;
@@ -475,7 +546,8 @@ bool PdfDocument::ReadTable(PdfLexer& lexer) {
         count.number < 0 || count.number > static_cast<double>(bytes_.size() / 18 + 1)) {
       return false;
     }
-    const auto start = static_cast<uint64_t>(first.number);
+    // A first number past every object's (300 digits, say): its entries are read past, none kept.
+    const auto start = static_cast<uint64_t>(std::min(first.number, static_cast<double>(kMaxObjectNumber)));
     for (uint64_t i = 0; i < static_cast<uint64_t>(count.number); ++i) {
       const PdfObject offset = lexer.Next(nullptr, false);
       (void)lexer.Next(nullptr, false); // the generation
@@ -489,7 +561,7 @@ bool PdfDocument::ReadTable(PdfLexer& lexer) {
       }
       Entry entry;
       entry.kind = kind == "n" ? Entry::Kind::InFile : Entry::Kind::Free;
-      entry.offset = static_cast<size_t>(std::max(0.0, offset.number));
+      entry.offset = static_cast<size_t>(std::clamp(offset.number, 0.0, static_cast<double>(bytes_.size())));
       (void)entries_.emplace(static_cast<uint32_t>(number), entry); // a newer section's entry stays
     }
   }
@@ -513,10 +585,11 @@ bool PdfDocument::ReadXrefStream(const PdfObject& stream) {
   if (row == 0) {
     return false;
   }
-  const std::optional<std::string> data = StreamData(stream);
-  if (!data) {
+  const std::optional<PdfStreamBytes> stored = StreamData(stream);
+  if (!stored) {
     return false;
   }
+  const std::string_view data = stored->View();
   std::vector<std::pair<int64_t, int64_t>> ranges;
   const std::vector<PdfObject>& index = stream.Get("Index").Array();
   for (size_t i = 0; i + 1 < index.size(); i += 2) {
@@ -525,10 +598,10 @@ bool PdfDocument::ReadXrefStream(const PdfObject& stream) {
   if (ranges.empty()) {
     ranges.emplace_back(0, stream.Get("Size").Int(-1));
   }
-  const auto field = [&data](size_t at, const int width) {
+  const auto field = [data](size_t at, const int width) {
     uint64_t value = 0;
     for (int i = 0; i < width; ++i) {
-      value = (value << 8) | static_cast<unsigned char>((*data)[at + i]);
+      value = (value << 8) | static_cast<unsigned char>(data[at + i]);
     }
     return value;
   };
@@ -537,7 +610,7 @@ bool PdfDocument::ReadXrefStream(const PdfObject& stream) {
     if (first < 0 || count < 0) {
       return false;
     }
-    for (int64_t i = 0; i < count && at + row <= data->size(); ++i, at += row) {
+    for (int64_t i = 0; i < count && at + row <= data.size(); ++i, at += row) {
       const uint64_t type = w[0] == 0 ? 1 : field(at, w[0]);
       const uint64_t second = field(at + w[0], w[1]);
       const uint64_t third = field(at + w[0] + w[1], w[2]);
@@ -620,8 +693,10 @@ void PdfDocument::Scan() {
     }
     PdfLexer lexer(bytes_.substr(*(after - 1)), budget_);
     const PdfObject number = lexer.Next(nullptr, false);
-    return number.Is(PdfObject::Type::Number) ? std::optional<uint32_t>(static_cast<uint32_t>(number.number))
-                                              : std::nullopt;
+    if (!number.Is(PdfObject::Type::Number) || number.number < 0 || number.number >= kMaxObjectNumber) {
+      return std::nullopt;
+    }
+    return static_cast<uint32_t>(number.number);
   };
   if (found.type == PdfObject::Type::Null) {
     for (size_t at = bytes_.find("/XRef"); at != std::string_view::npos; at = bytes_.find("/XRef", at + 5)) {
@@ -701,7 +776,8 @@ std::string_view PdfDocument::StreamBytes(const PdfObject& dictionary, const siz
                            length.number <= static_cast<double>(bytes_.size() - start);
   if (length_fits) {
     size_t after = start + static_cast<size_t>(length.number);
-    while (after < bytes_.size() && IsSpace(bytes_[after])) {
+    // A line end or a few spaces; not a walk over a long run of them (each stream's /Length could point there).
+    for (size_t k = 0; k < kMaxSpaceBeforeEndstream && after < bytes_.size() && IsSpace(bytes_[after]); ++k) {
       ++after;
     }
     if (bytes_.substr(after, 9) == "endstream") {
@@ -752,7 +828,13 @@ PdfObject PdfDocument::Get(const uint32_t number) {
   if (number >= kMaxObjectNumber || !loading_.insert(number).second) {
     return {}; // an object that needs itself (a /Length in its own stream, an object stream inside itself)
   }
+  if (load_depth_ >= kMaxLoadDepth) {
+    loading_.erase(number);
+    return {}; // a chain of loads (each stream's /Length in the next stream): not kept, so a shallower ask reads it
+  }
+  ++load_depth_;
   PdfObject object = Load(number);
+  --load_depth_;
   loading_.erase(number);
   cache_[number] = object;
   return object;
@@ -773,19 +855,14 @@ PdfObject PdfDocument::Load(const uint32_t number) {
       size_t index = entry.index;
       if (index >= stream->objects.size() || stream->objects[index].first != number) {
         // The index is wrong: look the number up.
-        index = stream->objects.size();
-        for (size_t i = 0; i < stream->objects.size(); ++i) {
-          if (stream->objects[i].first == number) {
-            index = i;
-            break;
-          }
-        }
-        if (index == stream->objects.size()) {
+        const auto place = stream->index_of.find(number);
+        if (place == stream->index_of.end()) {
           return {};
         }
+        index = place->second;
       }
       *found = true;
-      PdfLexer lexer(stream->data, budget_);
+      PdfLexer lexer(stream->data.View(), budget_);
       lexer.Seek(stream->objects[index].second);
       return lexer.Next(); // no streams in an object stream
     }
@@ -821,30 +898,32 @@ const PdfDocument::ObjectStream* PdfDocument::LoadObjectStream(const uint32_t nu
       first < 0) {
     return nullptr;
   }
-  std::optional<std::string> data = StreamData(stream);
-  if (!data || static_cast<uint64_t>(first) > data->size()) {
+  std::optional<PdfStreamBytes> data = StreamData(stream);
+  if (!data || static_cast<uint64_t>(first) > data->View().size()) {
     return nullptr;
   }
   auto loaded = std::make_unique<ObjectStream>();
   loaded->data = std::move(*data);
-  PdfLexer header(std::string_view(loaded->data).substr(0, static_cast<size_t>(first)), budget_);
+  const std::string_view bytes = loaded->data.View(); // taken after the move: a short string moves its bytes
+  PdfLexer header(bytes.substr(0, static_cast<size_t>(first)), budget_);
   for (int64_t i = 0; i < count; ++i) {
     const PdfObject object = header.Next(nullptr, false);
     const PdfObject offset = header.Next(nullptr, false);
     if (!object.Is(PdfObject::Type::Number) || !offset.Is(PdfObject::Type::Number) || object.number < 0 ||
         object.number >= kMaxObjectNumber || offset.number < 0 ||
-        offset.number > static_cast<double>(loaded->data.size() - static_cast<size_t>(first))) {
+        offset.number > static_cast<double>(bytes.size() - static_cast<size_t>(first))) {
       break;
     }
-    loaded->objects.emplace_back(static_cast<uint32_t>(object.number),
-                                 static_cast<size_t>(first) + static_cast<size_t>(offset.number));
+    const auto object_number = static_cast<uint32_t>(object.number);
+    (void)loaded->index_of.emplace(object_number, static_cast<uint32_t>(loaded->objects.size()));
+    loaded->objects.emplace_back(object_number, static_cast<size_t>(first) + static_cast<size_t>(offset.number));
   }
   const ObjectStream* kept = loaded.get();
   object_streams_[number] = std::move(loaded);
   return kept;
 }
 
-std::optional<std::string> PdfDocument::StreamData(const PdfObject& stream) {
+std::optional<PdfStreamBytes> PdfDocument::StreamData(const PdfObject& stream) {
   if (!stream.Is(PdfObject::Type::Stream)) {
     return std::nullopt;
   }
@@ -865,16 +944,23 @@ std::optional<std::string> PdfDocument::StreamData(const PdfObject& stream) {
   if (filters.size() > static_cast<size_t>(kMaxFilters)) {
     return std::nullopt;
   }
-  std::string data(stream.stream);
+  PdfStreamBytes data;
+  data.stored = stream.stream;
   for (size_t i = 0; i < filters.size(); ++i) {
     if (!filters[i].Is(PdfObject::Type::Name)) {
       return std::nullopt;
     }
-    std::string out;
-    if (!PdfDecode(filters[i].text, params[i], data, out, budget_)) {
+    std::string out; // charged to the budget as the filter writes it
+    if (!PdfDecode(filters[i].text, params[i], data.View(), out, budget_)) {
       return std::nullopt;
     }
-    data = std::move(out);
+    data.decoded = std::move(out);
+    data.filtered = true;
+  }
+  if (data.filtered) {
+    // Decoded bytes may be lexed twice over too (an object stream, a CMap), as the file's own may.
+    const size_t more = 2 * data.decoded.size();
+    budget_.lexed_bytes = SIZE_MAX - budget_.lexed_bytes < more ? SIZE_MAX : budget_.lexed_bytes + more;
   }
   return data;
 }

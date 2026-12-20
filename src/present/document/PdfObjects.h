@@ -58,6 +58,25 @@ struct PdfBudget {
   size_t decoded_bytes = 64u * 1024u * 1024u;
   /** Values the parser may make, over the whole file. */
   size_t values = 8u * 1024u * 1024u;
+  /**
+   * Bytes the lexers may walk, comments, whitespace and strings included, over the whole file: a file that sends the
+   * lexer over the same bytes again and again (an unclosed string, a comment to the end, offsets into one place)
+   * stops here instead of going quadratic. What the filters decode adds twice its size.
+   */
+  size_t lexed_bytes = SIZE_MAX;
+  /** The memory the values made may take, estimated: each value's own size and its string's or name's bytes. */
+  size_t value_bytes = SIZE_MAX;
+  /** Fonts' CMap and width entries, over all fonts (a font's own limits hold too). */
+  size_t font_entries = SIZE_MAX;
+};
+
+/** A stream's bytes: the file's own when it has no filter (no copy), else what its filters wrote. */
+struct PdfStreamBytes {
+  std::string decoded;
+  std::string_view stored;
+  bool filtered = false;
+
+  std::string_view View() const { return filtered ? std::string_view(decoded) : stored; }
 };
 
 /**
@@ -66,7 +85,11 @@ struct PdfBudget {
  */
 class PdfLexer {
 public:
-  PdfLexer(std::string_view bytes, PdfBudget& budget, size_t max_items = SIZE_MAX);
+  /**
+   * `max_items`: an array's or dictionary's items kept. `kept_depth`: values nested deeper are read past but not kept
+   * (a content stream's operands need one level, a TJ array's parts).
+   */
+  PdfLexer(std::string_view bytes, PdfBudget& budget, size_t max_items = SIZE_MAX, int kept_depth = 64);
 
   /** Whitespace and comments skipped; true at the end. */
   bool AtEnd();
@@ -92,11 +115,17 @@ private:
   std::string Name();
   std::string_view Word();
   bool Count();
+  /** The bytes walked since `from` charged; false (and the end) when the budget ran out. */
+  bool Walked(size_t from);
+  /** A kept value's string or name charged; false (and the end) when the budget ran out. */
+  bool Kept(size_t bytes);
+  void Stop();
 
   std::string_view bytes_;
   size_t pos_ = 0;
   PdfBudget& budget_;
   size_t max_items_;
+  int kept_depth_;
   bool spent_ = false;
 };
 
@@ -120,8 +149,11 @@ public:
   PdfObject Resolve(const PdfObject& object);
   /** Object `number`; Null when there is none. */
   PdfObject Get(uint32_t number);
-  /** A stream's bytes with its filters applied; nullopt when a filter is unknown, broken or over the budget. */
-  std::optional<std::string> StreamData(const PdfObject& stream);
+  /**
+   * A stream's bytes with its filters applied (a view into the file when it has none); nullopt when a filter is
+   * unknown, broken or over the budget.
+   */
+  std::optional<PdfStreamBytes> StreamData(const PdfObject& stream);
   /** Every object that is a stream, in file order (for a file with no usable page tree). */
   std::vector<PdfObject> StreamsInFileOrder();
 
@@ -136,8 +168,9 @@ private:
     uint32_t index = 0;  ///< InStream: the object's place in it
   };
   struct ObjectStream {
-    std::string data;
+    PdfStreamBytes data;
     std::vector<std::pair<uint32_t, size_t>> objects; ///< number, offset from data's start
+    std::unordered_map<uint32_t, uint32_t> index_of;  ///< number to its place in `objects` (the first, if twice)
   };
 
   bool ReadCrossReferences();
@@ -162,6 +195,8 @@ private:
   std::unordered_map<uint32_t, PdfObject> cache_;
   std::unordered_map<uint32_t, std::unique_ptr<ObjectStream>> object_streams_;
   std::unordered_set<uint32_t> loading_;
+  /** Loads inside loads (a stream's /Length in another stream, whose /Length is in another...): bounded. */
+  int load_depth_ = 0;
   std::vector<size_t> endstreams_; ///< every "endstream" in the file, found once when first needed
   bool endstreams_found_ = false;
 };

@@ -25,6 +25,10 @@ constexpr size_t kMaxContentBytes = 256u << 20; // content read over the whole f
 constexpr size_t kMaxContentValues = 64u << 20; // operands and operators read over the whole file
 constexpr size_t kMaxTextBytes = 32u << 20;     // text written over the whole file
 constexpr size_t kMaxGlyphsPerString = 1u << 16;
+constexpr size_t kMaxFormDraws = 1u << 16;    // forms drawn over the whole file (a form drawing a form 3000 times)
+constexpr size_t kMaxFonts = 1024;            // fonts built over the whole file
+constexpr size_t kMaxValueBytes = 128u << 20; // the memory the file's values may take, estimated
+constexpr size_t kMaxFontEntries = 1u << 20;  // CMap and width entries over all fonts
 
 /** A string's bytes with no font to read them by: UTF-16BE after its byte order mark, else one byte a character. */
 std::string PlainString(const std::string& bytes) {
@@ -96,9 +100,16 @@ struct Matrix {
 
 /** What reading the whole file may still spend (shared by every page and form). */
 struct Spend {
-  PdfBudget content{SIZE_MAX, kMaxContentValues};
+  PdfBudget content = [] {
+    PdfBudget budget;
+    budget.decoded_bytes = SIZE_MAX; // content streams are decoded through the document's budget
+    budget.values = kMaxContentValues;
+    return budget;
+  }();
   size_t content_bytes = kMaxContentBytes;
   size_t text_bytes = kMaxTextBytes;
+  size_t form_draws = kMaxFormDraws;
+  size_t fonts = kMaxFonts;
 };
 
 /** A resources dictionary's fonts and forms, looked up by name once each. */
@@ -113,12 +124,12 @@ public:
   TextReader(PdfDocument& document, Spend& spend) : document_(document), spend_(spend) {}
 
   /** A page's (or a stream's) content: its text, lines as the text moves. */
-  std::string Read(const std::vector<std::string>& contents, const PdfObject& resources) {
+  std::string Read(const std::vector<PdfStreamBytes>& contents, const PdfObject& resources) {
     text_.clear();
     has_end_ = false;
     Scope scope = ScopeOf(resources);
-    for (const std::string& content : contents) {
-      Interpret(content, scope, 0);
+    for (const PdfStreamBytes& content : contents) {
+      Interpret(content.View(), scope, 0);
     }
     return Tidy(text_);
   }
@@ -139,25 +150,42 @@ private:
     const PdfFont* font = nullptr;
     const PdfObject& entry = scope.fonts.Get(name);
     if (entry.Is(PdfObject::Type::Ref)) {
-      auto& kept = fonts_by_object_[entry.ref_number];
-      if (!kept) {
-        kept = std::make_unique<PdfFont>(PdfFont::Load(document_, entry));
+      const auto kept = fonts_by_object_.find(entry.ref_number);
+      font = kept != fonts_by_object_.end() ? kept->second.get()
+                                            : (fonts_by_object_[entry.ref_number] = Build(entry)).get();
+    } else if (entry.IsDict() && entry.items) {
+      // A font written into its resources: kept by its dictionary (held here, so no other takes its address), so a
+      // form drawn again and again builds it once.
+      const auto kept = direct_fonts_.find(entry.items.get());
+      if (kept != direct_fonts_.end()) {
+        font = kept->second.second.get();
+      } else {
+        auto& slot = direct_fonts_[entry.items.get()];
+        slot.first = entry.items;
+        slot.second = Build(entry);
+        font = slot.second.get();
       }
-      font = kept.get();
-    } else if (entry.IsDict()) {
-      direct_fonts_.push_back(std::make_unique<PdfFont>(PdfFont::Load(document_, entry)));
-      font = direct_fonts_.back().get();
     }
     scope.font_by_name[name] = font;
     return font;
   }
 
-  void Interpret(const std::string& content, Scope& scope, const int depth) {
+  /** A font built, while the file may still build one (none past kMaxFonts: its strings read as plain bytes). */
+  std::unique_ptr<PdfFont> Build(const PdfObject& entry) {
+    if (spend_.fonts == 0) {
+      return nullptr;
+    }
+    --spend_.fonts;
+    return std::make_unique<PdfFont>(PdfFont::Load(document_, entry));
+  }
+
+  void Interpret(const std::string_view content, Scope& scope, const int depth) {
     if (content.size() > spend_.content_bytes) {
       return;
     }
     spend_.content_bytes -= content.size();
-    PdfLexer lexer(content, spend_.content, kMaxContentArray);
+    // Operands keep one level: a TJ array's strings and numbers; an array in an array is read past.
+    PdfLexer lexer(content, spend_.content, kMaxContentArray, /*kept_depth=*/1);
     std::vector<PdfObject> operands;
     while (!lexer.AtEnd() && spend_.text_bytes > 0) {
       std::string keyword;
@@ -183,7 +211,7 @@ private:
     }
   }
 
-  void SkipInlineImage(PdfLexer& lexer, const std::string& content) {
+  void SkipInlineImage(PdfLexer& lexer, const std::string_view content) {
     // The image's dictionary up to ID, then its bytes up to an EI between spaces.
     while (!lexer.AtEnd()) {
       std::string keyword;
@@ -198,7 +226,7 @@ private:
     size_t at = lexer.Pos() + 1;
     while (true) {
       at = content.find("EI", at);
-      if (at == std::string::npos) {
+      if (at == std::string_view::npos) {
         lexer.Seek(content.size());
         return;
       }
@@ -215,11 +243,23 @@ private:
   }
 
   void DrawForm(Scope& scope, const std::string& name, const int depth) {
-    const PdfObject form = document_.Resolve(scope.xobjects.Get(name));
+    const PdfObject& named = scope.xobjects.Get(name);
+    if (!named.Is(PdfObject::Type::Ref) || spend_.form_draws == 0) {
+      return; // a stream is always an object of its own
+    }
+    --spend_.form_draws;
+    const PdfObject form = document_.Resolve(named);
     if (!form.Is(PdfObject::Type::Stream) || !form.Get("Subtype").IsName("Form")) {
       return;
     }
-    const std::optional<std::string> data = document_.StreamData(form);
+    // Decoded once per form, however often it is drawn.
+    auto [cached, added] = forms_.try_emplace(named.ref_number);
+    if (added) {
+      if (std::optional<PdfStreamBytes> data = document_.StreamData(form)) {
+        cached->second = std::make_shared<const PdfStreamBytes>(std::move(*data));
+      }
+    }
+    const std::shared_ptr<const PdfStreamBytes> data = cached->second;
     if (!data) {
       return;
     }
@@ -228,7 +268,7 @@ private:
     const State saved = state_;
     state_ = State{};
     force_line_ = true; // a form is a block of its own (a header, a stamp, a box): its text starts a line
-    Interpret(*data, inner, depth + 1);
+    Interpret(data->View(), inner, depth + 1);
     state_ = saved;
     force_line_ = true;
   }
@@ -391,7 +431,9 @@ private:
   double end_em_ = 0;
   std::vector<PdfFont::Glyph> glyphs_;
   std::unordered_map<uint32_t, std::unique_ptr<PdfFont>> fonts_by_object_;
-  std::vector<std::unique_ptr<PdfFont>> direct_fonts_;
+  std::unordered_map<const PdfContainer*, std::pair<std::shared_ptr<const PdfContainer>, std::unique_ptr<PdfFont>>>
+      direct_fonts_;
+  std::unordered_map<uint32_t, std::shared_ptr<const PdfStreamBytes>> forms_;
 };
 
 struct Page {
@@ -461,6 +503,11 @@ PdfText PdfReadText(const std::string_view bytes) {
   }
   PdfBudget budget;
   budget.decoded_bytes = kPdfMaxInflatedBytes;
+  // The file read a few times over (the cross-references, a scan, a stream found again); what its filters decode adds
+  // to it as they do (PdfDocument::StreamData).
+  budget.lexed_bytes = 4 * bytes.size();
+  budget.value_bytes = kMaxValueBytes;
+  budget.font_entries = kMaxFontEntries;
   PdfDocument document(bytes, budget);
   if (document.Encrypted()) {
     read.encrypted = true;
@@ -470,15 +517,17 @@ PdfText PdfReadText(const std::string_view bytes) {
   TextReader reader(document, spend);
   const std::vector<Page> pages = PagesOf(document);
   for (const Page& page : pages) {
-    std::vector<std::string> contents;
+    // Unfiltered parts are views into the file; decoded ones count against the budget, so a part listed 200000
+    // times costs nothing or stops there.
+    std::vector<PdfStreamBytes> contents;
     const PdfObject content = document.Resolve(page.page.Get("Contents"));
     if (content.Is(PdfObject::Type::Stream)) {
-      if (std::optional<std::string> data = document.StreamData(content)) {
+      if (std::optional<PdfStreamBytes> data = document.StreamData(content)) {
         contents.push_back(std::move(*data));
       }
     } else {
       for (const PdfObject& part : content.Array()) {
-        if (std::optional<std::string> data = document.StreamData(document.Resolve(part))) {
+        if (std::optional<PdfStreamBytes> data = document.StreamData(document.Resolve(part))) {
           contents.push_back(std::move(*data));
         }
       }
@@ -488,11 +537,13 @@ PdfText PdfReadText(const std::string_view bytes) {
   if (pages.empty()) {
     // No page tree: every stream that draws text, in file order, as a page of its own.
     for (const PdfObject& stream : document.StreamsInFileOrder()) {
-      std::optional<std::string> data = document.StreamData(stream);
-      if (!data || data->find("BT") == std::string::npos) {
+      std::optional<PdfStreamBytes> data = document.StreamData(stream);
+      if (!data || data->View().find("BT") == std::string_view::npos) {
         continue;
       }
-      AddPage(read.blocks, reader.Read({std::move(*data)}, PdfObject{}));
+      std::vector<PdfStreamBytes> contents;
+      contents.push_back(std::move(*data));
+      AddPage(read.blocks, reader.Read(contents, PdfObject{}));
     }
   }
   return read;

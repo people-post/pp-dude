@@ -10,6 +10,7 @@ namespace {
 constexpr size_t kMaxCMapItems = 1u << 16;    // values in one CMap block or array
 constexpr uint32_t kMaxRangeSpan = 1u << 16;  // codes one bfrange may cover
 constexpr size_t kMaxCMapEntries = 1u << 18;  // bfchar entries and expanded array ranges, in all
+constexpr size_t kMaxCodespaces = 32;         // codespace ranges (a real CMap has a handful)
 constexpr size_t kMaxWidthEntries = 1u << 17; // a composite font's widths
 
 enum class BaseEncoding { Standard, WinAnsi, MacRoman };
@@ -410,8 +411,10 @@ PdfFont PdfFont::Load(PdfDocument& document, const PdfObject& font_object) {
     font.default_width_ = dw.Is(PdfObject::Type::Number) ? dw.number / 1000.0 : 1.0;
     const PdfObject w = document.Resolve(descendant.Get("W"));
     const std::vector<PdfObject>& items = w.Array();
+    // This font's limit, and what is left of all fonts' (PdfBudget::font_entries).
+    const size_t most = std::min(kMaxWidthEntries, document.Budget().font_entries);
     size_t entries = 0;
-    for (size_t i = 0; i < items.size() && entries < kMaxWidthEntries;) {
+    for (size_t i = 0; i < items.size() && entries < most;) {
       const PdfObject first = document.Resolve(items[i]);
       if (!first.Is(PdfObject::Type::Number) || first.number < 0) {
         break;
@@ -421,8 +424,12 @@ PdfFont PdfFont::Load(PdfDocument& document, const PdfObject& font_object) {
       if (next.Is(PdfObject::Type::Array)) {
         uint32_t code = low;
         for (const PdfObject& width : next.Array()) {
+          if (entries >= most) {
+            break;
+          }
           const PdfObject value = document.Resolve(width);
-          if (value.Is(PdfObject::Type::Number) && entries++ < kMaxWidthEntries) {
+          if (value.Is(PdfObject::Type::Number)) {
+            ++entries;
             font.widths_[code] = value.number / 1000.0;
           }
           ++code;
@@ -440,6 +447,7 @@ PdfFont PdfFont::Load(PdfDocument& document, const PdfObject& font_object) {
         break;
       }
     }
+    document.Budget().font_entries -= entries;
     std::sort(font.width_ranges_.begin(), font.width_ranges_.end(),
               [](const WidthRange& a, const WidthRange& b) { return a.low < b.low; });
   } else {
@@ -501,11 +509,13 @@ PdfFont PdfFont::Load(PdfDocument& document, const PdfObject& font_object) {
 }
 
 void PdfFont::ReadToUnicode(PdfDocument& document, const PdfObject& stream) {
-  const std::optional<std::string> data = document.StreamData(stream);
+  const std::optional<PdfStreamBytes> data = document.StreamData(stream);
   if (!data) {
     return;
   }
-  PdfLexer lexer(*data, document.Budget(), kMaxCMapItems);
+  PdfLexer lexer(data->View(), document.Budget(), kMaxCMapItems);
+  // This font's limit, and what is left of all fonts' (PdfBudget::font_entries).
+  const size_t most = std::min(kMaxCMapEntries, document.Budget().font_entries);
   std::vector<PdfObject> block;
   std::string section;
   size_t entries = 0;
@@ -535,11 +545,13 @@ void PdfFont::ReadToUnicode(PdfDocument& document, const PdfObject& stream) {
           space.low[b] = static_cast<unsigned char>(low[b]);
           space.high[b] = static_cast<unsigned char>(high[b]);
         }
-        codespaces_.push_back(space);
+        if (codespaces_.size() < kMaxCodespaces) {
+          codespaces_.push_back(space);
+        }
       }
       section.clear();
     } else if (keyword == "endbfchar" && section == "beginbfchar") {
-      for (size_t i = 0; i + 1 < block.size() && entries < kMaxCMapEntries; i += 2) {
+      for (size_t i = 0; i + 1 < block.size() && entries < most; i += 2) {
         const PdfObject& destination = block[i + 1];
         std::string text = destination.Is(PdfObject::Type::Name) ? GlyphNameText(destination.text)
                                                                  : PdfUtf16ToUtf8(Utf16Units(destination.text));
@@ -548,7 +560,7 @@ void PdfFont::ReadToUnicode(PdfDocument& document, const PdfObject& stream) {
       }
       section.clear();
     } else if (keyword == "endbfrange" && section == "beginbfrange") {
-      for (size_t i = 0; i + 2 < block.size() && entries < kMaxCMapEntries; i += 3) {
+      for (size_t i = 0; i + 2 < block.size() && entries < most; i += 3) {
         const uint32_t low = BytesCode(block[i].text);
         const uint32_t high = BytesCode(block[i + 1].text);
         if (high < low || high - low >= kMaxRangeSpan) {
@@ -558,7 +570,7 @@ void PdfFont::ReadToUnicode(PdfDocument& document, const PdfObject& stream) {
         if (destination.Is(PdfObject::Type::Array)) {
           uint32_t code = low;
           for (const PdfObject& item : destination.Array()) {
-            if (code > high || entries >= kMaxCMapEntries) {
+            if (code > high || entries >= most) {
               break;
             }
             chars_[code++] = PdfUtf16ToUtf8(Utf16Units(item.text));
@@ -572,6 +584,7 @@ void PdfFont::ReadToUnicode(PdfDocument& document, const PdfObject& stream) {
       section.clear();
     }
   }
+  document.Budget().font_entries -= entries;
   std::sort(ranges_.begin(), ranges_.end(), [](const Range& a, const Range& b) { return a.low < b.low; });
 }
 
