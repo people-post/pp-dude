@@ -154,8 +154,8 @@ TEST(DocumentBlocksTest, ALongBlockIsCutIntoBlocksOfTheSameKind) {
   for (const auto& [cluster, starts_before_limit] : {std::pair{accent, size_t{2}}, std::pair{family, size_t{6}},
                                                      std::pair{thai, size_t{3}}, std::pair{hindi, size_t{6}}}) {
     const std::string before(kDocumentBlockMaxBytes - starts_before_limit, 'y');
-    const std::string text = before + cluster + std::string(20, 'z');
-    const std::vector<DocumentBlock> parts = SplitLongBlocks({{Kind::Paragraph, 0, "", text}});
+    const std::string long_line = before + cluster + std::string(20, 'z');
+    const std::vector<DocumentBlock> parts = SplitLongBlocks({{Kind::Paragraph, 0, "", long_line}});
     ASSERT_EQ(parts.size(), 2u);
     EXPECT_EQ(parts[0].text, before);
     EXPECT_EQ(parts[1].text.substr(0, cluster.size()), cluster);
