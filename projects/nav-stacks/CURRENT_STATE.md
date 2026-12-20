@@ -100,6 +100,11 @@
   stack bar went; the stack holds a chat and pages only.
   - Visible: Settings' pages slide like every other page and their back is the stack's; on a phone Storage's Select
     and Cancel sit in the bar, and a back while selecting leaves the items page (Cancel ends the selection).
+- **The tab bar is on each tab's first page only** (NV008 amended again, Hongwei 2026-12-19). `TabBarShown` is "no
+  rail and nothing on the shown stack"; `PaneSpec::hides_tab_bar`, the secret-page switch and the bar drawn over a
+  pushed page (`--over-page`) went.
+  - Visible: a page pushed on Home or Chats (New chat, Groups, a contact…) has no tab bar and reaches the screen
+    bottom; the list under it keeps its spacing, so it doesn't move while the page slides.
 - nv6 done: every step of the plan is built. **Next:** CI on the pushed branch; Kenneth checks the look.
 
 Before it: #1090 (pages instead of stacked sheets, `Motion` / `Slide`, the squeeze of the page under every push) and

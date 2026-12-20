@@ -165,7 +165,7 @@ TEST(ShellRoutesTest, ContactsIsItsTabWhereTheTabsHaveOneElseAPushedPage) {
   const PaneState* top = ShellLayout::Stack(phone.State()).TopPage();
   ASSERT_NE(top, nullptr);
   EXPECT_EQ(top->id, page);
-  EXPECT_TRUE(top->spec.hides_tab_bar);
+  EXPECT_FALSE(ShellLayout::TabBarShown(phone.State())) << "a pushed page has no tab bar";
   EXPECT_EQ(phone.OpenContacts(), 0) << "already on top";
 }
 

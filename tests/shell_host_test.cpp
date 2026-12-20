@@ -175,31 +175,21 @@ TEST(ShellHostTest, LayoutInterruptionAndFeedbackBehavior) {
       << "the composer floats on a clear bar: no bottom frost in the chat view";
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_base).bottom, CompactChromeFrostSurface::BottomNav);
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_aux_frost).bottom, CompactChromeFrostSurface::None);
-  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_transient_frost).bottom, CompactChromeFrostSurface::BottomNav)
-      << "the tab bar over a pushed page (NV008)";
+  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_transient_frost).bottom, CompactChromeFrostSurface::None)
+      << "no tab bar over a pushed page: a tab's first page only (NV008)";
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_transient_frost).top, CompactChromeFrostSurface::StackBar);
   ShellState page_over_chat = compact_chat_frost;
   ShellLayout::Stack(page_over_chat).PushPage(transient_pane);
   EXPECT_EQ(ShellInterruption::ResolveFrost(page_over_chat).bottom, CompactChromeFrostSurface::None)
       << "a page pushed over a chat has no tab bar; the composer under it does not blur";
 
-  // Settings keeps the tab bar on its first page only (NV008, amended): a page pushed on it has the stack bar on top and
-  // nothing at the bottom.
+  // Settings the same: a page pushed on it has the stack bar on top and nothing at the bottom.
   PaneState settings_page;
-  settings_page.spec.key = "contact_detail";
+  settings_page.spec.key = "settings_section";
   ShellState compact_settings_frost = compact_me_frost;
   ShellLayout::Stack(compact_settings_frost).PushPage(settings_page);
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_settings_frost).top, CompactChromeFrostSurface::StackBar);
   EXPECT_EQ(ShellInterruption::ResolveFrost(compact_settings_frost).bottom, CompactChromeFrostSurface::None);
-  compact_settings_frost.secret_page_open = true;
-  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_settings_frost).bottom, CompactChromeFrostSurface::None)
-      << "a secret page has no bar";
-  ShellState compact_contacts_frost = compact_me_frost;
-  settings_page.spec.key = "contacts";
-  settings_page.spec.hides_tab_bar = true;
-  ShellLayout::Stack(compact_contacts_frost).PushPage(settings_page);
-  EXPECT_EQ(ShellInterruption::ResolveFrost(compact_contacts_frost).bottom, CompactChromeFrostSurface::None)
-      << "a page that hides the tab bar";
 
   ShellState compact_dialog_frost = compact_base;
   compact_dialog_frost.dialog.active = true;
@@ -783,15 +773,19 @@ TEST(ShellHostPhoneTabsTest, TheBottomSettingsSegmentOpensSettingsAsARootPage) {
   EXPECT_EQ(host.State().nav_tab_str, "home");
 }
 
-// A secret page hides the bar; closing it brings the bar back with "Settings" still selected.
-TEST(ShellHostPhoneTabsTest, TheSecretPageHidesTheBottomSwitchAndSettingsStaysSelected) {
-  ShellHost& host = PhoneHost(NavTab::Sessions);
-  host.OnNavTabClicked("me");
-  host.SetSecretPageOpen(true);
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), 0.f);
-  host.SetSecretPageOpen(false);
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), ShellConfig{}.compact_nav_height_dp);
-  EXPECT_EQ(host.State().nav_tab_str, "me");
+// The tab bar is on each tab's first page only (NV008, Hongwei 2026-12-19): any page pushed hides it, and its back
+// brings the bar back with the tab still selected.
+TEST(ShellHostPhoneTabsTest, TheTabBarIsOnEachTabsFirstPageOnly) {
+  for (const NavTab tab : {NavTab::Home, NavTab::Sessions, NavTab::Me}) {
+    ShellHost& host = PhoneHost(tab);
+    const float bar = ShellConfig{}.compact_nav_height_dp;
+    EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), bar) << "the first page";
+    const int page = host.PushTransient({.key = "new_chat"});
+    EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), 0.f) << "a page pushed";
+    host.CloseTransient(page);
+    EXPECT_EQ(ShellLayout::CompactTabBarDp(host.State()), bar) << "back on the first page";
+    EXPECT_EQ(host.State().nav_tab, tab);
+  }
 }
 
 // Settings opened from a chat (a hint in that chat): Settings is a plain tab with no back (projects/nav-stacks NV007);
@@ -1162,14 +1156,6 @@ TEST(ShellHostPhoneTabsTest, ATabTapOnSettingsKeepsItsStackForTheWayBack) {
   EXPECT_EQ(from_ai.State().nav_tab_str, "me");
   from_ai.OnNavTabClicked("home");
   EXPECT_EQ(from_ai.State().nav_tab, NavTab::Home);
-
-  // A secret page hides the bar on Settings only: it stays with Settings' stack (Settings closes the words itself).
-  ShellHost& secret = PhoneHost(NavTab::Home);
-  secret.SelectNavTab(NavTab::Me);
-  secret.SetSecretPageOpen(true);
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(secret.State()), 0.f);
-  secret.SelectNavTab(NavTab::Home);
-  EXPECT_EQ(ShellLayout::CompactTabBarDp(secret.State()), ShellConfig{}.compact_nav_height_dp);
 }
 
 // Phones have no Contacts tab (projects/nav-stacks NV006): ContactsController::ShowContacts pushes its page.
@@ -1402,7 +1388,6 @@ TEST(ShellHostPhoneTabsTest, TheContactsTabAndThePhonesContactsPageMapOntoEachOt
   ASSERT_EQ(chats.PageCount(), 2u);
   EXPECT_EQ(chats.TopPage()->id, person) << "the person over the list";
   EXPECT_EQ(chats.PageUnderTopPage()->spec.key, "contacts");
-  EXPECT_TRUE(chats.PageUnderTopPage()->spec.hides_tab_bar);
   EXPECT_NE(std::find(shown.begin(), shown.end(), "contacts"), shown.end()) << "the list's owner learns its page";
   EXPECT_TRUE(popped.empty());
 

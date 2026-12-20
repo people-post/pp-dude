@@ -281,9 +281,9 @@ std::string ShellLayoutRml::CompactBase() const {
     if (home_inline) {
       out << " shell-nav-page--home";
     }
-    // A list clears no capsule beside the rail; Settings' list clears it only while it shows (a secret page pushed over
-    // it hides the capsule).
-    if (state_.rail || (state_.nav_tab == NavTab::Me && !ShellLayout::TabBarShown(state_))) {
+    // A list clears no capsule beside the rail. Under a pushed page it keeps the room it has on top, so it does not move
+    // while the page slides away.
+    if (state_.rail) {
       out << " shell-nav-page--no-tab-bar";
     }
     // Under the first page pushed over it: drifted left and dimmed, and it moves with the page (Slide::Push).
@@ -353,16 +353,11 @@ std::string ShellLayoutRml::CompactBase() const {
     out << "</div>";
   }
 
-  // The tab bar only where it shows over the stack's top (ShellLayout::TabBarShown, NV008): not over a chat, Contacts or
-  // anything pushed on them.
+  // The tab bar on a tab's first page only (ShellLayout::TabBarShown, NV008).
   if (ShellLayout::TabBarShown(state_)) {
     out << "<div class=\"shell-bottom-chrome";
     if (frosts.bottom == CompactChromeFrostSurface::BottomNav && frost_enabled) {
       out << " shell-bottom-chrome--frost";
-    }
-    if (ShellLayout::Stack(state_).HasPages()) {
-      // Above the pushed pages (z 30), which end above it.
-      out << " shell-bottom-chrome--over-page";
     }
     if (solid) {
       out << " shell-bottom-chrome--solid";

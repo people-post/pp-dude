@@ -1221,18 +1221,14 @@ void SettingsController::OpenSecurityPage(const std::string& page) {
   const bool section_open = screen().show_detail;
   const bool on_devices = screen().selected_id == "devices" && section_open;
   const bool on_advanced = screen().selected_id == "advanced" && section_open;
-  bool secret = false; // the transfer code is on it: no tab bar under it
   if (screen().selected_id == "security" && section_open && page == "pin") {
     // The PIN page: the rows that start the PIN gate's steps (B2: the gate keeps the fields, not this page).
     screen().security_page_title = ViewText("settings.security.pin_row").c_str();
   } else if (on_devices && page == "transfer") {
     screen().security_page_title = ViewText("settings.security.transfer_row").c_str();
-    secret = true;
   } else if (screen().selected_id == "security" && section_open && page == "recovery") {
-    // The recovery phrase's own page, titled in the bar like every settings page. The words are on it: no tab bar
-    // under it, like the transfer code's page.
+    // The recovery phrase's own page, titled in the bar like every settings page.
     screen().security_page_title = ViewText("settings.security.recovery").c_str();
-    secret = true;
   } else if (on_advanced && page == "ai_endpoint") {
     screen().security_page_title = ViewText("settings.llm.endpoint.title").c_str();
   } else if (on_advanced && page == "integrations") {
@@ -1257,9 +1253,6 @@ void SettingsController::OpenSecurityPage(const std::string& page) {
   DirtyAll();
   model_.Update(); // the page must be in the DOM before the shell plays its push
   PushSettingsPage();
-  if (secret && shell_navigation_.set_secret_page_open) {
-    shell_navigation_.set_secret_page_open(true);
-  }
 }
 
 void SettingsController::OpenLicence(const int index) {
@@ -1291,9 +1284,6 @@ void SettingsController::OnCloseSecurityPage() {
 }
 
 void SettingsController::ApplyCloseSecurityPage() {
-  if (shell_navigation_.set_secret_page_open) {
-    shell_navigation_.set_secret_page_open(false);
-  }
   security_actions_.ClearLinkReply();
   const bool was_recovery = screen().security_page == "recovery";
   screen().security_page = "";
@@ -1316,9 +1306,6 @@ void SettingsController::ApplyCloseSecurityPage() {
 
 void SettingsController::ResetSecurityPage() {
   CloseShellPage(settings_page_id_);
-  if (shell_navigation_.set_secret_page_open) {
-    shell_navigation_.set_secret_page_open(false);
-  }
   security_actions_.HideRecoveryPhrase(); // the phrase does not follow the user off the page
   security_actions_.ClearLinkReply();     // nor does a link reply
   if (screen().security_page.empty()) {

@@ -205,7 +205,6 @@ protected:
     pages.on_popped = [this](const std::string& key, const int page_id) { settings.OnShellPagePopped(key, page_id); };
     // The arrow, the system back and Escape all end here: the top page goes (ShellHost::CommitDismiss).
     nav.request_dismiss_instant = [this]() { return Escape(); };
-    nav.set_secret_page_open = [this](const bool open) { secret_page_open = open; };
     settings.BindShellNavigation(std::move(nav));
   }
   /** Settings pages pushed over a section (the open section is a page of its own). */
@@ -318,7 +317,6 @@ protected:
   ui::Context* context = nullptr;
   ui::ElementDocument* document = nullptr;
   bool initialized = false;
-  bool secret_page_open = false;
   bool hold_pin = false;
   int pin_asks = 0;
   PinGateCheck held_check;
@@ -418,7 +416,6 @@ TEST_P(SettingsPushedPagesTest, TheRecoveryWordsAreNotInTheDocumentBeforeThePinO
   Settle();
   ASSERT_EQ(Text("sp"), "recovery");
   EXPECT_TRUE(PageShown());
-  EXPECT_TRUE(secret_page_open);
   EXPECT_EQ(InPage(".recovery-card"), 24u) << "covered: the cards are there";
   EXPECT_FALSE(DocumentHoldsAWord()) << "and no word";
   hold_pin = false;
@@ -438,7 +435,6 @@ TEST_P(SettingsPushedPagesTest, TheRecoveryWordsAreNotInTheDocumentBeforeThePinO
   Settle();
   EXPECT_FALSE(DocumentHoldsAWord()) << "gone with the page";
   EXPECT_FALSE(Actions().RecoveryPhraseShown());
-  EXPECT_FALSE(secret_page_open);
   // And again by picking another section.
   ClickRow("show_recovery_phrase()");
   ASSERT_EQ(Text("sp"), "recovery");
@@ -495,7 +491,6 @@ TEST_P(SettingsPushedPagesTest, TheSectionGoingTakesEveryPushedPageWithIt) {
     Settle();
     EXPECT_EQ(Text("sp"), "") << "the page goes with the section";
     EXPECT_EQ(PagesOnTheBackStack(), 0u) << "the next Escape is the chat's";
-    EXPECT_FALSE(secret_page_open);
     EXPECT_FALSE(Actions().LinkReplyShown()) << "the link reply does not wait behind the chat";
     EXPECT_FALSE(Actions().RecoveryPhraseShown());
     EXPECT_FALSE(DocumentHoldsAWord());

@@ -158,27 +158,9 @@ bool ShellLayout::NavPageUnderTransient(const ShellState& state) {
   return state.column_layout == ColumnLayout::Stacked && Stack(state).PageCount() == 1 && !ChatOpen(state);
 }
 
-bool ShellLayout::EntryHidesTabBar(const NavEntry& entry) {
-  switch (entry.kind) {
-    case NavEntryKind::Chat:
-      return true;
-    case NavEntryKind::Page:
-      return entry.page.spec.hides_tab_bar;
-  }
-  return false;
-}
-
 bool ShellLayout::TabBarShown(const ShellState& state) {
-  if (state.rail) {
-    return false;
-  }
-  // Settings shows the capsule on its first page only, as Chats does on its list (NV008, Hongwei 2026-12-19): a section
-  // or a page pushed over it hides it, and so does a secret page.
-  if (state.nav_tab == NavTab::Me && (state.secret_page_open || Stack(state).HasPages())) {
-    return false;
-  }
-  const std::vector<NavEntry>& entries = Stack(state).Entries();
-  return std::none_of(entries.begin(), entries.end(), EntryHidesTabBar);
+  // On each tab's first page only (NV008, Hongwei 2026-12-19): a chat or a page pushed over it hides the capsule.
+  return !state.rail && Stack(state).Empty();
 }
 
 float ShellLayout::CompactTabBarDp(const ShellState& state, const float bar_height_dp) {

@@ -1044,7 +1044,6 @@ void ShellHost::ClearTabContext(const bool keep_compact_chat) {
     // Top first, each pushed page's owner is told it is gone (New chat / Add contact flags, a settings section).
     PopStackToChat(stack);
   }
-  state_.secret_page_open = false;
   LeaveShownPage();
 }
 
@@ -1134,15 +1133,6 @@ void ShellHost::PopStackToChat(NavStack& stack) {
   while (PopPageQuietly(stack)) {
     // each page's owner hears it go, top first; the chat stays
   }
-}
-
-void ShellHost::SetSecretPageOpen(const bool open) {
-  if (state_.secret_page_open == open) {
-    return;
-  }
-  state_.secret_page_open = open;
-  // The tab bar goes (or comes back) with the page: layout and bar are rebuilt.
-  RequestSyncLayout();
 }
 
 void ShellHost::OpenAiDrawer() {
@@ -1409,7 +1399,7 @@ int ShellHost::OpenContacts() {
   if (top && top->spec.key == "contacts") {
     return 0;
   }
-  return PushTransient(PaneSpec{.key = "contacts", .hides_tab_bar = true});
+  return PushTransient(PaneSpec{.key = "contacts"});
 }
 
 void ShellHost::OpenChatHere(const std::string& thread_id) {
@@ -3340,8 +3330,8 @@ void ShellHost::ApplySafeAreaLayout() {
       state_.safe_area_bottom_dp >= kImeLatchMinDp ? 0 : state_.safe_area_bottom_dp);
   CompactBottomSurface bottom_surface = CompactBottomSurface::None;
   if (state_.column_layout == ColumnLayout::Stacked) {
-    // The tab bar where it shows over the stack's top (NV008); else a chat's composer, or the page itself reaching the
-    // screen bottom (a page that hides the bar, Settings under a secret page).
+    // The tab bar on a tab's first page (NV008); else a chat's composer, or the pushed page itself reaching the screen
+    // bottom.
     const NavEntry* top = ShellLayout::Stack(state_).Top();
     bottom_surface = ShellLayout::TabBarShown(state_)         ? CompactBottomSurface::TabBar
                      : top && top->kind == NavEntryKind::Chat ? CompactBottomSurface::Composer
@@ -3868,7 +3858,7 @@ void ShellHost::OnLayoutChanged(const bool rail_before) {
       std::vector<NavEntry> over_list = ShellLayout::StackOf(state_, NavTab::Contacts).Split(0);
       state_.nav_tab = NavTab::Sessions;
       ShellLayout::SyncNavTabString(state_);
-      PushPage(PaneSpec{.key = "contacts", .hides_tab_bar = true}, /*picked=*/false);
+      PushPage(PaneSpec{.key = "contacts"}, /*picked=*/false);
       page_shown_by_key_.erase("contacts"); // pushed by the shell: its owner is told below (SetOnPageShown)
       ShellLayout::Stack(state_).Append(std::move(over_list));
       NotifyPagesShown();

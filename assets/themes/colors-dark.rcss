@@ -1110,12 +1110,6 @@ select selectbox option:hover {
   background-color: transparent;
 }
 
-/* A page pushed from Settings ends above the band (ShellHost: the transient layer's padding), so the band is not over
-   content there: it takes the colour of those grouped pages. */
-.shell-bottom-chrome--over-page {
-  background-color: #000000;
-}
-
 /* The capsule is the round buttons' glass: opaque, or a fixed see-through tint over its blur while the bar is the
    frosted one; the chosen word's pill is a fill on it. */
 .shell-nav-capsule-material {

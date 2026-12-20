@@ -4432,15 +4432,9 @@ select selectbox option {
   padding-top: 0;
 }
 
-/* Phone Settings home (Me) under a secret page has no tab bar, so the spacer at the end of its list only keeps the last
-   row off the screen edge; with the tab bar it clears the bar like any tab's page. */
+/* Beside the rail a list has no tab bar to clear: the spacer at its end only keeps the last row off the screen edge. */
 .shell-nav-page--no-tab-bar .tab-bar-clear {
   height: 16dp;
-}
-
-/* Over a page pushed from Settings (above the transient layer, z-index 30) so the bar stays put while the page slides. */
-.shell-bottom-chrome--over-page {
-  z-index: 35;
 }
 
 /* Phone bars (Kenneth 2026-11-04, PLAN-ui-refresh-impl 65-67): no hairline under a top bar; a 16dp fade from the bar
