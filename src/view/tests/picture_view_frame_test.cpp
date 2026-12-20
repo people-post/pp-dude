@@ -1,5 +1,5 @@
 // Where the picture viewer draws its picture (projects/in-app-reader ir3): fitted, zoomed about a point, panned, never
-// past its edges.
+// past its edges; looser while held (below the fit, pulled), springing back after.
 #include "view/picture/PictureViewFrame.h"
 
 #include <gtest/gtest.h>
@@ -107,6 +107,68 @@ TEST(PictureViewFrameTest, BrokenNumbersAndEmptySizesAreIgnored) {
   none.ZoomAt(0, 0, 2.0);
   EXPECT_TRUE(std::isfinite(none.Shown().x));
   EXPECT_GE(none.zoom(), 1.0);
+}
+
+TEST(PictureViewFrameTest, AHeldPinchGoesBelowTheFitAtHalfTheFingersAndComesBackTheSameWay) {
+  PictureViewFrame frame = Wide();
+  frame.ZoomAt(0, 0, 0.64, true);
+  EXPECT_NEAR(frame.zoom(), 0.8, 1e-12) << "half the fingers' step, in the log: sqrt(0.64)";
+  EXPECT_TRUE(frame.Loose());
+  EXPECT_DOUBLE_EQ(frame.Shown().width, 160.0) << "drawn smaller, centred";
+  EXPECT_DOUBLE_EQ(frame.Shown().x, -80.0);
+  frame.ZoomAt(0, 0, 1.0 / 0.64, true);
+  EXPECT_NEAR(frame.zoom(), 1.0, 1e-12) << "the fingers back where they started: the fit";
+  frame.ZoomAt(0, 0, 0.001, true);
+  EXPECT_DOUBLE_EQ(frame.zoom(), PictureViewFrame::kLeastHeldZoom);
+  frame.SetViewport(200, 400, 2.0);
+  EXPECT_DOUBLE_EQ(frame.zoom(), PictureViewFrame::kLeastHeldZoom) << "a layout pass keeps the hold";
+  // Across the fit in one step: the part below counts half.
+  PictureViewFrame across = Wide();
+  across.ZoomAt(0, 0, 2.0, true);
+  across.ZoomAt(0, 0, 0.125, true); // 2 -> 1 at full rate, then 1/4 at half: 1/2
+  EXPECT_NEAR(across.zoom(), 0.5, 1e-12);
+}
+
+TEST(PictureViewFrameTest, AHeldDragAtTheFitPullsUpOrDownAndFarEnoughCloses) {
+  PictureViewFrame frame = Wide();
+  frame.Pan(30, 40, true);
+  EXPECT_DOUBLE_EQ(frame.Shown().x, -100.0) << "sideways it stays centred";
+  EXPECT_DOUBLE_EQ(frame.Shown().y, -10.0) << "down it follows the finger";
+  EXPECT_DOUBLE_EQ(frame.pull(), 40.0);
+  EXPECT_FALSE(frame.PullCloses());
+  frame.Pan(0, -40 - PictureViewFrame::kPullClosesDp, true);
+  EXPECT_TRUE(frame.PullCloses()) << "up closes too";
+  frame.Fit();
+  EXPECT_FALSE(frame.Loose());
+  // Zoomed in, a held drag pans (no pull), and a pull that was there never closes while zoomed.
+  frame.ZoomAt(0, 0, 3.0);
+  frame.Pan(0, 500, true);
+  EXPECT_DOUBLE_EQ(frame.pull(), 0.0);
+  EXPECT_FALSE(frame.PullCloses());
+  // Not held: the old pan, centred at the fit.
+  PictureViewFrame plain = Wide();
+  plain.Pan(0, 500);
+  EXPECT_DOUBLE_EQ(plain.Shown().y, -50.0);
+}
+
+TEST(PictureViewFrameTest, SettleSpringsBackToTheFitAndStops) {
+  PictureViewFrame frame = Wide();
+  frame.ZoomAt(0, 0, 0.25, true);
+  frame.Pan(0, 60, true);
+  ASSERT_TRUE(frame.Loose());
+  const double first = frame.zoom();
+  EXPECT_TRUE(frame.Settle(1.0 / 60.0));
+  EXPECT_GT(frame.zoom(), first) << "on its way back";
+  EXPECT_LT(frame.pull(), 60.0);
+  int frames = 1;
+  while (frame.Settle(1.0 / 60.0) && frames < 1000) {
+    ++frames;
+  }
+  EXPECT_LT(frames, 60) << "within a second";
+  EXPECT_DOUBLE_EQ(frame.zoom(), 1.0);
+  EXPECT_DOUBLE_EQ(frame.pull(), 0.0);
+  EXPECT_DOUBLE_EQ(frame.Shown().y, -50.0);
+  EXPECT_FALSE(frame.Settle(1.0 / 60.0)) << "nothing left to do";
 }
 
 } // namespace

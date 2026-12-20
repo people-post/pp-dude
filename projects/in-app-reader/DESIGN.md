@@ -29,9 +29,10 @@ app, on every platform:
 - Text, Markdown, HTML and PDF: the document page (`present/document`, the page the licences and the Help texts open on).
   The title is the sender's file name.
 - Pictures: a picture viewer (ir3), the picture fit to the screen, pinch and double tap to zoom (on a computer, the
-  wheel and a double click), panned when zoomed, up to two screen pixels a picture pixel (at least 4x). A dark
-  full-screen page, edge to edge on a desktop computer too; its bar has close, the file's name, "Open in another app"
-  and Share.
+  wheel and a double click), panned when zoomed, up to two screen pixels a picture pixel (at least 4x). A pinch below
+  the fit and a drag at the fit move the picture while held and spring back on release; a drag far enough up or down
+  closes the page, and so does the edge swipe. A dark full-screen page, edge to edge on a desktop computer too; its bar
+  has close, the file's name, "Open in another app" and Share.
 - Everything else (videos, sound files the app does not play, archives, office files, a picture format the decoder
   lacks): as today, until it has a reader.
 

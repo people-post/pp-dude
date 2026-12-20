@@ -10,6 +10,7 @@
 #include <ui/dom/Element.h>
 #include <ui/dom/EventListener.h>
 
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -53,7 +54,9 @@ struct PictureViewerActions {
 
 /**
  * The picture viewer page (projects/in-app-reader ir3): a full-screen dark page, the picture fitted in it, zoomed by a
- * pinch, the wheel or a double tap and panned when zoomed. The bar has the close button, the title, "Open in another
+ * pinch, the wheel or a double tap and panned when zoomed. A pinch below the fit and a drag up or down at the fit
+ * spring back on release; a drag far enough closes the page, like the close button, the back key and the edge swipe
+ * (the touch side leaves the left edge strip to the shell). The bar has the close button, the title, "Open in another
  * app" and Share. Fingers come from its owner (touch(), ahead of the UI library); the mouse (drag, wheel, double click)
  * through DOM events on the picture's element. It knows nothing of files. UI thread.
  */
@@ -130,6 +133,9 @@ private:
   float drag_x_ = 0.0f;
   float drag_y_ = 0.0f;
   bool view_dirty_ = false;
+  /** A finger or the mouse button was on the picture at the last Tick (its release may close the page). */
+  bool held_ = false;
+  std::chrono::steady_clock::time_point last_tick_{};
 
   // The data model.
   ui::String title_;

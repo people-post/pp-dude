@@ -4400,8 +4400,11 @@ input.checkbox:checked {
   box-shadow: none;
 }
 
+/* White on the dark page in both themes: on a phone above the round buttons' label colour (three classes, later). */
 .avatar-view-close .shell-circle-btn-face svg,
-.avatar-crop-close .shell-circle-btn-face svg {
+.avatar-crop-close .shell-circle-btn-face svg,
+.shell-layer-compact .avatar-view-close .shell-circle-btn-face svg,
+.shell-layer-compact .avatar-crop-close .shell-circle-btn-face svg {
   image-color: {{x-scan-ink}};
 }
 
@@ -4429,7 +4432,8 @@ input.checkbox:checked {
   box-shadow: none;
 }
 
-.picture-viewer-btn .shell-circle-btn-face svg {
+.picture-viewer-btn .shell-circle-btn-face svg,
+.shell-layer-compact .picture-viewer-btn .shell-circle-btn-face svg {
   image-color: {{x-scan-ink}};
 }
 

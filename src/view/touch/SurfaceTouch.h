@@ -23,13 +23,16 @@ struct TouchSpace {
   float box_y = 0.0f;
   float box_w = 0.0f;
   float box_h = 0.0f;
+  /** A finger-down within this many dp of the box's left edge passes (a page's swipe back starts there). */
+  float edge_pass_dp = 0.0f;
 };
 
 /**
  * The touch side of a page with a pannable, zoomable surface (the avatar crop), driven by raw finger events before the
  * UI library sees them (which would turn every finger into a mouse press; present's FeedSurfaceTouch feeds it from
  * SDL). The rule (see FingerOwnership for the full text):
- * - a finger-down inside the surface's box is owned while nothing is tracked; outside it passes (the buttons work);
+ * - a finger-down inside the surface's box (less its edge strip, `edge_pass_dp`) is owned while nothing is tracked;
+ *   outside it passes (the buttons work, a swipe back starts);
  * - while any finger is tracked every new finger-down is owned wherever it lands; the first two feed the gesture;
  * - an owned finger's motion / up / cancel are swallowed (returns true), nothing else is;
  * - focus lost, minimised, going to the background clear everything; paused (a PIN pad is over the page) passes all.

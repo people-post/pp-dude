@@ -15934,6 +15934,14 @@ input.checkbox {
   width: 0dp;
 }
 
+/* A pushed page follows a vertical drag and springs back even when everything fits, like a root page (.root-scroll
+   above): `scroll` keeps the touch scrolling and rubber band on with nothing to scroll, `contain` lets a touch on a
+   page that fits pick it as its scroller. Later than the pages' own `overflow-y: auto`, which a computer keeps. */
+.shell-layer-compact .nav-bar-scroll {
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+}
+
 /* The pushed contact page starts under its 48dp bar like the blocked list (the phone rule above zeroed its top). */
 .shell-layer-transient.shell-layer-compact .contact-detail-panel {
   padding-top: 48dp;

@@ -1,5 +1,6 @@
-// The phone's root pages (Home's minimal page, Chats, Me: the `root-scroll` scroller) and a chat's transcript move
-// under a finger and spring back even when everything on them fits, as Me does on a phone where its list is a little taller than the screen. Real stylesheets
+// The phone's root pages (Home's minimal page, Chats, Me: the `root-scroll` scroller), a chat's transcript and the
+// pushed pages (the `nav-bar-scroll` scroller: a file read in the app, a settings page) move under a finger and spring
+// back even when everything on them fits, as Me does on a phone where its list is a little taller than the screen. Real stylesheets
 // and the pages' own markup at a phone's size, a finger driven through the context; a wheel never moves a page that
 // fits, and the desktop keeps plain overflow.
 #include "view/shell/ShellDrawerOpenGesture.h"
@@ -103,6 +104,14 @@ std::vector<RootPage> Pages(const std::string& filler = "") {
        "<div class=\"chat-messages-wrap\"><div id=\"chat-messages\" class=\"messages\">"
        "<div class=\"message-row\"><p>Words</p></div>" +
            filler + "</div></div></div></div></div>"},
+      // Pushed pages: a file read in the app (one line of text, or a long file) and a settings page.
+      {"Document", "document-page",
+       "<div class=\"document-page nav-bar-scroll\"><p class=\"document-block\">Words</p>" + filler + "</div>"},
+      {"Settings page", "settings-detail-body",
+       "<div style=\"display: flex; flex-direction: column; height: 100%;\">"
+       "<div class=\"settings-detail-body nav-bar-scroll stack\">"
+       "<div class=\"settings-section stack\"><p>Words</p></div>" +
+           filler + "</div></div>"},
   };
 }
 
