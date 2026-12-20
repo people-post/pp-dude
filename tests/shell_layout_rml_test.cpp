@@ -99,14 +99,10 @@ TEST(ShellLayoutRmlTest, AWideContactsAndSettingsPageSayWhatToDoUntilSomethingIs
     EXPECT_TRUE(Has(empty, tab == NavTab::Contacts ? "id=\"shell-empty-contacts\"" : "id=\"shell-empty-settings\""));
     EXPECT_TRUE(Has(empty, tab == NavTab::Contacts ? "Choose a contact" : "Choose a setting"));
 
-    state.panes.push_back({.spec = {.key = tab == NavTab::Contacts ? "contact_detail" : "settings_detail",
+    state.panes.push_back({.spec = {.key = tab == NavTab::Contacts ? "contact_detail" : "settings_section",
                                     .rml_path = "views/contact_detail.rml"},
                            .id = 1});
-    if (tab == NavTab::Contacts) {
-      ShellLayout::Stack(state).PushPage({.spec = state.panes.back().spec, .id = 2, .picked = true});
-    } else {
-      ShellLayout::Stack(state).PushSection("settings_detail", {});
-    }
+    ShellLayout::Stack(state).PushPage({.spec = state.panes.back().spec, .id = 2, .picked = true});
     const std::string picked = ShellLayoutRml(state, false, "").ShellRoot();
     EXPECT_FALSE(Has(picked, "shell-empty-state"));
   }
@@ -277,7 +273,7 @@ TEST(ShellLayoutRmlTest, SettingsKeepsTheTabBarOnItsFirstPageOnly) {
 
   EXPECT_TRUE(Has(root(), "id=\"shell-bottom-chrome\""));
   EXPECT_FALSE(Has(root(), "shell-bottom-chrome--over-page")) << "nothing pushed";
-  for (const char* key : {"settings_detail", "contact_detail", "blocked_people"}) {
+  for (const char* key : {"settings_section", "settings_page", "contact_detail", "blocked_people"}) {
     PopAllPages(state);
     push(key);
     EXPECT_EQ(ShellLayout::CompactTabBarDp(state), 0.f) << key;

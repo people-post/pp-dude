@@ -28,7 +28,6 @@ ShellHost& Host(const ColumnLayout mode, const NavTab tab) {
   host.RegisterPane({.key = "home", .rml_path = "views/home.rml"});
   host.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
   host.RegisterPane({.key = "contact_detail", .rml_path = "views/contact_detail.rml"});
-  host.RegisterPane({.key = "settings_detail", .rml_path = "views/settings_detail.rml"});
   return host;
 }
 
@@ -172,22 +171,24 @@ TEST(ShellRoutesTest, ContactsIsItsTabWhereTheTabsHaveOneElseAPushedPage) {
 
 TEST(ShellRoutesTest, ASettingsSectionShowsInTheWidePaneAndGoesWithIt) {
   ShellHost& wide = Host(ColumnLayout::Split, NavTab::Me);
-  int backs = 0;
-  wide.PushLocalBack("settings_detail", [&backs]() { ++backs; });
-  EXPECT_EQ(Column(wide), "settings_detail");
-  EXPECT_TRUE(Snap(wide).PageShows("settings_detail"));
+  std::vector<std::string> popped;
+  wide.SetOnTransientPopped([&popped](const std::string& key, int) { popped.push_back(key); });
+  wide.ShowPage({.key = "settings_section"});
+  EXPECT_EQ(Column(wide), "settings_section");
+  EXPECT_TRUE(Snap(wide).PageShows("settings_section"));
   EXPECT_TRUE(wide.HandleDismiss()) << "Escape goes back to the list";
-  EXPECT_EQ(backs, 1);
+  EXPECT_EQ(popped, (std::vector<std::string>{"settings_section"})) << "its owner hears it go";
   EXPECT_TRUE(Column(wide).empty());
 
-  wide.PushLocalBack("settings_detail", []() {});
-  wide.ClearLocalBack("settings_detail");
+  const int section = wide.ShowPage({.key = "settings_section"});
+  wide.CloseTransient(section);
   EXPECT_TRUE(Column(wide).empty());
+  wide.SetOnTransientPopped(nullptr);
 
   ShellHost& phone = Host(ColumnLayout::Stacked, NavTab::Me);
-  phone.PushLocalBack("settings_detail", []() {});
-  EXPECT_TRUE(Snap(phone).primary_pane_key.empty()) << "the phone draws the section in the settings page";
-  EXPECT_TRUE(phone.HasLocalBack("settings_detail"));
+  phone.ShowPage({.key = "settings_section"});
+  EXPECT_TRUE(Snap(phone).primary_pane_key.empty()) << "the phone pushes it over the settings home";
+  EXPECT_EQ(Snap(phone).top_page_key, "settings_section");
 }
 
 TEST(ShellRoutesTest, WhatTheLayoutShowsIsInTheSnapshot) {
@@ -200,19 +201,21 @@ TEST(ShellRoutesTest, WhatTheLayoutShowsIsInTheSnapshot) {
 }
 
 // A chat opened from Settings shows on Chats; Me keeps its section for the way back, as every tab keeps its stack
-// (AL002). Only a reset of the profile empties the stacks, and then each section's own back runs, top first.
-TEST(ShellRoutesTest, ASettingsSectionStaysOnMeAndOnlyAResetRunsItsBack) {
+// (AL002). Only a reset of the profile empties the stacks, and then each page's owner hears it go, top first.
+TEST(ShellRoutesTest, ASettingsSectionStaysOnMeAndOnlyAResetPopsIt) {
   for (const ColumnLayout mode : {ColumnLayout::Stacked, ColumnLayout::Split}) {
     ShellHost& host = Host(mode, NavTab::Me);
-    std::vector<std::string> backs;
-    host.PushLocalBack("settings_detail", [&backs]() { backs.push_back("section"); });
-    host.PushLocalBack("settings_subpage", [&backs]() { backs.push_back("subpage"); });
+    std::vector<std::string> popped;
+    host.SetOnTransientPopped([&popped](const std::string& key, int) { popped.push_back(key); });
+    host.ShowPage({.key = "settings_section"});
+    host.PushTransient({.key = "settings_page"});
     host.OpenChat("t1", NavTab::Sessions);
-    EXPECT_TRUE(backs.empty());
-    EXPECT_TRUE(host.HasLocalBack("settings_detail"));
+    EXPECT_TRUE(popped.empty());
+    EXPECT_EQ(ShellLayout::StackOf(host.State(), NavTab::Me).PageCount(), 2u);
     EXPECT_TRUE(Snap(host).chat_shows);
     host.ClearTabContext();
-    EXPECT_EQ(backs, (std::vector<std::string>{"subpage", "section"})) << "top first";
-    EXPECT_FALSE(host.HasLocalBack("settings_detail"));
+    EXPECT_EQ(popped, (std::vector<std::string>{"settings_page", "settings_section"})) << "top first";
+    EXPECT_FALSE(ShellLayout::StackOf(host.State(), NavTab::Me).HasPages());
+    host.SetOnTransientPopped(nullptr);
   }
 }

@@ -156,15 +156,16 @@ TEST(AiDrawerTest, TheDesktopNeverHasIt) {
 }
 
 TEST(AiDrawerTest, TheSystemBackClosesTheDrawerAndNothingElse) {
-  ShellHost& host = PhoneHostWithDrawerOpen();
-  bool other_back = false;
-  host.PushLocalBack("some_page", [&other_back]() { other_back = true; });
+  ShellHost& host = PhoneHost();
+  host.PushTransient({.key = "contact_detail"}); // a page under the drawer
+  host.OpenAiDrawer();
+  ASSERT_TRUE(host.State().ai_drawer_open);
   EXPECT_TRUE(host.HandleDismiss());
   EXPECT_FALSE(host.State().ai_drawer_open);
-  EXPECT_FALSE(other_back) << "only the drawer";
+  EXPECT_TRUE(ShellLayout::Stack(host.State()).HasPages()) << "only the drawer";
   EXPECT_EQ(host.State().nav_tab, NavTab::Home);
   EXPECT_TRUE(host.HandleDismiss());
-  EXPECT_TRUE(other_back) << "the next back goes on down the order";
+  EXPECT_FALSE(ShellLayout::Stack(host.State()).HasPages()) << "the next back goes on down the order";
   EXPECT_FALSE(host.HandleDismiss()) << "then the platform's (minimise)";
 }
 
@@ -176,10 +177,9 @@ TEST(AiDrawerTest, ItsCloseAndScrimSlideItOutFirst) {
   EXPECT_TRUE(host.State().ai_drawer_open) << "still there while it slides out";
   host.SelectNavTab(NavTab::Sessions);
   EXPECT_FALSE(host.State().ai_drawer_open) << "a tab closes it at once";
-  bool other_back = false;
-  host.PushLocalBack("some_page", [&other_back]() { other_back = true; });
+  host.PushTransient({.key = "contact_detail"});
   EXPECT_TRUE(host.HandleDismiss());
-  EXPECT_TRUE(other_back) << "the cut-short slide holds no back up";
+  EXPECT_FALSE(ShellLayout::Stack(host.State()).HasPages()) << "the cut-short slide holds no back up";
 }
 
 // --- markup ---------------------------------------------------------------------------------------------------
@@ -782,13 +782,13 @@ TEST_F(ShellDrawerTest, TheHomeIndicatorStripCoversTheInsetUnderGroupedPages) {
   host_.SyncLayout();
   EXPECT_EQ(height(), 34.f) << "Me: the page ends above the inset, the grouped strip covers it";
   EXPECT_TRUE(bottom->IsClassSet("shell-home-indicator-strip--me"));
-  // A settings detail page (安全, 网络…) is Me's inline detail with a local back, not a pushed page: still Me.
-  host_.PushLocalBack("settings_detail", [] {});
+  // A settings section (安全, 网络…) pushed over the home: still Me's look.
+  const int section = host_.ShowPage({.key = "settings_section"});
   host_.SyncLayout();
   EXPECT_TRUE(bottom->IsClassSet("shell-home-indicator-strip--me"));
   EXPECT_EQ(height(), 34.f);
   EXPECT_TRUE(ById("shell-statusbar-strip")->IsClassSet("shell-statusbar-strip--me"));
-  host_.ClearLocalBack("settings_detail");
+  host_.CloseTransient(section);
   host_.SelectNavTab(NavTab::Sessions);
   host_.SyncLayout();
   EXPECT_EQ(height(), 0.f) << "Chats: the tab bar";

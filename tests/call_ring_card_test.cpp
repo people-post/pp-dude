@@ -147,7 +147,7 @@ protected:
     chat_.search_open = true; // the header's search box is the text field the focus tests type into
     host_.RegisterPane({.key = "chat", .rml_path = "views/chat.rml"});
     host_.RegisterPane({.key = "contact_detail", .rml_path = "views/contact_detail.rml"});
-    host_.RegisterPane({.key = "settings_detail", .rml_path = "views/settings_detail.rml"});
+    host_.RegisterPane({.key = "settings_section", .rml_path = "views/settings_section.rml"}); // as ChatController does
     host_.RegisterPane({.key = "home", .rml_path = "views/home.rml"});
     Clock::time_point* now = &now_;
     ShellHostRingCardAccess::SetClock(host_, [now]() { return *now; });
@@ -195,13 +195,10 @@ protected:
     while (ShellLayout::Stack(host_.State()).HasPages()) {
       host_.PopTransient();
     }
-    host_.ClearLocalBack("settings_detail");
     host_.CloseChat();
     if (key == "chat") {
       host_.OpenChatHere("t1");
-    } else if (key == "settings_detail") {
-      host_.PushLocalBack("settings_detail", []() {});
-    } else if (key == "contact_detail") {
+    } else if (key == "contact_detail" || key == "settings_section") {
       (void)host_.ShowPage({.key = key});
     } else if (!key.empty() && key != "home") {
       (void)host_.PushTransient({.key = key});
@@ -437,7 +434,7 @@ TEST_F(CallRingCardTest, EveryKindOfMainPaneShowsTheCardAtItsTop) {
     const char* holder;
   };
   for (const Case& c : {Case{"contact", "contact_detail", NavTab::Contacts, "contact_detail"},
-                        Case{"settings", "settings_detail", NavTab::Me, "settings_detail"},
+                        Case{"settings", "settings_section", NavTab::Me, "settings_section"},
                         Case{"ai", "home", NavTab::Home, "home"}, Case{"empty", "", NavTab::Sessions, "empty"}}) {
     Show(c.key, c.tab);
     StartRing();
@@ -462,8 +459,8 @@ TEST_F(CallRingCardTest, SwitchingPagesMovesTheSameCardWithoutRestartingTheRing)
   StartRing();
   ASSERT_EQ(Holder(), "chat");
   Later(400);
-  Show("settings_detail", NavTab::Me);
-  EXPECT_EQ(Holder(), "settings_detail");
+  Show("settings_section", NavTab::Me);
+  EXPECT_EQ(Holder(), "settings_section");
   Show("contact_detail", NavTab::Contacts);
   EXPECT_EQ(Holder(), "contact_detail");
   EXPECT_TRUE(host_.State().call_ring.active);
@@ -926,14 +923,14 @@ TEST_F(CallRingCardTest, ARingUnderAPushedPageFloatsOverItAndComesBackWhenItIsPo
   host_.RegisterPane({.key = "blocked_people", .rml_path = "views/blocked_people.rml"});
   for (const char* key : {"blocked_people", "group_list", "contact_detail"}) {
     SCOPED_TRACE(key);
-    Show("settings_detail", NavTab::Me);
+    Show("settings_section", NavTab::Me);
     host_.PushTransient({.key = key, .rml_path = std::string("views/") + key + ".rml"});
     Settle();
     ASSERT_NE(Id("shell-column-page"), nullptr);
     StartRing(Ring(key)); // a new ring each time: its own guard
     ASSERT_NE(Card(), nullptr);
     EXPECT_EQ(Holder(), "float") << "over the page, not in the slot under it";
-    EXPECT_EQ(Id("pane-call-ring-settings_detail"), nullptr) << "the section is under the page in its column";
+    EXPECT_EQ(Id("pane-call-ring-settings_section"), nullptr) << "the section is under the page in its column";
     const Box card = BoxOf(Card());
     EXPECT_LT(card.top, 40.f);
     EXPECT_GE(card.left, 0.f);
@@ -954,7 +951,7 @@ TEST_F(CallRingCardTest, ARingUnderAPushedPageFloatsOverItAndComesBackWhenItIsPo
 
     host_.PopTransient();
     Settle();
-    EXPECT_EQ(Holder(), "settings_detail") << "back in the pane";
+    EXPECT_EQ(Holder(), "settings_section") << "back in the pane";
     EXPECT_EQ(Id("shell-call-ring-mount")->GetNumChildren(), 0);
     EXPECT_FALSE(ShellHostRingCardAccess::Guarded(host_)) << "moving the card did not start its guard again";
     EXPECT_FALSE(Card()->IsClassSet("call-card--locked"));

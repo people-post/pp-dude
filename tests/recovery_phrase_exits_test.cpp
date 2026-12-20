@@ -1,5 +1,5 @@
 // Every way out of the recovery phrase page ends with the words gone: nothing bound, the private copy cleared. The real
-// SettingsController (phone layout, a fake local-back stack standing in for the shell's) with its real events, the PIN
+// SettingsController (phone layout, a fake page stack standing in for the shell's) with its real events, the PIN
 // gate stubbed to say yes at once. Also: the "seen" flag is set by the reveal, not by the covered page opening.
 #include "common/runtime/AppRuntime.h"
 #include "present/settings/SettingsCommands.h"

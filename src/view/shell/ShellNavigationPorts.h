@@ -154,9 +154,6 @@ struct ShellNavigationPorts {
    *  page's id; 0 when nothing was pushed (the tab, or the list already on top). */
   std::function<int()> open_contacts;
 
-  std::function<void(const std::string& id)> clear_local_back;
-  std::function<void(const std::string& id, std::function<void()> commit)> push_local_back;
-  std::function<bool(const std::string& id)> has_local_back;
   /** Settings (phone): a secret page is open over a section, so the tab bar is off (ShellHost::SetSecretPageOpen). */
   std::function<void(bool open)> set_secret_page_open;
 
@@ -176,7 +173,7 @@ struct ShellNavigationPorts {
   std::function<void()> pop_all_transients;
   /** The shown stack's chat goes: its list shows (ShellHost::CloseChat). */
   std::function<void()> close_chat;
-  /** Instant dismiss (Escape / local-back commit). Returns true when consumed. */
+  /** Instant dismiss (Escape, a back button). Returns true when consumed. */
   std::function<bool()> request_dismiss_instant;
   std::function<void()> refresh_dismiss_gestures;
   std::function<void()> request_remount_nav_rail;

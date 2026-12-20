@@ -73,7 +73,7 @@ TEST(KeyboardFrontTest, EverythingThatComesToTheFrontChangesItAndGoingBackGivesT
   EXPECT_EQ(Front(host), chat);
   host.SelectNavTab(NavTab::Me);
   EXPECT_TRUE(fresh(Front(host))) << Front(host);
-  host.PushLocalBack("settings_detail", [] {});
+  host.ShowPage({.key = "settings_section"});
   EXPECT_TRUE(fresh(Front(host))) << "a settings section";
   host.SelectNavTab(NavTab::Home);
   host.OpenAiDrawer();

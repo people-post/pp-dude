@@ -312,8 +312,8 @@ private:
   void OnSelectSection(const std::string& section_id) override;
   void OnBackToList() override;
   /**
-   * Phones: a page pushed over the section with the local-back stack ("pin" on Security: the rows that start the PIN
-   * gate's steps, B2; "transfer" on Devices; the Advanced pages).
+   * Pushes the settings page over the section (settings_page.rml): "pin" on Security (the rows that start the PIN
+   * gate's steps, B2), "transfer" on Devices, the Advanced pages.
    */
   void OpenSecurityPage(const std::string& page) override;
   /**

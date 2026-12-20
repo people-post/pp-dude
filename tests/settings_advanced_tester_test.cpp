@@ -497,7 +497,7 @@ protected:
   FakePageStack pages;
 };
 
-TEST_F(SettingsAdvancedSubpageTest, EachEntryOpensItsPageOnTheLocalBackStackAndBackClosesIt) {
+TEST_F(SettingsAdvancedSubpageTest, EachEntryOpensItsPageOnTheStackAndBackClosesIt) {
   AppConfig config = store.Snapshot().config;
   config.backend.env = "custom";
   ASSERT_TRUE(static_cast<bool>(store.SaveConfig(config)));
@@ -519,11 +519,11 @@ TEST_F(SettingsAdvancedSubpageTest, EachEntryOpensItsPageOnTheLocalBackStackAndB
       Click(entry.button);
       EXPECT_EQ(Text("sp"), entry.page) << entry.button;
       EXPECT_EQ(Text("spt"), std::string(language) == "en" ? entry.en : entry.zh);
-      // One level on the same back stack entry the transfer and choice pages use, so the arrow, the system back and
-      // the edge swipe (ShellHost::BackTarget, pinned in shell_host_test) close it.
+      // One level, the same settings page the transfer and choice pages use, so the arrow, the system back and the
+      // edge swipe (ShellHost::BackTarget, pinned in shell_host_test) close it.
       ASSERT_EQ(pushed.size(), 1u);
       EXPECT_EQ(pushed[0], "settings_page");
-      Click("close_sub");       // the arrow: goes through the back stack
+      Click("close_sub");       // the arrow: closes the pushed page
       AppRuntime::RunUITasks(); // the page's redraw is posted
       context->Update();
       ASSERT_EQ(pages.pages.size(), 1u) << "only the section page itself is left";
