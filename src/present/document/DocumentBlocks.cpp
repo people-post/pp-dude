@@ -1,5 +1,6 @@
 #include "present/document/DocumentBlocks.h"
 
+#include "present/document/HtmlText.h"
 #include "present/document/PdfText.h"
 
 #include <algorithm>
@@ -417,6 +418,9 @@ DocumentFormat DocumentFormatOfName(const std::string_view file_name) {
   if (extension == "pdf") {
     return DocumentFormat::Pdf;
   }
+  if (extension == "html" || extension == "htm" || extension == "xhtml") {
+    return DocumentFormat::Html;
+  }
   return DocumentFormat::Text;
 }
 
@@ -453,6 +457,8 @@ std::vector<DocumentBlock> DocumentBlocksOf(const DocumentFormat format, const s
       return MarkdownBlocks(bytes);
     case DocumentFormat::Pdf:
       return PdfBlocks(bytes);
+    case DocumentFormat::Html:
+      return HtmlBlocks(bytes);
     case DocumentFormat::Text:
       break;
   }
@@ -464,7 +470,13 @@ ReadDocument ReadDocumentOf(std::string title, const DocumentFormat format, cons
   read.title = std::move(title);
   read.blocks = DocumentBlocksOf(format, bytes);
   if (read.blocks.empty()) {
-    read.note_key = format == DocumentFormat::Pdf && !bytes.empty() ? kDocumentPdfNoTextNote : kDocumentEmptyNote;
+    if (format == DocumentFormat::Pdf && !bytes.empty()) {
+      read.note_key = kDocumentPdfNoTextNote;
+    } else if (format == DocumentFormat::Html && HtmlHasScript(bytes)) {
+      read.note_key = kDocumentHtmlNeedsScriptsNote; // a page only its scripts fill (IR009)
+    } else {
+      read.note_key = kDocumentEmptyNote;
+    }
   }
   return read;
 }

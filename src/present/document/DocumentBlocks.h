@@ -65,6 +65,7 @@ struct ReadDocument {
 /** The note keys a page says with no blocks. */
 inline constexpr const char* kDocumentEmptyNote = "document.empty";
 inline constexpr const char* kDocumentPdfNoTextNote = "document.pdf_no_text";
+inline constexpr const char* kDocumentHtmlNeedsScriptsNote = "document.html_needs_scripts";
 inline constexpr const char* kDocumentTooLargeNote = "document.too_large";
 inline constexpr const char* kDocumentUnreadableNote = "document.unreadable";
 

@@ -42,7 +42,10 @@ TEST(AttachmentExitTest, KindsFollowTheTranscriptsRules) {
   EXPECT_EQ(KindOfAttachment("text/plain", "notes.txt", 300, 120, true), AttachmentExitKind::Document);
   EXPECT_EQ(KindOfAttachment("application/octet-stream", "README.md", 300, 120, true), AttachmentExitKind::Document)
       << "the sender's name types a file the app reads";
-  EXPECT_EQ(KindOfAttachment("text/html", "page.html", 300, 120, true), AttachmentExitKind::File);
+  EXPECT_EQ(KindOfAttachment("text/html", "page.html", 300, 120, true), AttachmentExitKind::Document)
+      << "read as a reader view (IR009)";
+  EXPECT_EQ(KindOfAttachment("application/vnd.oasis.opendocument.text", "letter.odt", 300, 120, true),
+            AttachmentExitKind::File);
 }
 
 TEST(AttachmentExitTest, AFileTheAppReadsIsReadInTheAppOnEveryPlatform) {

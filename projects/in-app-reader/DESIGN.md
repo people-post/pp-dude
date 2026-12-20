@@ -26,7 +26,7 @@ Pictures and videos go the same way. On a computer a click on a plain file saves
 **One path for a file the app can read** (IR001). A tap on an attachment the app has a reader for opens it in the
 app, on every platform:
 
-- Text, Markdown and PDF: the document page (`present/document`, the page the licences and the Help texts open on).
+- Text, Markdown, HTML and PDF: the document page (`present/document`, the page the licences and the Help texts open on).
   The title is the sender's file name.
 - Pictures: a picture viewer (ir3), the picture fit to the screen, pinch and double tap to zoom.
 - Everything else (videos, sound files the app does not play, archives, office files, a picture format the decoder
@@ -87,8 +87,28 @@ How a page looks (fonts, drawings, pictures) needs a renderer. pdfium (BSD-style
 not (AGPL). Adding one is its own decision (IR007), with the third-party repository's owner, after ir2 shows how far
 text gets.
 
+## HTML: a reader view (IR009)
+
+An HTML file (text/html, application/xhtml+xml, `.html`, `.htm`, `.xhtml`) is read into blocks by a small, tolerant
+reader in `present/document` (`HtmlBlocks`), one pass, no tree kept: a stack of open elements bounded in depth.
+
+- Bytes: UTF-8 or UTF-16 after a byte order mark as for text (IR004). Bytes that are not UTF-8 are read as
+  windows-1252 when the page names it, ISO-8859-1 or ASCII (its `<meta charset>`), or no encoding, as browsers do; a
+  page in another encoding (Shift JIS, GBK, ...) is unreadable, with IR002's offer. A NUL makes it unreadable.
+- Blocks: `h1`–`h6` headings (4 to 6 show as 3); `p` and the other block elements break paragraphs; `br` keeps a line
+  break (a Lines block); `li` an item with "•" or its number (`ol start`); `blockquote` a quote; `pre` code with its
+  spaces; a table's rows as code, cells split by " | "; `hr` a rule. White space is collapsed outside `pre`.
+- Text: character references (numeric and the common named ones) decoded; a picture shows its `alt` text in
+  brackets; a link keeps its words (a tappable link waits for inline links in blocks, which Markdown would use too).
+- Dropped with their content: `head` (its `title` too: the bar shows the file name), `script`, `style`, `template`,
+  `noscript`, `iframe`, `object`, `embed`, `svg`, `math`, `canvas`, `select`, `textarea`, `button`.
+- Nothing is fetched, nothing runs. A page with no text left says it shows nothing without its scripts, with IR002's
+  offer.
+- Bounded (IR005): one pass over at most 8 MiB, open elements at most 256 deep (deeper tags are ignored, their text
+  kept), and a fuzz target in the sanitizer job.
+
 ## What changes for the user
 
-- A text, Markdown or PDF file and a picture open in the app on every platform, not in another app.
+- A text, Markdown, HTML or PDF file and a picture open in the app on every platform, not in another app.
 - On a computer a click on such a file opens it instead of asking where to save it; "Save as…" stays in its menu.
 - Another app gets the file only from "Open in another app", "Share…" or a saved copy.

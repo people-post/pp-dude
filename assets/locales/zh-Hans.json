@@ -129,6 +129,7 @@
     "settings.licences.missing": "此版本缺少许可文件。",
     "document.empty": "此文件没有可显示的内容。",
     "document.pdf_no_text": "此 PDF 没有可在此显示的文字。",
+    "document.html_needs_scripts": "此页面的内容要靠脚本显示，而这里不运行脚本。",
     "document.open_elsewhere": "在其他应用中打开",
     "document.too_large": "此文件太大，无法在此显示。",
     "document.unreadable": "此文件无法在此显示。",

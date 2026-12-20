@@ -18,6 +18,10 @@ every step leaves the app working. Builds on the document page (`present/documen
   app" and "Share…" on its bar. Decoded from memory, scaled to what the screen and the zoom can show (IR006); a format
   the decoder lacks keeps today's path behind the explicit item; IR008 holds for it too.
 - [ ] **ir4 The renderer decision** (IR007). With what ir2 reads from real files in hand.
+- [x] **ir5 HTML as a reader view** (IR009, added 2026-12-20). `HtmlBlocks` as in the design's § HTML; `.html`,
+  `.htm`, `.xhtml`, text/html and application/xhtml+xml read on the document page; the encodings; a page with nothing
+  without its scripts says so. Fuzz target and seed corpus. Tests: scripts, styles and remote pictures leave nothing;
+  deep nesting and unclosed tags stay bounded.
 
 Each step updates docs/ui/WINDOW_SHELL.md (or the chat docs) for what it changes, and
 [AT_REST_ENCRYPTION](../../docs/contracts/AT_REST_ENCRYPTION.md) where a view file is no longer made.

@@ -129,6 +129,7 @@
     "settings.licences.missing": "This build has no licences file.",
     "document.empty": "There is nothing to show in this file.",
     "document.pdf_no_text": "This PDF has no text that can be shown here.",
+    "document.html_needs_scripts": "This page shows nothing without its scripts, which don't run here.",
     "document.open_elsewhere": "Open in another app",
     "document.too_large": "This file is too large to show here.",
     "document.unreadable": "This file can't be shown here.",

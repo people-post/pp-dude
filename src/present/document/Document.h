@@ -10,9 +10,10 @@ enum class DocumentFormat {
   Text,     ///< plain text: paragraphs at blank lines, line breaks kept
   Markdown, ///< headings, paragraphs, lists, quotes, code blocks, rules; inline marks taken off
   Pdf,      ///< the text of its pages (PdfText), no pictures or layout
+  Html,     ///< a reader view (HtmlText): its text and structure, no layout, nothing run or fetched
 };
 
-/** By the file name's extension: .md / .markdown are Markdown, .pdf is PDF, anything else is text. */
+/** By the file name's extension: .md / .markdown are Markdown, .pdf is PDF, .html / .htm / .xhtml HTML, else text. */
 DocumentFormat DocumentFormatOfName(std::string_view file_name);
 
 /**

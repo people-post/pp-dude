@@ -18,7 +18,11 @@ TEST(DocumentBytesTest, TheSendersMimeThenTheNamePickTheReader) {
   EXPECT_EQ(ReadableDocumentFormat("application/octet-stream", "Paper.PDF"), DocumentFormat::Pdf);
   EXPECT_EQ(ReadableDocumentFormat("application/octet-stream", "README.markdown"), DocumentFormat::Markdown);
   EXPECT_EQ(ReadableDocumentFormat("", "todo.txt"), DocumentFormat::Text);
-  EXPECT_FALSE(ReadableDocumentFormat("text/html", "page.html"));
+  EXPECT_EQ(ReadableDocumentFormat("text/html; charset=utf-8", ""), DocumentFormat::Html);
+  EXPECT_EQ(ReadableDocumentFormat("application/xhtml+xml", "x"), DocumentFormat::Html);
+  EXPECT_EQ(ReadableDocumentFormat("application/octet-stream", "Saved Page.HTM"), DocumentFormat::Html);
+  EXPECT_EQ(ReadableDocumentFormat("", "page.xhtml"), DocumentFormat::Html);
+  EXPECT_EQ(DocumentReadLimit(DocumentFormat::Html), kTextReadLimitBytes);
   EXPECT_FALSE(ReadableDocumentFormat("application/zip", "a.zip"));
   EXPECT_FALSE(ReadableDocumentFormat("application/octet-stream", "Makefile"));
 }
@@ -50,6 +54,25 @@ TEST(DocumentBytesTest, TextIsCleanUtf8AndItsByteOrderMarkIsTakenOff) {
   EXPECT_FALSE(DocumentTextOf(DocumentFormat::Text, "\xC0\xAF")) << "an overlong form";
   EXPECT_FALSE(DocumentTextOf(DocumentFormat::Text, "\xED\xA0\x80")) << "a surrogate";
   EXPECT_FALSE(DocumentTextOf(DocumentFormat::Text, "cut \xE2\x82")) << "cut inside a character";
+}
+
+// HTML that is not UTF-8 (IR009): windows-1252 when the page names it, a subset of it, or nothing, as browsers read it;
+// a page in another encoding is not read, and text keeps its strict check.
+TEST(DocumentBytesTest, HtmlThatIsNotUtf8IsReadAsWindows1252UnlessItNamesAnotherEncoding) {
+  const std::string latin = "<meta charset=\"windows-1252\"><p>Caf\xE9 \x93hi\x94 \x80</p>";
+  EXPECT_EQ(DocumentTextOf(DocumentFormat::Html, latin),
+            "<meta charset=\"windows-1252\"><p>Caf\u00E9 \u201Chi\u201D \u20AC</p>");
+  EXPECT_EQ(DocumentTextOf(DocumentFormat::Html, "<p>na\xEFve</p>"), "<p>na\u00EFve</p>") << "no encoding named";
+  EXPECT_EQ(DocumentTextOf(DocumentFormat::Html,
+                           "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=ISO-8859-1\">\xE9"),
+            "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=ISO-8859-1\">\u00E9");
+  EXPECT_EQ(DocumentTextOf(DocumentFormat::Html, "<meta charset=\"iso-8859-1\"><p>caf\u00E9</p>"),
+            "<meta charset=\"iso-8859-1\"><p>caf\u00E9</p>")
+      << "bytes that are UTF-8 are read as UTF-8 whatever the page says";
+  EXPECT_FALSE(DocumentTextOf(DocumentFormat::Html, "<meta charset=\"shift_jis\"><p>\x82\xA0</p>"))
+      << "an encoding the reader lacks is unreadable";
+  EXPECT_FALSE(DocumentTextOf(DocumentFormat::Html, std::string("<p>a\0\xE9</p>", 10)));
+  EXPECT_FALSE(DocumentTextOf(DocumentFormat::Text, "caf\xE9")) << "text stays strict";
 }
 
 TEST(DocumentBytesTest, Utf16AfterItsByteOrderMarkIsConverted) {

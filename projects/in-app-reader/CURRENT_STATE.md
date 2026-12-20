@@ -23,5 +23,12 @@ viewer (`ReaderPagePorts::open_picture`), with "Open in another app" and "Shareâ
 the decoder lacks (HEIC, WebP) or a picture over the limits opens the viewer with its note and the offer. The lock
 closes the viewer (`close_all`). Until the viewer page is bound, a tap keeps today's system viewer.
 
+**ir5 built (IR009, added 2026-12-20).** An HTML file (text/html, application/xhtml+xml, `.html`, `.htm`, `.xhtml`)
+is read on the document page as a reader view (`HtmlBlocks`, `DocumentFormat::Html`): headings, paragraphs, line
+breaks, items, quotes, `pre`, tables as rows of text, rules; scripts, styles, frames, objects, forms' controls, SVG
+and the head dropped; nothing fetched or run. Bytes that are not UTF-8 are read as windows-1252 unless the page names
+another encoding. A page only its scripts fill says so (`document.html_needs_scripts`). Fuzz target
+`html_blocks_fuzz`. Links show as their words until blocks have inline links.
+
 Not yet: ir2 (PDF text from real files), the ir3 viewer page, ir4. Today's PDF reader says "no text" for most
 real PDFs (subset fonts), with the page's "Open in another app".

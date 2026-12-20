@@ -29,6 +29,9 @@ std::optional<DocumentFormat> FormatOfMime(std::string_view mime) {
   if (type == "text/plain") {
     return DocumentFormat::Text;
   }
+  if (type == "text/html" || type == "application/xhtml+xml") {
+    return DocumentFormat::Html;
+  }
   return std::nullopt;
 }
 
@@ -46,6 +49,9 @@ std::optional<DocumentFormat> FormatOfName(std::string_view file_name) {
   }
   if (extension == "txt" || extension == "text") {
     return DocumentFormat::Text;
+  }
+  if (extension == "html" || extension == "htm" || extension == "xhtml") {
+    return DocumentFormat::Html;
   }
   return std::nullopt;
 }
@@ -149,6 +155,49 @@ std::optional<std::string> Utf16ToUtf8(std::string_view units, const bool big_en
   return out;
 }
 
+/** The code points windows-1252 puts at 0x80..0x9F (the five it leaves out stand for themselves, as browsers read). */
+constexpr uint16_t kWindows1252High[32] = {0x20AC, 0x81,   0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
+                                           0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x8D,   0x017D, 0x8F,
+                                           0x90,   0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
+                                           0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x9D,   0x017E, 0x0178};
+
+std::string Windows1252ToUtf8(const std::string_view bytes) {
+  std::string out;
+  out.reserve(bytes.size() + bytes.size() / 2);
+  for (const char c : bytes) {
+    const auto byte = static_cast<unsigned char>(c);
+    AppendUtf8(out, byte >= 0x80 && byte <= 0x9F ? kWindows1252High[byte - 0x80] : byte);
+  }
+  return out;
+}
+
+/** The encoding a page names in its first 1024 bytes (`<meta charset=...>` or `content="...; charset=..."`), lower. */
+std::string DeclaredCharset(const std::string_view bytes) {
+  const std::string head = Lower(bytes.substr(0, 1024));
+  const size_t at = head.find("charset");
+  if (at == std::string::npos) {
+    return {};
+  }
+  size_t k = at + 7;
+  while (k < head.size() && (head[k] == ' ' || head[k] == '=' || head[k] == '"' || head[k] == '\'')) {
+    ++k;
+  }
+  std::string name;
+  while (k < head.size() && name.size() < 32 &&
+         (std::isalnum(static_cast<unsigned char>(head[k])) || head[k] == '-' || head[k] == '_' || head[k] == '.' ||
+          head[k] == ':')) {
+    name.push_back(head[k]);
+    ++k;
+  }
+  return name;
+}
+
+bool IsLatinCharset(const std::string& name) {
+  return name.empty() || name == "utf-8" || name == "utf8" || name == "windows-1252" || name == "cp1252" ||
+         name == "iso-8859-1" || name == "iso8859-1" || name == "latin1" || name == "latin-1" || name == "us-ascii" ||
+         name == "ascii";
+}
+
 } // namespace
 
 std::optional<DocumentFormat> ReadableDocumentFormat(const std::string_view mime, const std::string_view file_name) {
@@ -187,10 +236,15 @@ std::optional<std::string> DocumentTextOf(const DocumentFormat format, std::stri
   if (view.substr(0, 3) == "\xEF\xBB\xBF") {
     bytes.erase(0, 3);
   }
-  if (!IsCleanUtf8(bytes)) {
-    return std::nullopt;
+  if (IsCleanUtf8(bytes)) {
+    return bytes;
   }
-  return bytes;
+  // HTML that is not UTF-8: windows-1252 when the page names it (or a subset), or nothing, as browsers read it.
+  if (format == DocumentFormat::Html && bytes.find('\0') == std::string::npos &&
+      IsLatinCharset(DeclaredCharset(bytes))) {
+    return Windows1252ToUtf8(bytes);
+  }
+  return std::nullopt;
 }
 
 } // namespace pp::dude::present

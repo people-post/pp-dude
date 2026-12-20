@@ -48,3 +48,13 @@ crypto primitives they need (pp-cpp-crypto has them, with no app-facing API) are
 A document read from an attachment is plaintext in memory. The profile's lock, a sign-out and a profile switch pop
 every attachment's page and clear the document model, as they wipe `blobs_view/`
 ([AT_REST_ENCRYPTION](../../docs/contracts/AT_REST_ENCRYPTION.md), updated in ir1).
+
+## IR009 — HTML is read, not rendered
+
+Added 2026-12-20 by Hongwei. An HTML file is read into the document page's blocks like Markdown (a reader view):
+headings, paragraphs, line breaks, lists, quotes, preformatted text, tables as rows of text, rules. No script runs
+(the app has no engine, and an email client runs none either); `script`, `style`, embedded frames and objects, forms
+and every attribute are dropped; nothing is fetched (a remote picture, font or style sheet tells the sender the file
+was opened). Its look (layout, colours, fonts) is not kept: "Open in another app" is there for that. A page that only
+a script fills says so. The markup is never handed to the app's own markup engine (its attributes bind app actions),
+and a system web view would be its own decision, like IR007. Size limit 8 MiB, as for text.
