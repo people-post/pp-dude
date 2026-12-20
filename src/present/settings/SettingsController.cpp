@@ -1,4 +1,5 @@
 #include <stdexcept>
+#include <utility>
 #include "present/AccountGate.h"
 #include "present/ErrorText.h"
 #include "view/ViewSystem.h"
@@ -251,9 +252,7 @@ void SettingsController::OnProfileReset() {
   screen().status = "";
   ResetSecurityPage();
   storage_manager_.Reset();
-  if (shell_navigation_.clear_local_back) {
-    shell_navigation_.clear_local_back("settings_detail");
-  }
+  CloseShellPage(section_page_id_);
   // The new profile's switches (the reset put the profile's preferences back to their defaults): the Help switch back
   // to off, and the section list without the Advanced row (screen().selected_id was cleared above, so no page is left open on
   // a section that is gone). Without the rebuild the row stayed listed and opened an empty page until a relaunch.
@@ -736,9 +735,7 @@ void SettingsController::OnShellLayoutSynced() {
     // A remount this controller did not start (e.g. the list pane was collapsed) still empties the
     // detail pane's section mount; fill it again or the open section shows blank.
     // Phones too: a page pushed over the open section (Security > Blocked) and popped again remounts the shell.
-    if (!screen().selected_id.empty() &&
-        (chrome.settings_detail_primary ||
-         (screen().show_detail && chrome.nav_tab == NavTab::Me && SectionMountEmpty()))) {
+    if (!screen().selected_id.empty() && screen().show_detail && chrome.nav_tab == NavTab::Me && SectionMountEmpty()) {
       suppress_auto_save_ = true;
       UiEditSession::Instance().BeginRemount();
       FinishPaneResync();
@@ -763,9 +760,8 @@ void SettingsController::OnNavTabActivated(const bool keep_place) {
     screen().selected_id.clear();
     screen().selected_title.clear();
     ResetSecurityPage();
-    if (shell_navigation_.clear_local_back) {
-      shell_navigation_.clear_local_back("settings_detail");
-    }
+    storage_manager_.Reset();
+    CloseShellPage(section_page_id_);
   }
   // Remount gate must wrap Reload/Sync: an empty nickname binding vs a prior baseline
   // would otherwise look mid-edit and keep the field blank (then blur-commit wipes it).
@@ -1118,15 +1114,15 @@ void SettingsController::OnSelectSection(const std::string& section_id) {
   if (opened && SettingsPageHas(*opened, SettingsPageAction::EnterStorage)) {
     storage_manager_.Enter();
   }
-  // The section is the tab's local back in every layout (adaptive-layout AL006): the shell shows it over the list on
-  // a phone and in the detail column on wide, and its back (or the shell, when the section goes any other way) commits
-  // it. A pick beside an open section (the wide list) replaces it: one entry stays.
+  // The section is a page picked in the list (adaptive-layout AL006): the shell shows it over the list on a phone and
+  // in the detail column on wide, and tells this controller when it goes, however it goes (OnShellPagePopped). A pick
+  // beside an open section (the wide list) replaces it: the old one is closed first, so its notice is not this one's.
+  CloseShellPage(section_page_id_);
   screen().show_detail = true;
   DirtyAll();
   model_.Update();
-  if (shell_navigation_.push_local_back &&
-      !(shell_navigation_.has_local_back && shell_navigation_.has_local_back("settings_detail"))) {
-    shell_navigation_.push_local_back("settings_detail", [this] { ApplyBackToListUi(); });
+  if (shell_navigation_.show_page) {
+    section_page_id_ = shell_navigation_.show_page(PaneSpec{.key = kSectionPageKey});
   }
   AppRuntime::PostUI([this]() {
     suppress_auto_save_ = true;
@@ -1137,16 +1133,6 @@ void SettingsController::OnSelectSection(const std::string& section_id) {
     }
     log().info << "OnSelectSection complete id=" << screen().selected_id.c_str();
   });
-}
-
-void SettingsController::OnDetailDismissed() {
-  FlushPending();
-  ResetSecurityPage();
-  screen().selected_id.clear();
-  screen().selected_title.clear();
-  screen().show_detail = false;
-  screen().status = "";
-  DirtyAll();
 }
 
 void SettingsController::ApplyBackToListUi() {
@@ -1172,23 +1158,45 @@ void SettingsController::ApplyBackToListUi() {
   });
 }
 
-std::string SettingsController::SectionTitle(const std::string& section) const {
-  if (section == "settings_detail") {
+std::string SettingsController::PageTitle(const std::string& key) const {
+  if (key == kSectionPageKey) {
     return screen().selected_title.c_str();
   }
-  if (section == "settings_subpage") {
+  if (key == kSettingsPageKey) {
     return screen().security_page_title.c_str();
   }
-  return {};
+  return storage_manager_.PageTitle(key);
+}
+
+void SettingsController::OnShellPagePopped(const std::string& key, const int page_id) {
+  if (key == kSettingsPageKey && page_id == settings_page_id_) {
+    settings_page_id_ = -1;
+    ApplyCloseSecurityPage();
+  } else if (key == kSectionPageKey && page_id == section_page_id_) {
+    section_page_id_ = -1;
+    ApplyBackToListUi();
+  } else {
+    storage_manager_.OnPagePopped(key, page_id);
+  }
+}
+
+bool SettingsController::ShellPageOpen(const int page_id) const {
+  return page_id >= 0 && shell_navigation_.has_transient && shell_navigation_.has_transient(page_id);
+}
+
+void SettingsController::CloseShellPage(int& page_id) {
+  // Forgotten first: its notice is not taken for a back, the caller puts the view back itself.
+  const int closing = std::exchange(page_id, -1);
+  if (ShellPageOpen(closing) && shell_navigation_.close_transient) {
+    shell_navigation_.close_transient(closing);
+  }
 }
 
 void SettingsController::OnBackToList() {
   log().info << "OnBackToList";
   FlushPending();
-  if (shell_navigation_.has_local_back && shell_navigation_.has_local_back("settings_detail")) {
-    if (shell_navigation_.request_dismiss_instant) {
-      shell_navigation_.request_dismiss_instant();
-    }
+  if (ShellPageOpen(section_page_id_) && shell_navigation_.close_transient) {
+    shell_navigation_.close_transient(section_page_id_); // its notice puts the list back (OnShellPagePopped)
     return;
   }
   ApplyBackToListUi();
@@ -1207,8 +1215,8 @@ void SettingsController::OpenSecurityPage(const std::string& page) {
   if (page == "transfer") {
     security_actions_.RefreshLinkCanScan();
   }
-  // The pages a row pushes: on a phone over the section (screen().show_detail), on the wide layout in the right pane in place of
-  // the section (settings_detail.rml). Devices has the transfer page; Advanced has the pages that hold its free-text
+  // The pages a row pushes (settings_page.rml) over the section (screen().show_detail): over it on a phone, in its
+  // place in the detail column on wide. Devices has the transfer page; Advanced has the pages that hold its free-text
   // fields (the custom endpoint, the integrations, the custom service addresses) and My relays.
   const bool section_open = screen().show_detail;
   const bool on_devices = screen().selected_id == "devices" && section_open;
@@ -1248,9 +1256,7 @@ void SettingsController::OpenSecurityPage(const std::string& page) {
   screen().status = "";
   DirtyAll();
   model_.Update(); // the page must be in the DOM before the shell plays its push
-  if (shell_navigation_.push_local_back) {
-    shell_navigation_.push_local_back("settings_subpage", [this] { ApplyCloseSecurityPage(); });
-  }
+  PushSettingsPage();
   if (secret && shell_navigation_.set_secret_page_open) {
     shell_navigation_.set_secret_page_open(true);
   }
@@ -1277,10 +1283,8 @@ void SettingsController::OpenLegalText(const std::string& name) {
 }
 
 void SettingsController::OnCloseSecurityPage() {
-  if (shell_navigation_.has_local_back && shell_navigation_.has_local_back("settings_subpage")) {
-    if (shell_navigation_.request_dismiss_instant) {
-      shell_navigation_.request_dismiss_instant();
-    }
+  if (ShellPageOpen(settings_page_id_) && shell_navigation_.close_transient) {
+    shell_navigation_.close_transient(settings_page_id_); // its notice closes it here (OnShellPagePopped)
     return;
   }
   ApplyCloseSecurityPage();
@@ -1311,9 +1315,7 @@ void SettingsController::ApplyCloseSecurityPage() {
 }
 
 void SettingsController::ResetSecurityPage() {
-  if (shell_navigation_.clear_local_back) {
-    shell_navigation_.clear_local_back("settings_subpage");
-  }
+  CloseShellPage(settings_page_id_);
   if (shell_navigation_.set_secret_page_open) {
     shell_navigation_.set_secret_page_open(false);
   }
@@ -1443,9 +1445,15 @@ void SettingsController::ShowChoice(const MenuAnchor at, const std::string& kind
   screen().status = "";
   DirtyAll();
   model_.Update(); // the page must be in the DOM before the shell plays its push
-  if (shell_navigation_.push_local_back) {
-    shell_navigation_.push_local_back("settings_subpage", [this] { ApplyCloseSecurityPage(); });
+  PushSettingsPage();
+}
+
+void SettingsController::PushSettingsPage() {
+  // One page view (settings_page.rml) shows whichever page is open; one already pushed shows the new one in place.
+  if (ShellPageOpen(settings_page_id_) || !shell_navigation_.push_page) {
+    return;
   }
+  settings_page_id_ = shell_navigation_.push_page(PaneSpec{.key = kSettingsPageKey});
 }
 
 void SettingsController::OnPickChoice(const std::string& id) {

@@ -325,7 +325,7 @@ public:
   void Dirty(const char* key);
   /** The document laid out now (a page must be in the DOM before the shell plays its push). */
   void Update();
-  /** There is a mount for the open section (settings_detail.rml's, stacked or in the detail column). */
+  /** There is a mount for the open section (settings_section.rml's, its pushed page in every column). */
   bool HasSectionMount() const;
   /** Puts `body` into the open section's mount ("" empties it). */
   void MountSection(const std::string& body);

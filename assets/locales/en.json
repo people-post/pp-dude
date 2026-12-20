@@ -752,7 +752,6 @@
     "settings.storage.manage.count_picture": "Photos {count}",
     "settings.storage.manage.count_video": "Videos {count}",
     "settings.storage.manage.count_file": "Files {count}",
-    "settings.storage.manage.back": "Back",
     "settings.storage.manage.select": "Select",
     "settings.storage.manage.nothing": "Nothing here.",
     "settings.storage.manage.unnamed_file": "Untitled file",

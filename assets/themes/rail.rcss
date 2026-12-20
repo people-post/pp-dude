@@ -2694,7 +2694,7 @@
 }
 
 /* ================= Settings (design step 3, page B) =================
-   The split column's settings home and section are settings.rml and settings_detail.rml (their rules:
+   The split column's settings home and section are settings.rml and settings_section.rml (their rules:
    components.rcss). */
 /* The heading of a settings block that has a "?" beside it (Recovery phrase): the phone shows no headings, but without it
    the "?" would stand alone. */

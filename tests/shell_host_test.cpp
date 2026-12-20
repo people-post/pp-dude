@@ -449,18 +449,19 @@ TEST(ShellHostTest, ProjectShellChromeSnapshot) {
   state.nav_tab = NavTab::Me;
 
   PaneState detail_pane;
-  detail_pane.spec.key = "settings_detail";
+  detail_pane.spec.key = "settings_section";
   ShellLayout::Stack(state).PushPage(detail_pane);
 
   const ShellChromeSnapshot snap = ProjectShellChromeSnapshot(state);
   EXPECT_EQ(snap.column_layout, ColumnLayout::Stacked);
   EXPECT_EQ(snap.nav_tab, NavTab::Me);
-  EXPECT_TRUE(snap.settings_detail_transient);
-  EXPECT_FALSE(snap.settings_detail_primary) << "the phone has no detail column";
+  EXPECT_EQ(snap.top_page_key, "settings_section");
+  EXPECT_EQ(snap.primary_pane_key, "") << "the phone has no detail column";
 
   state.column_layout = ColumnLayout::Split;
   state.rail = true;
-  EXPECT_TRUE(ProjectShellChromeSnapshot(state).settings_detail_primary) << "the wide column shows the stack's top";
+  EXPECT_EQ(ProjectShellChromeSnapshot(state).primary_pane_key, "settings_section")
+      << "the wide column shows the stack's top";
 }
 
 TEST(ShellHostTest, TheChromeSnapshotSaysWhetherALayerIsOverTheChat) {
@@ -638,7 +639,7 @@ void OpenChat(ShellHost& host) {
 } // namespace
 
 // The stack bar's chevron (projects/nav-stacks NV001, NV003) shows while the shown stack has an entry over its first
-// page: a chat, a pushed page, a settings section; never on a tab's first page, nor on the desktop.
+// page: a chat, a pushed page (a settings section is one); never on a tab's first page, nor on the desktop.
 TEST(ShellHostPhoneTabsTest, TheStackBarsChevronFollowsTheShownStack) {
   ShellHost& host = PhoneHost(NavTab::Sessions);
   EXPECT_FALSE(host.State().stack_back_shown) << "Chats' first page";
@@ -655,7 +656,7 @@ TEST(ShellHostPhoneTabsTest, TheStackBarsChevronFollowsTheShownStack) {
   EXPECT_TRUE(host.State().stack_back_shown) << "a page over the chat";
   host.SelectNavTab(NavTab::Me);
   EXPECT_FALSE(host.State().stack_back_shown) << "Settings' first page";
-  host.PushLocalBack("settings_detail", []() {});
+  host.ShowPage({.key = "settings_section"});
   EXPECT_TRUE(host.State().stack_back_shown) << "a settings section";
   EXPECT_TRUE(host.HandleDismiss());
   EXPECT_FALSE(host.State().stack_back_shown) << "back on Settings' first page";
@@ -686,8 +687,8 @@ TEST(ShellHostPhoneTabsTest, TheStackBarShowsTheTopEntrysViewOrTheFirstPages) {
   NavEntry page{.kind = NavEntryKind::Page};
   page.page.spec.key = "contacts";
   EXPECT_EQ(ShellLayout::StackBarView(state, &page), "contacts");
-  NavEntry section{.kind = NavEntryKind::Section, .section = "settings_subpage"};
-  EXPECT_EQ(ShellLayout::StackBarView(state, &section), "settings_subpage");
+  page.page.spec.key = "settings_page";
+  EXPECT_EQ(ShellLayout::StackBarView(state, &page), "settings_page");
 }
 
 // The stack bar's titles (projects/nav-stacks NV004): the top entry's and the one under it, asked of the owners each
@@ -698,13 +699,14 @@ TEST(ShellHostPhoneTabsTest, TheStackBarsTitlesAreTheTopEntrysAndTheOneUnderIt) 
   ShellHost& host = PhoneHost(NavTab::Sessions);
   std::string person = "Ann";
   host.SetEntryTitles([&person](const NavEntry& entry) -> std::string {
-    if (entry.kind == NavEntryKind::Section) {
-      return "Section " + entry.section;
-    }
     if (entry.kind != NavEntryKind::Page) {
       return {};
     }
-    return entry.page.spec.key == "contact_detail" ? person : "Groups";
+    const std::string& key = entry.page.spec.key;
+    if (key.rfind("settings_", 0) == 0) {
+      return "Page " + key;
+    }
+    return key == "contact_detail" ? person : "Groups";
   });
   EXPECT_FALSE(ShellHost::FirstPageTitle(NavTab::Sessions).empty());
   EXPECT_EQ(host.State().stack_title, ShellHost::FirstPageTitle(NavTab::Sessions)) << "Chats' first page";
@@ -728,14 +730,14 @@ TEST(ShellHostPhoneTabsTest, TheStackBarsTitlesAreTheTopEntrysAndTheOneUnderIt) 
   EXPECT_FALSE(ShellHost::FirstPageTitle(NavTab::Me).empty());
   EXPECT_EQ(host.State().stack_title, ShellHost::FirstPageTitle(NavTab::Me)) << "Settings' first page";
   EXPECT_TRUE(host.State().stack_first_page);
-  host.PushLocalBack("settings_detail", []() {});
-  EXPECT_EQ(host.State().stack_title, "Section settings_detail");
+  host.ShowPage({.key = "settings_section"});
+  EXPECT_EQ(host.State().stack_title, "Page settings_section");
   EXPECT_EQ(host.State().stack_title_under, "") << "the large title shows under it: the bar has none to fade in";
   host.SetLargeTitleCollapsed(true);
   EXPECT_EQ(host.State().stack_title_under, ShellHost::FirstPageTitle(NavTab::Me)) << "scrolled away: the bar's";
-  host.PushLocalBack("settings_subpage", []() {});
-  EXPECT_EQ(host.State().stack_title, "Section settings_subpage");
-  EXPECT_EQ(host.State().stack_title_under, "Section settings_detail");
+  host.PushTransient({.key = "settings_page"});
+  EXPECT_EQ(host.State().stack_title, "Page settings_page");
+  EXPECT_EQ(host.State().stack_title_under, "Page settings_section");
   host.SetLargeTitleCollapsed(false);
 
   host.SelectNavTab(NavTab::Home);
@@ -830,42 +832,41 @@ TEST(ShellHostPhoneTabsTest, SettingsFromAChatLeavesTheChatOnChats) {
 TEST(ShellHostPhoneTabsTest, TappingSettingsAgainFromASubPageReturnsToTheSettingsHome) {
   ShellHost& host = PhoneHost(NavTab::Sessions);
   host.OnNavTabClicked("me");
-  int closed = 0;
-  host.PushLocalBack("settings_detail", [&closed]() { ++closed; });
-  host.PushLocalBack("settings_subpage", [&closed]() { ++closed; });
+  std::vector<std::string> popped;
+  host.SetOnTransientPopped([&popped](const std::string& key, int) { popped.push_back(key); });
+  host.ShowPage({.key = "settings_section"});
+  host.PushTransient({.key = "settings_page"});
   host.PushTransient({.key = "contact_detail"});
-  ASSERT_TRUE(host.HasLocalBack("settings_subpage"));
   host.OnNavTabClicked("me");
-  EXPECT_EQ(closed, 2) << "both levels were closed through their own commit";
-  EXPECT_FALSE(host.HasLocalBack("settings_detail"));
-  EXPECT_FALSE(host.HasLocalBack("settings_subpage"));
+  EXPECT_EQ(popped, (std::vector<std::string>{"contact_detail", "settings_page", "settings_section"}))
+      << "every page went, top first, each owner told";
   EXPECT_FALSE(ShellLayout::Stack(host.State()).HasPages());
+  host.SetOnTransientPopped(nullptr); // the host is kept
   EXPECT_EQ(host.State().nav_tab, NavTab::Me);
   EXPECT_EQ(host.State().nav_tab_str, "me");
 }
 
 // One stack per tab, and back takes its top off whatever it is (projects/nav-stacks nv1): a page pushed over a
-// settings section closes before the section, a layer over a section before the section, a section opened inside a
-// pushed page before the page.
+// settings section closes before the section, a layer over a section before the section.
 TEST(ShellHostPhoneTabsTest, BackClosesTheTopOfTheStackWhateverItIs) {
   ShellHost& host = PhoneHost(NavTab::Sessions);
   host.OnNavTabClicked("me");
-  int detail = 0;
-  host.PushLocalBack("settings_detail", [&detail]() { ++detail; });
+  host.ShowPage({.key = "settings_section"});
   host.PushTransient({.key = "blocked_people"});
   EXPECT_EQ(host.BackTarget(), DismissTarget::Transient);
   EXPECT_TRUE(host.HandleDismiss());
-  EXPECT_FALSE(ShellLayout::Stack(host.State()).HasPages());
-  EXPECT_EQ(detail, 0) << "the section under the page stays";
+  ASSERT_NE(ShellLayout::Stack(host.State()).TopPage(), nullptr);
+  EXPECT_EQ(ShellLayout::Stack(host.State()).TopPage()->spec.key, "settings_section")
+      << "the section under the page stays";
 
   host.PushLayer({.key = "avatar_view", .full_screen = true});
   EXPECT_EQ(host.BackTarget(), DismissTarget::OverlayLayer);
   EXPECT_TRUE(host.HandleDismiss());
   EXPECT_TRUE(host.State().overlay_stack.empty());
-  EXPECT_EQ(detail, 0) << "the layer went, not the section under it";
-  EXPECT_EQ(host.BackTarget(), DismissTarget::LocalBack);
+  EXPECT_TRUE(ShellLayout::Stack(host.State()).HasPages()) << "the layer went, not the section under it";
+  EXPECT_EQ(host.BackTarget(), DismissTarget::Transient);
   EXPECT_TRUE(host.HandleDismiss());
-  EXPECT_EQ(detail, 1);
+  EXPECT_FALSE(ShellLayout::Stack(host.State()).HasPages());
 
   // A sheet with its own bar (a picker with steps) keeps that to the layer the shell draws, which then has no X.
   host.PushLayer({.key = "people_picker", .page_sheet = true, .own_bar = true});
@@ -873,15 +874,6 @@ TEST(ShellHostPhoneTabsTest, BackClosesTheTopOfTheStackWhateverItIs) {
   EXPECT_TRUE(host.State().overlay_stack.back().own_bar);
   EXPECT_TRUE(host.HandleDismiss()) << "the system back still closes it";
   EXPECT_TRUE(host.State().overlay_stack.empty());
-
-  int subpage = 0;
-  host.PushTransient({.key = "settings_detail"});
-  host.PushLocalBack("settings_subpage", [&subpage]() { ++subpage; });
-  EXPECT_EQ(host.BackTarget(), DismissTarget::LocalBack);
-  EXPECT_TRUE(host.HandleDismiss());
-  EXPECT_EQ(subpage, 1);
-  EXPECT_TRUE(ShellLayout::Stack(host.State()).HasPages()) << "the page the section was in stays";
-  EXPECT_EQ(host.BackTarget(), DismissTarget::Transient);
 }
 
 // One back resolver for the swipe, the system back and the arrow: for each kind of settings page it names the right
@@ -891,11 +883,11 @@ TEST(ShellHostPhoneTabsTest, TheBackResolverNamesTheRightTargetOnEverySettingsPa
   ShellHost& home = PhoneHost(NavTab::Sessions);
   home.OnNavTabClicked("me");
   EXPECT_EQ(home.BackTarget(), DismissTarget::None);
-  // A sub-page on the local back stack: closes that page first.
-  ShellHost& local = PhoneHost(NavTab::Sessions);
-  local.OnNavTabClicked("me");
-  local.PushLocalBack("settings_detail", []() {});
-  EXPECT_EQ(local.BackTarget(), DismissTarget::LocalBack);
+  // A section: closes it.
+  ShellHost& section = PhoneHost(NavTab::Sessions);
+  section.OnNavTabClicked("me");
+  section.ShowPage({.key = "settings_section"});
+  EXPECT_EQ(section.BackTarget(), DismissTarget::Transient);
   // A pushed page (a contact's page, blocked people) over Settings: the pushed page first.
   ShellHost& pushed = PhoneHost(NavTab::Sessions);
   pushed.OnNavTabClicked("me");
@@ -904,13 +896,14 @@ TEST(ShellHostPhoneTabsTest, TheBackResolverNamesTheRightTargetOnEverySettingsPa
   // Two levels deep (a choice page over a section): level by level, ending on the Settings home.
   ShellHost& deep = PhoneHost(NavTab::Sessions);
   deep.OnNavTabClicked("me");
-  int closed = 0;
-  deep.PushLocalBack("settings_detail", [&closed]() { ++closed; });
-  deep.PushLocalBack("settings_subpage", [&closed]() { ++closed; });
-  EXPECT_EQ(deep.BackTarget(), DismissTarget::LocalBack);
+  deep.ShowPage({.key = "settings_section"});
+  deep.PushTransient({.key = "settings_page"});
+  EXPECT_EQ(deep.BackTarget(), DismissTarget::Transient);
   EXPECT_TRUE(deep.HandleDismiss());
+  ASSERT_NE(ShellLayout::Stack(deep.State()).TopPage(), nullptr);
+  EXPECT_EQ(ShellLayout::Stack(deep.State()).TopPage()->spec.key, "settings_section");
   EXPECT_TRUE(deep.HandleDismiss());
-  EXPECT_EQ(closed, 2);
+  EXPECT_FALSE(ShellLayout::Stack(deep.State()).HasPages());
   EXPECT_EQ(deep.State().nav_tab, NavTab::Me);
   EXPECT_EQ(deep.BackTarget(), DismissTarget::None);
   EXPECT_FALSE(deep.HandleDismiss()) << "the Settings home is a root page: the platform's";
@@ -967,8 +960,7 @@ TEST(ShellHostPhoneTabsTest, AProfileResetOnTheWideLayoutLeavesNoPaneOrLayerOfTh
   wide.State().rail = true;
   ShellLayout::SyncColumnLayoutString(wide.State());
   wide.SelectNavTab(NavTab::Me);
-  wide.RegisterPane({.key = "settings_detail", .rml_path = "views/settings_detail.rml"});
-  wide.PushLocalBack("settings_detail", []() {});
+  wide.ShowPage({.key = "settings_section"});
   wide.PushLayer({.key = "avatar_view", .full_screen = true});
   ASSERT_EQ(wide.State().nav_tab, NavTab::Me);
   ASSERT_FALSE(wide.State().overlay_stack.empty());
@@ -981,30 +973,29 @@ TEST(ShellHostPhoneTabsTest, AProfileResetOnTheWideLayoutLeavesNoPaneOrLayerOfTh
   EXPECT_STREQ(ShellLayout::ExpandedNavContentKey(wide.State().nav_tab), "ai_list")
       << "the list column is the AI list again";
   EXPECT_EQ(ShellLayout::ColumnKey(wide.State()), "home") << "the right pane is the AI home";
-  EXPECT_FALSE(wide.HasLocalBack("settings_detail")) << "Settings' section is gone with the account";
+  EXPECT_FALSE(ShellLayout::StackOf(wide.State(), NavTab::Me).HasPages())
+      << "Settings' section is gone with the account";
   EXPECT_FALSE(wide.State().auxiliary_open);
   EXPECT_FALSE(ShellLayout::Stack(wide.State()).HasPages());
   EXPECT_TRUE(wide.State().overlay_stack.empty());
 }
 
 // A page pushed in the wide settings pane (Security > PIN, the recovery phrase) goes up one level on Escape and on the
-// system back, through its own commit, and leaves the section (and the pane) as they are.
+// system back, and leaves the section (and the pane) as they are.
 TEST(ShellHostPhoneTabsTest, EscapeOnTheWideLayoutClosesAPushedSettingsPageAndNothingElse) {
   ShellHost& wide = KeptHost();
   wide.State().column_layout = ColumnLayout::Split;
   wide.State().rail = true;
   ShellLayout::SyncColumnLayoutString(wide.State());
   wide.SelectNavTab(NavTab::Me);
-  wide.RegisterPane({.key = "settings_detail", .rml_path = "views/settings_detail.rml"});
-  wide.PushLocalBack("settings_detail", []() {});
-  int closed = 0;
-  wide.PushLocalBack("settings_subpage", [&closed]() { ++closed; });
-  ASSERT_TRUE(wide.HasLocalBack("settings_subpage"));
+  wide.ShowPage({.key = "settings_section"});
+  wide.PushTransient({.key = "settings_page"});
+  EXPECT_EQ(ShellLayout::ColumnKey(wide.State()), "settings_page");
   EXPECT_TRUE(wide.HandleDismiss());
-  EXPECT_EQ(closed, 1);
-  EXPECT_FALSE(wide.HasLocalBack("settings_subpage"));
   EXPECT_EQ(wide.State().nav_tab, NavTab::Me);
-  EXPECT_EQ(ShellLayout::ColumnKey(wide.State()), "settings_detail") << "the section stays in the pane";
+  EXPECT_EQ(ShellLayout::ColumnKey(wide.State()), "settings_section") << "the section stays in the pane";
+  EXPECT_TRUE(wide.HandleDismiss()) << "then the section: back to the list";
+  EXPECT_TRUE(ShellLayout::ColumnKey(wide.State()).empty());
 }
 
 // The desktop title strip: "PP" plain, "PP · name" with a nickname, plain again after a reset; the strip binds the text.
@@ -1103,15 +1094,18 @@ TEST(ShellHostPhoneTabsTest, ATabAboutToOpenAChatShowsAtItsFirstPage) {
 
 TEST(ShellHostPhoneTabsTest, AHintOpensMeAtTheSettingsHome) {
   ShellHost& host = PhoneHost(NavTab::Me);
-  std::vector<std::string> backs;
-  host.PushLocalBack("settings_detail", [&backs]() { backs.emplace_back("detail"); });
-  host.PushLocalBack("settings_subpage", [&backs]() { backs.emplace_back("subpage"); });
+  std::vector<std::string> popped;
+  host.SetOnTransientPopped([&popped](const std::string& key, int) { popped.push_back(key); });
+  host.ShowPage({.key = "settings_section"});
+  host.PushTransient({.key = "settings_page"});
   host.SelectNavTab(NavTab::Sessions);
-  EXPECT_TRUE(host.HasLocalBack("settings_subpage")) << "Me keeps its sections while Chats shows";
+  EXPECT_EQ(ShellLayout::StackOf(host.State(), NavTab::Me).PageCount(), 2u) << "Me keeps its pages while Chats shows";
+  EXPECT_TRUE(popped.empty());
   MakeShellNavigationPorts(host).select_nav_tab_to_open(NavTab::Me); // SettingsController::OpenSection
   EXPECT_EQ(host.State().nav_tab, NavTab::Me);
-  EXPECT_EQ(backs, (std::vector<std::string>{"subpage", "detail"})) << "each section's view put back, top first";
-  EXPECT_FALSE(host.HasLocalBack("settings_detail"));
+  EXPECT_EQ(popped, (std::vector<std::string>{"settings_page", "settings_section"})) << "each owner told, top first";
+  EXPECT_FALSE(ShellLayout::Stack(host.State()).HasPages());
+  host.SetOnTransientPopped(nullptr);
 }
 
 // One view, one model (projects/nav-stacks NV005): when a pop brings another page of a view up to the top-most of that
@@ -1158,7 +1152,7 @@ TEST(ShellHostPhoneTabsTest, ATabTapOnSettingsKeepsItsStackForTheWayBack) {
   EXPECT_EQ(ShellLayout::Stack(host.State()).PageCount(), 2u) << "the blocked list over the contact, as left";
 
   // A second tap on Settings goes back to its home, from any page or section.
-  host.PushLocalBack("settings_detail", []() {});
+  host.ShowPage({.key = "settings_section"});
   host.OnNavTabClicked("me");
   EXPECT_TRUE(ShellLayout::Stack(host.State()).Empty());
 
@@ -1219,11 +1213,10 @@ TEST(ShellHostPhoneTabsTest, ContactsIsPushedOverAnOpenChatAndItsBackShowsTheCha
 TEST(ShellHostPhoneTabsTest, SystemBackOnSettingsClosesItsSectionThenIsThePlatforms) {
   ShellHost& host = PhoneHost(NavTab::Sessions);
   host.SelectNavTab(NavTab::Me);
-  // A settings page open: back closes it first, and Settings stays.
-  bool page_closed = false;
-  host.PushLocalBack("settings_detail", [&page_closed]() { page_closed = true; });
+  // A settings section open: back closes it first, and Settings stays.
+  host.ShowPage({.key = "settings_section"});
   EXPECT_TRUE(host.HandleDismiss());
-  EXPECT_TRUE(page_closed);
+  EXPECT_FALSE(ShellLayout::Stack(host.State()).HasPages());
   EXPECT_EQ(host.State().nav_tab, NavTab::Me);
   // Its first page, a tab in the bar with nothing open: back is the platform's (minimise), not the shell's.
   EXPECT_FALSE(host.HandleDismiss());
@@ -1597,6 +1590,30 @@ TEST(ShellHostFailedPageTest, OnTheDesktopACallIsTheTopOnlyWhileItsPictureFillsT
   EXPECT_EQ(ShellInterruption::Top(state), InterruptionKind::Dialog);
 }
 
+// A phone's call minimised to its chip covers nothing: the stack bar's back (and the system's) closes the page under
+// it. Full screen (expanded or immersive), the call is the top as before, and back leaves the pages alone.
+TEST(ShellHostCallBackTest, OnAPhoneAMinimisedCallLeavesTheBackToThePageUnderIt) {
+  ShellHost& host = PhoneHost(NavTab::Sessions);
+  host.PushTransient({.key = "contact_detail"});
+  CallChromeSnapshot call;
+  call.in_progress.active = true;
+  for (const CallChromeMode mode : {CallChromeMode::Expanded, CallChromeMode::Immersive}) {
+    SCOPED_TRACE(CallChromeModeName(mode));
+    call.in_progress.mode = mode;
+    host.ApplyCallChromeSnapshot(call, CallChromeUpdate::Remount);
+    EXPECT_EQ(ShellInterruption::Top(host.State()), InterruptionKind::LiveSessionOn) << "the call is full screen";
+    EXPECT_FALSE(host.RequestDismiss(DismissStyle::Instant));
+    EXPECT_EQ(ShellLayout::Stack(host.State()).PageCount(), 1u) << "the page under the call stays";
+  }
+  call.in_progress.mode = CallChromeMode::Minimized;
+  host.ApplyCallChromeSnapshot(call, CallChromeUpdate::Remount);
+  EXPECT_EQ(ShellInterruption::Top(host.State()), InterruptionKind::Transient) << "the chip covers nothing";
+  EXPECT_TRUE(host.State().stack_back_shown);
+  EXPECT_TRUE(host.RequestDismiss(DismissStyle::Instant)) << "the stack bar's back";
+  EXPECT_EQ(ShellLayout::Stack(host.State()).PageCount(), 0u);
+  host.ApplyCallChromeSnapshot(CallChromeSnapshot{}, CallChromeUpdate::Remount);
+}
+
 TEST(ShellHostCallRingTest, TheAnswersDoNothingWhileAwaitingTheInviteAndActOtherwise) {
   ShellHost& host = PhoneHost(NavTab::Home);
   int accepts = 0;
@@ -1668,8 +1685,8 @@ TEST(ShellHostTapCoverTest, ATapFromSettingsShowsTheCoverThenTheChatWithNoPageIn
   TapCoverHost t(NavTab::Me);
   t.foreground = false; // the tap comes in ahead of the foreground
   ASSERT_FALSE(t.Covered());
-  t.host.PushLocalBack("settings_detail", []() {}); // a settings page open
-  t.host.PushLayer(Sheet("ask_ai"));                // and the Ask-AI sheet over it
+  t.host.ShowPage({.key = "settings_section"}); // a settings section open
+  t.host.PushLayer(Sheet("ask_ai"));            // and the Ask-AI sheet over it
   t.host.ArmTapCover();
   EXPECT_TRUE(t.Covered()) << "in place before the first resumed frame";
   t.foreground = true;
@@ -1680,7 +1697,8 @@ TEST(ShellHostTapCoverTest, ATapFromSettingsShowsTheCoverThenTheChatWithNoPageIn
   t.host.ClearForTappedChat();
   EXPECT_EQ(t.host.State().nav_tab, NavTab::Sessions);
   EXPECT_TRUE(t.host.State().overlay_stack.empty()) << "the sheet went";
-  EXPECT_TRUE(t.host.HasLocalBack("settings_detail")) << "Settings keeps its page for the way back, unseen";
+  EXPECT_TRUE(ShellLayout::StackOf(t.host.State(), NavTab::Me).HasPages())
+      << "Settings keeps its page for the way back, unseen";
   t.OpenTappedChat();
   EXPECT_FALSE(ShellHostTestAccess::ChatSlidesIn(t.host)) << "no slide-in over the page left behind";
   t.host.ReleaseTapCover();

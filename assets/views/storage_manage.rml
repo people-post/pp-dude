@@ -1,0 +1,60 @@
+<!-- Me → Storage → Manage storage (StorageManagerController::OpenManage), a page pushed over the Storage section: its
+     title is the stack bar's on phones, its own row in a split column.  -->
+<div class="settings-detail-panel stack" data-model="settings">
+  <div class="settings-detail-view stack">
+    <div class="settings-detail-body nav-bar-scroll stack">
+      <div>
+        <!-- Manage storage: files over 5 MB, chats by size (②) -->
+        <div class="settings-section stack storage-section">
+          <div class="storage-nav row only-wide">
+            <p class="storage-nav-title settings-toggle-label">{{i18n:settings.storage.manage.row}}</p>
+          </div>
+          <div class="settings-row storage-card stack">
+            <p class="storage-usage-line" data-if="storage_ready"><span class="storage-usage-big">{{storage_manage_label}}</span> {{i18n:settings.storage.manage.media_total}}</p>
+            <p class="settings-choice-value-text" data-if="!storage_ready">{{i18n:settings.storage.manage.counting}}</p>
+            <div class="storage-bar row" data-if="storage_ready && !storage_media_empty">
+              <div data-for="seg : storage_manage_segments" class="storage-bar-seg" data-style-width="seg.width"
+                   data-class-storage-c-picture="seg.kind == 'picture'"
+                   data-class-storage-c-video="seg.kind == 'video'"
+                   data-class-storage-c-file="seg.kind == 'file'"></div>
+            </div>
+          </div>
+          <p class="storage-group-foot settings-choice-value-text" data-if="storage_ready && storage_media_empty">{{i18n:settings.storage.manage.empty}}</p>
+          <div class="settings-row storage-group stack" data-if="storage_large_visible">
+            <button class="settings-choice-row storage-row row" type="button" data-event-click="storage_open_large()">
+              <div class="storage-row-label stack">
+                <p class="settings-toggle-label storage-row-title">{{i18n:settings.storage.manage.large}}</p>
+                <p class="settings-choice-value-text storage-row-sub">{{storage_large_count_label}}</p>
+              </div>
+              <span class="settings-choice-value-text">{{storage_large_size_label}}</span>
+              <svg class="settings-row-chevron" src="../icons/chevron-right.svg" width="12" height="12"></svg>
+            </button>
+          </div>
+          <p class="storage-group-head settings-choice-value-text" data-if="storage_chats.size > 0">{{i18n:settings.storage.manage.chats_head}}</p>
+          <div class="settings-row storage-group stack" data-if="storage_chats.size > 0">
+            <button data-for="chat, chat_index : storage_chats" class="settings-choice-row storage-row row" type="button"
+                    data-event-click="storage_open_chat(chat_index)">
+              <div class="storage-avatar"
+                   data-class-avatar-tone-0="chat.tone == 0"
+                   data-class-avatar-tone-1="chat.tone == 1"
+                   data-class-avatar-tone-2="chat.tone == 2"
+                   data-class-avatar-tone-3="chat.tone == 3"
+                   data-class-avatar-tone-4="chat.tone == 4"
+                   data-class-avatar-tone-5="chat.tone == 5"
+                   data-class-avatar-tone-6="chat.tone == 6"
+                   data-class-avatar-tone-7="chat.tone == 7">
+                <p class="avatar-letter storage-avatar-letter">{{chat.letter}}</p>
+              </div>
+              <div class="storage-row-label stack">
+                <p class="settings-toggle-label storage-row-title">{{chat.name}}</p>
+                <p class="settings-choice-value-text storage-row-sub">{{chat.summary}}</p>
+              </div>
+              <span class="settings-choice-value-text">{{chat.size}}</span>
+              <svg class="settings-row-chevron" src="../icons/chevron-right.svg" width="12" height="12"></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

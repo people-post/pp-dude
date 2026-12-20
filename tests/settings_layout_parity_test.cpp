@@ -160,7 +160,8 @@ std::vector<std::string> Views() {
   for (const auto& entry :
        std::filesystem::directory_iterator(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "views")) {
     const std::string name = entry.path().stem().string();
-    if (name.rfind("settings_", 0) == 0 && name != "settings_detail" && name != "settings_sections") {
+    // Settings' views, and Storage's pages pushed over its section.
+    if ((name.rfind("settings_", 0) == 0 && name != "settings_sections") || name.rfind("storage_", 0) == 0) {
       names.push_back(name);
     }
   }
@@ -186,14 +187,22 @@ using Allow = std::map<std::string, std::set<std::string>>;
 
 // What a layout shows that the other does not, per view, each with its mark. Everything else is the same on both
 // layouts (owner 2026-12-03): the PIN, the recovery phrase, Link a new device, the device rows, the service rows and My
-// relays are the phone's rows, and the pages they push open in the wide layout's right pane (settings_detail.rml).
+// relays are the phone's rows, and the pages they push open in the wide layout's right pane (settings_page.rml).
 //  (W) the mouse: a native <select> where touch has a chooser row (only-pointer / only-touch); both go through
 //      ApplyLlmPresetChoice / on_llm_preset_changed (SettingsRealViewTest compares the two paths).
 //  (-) hidden on both layouts by an inline display:none until Home has a widgets page (ChatController
 //      kWidgetsPageOnHome).
+//  (T) a pushed page's title (and what sits beside it: the choice page's "?", Storage's Select / Cancel) is the stack
+//      bar's on a phone (its <key>_bar.rml, ViewCatalog::BarKey) and the page's own header in a split column.
 // The handler of every row is the same on both layouts (HighRiskHandlersAreBoundOnBothLayouts).
 const Allow& Allowed() {
   static const Allow allowed = {
+      {"settings_section", {"{{selected_title}}"}},
+      {"settings_page", {"{{security_page_title}}", "data-event-click=\"ask_setting_help(choice_help_topic)\""}},
+      {"storage_manage", {"{{i18n:settings.storage.manage.row}}"}},
+      {"storage_items",
+       {"{{storage_items_title}}", "data-event-click=\"storage_toggle_select()\"",
+        "{{i18n:settings.storage.manage.select}}", "{{i18n:common.cancel}}"}},
       {"settings_section_advanced",
        {"data-event-click=\"on_choose_llm_preset()\"", "{{llm_preset_label}}",
         "data-event-change=\"on_llm_preset_changed()\"", "data-value=\"llm_preset\"",
@@ -334,15 +343,16 @@ TEST(SettingsLayoutParityTest, HighRiskHandlersAreBoundOnBothLayouts) {
   }
 }
 
-// The pages a row pushes are one markup, included once by the one page host (settings_detail.rml, stacked and in a
+// The pages a row pushes are one markup, included once by the one page view (settings_page.rml, pushed stacked and in a
 // split), and by nothing else.
 TEST(SettingsLayoutParityTest, TheOneHostIncludesThePushedPagesOnce) {
   const std::string include = "{{include:settings_subpages}}";
-  const std::string host = ReadAsset("views/settings_detail.rml");
+  const std::string host = ReadAsset("views/settings_page.rml");
   const size_t at = host.find(include);
   ASSERT_NE(at, std::string::npos);
   EXPECT_EQ(host.find(include, at + 1), std::string::npos) << "included twice";
-  EXPECT_EQ(ReadAsset("views/settings.rml").find(include), std::string::npos) << "the home has a slot for the host";
+  EXPECT_EQ(ReadAsset("views/settings.rml").find(include), std::string::npos) << "the home pushes the page";
+  EXPECT_EQ(ReadAsset("views/settings_section.rml").find(include), std::string::npos) << "pushed over the section";
   for (const char* page : {"settings_section_security", "settings_section_devices", "settings_section_advanced"}) {
     EXPECT_EQ(ReadAsset(std::string("views/") + page + ".rml").find("{{include:settings_security_"), std::string::npos)
         << page << ": a pushed page is not also shown inline";

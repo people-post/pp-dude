@@ -118,8 +118,8 @@ same in every layout (AL002); only what the column shows differs.
 | Me | the settings home | a section, then its pages |
 
 **Routes** (AL006). A feature asks for a place, never a layout (`ShellNavigationPorts`): `open_chat(thread, tab)`,
-`show_page(spec)` (a list's pick), `push_page(spec)` (a page over what shows), `open_contacts()`, and the settings
-sections' `push_local_back`. The shell puts it on the right stack and shows it as its column allows. What features
+`show_page(spec)` (a list's pick: a contact, a settings section), `push_page(spec)` (a page over what shows: a
+settings section's page) and `open_contacts()`. The shell puts it on the right stack and shows it as its column allows. What features
 need to know of the layout they read from the snapshot as facts (`chat_shows`, `side_panel_fits`,
 `home_shows_widgets`, `TabShown`, `PageShows`, `touch_platform`).
 
@@ -149,9 +149,9 @@ panel) and the options a menu.
 
 ## Tab stacks
 
-**Each tab has a stack** (`ShellState::nav_stacks`, one `NavStack` per `NavTab`, read through `ShellLayout::Stack` / `StackOf`; [projects/nav-stacks](../../projects/nav-stacks/README.md)). It holds what is pushed over the tab's page in the order it was opened: the phone's chat (`NavEntryKind::Chat`, always first, under any page), the pushed pages (`Page`, `PushTransient`) and the settings sections drawn inside a view (`Section`, `PushLocalBack`). Back takes the top entry off, whatever its kind; the page under a pushed page is the page entry under it, else the chat, else the tab's page. `ShellLayout::ChatOpen` is the shown tab's chat.
+**Each tab has a stack** (`ShellState::nav_stacks`, one `NavStack` per `NavTab`, read through `ShellLayout::Stack` / `StackOf`; [projects/nav-stacks](../../projects/nav-stacks/README.md)). It holds what is pushed over the tab's page in the order it was opened: the phone's chat (`NavEntryKind::Chat`, always first, under any page), and the pushed pages (`Page`, `PushTransient`; a settings section and its pages are pages too). Back takes the top entry off, whatever its kind; the page under a pushed page is the page entry under it, else the chat, else the tab's page. `ShellLayout::ChatOpen` is the shown tab's chat.
 
-**Tab switch** (`SelectNavTab`). **Every tab keeps its stack**, in every layout (projects/nav-stacks NV002, adaptive-layout AL002): only what belongs to the page on screen goes (`LeaveShownPage`: auxiliary, a pending back, the gestures, the AI drawer); the picked tab's stack shows as it was left, its chat's thread back in the chat model (`SetOnCompactChatShownAgain`) and its pages back in their views' models (`SetOnPageShown`). A second pick of AI in a split empties Home's stack. A chat or settings section about to open from elsewhere uses `SelectNavTabToOpen(tab)` (port `select_nav_tab_to_open`): the tab shows at its first page (pages popped with their owners told, sections through their own back, another tab's chat closed without showing it first), so what opens goes over the tab's own page. `ClearTabContext` is only the profile reset's (each section's back runs). A layout change keeps every stack; the shell maps the rail's Contacts tab onto the capsule's contacts page and back.
+**Tab switch** (`SelectNavTab`). **Every tab keeps its stack**, in every layout (projects/nav-stacks NV002, adaptive-layout AL002): only what belongs to the page on screen goes (`LeaveShownPage`: auxiliary, a pending back, the gestures, the AI drawer); the picked tab's stack shows as it was left, its chat's thread back in the chat model (`SetOnCompactChatShownAgain`) and its pages back in their views' models (`SetOnPageShown`). A second pick of AI in a split empties Home's stack. A chat or settings section about to open from elsewhere uses `SelectNavTabToOpen(tab)` (port `select_nav_tab_to_open`): the tab shows at its first page (pages popped with their owners told, another tab's chat closed without showing it first), so what opens goes over the tab's own page. `ClearTabContext` is only the profile reset's (each page's owner is told it went). A layout change keeps every stack; the shell maps the rail's Contacts tab onto the capsule's contacts page and back.
 
 ### The capsule's tabs (DEV/PLAN-minimal-nav.md A)
 
@@ -186,10 +186,11 @@ Home's AI conversation list, when Home is stacked, is a drawer that slides in fr
 
 The AI conversation's own bar (the stacked chat, an AI thread: `thread_is_ai` in the chat model) has a ✎ round button on the right → `new_chat()`.
 
-**Me / account settings** is a normal tab in every layout, its first page the settings home (`settings.rml`) and
-a section and its pages the stack's entries (`settings_detail.rml`): stacked, the shell mounts the section into the
-home's slot (`#settings-section-mount`), laid over the home with its back; split, the detail column has it. There is no
-account sheet.
+**Me / account settings** is a normal tab in every layout, its first page the settings home (`settings.rml`). A
+section is a page picked in its list (`settings_section.rml`, the section's rows mounted in `#settings-section-mount`),
+and a row in it pushes the settings page over it (`settings_page.rml`), as Storage pushes its Manage and items pages
+(`storage_manage.rml`, `storage_items.rml`): pushed pages like any other, over the home stacked, in the detail column
+split, with the stack's back and swipe. There is no account sheet.
 
 **Scan QR code** is a direct action in the Chats list's bar (`sidebar_bar.rml`) and the contacts list's header
 (`open_scan_qr()`). It opens a transient scan surface without switching tabs; [SCANNING.md](SCANNING.md) owns the
@@ -221,7 +222,7 @@ A split column's top bar of an open chat with people has an **Ask AI** button (`
 
 1. Dialog (alert/confirm)
 2. Overlay layer (`push_layer`)
-3. The shown tab's stack, top entry first: a pushed page or a settings section (`DismissTarget::Transient` / `LocalBack`)
+3. The shown tab's stack, top entry first: a pushed page (`DismissTarget::Transient`)
 4. Auxiliary sheet (stacked, over the chat)
 5. The stacked chat overlay (the stack's first entry)
 6. Base panes

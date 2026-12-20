@@ -123,6 +123,7 @@ protected:
     };
     side_.conversation->standing = [this](const std::string&,
                                           const std::string& account) -> std::optional<SessionGroupStanding> {
+      ++standing_reads_;
       auto it = standings_.find(account);
       return it == standings_.end() ? SessionGroupStanding{} : it->second;
     };
@@ -266,6 +267,8 @@ protected:
 
   test::StackSide side_;
   std::map<std::string, SessionGroupStanding> standings_;
+  /** How many standings the call has read (each is a read of the group's roster store on a device). */
+  int standing_reads_ = 0;
   CallStack* stack_ = nullptr;
   CallUiBackend* ui_ = nullptr;
   std::unique_ptr<CallPresenter> presenter_;
@@ -375,6 +378,30 @@ TEST_F(CallScreenMembersTest, AnUnverifiedOneReadsAsAMemberOnceTheGroupsRosterCh
   EXPECT_EQ(ShownOf(presenter_->Screen()),
             ByIdentity(std::vector<Shown>{{.identity = "account:peer"}, Local(), {.identity = "account:frank"}}))
       << "this group's change: they read as a Member, with nothing to remove or add";
+}
+
+// The screen is refreshed every frame in a call, and each standing is a read of the group's roster store: they are read
+// once a second, not each frame (a phone stopped the app for the CPU a long group call took). A roster change reads
+// them again at once (the test above).
+TEST_F(CallScreenMembersTest, TheStandingsAreReadOnceASecondNotEachFrame) {
+  standings_["account:peer"] = {.member = true};
+  standings_[local_identity_] = {.member = true};
+  int64_t now_ms = 5'000'000;
+  presenter_->SetSteadyClockForTest([&now_ms]() { return now_ms; });
+  ASSERT_NO_FATAL_FAILURE(InCall("call:members-reads", std::string(kGroup)));
+  ASSERT_NO_FATAL_FAILURE(Roster("call:members-reads", {Entry("account:peer"), Entry(local_identity_)}));
+  ASSERT_GT(standing_reads_, 0) << "the screen read who is in the group";
+
+  const int read = standing_reads_;
+  for (int frame = 0; frame < 60; ++frame) {
+    now_ms += 16;
+    presenter_->Tick();
+  }
+  EXPECT_EQ(standing_reads_, read) << "a second's frames read nothing again";
+
+  now_ms += 1'000;
+  presenter_->Tick();
+  EXPECT_GT(standing_reads_, read) << "the next second reads them again";
 }
 
 TEST_F(CallScreenMembersTest, SomeoneQuietReadsReconnectingAndThisDeviceNever) {

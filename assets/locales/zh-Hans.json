@@ -748,7 +748,6 @@
     "settings.storage.manage.count_picture": "图片 {count}",
     "settings.storage.manage.count_video": "视频 {count}",
     "settings.storage.manage.count_file": "文件 {count}",
-    "settings.storage.manage.back": "返回",
     "settings.storage.manage.select": "选择",
     "settings.storage.manage.nothing": "这里没有内容。",
     "settings.storage.manage.unnamed_file": "未命名文件",

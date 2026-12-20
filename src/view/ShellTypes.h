@@ -210,9 +210,6 @@ enum class NavEntryKind {
   Chat,
   /** A page pushed over the tab (ShellHost::PushTransient). */
   Page,
-  /** A settings section, or a page opened inside one, drawn by the view under it (settings.rml); popping it puts
-   *  that view back (ShellHost::PushLocalBack). */
-  Section,
 };
 
 struct NavEntry {
@@ -222,9 +219,6 @@ struct NavEntry {
   /** Page: the pushed page. Its id is the route's key: the page's owner keeps what the page shows under it and shows it
    *  again when told (ShellHost::SetOnPageShown). */
   PaneState page;
-  /** Section: its id (settings_detail, settings_subpage, …) and what puts the view under it back. */
-  std::string section;
-  std::function<void()> pop_section;
 };
 
 /**
@@ -243,9 +237,6 @@ public:
   /** The page the top page covers; null when the chat or the tab's page is under it. */
   const PaneState* PageUnderTopPage() const;
   bool HasPage(int id) const;
-  bool HasSection(std::string_view id) const;
-  /** The top entry when it is a section. */
-  const NavEntry* TopSection() const;
 
   /** The chat's thread ("" with no chat). */
   std::string ChatThread() const;
@@ -258,15 +249,8 @@ public:
   std::vector<NavEntry> Split(std::size_t from);
   /** Puts `entries` on top, bottom first. */
   void Append(std::vector<NavEntry> entries);
-  /** Takes the top page off, with the sections opened inside it (they belong to its view). */
+  /** Takes the top page off. */
   std::optional<PaneState> PopPage();
-  /** Pushes a section on top; one with this id already on the stack moves there. */
-  void PushSection(std::string id, std::function<void()> pop);
-  bool RemoveSection(std::string_view id);
-  /** Takes the top entry off when it is a section. */
-  std::optional<NavEntry> PopSection();
-  /** Drops the sections, leaving the chat and the pages. */
-  void DropSections();
 
 private:
   std::vector<NavEntry> entries_;

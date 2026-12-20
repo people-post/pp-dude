@@ -48,9 +48,6 @@ std::string ShellKeyboard::FrontOf(const ShellState& state) {
       case NavEntryKind::Page:
         front += "/page:" + std::to_string(top->page.id);
         break;
-      case NavEntryKind::Section:
-        front += "/section:" + top->section;
-        break;
     }
   }
   if (state.column_layout == ColumnLayout::Stacked && state.auxiliary_open && !stack.HasPages()) {

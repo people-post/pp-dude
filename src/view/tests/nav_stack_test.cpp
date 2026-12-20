@@ -1,5 +1,5 @@
-// projects/nav-stacks nv1: one stack per tab holds the chat, the pushed pages and the settings sections in the order they
-// were opened; back takes the top entry off, whatever its kind.
+// projects/nav-stacks nv1: one stack per tab holds the chat and the pushed pages in the order they were opened; back
+// takes the top entry off, whatever its kind.
 #include "view/ShellLayout.h"
 #include "view/ShellTypes.h"
 
@@ -32,12 +32,11 @@ TEST(NavStackTest, TheChatGoesUnderThePagesAndOnlyOnce) {
   EXPECT_EQ(stack.PageCount(), 1u);
 }
 
-TEST(NavStackTest, ThePageUnderIsTheNextPageDownPastTheSections) {
+TEST(NavStackTest, ThePageUnderIsTheNextPageDown) {
   NavStack stack;
   stack.OpenChat();
   stack.PushPage(Page("group_info", 1));
   EXPECT_EQ(stack.PageUnderTopPage(), nullptr) << "the chat is under the first page";
-  stack.PushSection("settings_subpage", {});
   stack.PushPage(Page("contact_detail", 2));
   ASSERT_NE(stack.PageUnderTopPage(), nullptr);
   EXPECT_EQ(stack.PageUnderTopPage()->id, 1);
@@ -47,40 +46,19 @@ TEST(NavStackTest, ThePageUnderIsTheNextPageDownPastTheSections) {
   EXPECT_FALSE(stack.HasPage(3));
 }
 
-TEST(NavStackTest, APagePopsWithTheSectionsOpenedInsideIt) {
+TEST(NavStackTest, PopPageTakesTheTopPageOffAndLeavesTheChat) {
   NavStack stack;
-  stack.PushSection("settings_detail", {});
-  stack.PushPage(Page("settings_detail", 1));
-  stack.PushSection("settings_subpage", {});
-  EXPECT_EQ(stack.TopSection()->section, "settings_subpage");
-  const std::optional<PaneState> popped = stack.PopPage();
+  stack.OpenChat();
+  stack.PushPage(Page("settings_section", 1));
+  stack.PushPage(Page("settings_page", 2));
+  std::optional<PaneState> popped = stack.PopPage();
+  ASSERT_TRUE(popped);
+  EXPECT_EQ(popped->id, 2) << "the page over the section first";
+  popped = stack.PopPage();
   ASSERT_TRUE(popped);
   EXPECT_EQ(popped->id, 1);
-  EXPECT_FALSE(stack.HasSection("settings_subpage")) << "it was drawn in the page";
-  EXPECT_TRUE(stack.HasSection("settings_detail")) << "the one under the page stays";
   EXPECT_FALSE(stack.PopPage());
-}
-
-TEST(NavStackTest, ASectionPushedAgainMovesToTheTopAndOnlyTheTopOnePops) {
-  NavStack stack;
-  int detail = 0;
-  stack.PushSection("settings_detail", [&detail]() { ++detail; });
-  stack.PushSection("storage_items", {});
-  stack.PushSection("settings_detail", [&detail]() { detail += 10; });
-  ASSERT_EQ(stack.Entries().size(), 2u) << "one entry per id";
-  EXPECT_EQ(stack.TopSection()->section, "settings_detail");
-  std::optional<NavEntry> top = stack.PopSection();
-  ASSERT_TRUE(top);
-  top->pop_section();
-  EXPECT_EQ(detail, 10) << "the latest pop";
-  stack.PushPage(Page("contact_detail", 1));
-  EXPECT_FALSE(stack.PopSection()) << "a page is on top";
-  EXPECT_TRUE(stack.RemoveSection("storage_items"));
-  EXPECT_FALSE(stack.RemoveSection("storage_items"));
-  stack.PushSection("settings_subpage", {});
-  stack.DropSections();
-  ASSERT_EQ(stack.Entries().size(), 1u);
-  EXPECT_EQ(stack.Top()->kind, NavEntryKind::Page);
+  EXPECT_TRUE(stack.HasChat());
 }
 
 TEST(NavStackTest, EachTabHasItsOwnStackAndOnlyHomeAndChatsHoldAChat) {

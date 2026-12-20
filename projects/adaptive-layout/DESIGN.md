@@ -15,7 +15,7 @@ The names for these pieces, agreed with Hongwei on 2026-12-18, are in
   side pane. `CompactBase` builds the nav page, the chat overlay and the capsule. `nav_rail.rml` writes every tab
   twice, once per branch.
 - **Two navigation models.**
-  - Phones have one `NavStack` per tab (Chat / Page / Section entries) under one stack bar (#1098).
+  - Phones have one `NavStack` per tab (Chat / Page entries) under one stack bar (#1098).
   - The wide layout has panes. A feature sets the main pane (`set_primary_pane`). A pushed page is a one-level layer
     over the whole window with its own back, and a tab switch clears the tab (`ClearTabContext`).
   - A mode change converts one model into the other: `ShellHost::OnLayoutModeChanged`, and the `SyncLayoutMode` /

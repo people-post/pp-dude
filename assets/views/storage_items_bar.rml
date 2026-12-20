@@ -1,0 +1,10 @@
+<!-- Storage's pictures, videos and files page: its items in its stack's bar on phones (projects/nav-stacks § 3), Select
+     and, while selecting, Cancel (storage_items.rml has them in its own row in a split column). -->
+<div class="stack-bar-block" data-model="settings">
+  <div class="stack-bar-items row">
+    <button class="stack-bar-text-btn" type="button" data-if="!storage_selecting && !storage_list_empty"
+            data-event-click="storage_toggle_select()">{{i18n:settings.storage.manage.select}}</button>
+    <button class="stack-bar-text-btn" type="button" data-if="storage_selecting"
+            data-event-click="storage_toggle_select()">{{i18n:common.cancel}}</button>
+  </div>
+</div>

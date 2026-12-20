@@ -45,8 +45,8 @@ struct ShellLayout {
   /** The Contacts tab is there: with the rail (AL007); the capsule pushes the contacts page instead (NV006). */
   static bool ContactsTabShown(const ShellState& state);
   /**
-   * The wide layout's detail column: the view of the shown stack's top entry (a pushed page's key, "settings_detail" for
-   * a settings section, "chat"), else the tab's first page ("home" on Home; "" is the empty state of the other tabs).
+   * The wide layout's detail column: the view of the shown stack's top entry (a pushed page's key, "chat"), else the
+   * tab's first page ("home" on Home; "" is the empty state of the other tabs).
    */
   static std::string ColumnKey(const ShellState& state);
   /** The wide column has a back: its top is a pushed page, unless it is a list's pick with nothing under it. */

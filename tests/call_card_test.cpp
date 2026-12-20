@@ -231,7 +231,7 @@ protected:
     host_.RegisterPane(
         {.key = "chat", .rml_path = "views/chat.rml", .role = PaneRole::Primary, .provides_composer = true});
     host_.RegisterPane({.key = "contact_detail", .rml_path = "views/contact_detail.rml"});
-    host_.RegisterPane({.key = "settings_detail", .rml_path = "views/settings_detail.rml"});
+    host_.RegisterPane({.key = "settings_section", .rml_path = "views/settings_section.rml"}); // as ChatController does
     host_.RegisterPane({.key = "home", .rml_path = "views/home.rml"});
     host_.SetOpenChatThread([this]() { return open_thread_; });
     host_.SettleStartupCoverArm(); // the app has been running: no start's logo over the page
@@ -288,13 +288,10 @@ protected:
     while (ShellLayout::Stack(host_.State()).HasPages()) {
       host_.PopTransient();
     }
-    host_.ClearLocalBack("settings_detail");
     host_.CloseChat();
     if (key == "chat") {
       host_.OpenChatHere("t1");
-    } else if (key == "settings_detail") {
-      host_.PushLocalBack("settings_detail", []() {});
-    } else if (key == "contact_detail") {
+    } else if (key == "contact_detail" || key == "settings_section") {
       (void)host_.ShowPage({.key = key});
     } else if (!key.empty() && key != "home") {
       (void)host_.PushTransient({.key = key});
@@ -520,7 +517,7 @@ TEST_F(CallCardTest, EveryOtherPageShowsTheSameCardAtItsTop) {
   for (const Case& c :
        {Case{"another chat", "chat", NavTab::Sessions, "t2", "chat"},
         Case{"contact", "contact_detail", NavTab::Contacts, "", "contact_detail"},
-        Case{"settings", "settings_detail", NavTab::Me, "", "settings_detail"},
+        Case{"settings", "settings_section", NavTab::Me, "", "settings_section"},
         Case{"ai", "home", NavTab::Home, "", "home"}, Case{"empty", "", NavTab::Sessions, "", "empty"}}) {
     SCOPED_TRACE(c.what);
     Show(c.key, c.tab, c.thread);
@@ -1526,7 +1523,7 @@ TEST_F(CallCardTest, OnlyTheTilesInViewAreListedForFrames) {
   Click(Id("call-picture-hide"));
   EXPECT_FALSE(host_.CallPictureOnScreen());
   EXPECT_FALSE(host_.CallVisiblePeerStreams().has_value()) << "collapsed: no picture, no list (and the picture is off)";
-  Show("settings_detail", NavTab::Me);
+  Show("settings_section", NavTab::Me);
   EXPECT_FALSE(host_.CallVisiblePeerStreams().has_value()) << "another page";
 }
 
@@ -2411,7 +2408,7 @@ TEST_F(CallCardTest, TheChatsIconWearsAGreenDotWhileARingOrACallIsUpAndAnotherTa
   EXPECT_EQ(Count("shell-nav-call-dot"), 1);
   Show("chat", NavTab::Sessions);
   EXPECT_FALSE(host_.State().nav_badges.sessions_call) << "on the Chats tab itself the dot is not needed";
-  Show("settings_detail", NavTab::Me);
+  Show("settings_section", NavTab::Me);
   EXPECT_TRUE(host_.State().nav_badges.sessions_call);
   Show("home", NavTab::Home);
   EXPECT_TRUE(host_.State().nav_badges.sessions_call) << "any other tab";
@@ -2421,7 +2418,7 @@ TEST_F(CallCardTest, TheChatsIconWearsAGreenDotWhileARingOrACallIsUpAndAnotherTa
   EXPECT_TRUE(host_.State().nav_badges.sessions_call) << "in a call, on the AI tab";
   Show("chat", NavTab::Sessions);
   EXPECT_FALSE(host_.State().nav_badges.sessions_call);
-  Show("settings_detail", NavTab::Me);
+  Show("settings_section", NavTab::Me);
   EXPECT_TRUE(host_.State().nav_badges.sessions_call);
   End();
   EXPECT_FALSE(host_.State().nav_badges.sessions_call);

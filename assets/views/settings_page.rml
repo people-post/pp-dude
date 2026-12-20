@@ -1,0 +1,15 @@
+<!-- The page a section's row opens (security_page: the PIN page, Link a new device, the recovery phrase, the Advanced
+     pages, a pick-one page; SettingsController::OpenSecurityPage), pushed over the section in every column: stacked,
+     with the stack bar's back, title and "?" (settings_page_bar.rml); in a split, over the section in the detail column
+     with the column's back, under its title. -->
+<div class="settings-detail-panel stack" data-model="settings">
+  <div class="settings-detail-header row only-wide">
+    <p class="settings-header-title">{{security_page_title}}</p>
+    <button class="settings-q-btn settings-subpage-help" type="button"
+            data-if="security_page == 'choice' && choice_help_topic != ''"
+            data-event-click="ask_setting_help(choice_help_topic)"><svg class="settings-q-icon" src="../icons/v2/help-circle.svg" width="20" height="20"></svg></button>
+  </div>
+  <div class="settings-detail-view settings-subpage-view stack" id="settings-subpage-view">
+{{include:settings_subpages}}
+  </div>
+</div>

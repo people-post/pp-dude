@@ -83,8 +83,6 @@ std::string ShellLayout::StackBarView(const ShellState& state, const NavEntry* e
       return "chat";
     case NavEntryKind::Page:
       return entry->page.spec.key;
-    case NavEntryKind::Section:
-      return entry->section;
   }
   return {};
 }
@@ -128,8 +126,6 @@ std::string ShellLayout::ColumnKey(const ShellState& state) {
         return "chat";
       case NavEntryKind::Page:
         return top->page.spec.key;
-      case NavEntryKind::Section:
-        return "settings_detail"; // a section's own pages are drawn in it (settings_detail.rml)
     }
   }
   return state.nav_tab == NavTab::Home ? "home" : "";
@@ -168,8 +164,6 @@ bool ShellLayout::EntryHidesTabBar(const NavEntry& entry) {
       return true;
     case NavEntryKind::Page:
       return entry.page.spec.hides_tab_bar;
-    case NavEntryKind::Section:
-      return false;
   }
   return false;
 }

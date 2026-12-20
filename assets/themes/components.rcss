@@ -4583,8 +4583,7 @@ select selectbox option {
   pointer-events: none;
 }
 
-/* Settings on phones (settings.rml): the Me page stays under a settings page, which is laid over it, and a settings
-   page under a page pushed over it (Security > Change PIN); each covered one sits like every page a push covers. */
+/* Settings on phones (settings.rml): the Me page, under the settings pages pushed over it as under any pushed page. */
 .shell-layer-compact .settings-home-view {
   position: relative;
   z-index: 0;
@@ -4601,12 +4600,6 @@ select selectbox option {
   right: 0;
   bottom: 0;
   z-index: 1;
-}
-
-.shell-layer-compact .settings-home-view.settings-home-view--under,
-.shell-layer-compact .settings-detail-view.settings-detail-view--under {
-  transform: translateX(-30%);
-  pointer-events: none;
 }
 
 .shell-under-dim {
@@ -4730,6 +4723,20 @@ select selectbox option {
   height: 52dp;
   align-items: center;
   gap: 4dp;
+}
+
+/* A word in the bar (Storage's Select / Cancel), as the chat's forward bar has its Cancel. */
+.stack-bar-text-btn {
+  flex-shrink: 0;
+  min-width: 44dp;
+  height: 44dp;
+  padding: 0 12dp;
+  border: 0;
+  border-radius: 22dp;
+  font-size: 17dp;
+  white-space: nowrap;
+  background-color: transparent;
+  cursor: pointer;
 }
 
 /* The top entry's small title, centred clear of a round button on either side (12dp + 52dp + 8dp), bold as every phone
@@ -10767,33 +10774,24 @@ input.checkbox {
   min-height: 0;
 }
 
-.settings-detail-view {
-  transform: translateX(0);
-}
-
 /* The transfer page's explanation starts below the bar with the room a card would have. */
 .shell-layer-compact .settings-subpage-view .settings-transfer {
   padding-top: 14dp;
 }
 
-/* Stacked: settings_detail.rml sits in the settings home's slot (ShellHost::MountNavContent) and its pages are laid over
-   the home (against .settings-panel), so the slot and the panel around them take no room. */
+/* Stacked: a settings section and a page over it are pushed pages (settings_section.rml, settings_page.rml), as are
+   Storage's pages: each fills its page, its body scrolling under the stack bar. */
 .shell-layer-compact .settings-detail-panel {
-  display: block;
-  height: auto;
+  position: relative;
   padding: 0;
-  overflow: visible;
 }
 
-/* Stacked: a page pushed over a settings section (Security > Change PIN): it covers the section, which stays
-   underneath so a swipe back shows it. */
 .shell-layer-compact .settings-subpage-view {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 2;
 }
 
 .settings-detail-header {
@@ -11579,7 +11577,7 @@ input.checkbox {
 }
 
 /* Settings in a split column (design step 3, page B): the list column is the settings home (card, three groups) under a
-   title like the other lists; the picked row's section (settings_detail.rml) is in the detail column, as wide as the
+   title like the other lists; the picked row's section (settings_section.rml) is in the detail column, as wide as the
    phone's page, centred. */
 .column--wide .settings-panel {
   display: flex;
@@ -11630,14 +11628,9 @@ input.checkbox {
   padding: 0;
 }
 
-/* The section and the page a row opened from it take the column's width (their bodies centre their content); the page
-   takes the section's place. */
+/* The section and the page a row opened from it take the column's width (their bodies centre their content). */
 .column--wide .settings-detail-view {
   width: 100%;
-}
-
-.column--wide .settings-detail-view--under {
-  display: none;
 }
 
 .column--wide .settings-detail-panel .settings-detail-header {
@@ -11675,18 +11668,13 @@ input.checkbox {
   margin-right: auto;
 }
 
-/* The second level of the column: the page a row opened (settings_subpages.rml, stacked a pushed page) in place of the
-   section, under a bar with a back arrow. The bar is the section's bar with the arrow in front. */
+/* The page a row opened (settings_page.rml), pushed over the section in the column under the column's back. */
 .column--wide .settings-subpage-view {
   display: flex;
   flex-direction: column;
   flex: 1 1 0;
   min-height: 0;
   width: 100%;
-}
-
-.column--wide .settings-detail-header--page .settings-back-btn {
-  margin-right: 8dp;
 }
 
 /* The recovery phrase's page (the phone's compact rules, components.rcss, without its absolute placement): the lead on
@@ -19132,14 +19120,13 @@ textarea:composing ~ .prompt-composer-label,
   font-size: 14dp;
 }
 
-/* Page header of the deeper pages: back (desktop), title, Select / Cancel. */
+/* The deeper pages' own header in a split column (their back is the column's): title, Select / Cancel. */
 .storage-nav {
   align-items: center;
   min-height: 40dp;
   margin-bottom: 10dp;
 }
 
-.storage-nav-back,
 .storage-nav-action {
   flex-shrink: 0;
   align-items: center;
@@ -19150,9 +19137,6 @@ textarea:composing ~ .prompt-composer-label,
   background-color: transparent;
   font-size: 15dp;
   cursor: pointer;
-}
-
-.storage-nav-back-icon {
 }
 
 .storage-nav-title {

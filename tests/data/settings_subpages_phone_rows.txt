@@ -20,4 +20,4 @@ settings_subpages	{{include:settings_security_recovery}}
 settings_subpages	data-event-click="hide_recovery_phrase()"
 settings_subpages	{{i18n:settings.security.recovery.done}}
 # A pick-one page's "?", the stack bar's on phones since projects/nav-stacks nv4 (was in settings.rml's page bar).
-settings_subpage_bar	data-event-click="ask_setting_help(choice_help_topic)"
+settings_page_bar	data-event-click="ask_setting_help(choice_help_topic)"

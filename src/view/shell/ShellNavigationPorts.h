@@ -16,10 +16,6 @@ namespace pp::dude::view {
 struct ShellChromeSnapshot {
   ColumnLayout column_layout = ColumnLayout::Split;
   NavTab nav_tab = NavTab::Home;
-  /** Top transient pane is `settings_detail`. */
-  bool settings_detail_transient = false;
-  /** The wide column shows the settings section. */
-  bool settings_detail_primary = false;
   /** Top transient pane is `contact_detail`. */
   bool contact_detail_transient = false;
   /** The shown stack's top pushed page's view key ("" none). */
@@ -96,10 +92,8 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
   snap.nav_tab = state.nav_tab;
   snap.touch_platform = ViewOnMobile();
   const PaneState* top_page = ShellLayout::Stack(state).TopPage();
-  snap.settings_detail_transient = top_page && top_page->spec.key == "settings_detail";
   const bool wide = state.column_layout != ColumnLayout::Stacked;
   snap.primary_pane_key = wide ? ShellLayout::ColumnKey(state) : std::string();
-  snap.settings_detail_primary = snap.primary_pane_key == "settings_detail";
   snap.contact_detail_transient = top_page && top_page->spec.key == "contact_detail";
   snap.top_page_key = top_page ? top_page->spec.key : std::string();
   snap.contact_detail_primary = snap.primary_pane_key == "contact_detail";
@@ -121,13 +115,8 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
     snap.call_elapsed = state.call_in_progress.elapsed.c_str();
     snap.call_calling = state.call_in_progress.calling;
   }
-  InterruptionKind top = ShellInterruption::Top(state);
-  if (top == InterruptionKind::LiveSessionOn && state.call_in_progress.mode == CallChromeMode::Minimized) {
-    // Only the chip: what is over the chat is whatever the call was hiding in the order of layers.
-    ShellState without_call = state;
-    without_call.call_in_progress.active = false;
-    top = ShellInterruption::Top(without_call);
-  }
+  // A phone's call minimised to its chip is not the top (ShellInterruption::Top): what is over the chat is the rest.
+  const InterruptionKind top = ShellInterruption::Top(state);
   // Phones on Settings: the chat model may hold a chat kept on another tab's stack, which is not on screen.
   snap.layer_over_chat = (top != InterruptionKind::None && top != InterruptionKind::CompactChatOverlay) ||
                          (state.column_layout == ColumnLayout::Stacked && state.nav_tab == NavTab::Me);
@@ -165,9 +154,6 @@ struct ShellNavigationPorts {
    *  page's id; 0 when nothing was pushed (the tab, or the list already on top). */
   std::function<int()> open_contacts;
 
-  std::function<void(const std::string& id)> clear_local_back;
-  std::function<void(const std::string& id, std::function<void()> commit)> push_local_back;
-  std::function<bool(const std::string& id)> has_local_back;
   /** Settings (phone): a secret page is open over a section, so the tab bar is off (ShellHost::SetSecretPageOpen). */
   std::function<void(bool open)> set_secret_page_open;
 
@@ -187,7 +173,7 @@ struct ShellNavigationPorts {
   std::function<void()> pop_all_transients;
   /** The shown stack's chat goes: its list shows (ShellHost::CloseChat). */
   std::function<void()> close_chat;
-  /** Instant dismiss (Escape / local-back commit). Returns true when consumed. */
+  /** Instant dismiss (Escape, a back button). Returns true when consumed. */
   std::function<bool()> request_dismiss_instant;
   std::function<void()> refresh_dismiss_gestures;
   std::function<void()> request_remount_nav_rail;

@@ -63,7 +63,6 @@ enum class DismissStyle { Instant, Animated };
 
 enum class DismissTarget {
   None,
-  LocalBack,
   CompactChatOverlay,
   AuxiliarySheet,
   Transient,
@@ -271,15 +270,11 @@ public:
   /**
    * Single dismiss entry for Escape, back buttons, and swipe gestures.
    * Animated style schedules CommitDismiss after the exit transition.
-   * When `force` is set, that target is dismissed (sheet swipe ignores local back).
+   * When `force` is set, that target is dismissed.
    */
   bool RequestDismiss(DismissStyle style = DismissStyle::Instant, DismissTarget force = DismissTarget::None);
   bool HandleDismiss();
 
-  /** Nested back within the current interruption (e.g. settings list→detail). */
-  void PushLocalBack(const std::string& id, std::function<void()> commit);
-  bool ClearLocalBack(const std::string& id);
-  bool HasLocalBack(const std::string& id) const;
   void RefreshDismissGestures();
 
   /** Full window-model refresh (e.g. after SyncLayout remount). Prefer domain helpers. */

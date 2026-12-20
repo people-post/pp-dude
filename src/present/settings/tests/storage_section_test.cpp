@@ -54,10 +54,11 @@ TEST(StorageSectionTest, AutoDownloadIsThreeRowsInPlaceAndTheBulkButtonsAreGone)
   EXPECT_EQ(CountOf(rml, "data-if=\"attachment_auto_toggles_visible\""), 2u);
   EXPECT_NE(rml.find("toggle_attachment_auto_wifi()"), std::string::npos);
   EXPECT_NE(rml.find("toggle_attachment_auto_cellular()"), std::string::npos);
-  // The deeper pages live in the same section.
-  for (const char* page : {"storage_page == 'main'", "storage_page == 'manage'", "storage_page == 'items'"}) {
-    EXPECT_EQ(CountOf(rml, page), 1u) << page;
-  }
+  // The deeper pages are pages of their own, pushed over the section (StorageManagerController::OpenManage).
+  EXPECT_EQ(rml.find("storage_page =="), std::string::npos);
+  EXPECT_EQ(CountOf(rml, "storage_open_manage()"), 1u);
+  EXPECT_NE(ReadView("storage_manage.rml").find("storage_open_chat(chat_index)"), std::string::npos);
+  EXPECT_NE(ReadView("storage_items.rml").find("storage_tap_cell("), std::string::npos);
 }
 
 TEST(StorageSectionTest, TheMainPageFollowsTheMockupGroups) {

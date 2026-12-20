@@ -24,11 +24,11 @@ namespace pp::dude::present {
 
 /**
  * Me → Storage (DEV/PLAN-storage-manager.md): the usage bar on the first page, "Manage storage" (chats by size,
- * files over 5 MB) and one chat's photos / videos / files with select-and-delete. The three pages live in the
- * storage section (`storage_page`: main / manage / items); each deeper page and select mode puts a step on the
- * shell's back stack, so the phone's back (header button, swipe, system back) and Escape go up one step, and the
- * page's own back button does the same on a desktop. Its fields are part of the settings model; the ports are the
- * controller's, read when used.
+ * files over 5 MB) and one chat's photos / videos / files with select-and-delete. The first page is the storage
+ * section; Manage storage (storage_manage.rml) and a chat's items (storage_items.rml) are pages pushed over it
+ * (`storage_page`: main / manage / items), so their back is the stack's (button, swipe, system back, Escape). Select
+ * mode is the items page's own: Cancel ends it, a back leaves the page. Its fields are part of the settings model;
+ * the ports are the controller's, read when used.
  *
  * UI thread.
  */
@@ -48,10 +48,12 @@ public:
   void Bind(ui::DataModelConstructor& ctor);
   /** The storage section was chosen: back to its first page, nothing selected, everything counted again. */
   void Enter();
-  /** Another section was chosen: the deeper pages close and their back steps go. */
+  /** Another section was chosen: the deeper pages close. */
   void Reset();
-  /** The shell dropped its back stack (phone / desktop layout switch): put this page's steps on it again. */
-  void RestoreBackStack();
+  /** A pushed page went (its back, a swipe, the section closing): Storage shows the page under it. */
+  void OnPagePopped(const std::string& key, int page_id);
+  /** The stack bar's title for Storage's page `key`; "" for another view. */
+  std::string PageTitle(const std::string& key) const;
 
   void OpenManage();
   void OpenLarge();
@@ -64,8 +66,6 @@ public:
   void ToggleSelect();
   /** Long press on a cell (or a file row): selecting starts with it picked. */
   void PickByLongPress(int index);
-  /** The page's back button: leaves select mode first, then goes up one page. */
-  void Back();
   void DeleteSelected();
 
   const std::string& Page() const { return view().page; }
@@ -97,7 +97,7 @@ private:
   void SelectionChanged();
   void UpdateSelectionLabel();
   void EnterSelect();
-  void ExitSelect(bool clear_back_step);
+  void ExitSelect();
   void OpenItem(const StoredAttachmentItem& item);
   /** A sound file's row was tapped: play, pause or resume it in place (one at a time; it stops when the page goes). */
   void ToggleAudio(const StoredAttachmentItem& item);
@@ -107,8 +107,8 @@ private:
   void ApplyAudioToRows();
   IAudioFilePlayer* AudioPlayer();
   void PerformDelete(std::vector<StoredAttachmentRef> refs);
-  void PushBackStep(const char* id, std::function<void()> commit);
-  void ClearBackStep(const char* id);
+  /** Closes pushed page `page_id` (and the pages over it), forgotten first so its notice is not taken for a back. */
+  void ClosePage(int& page_id);
   std::vector<StoredAttachmentItem> SelectedItems() const;
   void DirtyAll();
 
@@ -131,6 +131,9 @@ private:
   uint64_t refresh_seq_ = 0;
 
   // Page state.
+  /** The pushed pages (-1 none). */
+  int manage_page_id_ = -1;
+  int items_page_id_ = -1;
   bool items_large_ = false;
   std::string items_thread_;
   std::vector<StoredAttachmentItem> page_all_;  // the open chat's items (or the large list), every kind

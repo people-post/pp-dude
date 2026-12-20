@@ -1041,8 +1041,7 @@ void ShellHost::ClearTabContext(const bool keep_compact_chat) {
     CloseAskSideWhenNoChat();
   }
   for (NavStack& stack : state_.nav_stacks) {
-    // Top first, each pushed page's owner is told it is gone (New chat / Add contact flags) and each section's own back
-    // runs (a section goes by one path, however it goes).
+    // Top first, each pushed page's owner is told it is gone (New chat / Add contact flags, a settings section).
     PopStackToChat(stack);
   }
   state_.secret_page_open = false;
@@ -1132,12 +1131,8 @@ void ShellHost::SelectNavTabToOpen(const NavTab tab) {
 }
 
 void ShellHost::PopStackToChat(NavStack& stack) {
-  for (const NavEntry* top = stack.Top(); top && top->kind != NavEntryKind::Chat; top = stack.Top()) {
-    if (top->kind == NavEntryKind::Page) {
-      PopPageQuietly(stack); // its owner hears it go
-    } else if (std::optional<NavEntry> section = stack.PopSection(); section && section->pop_section) {
-      section->pop_section(); // the view under it comes back
-    }
+  while (PopPageQuietly(stack)) {
+    // each page's owner hears it go, top first; the chat stays
   }
 }
 
@@ -1322,18 +1317,14 @@ void ShellHost::SetLargeTitleCollapsed(const bool collapsed) {
 }
 
 void ShellHost::ShowStackTopBar() {
-  // The element that holds the top page and its scroller: the pushed layer, or a settings page's view in settings.rml
-  // (a section; a page over it and a licence's text share the second).
+  // The element that holds the top page and its scroller: the pushed layer.
   const NavEntry* top = state_.column_layout == ColumnLayout::Stacked ? ShellLayout::Stack(state_).Top() : nullptr;
   if (!top) {
     nav_bar_scroll_.ShowTop(ShellNavBarScroll::Top::FirstPage);
   } else if (top->kind == NavEntryKind::Chat) {
     nav_bar_scroll_.ShowTop(ShellNavBarScroll::Top::Chat);
-  } else if (top->kind == NavEntryKind::Page) {
-    nav_bar_scroll_.ShowTop(ShellNavBarScroll::Top::Page, "shell-transient-layer");
   } else {
-    nav_bar_scroll_.ShowTop(ShellNavBarScroll::Top::Page,
-                            top->section == "settings_detail" ? "settings-detail-view" : "settings-subpage-view");
+    nav_bar_scroll_.ShowTop(ShellNavBarScroll::Top::Page, "shell-transient-layer");
   }
 }
 
@@ -1776,15 +1767,9 @@ DismissTarget ShellHost::ResolveDismissTarget() const {
     case InterruptionKind::None:
       break;
   }
-  // Under the layers, the stack's top entry, whatever it is: a section opened over a pushed page goes before the page,
-  // a page pushed over a section before the section.
-  if (const NavEntry* top = ShellLayout::Stack(state_).Top()) {
-    if (top->kind == NavEntryKind::Section) {
-      return DismissTarget::LocalBack;
-    }
-    if (top->kind == NavEntryKind::Page) {
-      return DismissTarget::Transient;
-    }
+  // Under the layers, the stack's top page.
+  if (const NavEntry* top = ShellLayout::Stack(state_).Top(); top && top->kind == NavEntryKind::Page) {
+    return DismissTarget::Transient;
   }
   if (interruption == InterruptionKind::AuxiliarySheet) {
     return DismissTarget::AuxiliarySheet; // the chat's sheet, over the chat
@@ -1802,13 +1787,6 @@ ui::Element* ShellHost::PageElementFor(DismissTarget target) const {
   }
   const char* id = nullptr;
   switch (target) {
-    case DismissTarget::LocalBack:
-      if (const NavEntry* section = ShellLayout::Stack(state_).TopSection()) {
-        id = section->section == "settings_detail"    ? "settings-detail-view"
-             : section->section == "settings_subpage" ? "settings-subpage-view"
-                                                      : nullptr;
-      }
-      break;
     case DismissTarget::Transient:
       id = "shell-transient-layer";
       break;
@@ -1928,9 +1906,7 @@ void ShellHost::PlayPageEnter(const char* element_id) {
   const std::string_view id(element_id);
   ui::Element* under = id == "shell-chat-overlay"      ? UnderPageFor(DismissTarget::CompactChatOverlay)
                        : id == "shell-transient-layer" ? UnderPageFor(DismissTarget::Transient)
-                       : id == "settings-detail-view" || id == "settings-subpage-view"
-                           ? UnderPageFor(DismissTarget::LocalBack)
-                           : nullptr;
+                                                       : nullptr;
   StackSlide(context_->GetDocument(0)->GetElementById(element_id), under, state_.column_width_dp).Play(1.f, 0.f);
 }
 
@@ -1956,14 +1932,6 @@ ui::Element* ShellHost::UnderPageFor(DismissTarget target) const {
       }
       ui::Element* chat = doc->GetElementById("shell-chat-overlay");
       return chat && chat->IsClassSet("shell-chat-overlay--under") ? chat : nav_page();
-    }
-    case DismissTarget::LocalBack: {
-      // settings.rml keeps the Me page under a settings page, and that page under a page pushed over it.
-      const NavEntry* section = ShellLayout::Stack(state_).TopSection();
-      const std::string top = section ? section->section : std::string();
-      return top == "settings_subpage"  ? doc->GetElementById("settings-detail-view")
-             : top == "settings_detail" ? doc->GetElementById("settings-home-view")
-                                        : nullptr;
     }
     default:
       return nullptr;
@@ -1994,18 +1962,6 @@ void ShellHost::CommitDismiss(DismissTarget target) {
   switch (target) {
     case DismissTarget::None:
       return;
-    case DismissTarget::LocalBack: {
-      std::optional<NavEntry> entry = ShellLayout::Stack(state_).PopSection();
-      if (!entry) {
-        return;
-      }
-      if (entry->pop_section) {
-        entry->pop_section();
-      }
-      // commit schedules RefreshDismissGestures after the detail DOM updates.
-      DirtyNavChrome();
-      return;
-    }
     case DismissTarget::CompactChatOverlay:
       CloseChat();
       return;
@@ -2113,43 +2069,8 @@ bool ShellHost::HandleDismiss() {
     CloseAskSide(/*by_user=*/true);
     return true;
   }
-  // Then RequestDismiss: (2) a settings page (local back), a layer, a pushed page, the auxiliary sheet or the chat
-  // overlay; (3) nothing left (a tab's first page): the caller's own (PlatformNavigation minimises on phones).
+  // Then RequestDismiss: (2) a layer, a pushed page, the auxiliary sheet or the chat overlay; (3) nothing left (a tab's first page): the caller's own (PlatformNavigation minimises on phones).
   return RequestDismiss(DismissStyle::Instant);
-}
-
-void ShellHost::PushLocalBack(const std::string& id, std::function<void()> commit) {
-  if (id.empty()) {
-    return;
-  }
-  ShellLayout::Stack(state_).PushSection(id, std::move(commit));
-  SyncStackBar();
-  RefreshDismissGestures();
-  if (id == "settings_detail") {
-    PlayPageEnter("settings-detail-view"); // the inline detail is already in the DOM here
-  } else if (id == "settings_subpage") {
-    PlayPageEnter("settings-subpage-view"); // likewise the page pushed over a settings section
-  }
-}
-
-bool ShellHost::ClearLocalBack(const std::string& id) {
-  bool removed = false;
-  for (NavStack& stack : state_.nav_stacks) {
-    removed = stack.RemoveSection(id) || removed;
-  }
-  if (removed) {
-    if (pending_dismiss_ && pending_dismiss_->target == DismissTarget::LocalBack) {
-      pending_dismiss_.reset();
-    }
-    SyncStackBar();
-    RefreshDismissGestures();
-  }
-  return removed;
-}
-
-bool ShellHost::HasLocalBack(const std::string& id) const {
-  return std::any_of(state_.nav_stacks.begin(), state_.nav_stacks.end(),
-                     [&id](const NavStack& stack) { return stack.HasSection(id); });
 }
 
 void ShellHost::RefreshDismissGestures() {
@@ -2249,16 +2170,14 @@ void ShellHost::SyncStackBar() {
   std::string top = compact ? std::string(ShellLayout::NavTabString(state_.nav_tab)) : std::string();
   const NavEntry* entry = compact ? stack.Top() : nullptr;
   if (entry) {
-    top += entry->kind == NavEntryKind::Chat   ? "/chat:" + entry->thread_id
-           : entry->kind == NavEntryKind::Page ? "/page:" + std::to_string(entry->page.id)
-                                               : "/section:" + entry->section;
+    top += entry->kind == NavEntryKind::Chat ? "/chat:" + entry->thread_id : "/page:" + std::to_string(entry->page.id);
   }
   if (top != stack_bar_top_) {
     stack_bar_top_ = std::move(top);
     MountStackBarBlocks();
     ShowStackTopBar();
-    // A slide that ended hidden (a pop with no remount: a settings section) leaves its values on the bar's parts; the
-    // new top's start from the stylesheet. A push about to play sets its own start.
+    // A slide that ended hidden (a pop with no remount) leaves its values on the bar's parts; the new top's start from
+    // the stylesheet. A push about to play sets its own start.
     if (compact && context_ && context_->GetNumDocuments() > 0) {
       for (const char* id : {"shell-stack-back", "shell-stack-title", "shell-stack-title-under", "shell-stack-block",
                              "shell-stack-block-under"}) {
@@ -3478,12 +3397,15 @@ void ShellHost::ApplySafeAreaLayout() {
                                            [](const OverlayEntry& overlay) { return overlay.modal; }));
   if (ui::Element* strip = doc->GetElementById("shell-statusbar-strip")) {
     // The strip takes the colour of the page under it, so the inset does not end in a line: the Home root's dock, the
-    // grouped Me page, New chat's grouped page, Add contact's bar (one rule each, colors.rcss.tmpl). Anything else (the
-    // Chats bar with its own material, a chat) keeps the body colour.
+    // grouped Me page and Settings' grouped pages over it, New chat's grouped page, Add contact's bar (one rule each,
+    // colors.rcss.tmpl). Anything else (the Chats bar with its own material, a chat) keeps the body colour.
     std::string surface;
     if (state_.column_layout == ColumnLayout::Stacked && state_.overlay_stack.empty()) {
       if (const PaneState* page = ShellLayout::Stack(state_).TopPage()) {
-        surface = page->spec.key;
+        const std::string& key = page->spec.key;
+        const bool grouped_settings =
+            key == "settings_section" || key == "settings_page" || key == "storage_manage" || key == "storage_items";
+        surface = grouped_settings ? "me" : key;
       } else if (!ShellLayout::ChatOpen(state_) && state_.nav_tab == NavTab::Home) {
         surface = "home";
       } else if (state_.nav_tab == NavTab::Me) {
@@ -4040,13 +3962,6 @@ void ShellHost::MountNavContent() {
   if (!body.empty()) {
     RmlMount::MountInner(target, body);
   }
-  // Stacked, the settings home has the open section laid over it (settings_detail.rml in its slot); a split shows the
-  // section in the detail column (MountPaneBodies), and the slot stays empty.
-  if (state_.column_layout == ColumnLayout::Stacked) {
-    if (ui::Element* slot = target->GetElementById("settings-detail-slot")) {
-      RmlMount::MountInner(slot, ViewCatalog::LoadBody("settings_detail"));
-    }
-  }
 }
 
 void ShellHost::MountComposer() {
@@ -4161,47 +4076,12 @@ void ShellHost::AttachSwipeBackGesture() {
     return;
   }
 
-  // Under the layers the stack's top entry takes the swipe: a settings section (its view slides), or a pushed page.
-  // The stack bar's parts move with it (StackBarTracks).
+  // Under the layers the stack's top page takes the swipe. The stack bar's parts move with it (StackBarTracks).
   options.also = StackBarTracks();
   for (const Slide::Track& track : KeyboardTracks(PageWidthDp(PageElementFor(ResolveDismissTarget())))) {
     options.also.push_back(track);
   }
   const NavEntry* top = ShellLayout::Stack(state_).Top();
-  const bool section_on_top = top && top->kind == NavEntryKind::Section;
-  if (section_on_top && HasLocalBack("settings_subpage")) {
-    // A page pushed over a settings section (Security > Change PIN): it slides, the section stays under it.
-    ui::Element* page = doc->GetElementById("settings-subpage-view");
-    ui::Element* listen = doc->GetElementById("pane-body-settings");
-    if (page && listen) {
-      options.chrome_classes = {}; // the page's bar is the stack bar, above it
-      options.transform_target = page;
-      options.content_root = page;
-      options.under = UnderPageFor(DismissTarget::LocalBack);
-      options.require_edge = false;
-      swipe_back_gesture_.Attach(listen, context_, std::move(options),
-                                 [slide_out]() { slide_out(DismissTarget::LocalBack); });
-      return;
-    }
-  }
-
-  if (section_on_top && HasLocalBack("settings_detail")) {
-    ui::Element* detail = doc->GetElementById("settings-detail-view");
-    // Listen on the pane body (full page width) so the 12dp settings-panel padding
-    // and true screen-left edge still arm swipe-back; slide only the detail view.
-    ui::Element* listen = doc->GetElementById("pane-body-settings");
-    if (detail && listen) {
-      options.chrome_classes = {}; // the page's bar is the stack bar, above it
-      options.transform_target = detail;
-      options.content_root = detail;
-      options.under = UnderPageFor(DismissTarget::LocalBack);
-      options.require_edge = false;
-      swipe_back_gesture_.Attach(listen, context_, std::move(options),
-                                 [slide_out]() { slide_out(DismissTarget::LocalBack); });
-      return;
-    }
-  }
-
   if (top && top->kind == NavEntryKind::Page) {
     if (state_.column_layout == ColumnLayout::Stacked && top->page.spec.key == "new_chat") {
       if (ui::Element* list = doc->GetElementById("new-chat-list")) {

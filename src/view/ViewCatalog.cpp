@@ -71,7 +71,10 @@ const std::unordered_map<std::string, std::string>& KnownKeys() {
       {"account_sheet", "views/account_sheet.rml"},
       {"emoji_picker", "views/emoji_picker.rml"},
       {"settings", "views/settings.rml"},
-      {"settings_detail", "views/settings_detail.rml"},
+      {"settings_section", "views/settings_section.rml"},
+      {"settings_page", "views/settings_page.rml"},
+      {"storage_manage", "views/storage_manage.rml"},
+      {"storage_items", "views/storage_items.rml"},
       {"settings_sections", "views/settings_sections.rml"},
       {"settings_subpages", "views/settings_subpages.rml"},
       {"settings_section_profile", "views/settings_section_profile.rml"},
@@ -97,7 +100,8 @@ const std::unordered_map<std::string, std::string>& KnownKeys() {
       {"chat_bar", "views/chat_bar.rml"},
       {"sidebar_bar", "views/sidebar_bar.rml"},
       {"contacts_bar", "views/contacts_bar.rml"},
-      {"settings_subpage_bar", "views/settings_subpage_bar.rml"},
+      {"settings_page_bar", "views/settings_page_bar.rml"},
+      {"storage_items_bar", "views/storage_items_bar.rml"},
   };
   return keys;
 }

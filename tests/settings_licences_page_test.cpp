@@ -1,6 +1,5 @@
 // Help → Open-source licences: a row opens its licence on a document page of its own (open_document), pushed like any
-// page, so its back and its swipe are the stack's. The list stays the settings page it was; no local back of its own
-// (the "settings_licence" step that swapped the text in over the list is gone).
+// page, so its back and its swipe are the stack's. The list stays the settings page it was, under the licence's page.
 #include "common/runtime/AppRuntime.h"
 #include "config/Config.h"
 #include "config/SessionStore.h"
@@ -9,6 +8,8 @@
 #include "present/settings/SettingsCommands.h"
 #include "present/settings/SettingsController.h"
 #include "view/shell/DataModelHost.h"
+
+#include "FakePageStack.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>
@@ -94,7 +95,8 @@ protected:
       chrome.nav_tab = NavTab::Me;
       return chrome;
     };
-    nav.push_local_back = [this](const std::string& id, std::function<void()>) { local_backs_.push_back(id); };
+    pages_.Bind(nav);
+    pages_.on_popped = [this](const std::string& key, const int page_id) { settings_.OnShellPagePopped(key, page_id); };
     settings_.BindShellNavigation(std::move(nav));
     SettingsHost& host = settings_;
     host.UiState().show_advanced_settings = "off";
@@ -157,7 +159,7 @@ protected:
   SessionStore store_;
   SettingsController settings_;
   std::vector<Document> opened_;
-  std::vector<std::string> local_backs_;
+  FakePageStack pages_;
 };
 
 TEST_F(SettingsLicencesPageTest, ALicenceOpensOnADocumentPageOfItsOwn) {
@@ -171,9 +173,9 @@ TEST_F(SettingsLicencesPageTest, ALicenceOpensOnADocumentPageOfItsOwn) {
   EXPECT_FALSE(opened_[0].title.empty()) << "titled with the component's name";
   EXPECT_EQ(opened_[0].format, DocumentFormat::Markdown);
   EXPECT_FALSE(opened_[0].bytes.empty());
-  EXPECT_EQ(std::count(local_backs_.begin(), local_backs_.end(), "settings_subpage"), 1) << "the list's own step";
-  EXPECT_EQ(std::count(local_backs_.begin(), local_backs_.end(), "settings_licence"), 0) << "the licence is a page";
-  EXPECT_EQ(settings_.SectionTitle("settings_subpage"), "Open-source licences") << "the list keeps its title";
+  EXPECT_EQ(pages_.Keys(), (std::vector<std::string>{"settings_section", "settings_page"}))
+      << "Help, then the list; the licence's page is the document pages' own";
+  EXPECT_EQ(settings_.PageTitle("settings_page"), "Open-source licences") << "the list keeps its title";
   EXPECT_EQ(std::string(document_->GetElementById("page")->GetInnerRML().c_str()), "licences") << "the list stays";
   Click("none");
   EXPECT_EQ(opened_.size(), 1u) << "no such row: nothing opens";

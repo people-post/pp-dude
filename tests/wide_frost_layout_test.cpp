@@ -69,8 +69,6 @@ ShellState Wide(const NavTab tab, const char* primary) {
     state.panes.push_back({.spec = {.key = primary, .rml_path = "views/chat.rml", .provides_composer = chat}, .id = 1});
     if (chat) {
       ShellLayout::Stack(state).OpenChat("t1");
-    } else if (std::string(primary) == "settings_detail") {
-      ShellLayout::Stack(state).PushSection("settings_detail", {});
     } else {
       ShellLayout::Stack(state).PushPage({.spec = state.panes.back().spec, .id = 2, .picked = true});
     }
@@ -146,7 +144,7 @@ protected:
     Fill(root, "pane-body-ai_list", Asset("views/ai_list.rml"));
     Fill(root, "pane-body-home", Asset("views/home.rml"));
     Fill(root, "pane-body-settings", Asset("views/settings.rml"));
-    Fill(root, "pane-body-settings_detail", Asset("views/settings_detail.rml"));
+    Fill(root, "pane-body-settings_section", Asset("views/settings_section.rml"));
     Fill(root, "settings-section-mount", Asset("views/settings_section_appearance.rml"));
     const std::string width = wide ? std::to_string(window_w_) + "dp" : "390dp";
     const std::string rml =
@@ -483,7 +481,7 @@ TEST_F(WideFrostLayoutTest, EveryWidePageKeepsToTwoBlurredRegionsAtMost) {
   const std::vector<Page> pages = {
       {"chat", Wide(NavTab::Sessions, "chat"), 2U},
       {"chats list, nothing picked", Wide(NavTab::Sessions, ""), 0U},
-      {"settings, Appearance", Wide(NavTab::Me, "settings_detail"), 0U},
+      {"settings, Appearance", Wide(NavTab::Me, "settings_section"), 0U},
       {"AI", home, 0U},
       {"AI conversation", Wide(NavTab::Home, "chat"), 2U},
   };
@@ -540,7 +538,7 @@ TEST_F(WideFrostLayoutTest, TheTransparencyRowIsOnTheWideAppearancePageInThePhon
   EXPECT_LT(theme, transparency); // release 1 hides the Language row between them
   EXPECT_EQ(Count(section, "toggle_transparency()"), 1U);
 
-  Load(Wide(NavTab::Me, "settings_detail"));
+  Load(Wide(NavTab::Me, "settings_section"));
   ui::ElementList switches;
   document_->QuerySelectorAll(switches, "#settings-section-mount .settings-switch");
   ui::Element* row = nullptr;

@@ -61,6 +61,9 @@ std::string SectionView(const std::string& id, bool with_pushed_page = false) {
     text += "\n" + ReadAsset("views/settings_security_pin.rml");
   } else if (with_pushed_page && id == "devices") {
     text += "\n" + ReadAsset("views/settings_security_transfer.rml");
+  } else if (with_pushed_page && id == "storage") {
+    // Manage storage and a chat's items are pages pushed over the section (StorageManagerController).
+    text += "\n" + ReadAsset("views/storage_manage.rml") + "\n" + ReadAsset("views/storage_items.rml");
   }
   const std::string marker = "{{include:";
   for (size_t at = text.find(marker); at != std::string::npos; at = text.find(marker)) {
