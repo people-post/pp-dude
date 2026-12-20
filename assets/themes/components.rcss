@@ -14202,6 +14202,61 @@ input.checkbox {
   margin: 14dp 0;
 }
 
+/* Bold, italic and code inside a block's text (DocumentMarkup). Bold is Inter's; there is no italic or monospace face
+   yet, so italic stays upright and code is set off by a light fill. */
+.document-bold {
+  font-family: Inter;
+  font-weight: bold;
+}
+
+.document-italic {
+  font-style: italic;
+}
+
+.document-code {
+  padding: 0 3dp;
+  border-radius: 4dp;
+  font-size: 13dp;
+}
+
+/* A table: cells with a hairline grid, header cells bold on a fill; one wider than the page scrolls sideways. */
+.document-block--table .document-rich {
+  overflow-x: auto;
+}
+
+/* One hairline between cells (the engine has no border-collapse): the table draws the top and left, each cell its
+   right and bottom. */
+.document-table {
+  display: table;
+  border-width: 1dp 0 0 1dp;
+  font-size: 14dp;
+  line-height: 19dp;
+}
+
+.document-table tr {
+  display: table-row;
+}
+
+/* Each column's share of the width, by its longest text (DocumentMarkup writes the widths). */
+.document-table col {
+  display: table-column;
+}
+
+/* A cell breaks its text at spaces only: a word too long for the page widens its column, and the table scrolls. Its
+   padding is counted in a short column's width (DocumentMarkup's kCellSpareEms). */
+.document-cell {
+  display: table-cell;
+  padding: 4dp 8dp;
+  border-width: 0 1dp 1dp 0;
+  min-width: 32dp;
+  word-break: normal;
+}
+
+.document-cell--head {
+  font-family: Inter;
+  font-weight: bold;
+}
+
 .blocked-page {
   height: 100%;
   overflow-y: auto;

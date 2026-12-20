@@ -1,5 +1,5 @@
 # The document readers' libFuzzer targets (projects/in-app-reader IR005; cmake/Fuzz.cmake): each reader's sources
-# compiled in, its seeds under corpus/<target>.
+# compiled in, and the view's markup of their blocks (BlockChecks.h); its seeds under corpus/<target>.
 set(readers
     ${CMAKE_CURRENT_SOURCE_DIR}/../CjkRadicals.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../DocumentBlocks.cpp
@@ -8,7 +8,8 @@ set(readers
     ${CMAKE_CURRENT_SOURCE_DIR}/../PdfFilters.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../PdfFonts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../PdfObjects.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/../PdfText.cpp)
+    ${CMAKE_CURRENT_SOURCE_DIR}/../PdfText.cpp
+    ${PROJECT_SOURCE_DIR}/src/view/document/DocumentMarkup.cpp)
 
 foreach(target document_bytes_fuzz text_blocks_fuzz markdown_blocks_fuzz html_blocks_fuzz pdf_blocks_fuzz)
   pp_add_fuzz_target(${target}

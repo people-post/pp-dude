@@ -4,6 +4,7 @@
 #include "present/settings/ThirdPartyNotices.h"
 
 #include "present/document/DocumentBlocks.h"
+#include "present/document/tests/DocumentBlockPrint.h"
 
 #include <gtest/gtest.h>
 
@@ -86,9 +87,9 @@ TEST(ThirdPartyNoticesTest, ASectionReadsAsMarkdownWithItsLicenceTextKept) {
   ASSERT_FALSE(notices.empty());
   using Kind = DocumentBlock::Kind;
   const std::vector<DocumentBlock> expected = {
-      {Kind::Item, 0, "\xE2\x80\xA2", "Version: 1.2"},
-      {Kind::Item, 0, "\xE2\x80\xA2", "Licence: ISC"},
-      {Kind::Heading, 3, "", "third_party/quirc/LICENSE"},
+      {Kind::Item, 0, "\xE2\x80\xA2", "Version: 1.2", {{0, kDocumentBold}, {8, 0}}},
+      {Kind::Item, 0, "\xE2\x80\xA2", "Licence: ISC", {{0, kDocumentBold}, {8, 0}, {9, kDocumentCode}}},
+      {Kind::Heading, 3, "", "third_party/quirc/LICENSE", {{0, kDocumentCode}}},
       {Kind::Code, 0, "", "quirc -- QR-code recognition library\n\n### not a heading inside a fence"},
   };
   EXPECT_EQ(MarkdownBlocks(Section(text, notices[0])), expected);

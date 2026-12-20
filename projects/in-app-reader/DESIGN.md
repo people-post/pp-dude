@@ -111,15 +111,46 @@ reader in `present/document` (`HtmlBlocks`), one pass, no tree kept: a stack of 
   page in another encoding (Shift JIS, GBK, ...) is unreadable, with IR002's offer. A NUL makes it unreadable.
 - Blocks: `h1`–`h6` headings (4 to 6 show as 3); `p` and the other block elements break paragraphs; `br` keeps a line
   break (a Lines block); `li` an item with "•" or its number (`ol start`); `blockquote` a quote; `pre` code with its
-  spaces; a table's rows as code, cells split by " | "; `hr` a rule. White space is collapsed outside `pre`.
+  spaces; a table a Table block (below); `hr` a rule. White space is collapsed outside `pre`.
 - Text: character references (numeric and the common named ones) decoded; a picture shows its `alt` text in
-  brackets; a link keeps its words (a tappable link waits for inline links in blocks, which Markdown would use too).
+  brackets; a link keeps its words (a tappable link waits for inline links in blocks). Bold, italic and code are kept
+  (below). A heading's leading number label (a first `span` with the title after it) gets a space before the title;
+  other sibling `span`s stay joined, as rich-text exports cut words into them.
 - Dropped with their content: `head` (its `title` too: the bar shows the file name), `script`, `style`, `template`,
   `noscript`, `iframe`, `object`, `embed`, `svg`, `math`, `canvas`, `select`, `textarea`, `button`.
 - Nothing is fetched, nothing runs. A page with no text left says it shows nothing without its scripts, with IR002's
   offer.
 - Bounded (IR005): one pass over at most 8 MiB, open elements at most 256 deep (deeper tags are ignored, their text
   kept), and a fuzz target in the sanitizer job.
+
+## Structure the app lays out (IR010)
+
+A block carries its inline styles and, for a table, its cells; the page draws them from markup the view writes.
+
+- Styles: `DocumentStyleRun`s (from a byte on, bold, italic and code as bits), at most 1024 a text (the rest plain).
+  HTML: `b`/`strong`, `i`/`em`, `code`/`kbd`/`samp`/`tt`, each counted at most 32 deep; none inside `pre`. A space
+  between two styles is in what both share (`at <b>8 am</b> and` bolds no space). Markdown: `` `code` ``, `**bold**`,
+  `*italic*` (or `_`, never inside a word; three marks both), over a line's end too; an emphasis never closed and a
+  mark after a backslash are their characters; links and images by their words. Linear in the text whatever it holds.
+- Tables (`Kind::Table`): rows of `DocumentCell` (text, styles, header, `colspan`, `rowspan` clamped to 1..16); the
+  block's text is the same rows, cells split by " | ". HTML: `td`/`th` of the outer table (an inner table is its
+  cell's text), an empty cell keeps its place, the `caption` a paragraph above. Markdown: a header row, its `|---|` row,
+  then rows; `\|` is a pipe in a cell. A table of more than 4096 cells, or Markdown lines with no `|---|` row, is shown
+  as its text (a code block).
+- Long blocks (`SplitLongBlocks`): a styled text's runs go with its parts; a long table is cut between rows into
+  tables (a row span stops at its part's end); a row too long for a block alone is shown as text.
+- The page (`view/document/DocumentMarkup`): plain blocks are bound as text, as before. A styled block or a table is
+  drawn from markup the model writes for the rows in the window only: the app's own elements and classes
+  (`document-bold`, `document-italic`, `document-code`, `document-table`, `document-cell`), every byte of the
+  document's text escaped (EscapeRml: `&`, `<`, `>`, `"` and the braces), spans written by the app from numbers. Bold
+  is Inter's; the app has no italic or monospace face yet, so italic stays upright and code is set off by a fill. A
+  table wider than the page scrolls sideways inside its block; a cell breaks its text at spaces only. The engine shares
+  auto columns alike, so the markup gives each column a width by its longest text (estimated in ems, a wide character
+  one): a short column (at most 6 ems) keeps its text on one line while the short ones fit in 14 ems together, the
+  others share the rest by their texts (3 to 16 ems each, as flexible shares).
+- Fuzz targets: the HTML and Markdown targets check every block (runs in order inside their text, cells and spans in
+  bounds, parts within the block size) and that the markup written for it, its tags taken out and entities decoded, is
+  the document's text again with no brace in it.
 
 ## What changes for the user
 

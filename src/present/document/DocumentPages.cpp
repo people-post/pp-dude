@@ -25,8 +25,36 @@ const char* KindName(const DocumentBlock& block) {
       return "code";
     case DocumentBlock::Kind::Rule:
       return "rule";
+    case DocumentBlock::Kind::Table:
+      return "table";
   }
   return "p";
+}
+
+static_assert(kDocumentBold == view::kTextBold && kDocumentItalic == view::kTextItalic &&
+              kDocumentCode == view::kTextCode);
+
+std::vector<view::StyleRun> StyleRunsOf(const std::vector<DocumentStyleRun>& runs) {
+  std::vector<view::StyleRun> out;
+  out.reserve(runs.size());
+  for (const DocumentStyleRun& run : runs) {
+    out.push_back({run.begin, run.style});
+  }
+  return out;
+}
+
+view::DocumentModel::Row RowOf(const DocumentBlock& block) {
+  view::DocumentModel::Row row{KindName(block), block.marker.c_str(), block.text.c_str()};
+  row.styles = StyleRunsOf(block.styles);
+  row.table.reserve(block.rows.size());
+  for (const std::vector<DocumentCell>& cells : block.rows) {
+    std::vector<view::TableCell>& out = row.table.emplace_back();
+    out.reserve(cells.size());
+    for (const DocumentCell& cell : cells) {
+      out.push_back({cell.text, StyleRunsOf(cell.styles), cell.header, cell.colspan, cell.rowspan});
+    }
+  }
+  return row;
 }
 
 } // namespace
@@ -92,7 +120,7 @@ void DocumentPages::Show(const ReadDocument& document) {
   std::vector<view::DocumentModel::Row> rows;
   rows.reserve(document.blocks.size());
   for (const DocumentBlock& block : document.blocks) {
-    rows.push_back({KindName(block), block.marker.c_str(), block.text.c_str()});
+    rows.push_back(RowOf(block));
   }
   shown_source_ = document.source;
   const std::string note = document.note_key.empty() ? std::string() : view::ViewText(document.note_key);

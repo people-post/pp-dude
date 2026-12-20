@@ -4,6 +4,7 @@
 #include "present/document/PdfText.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cstddef>
 #include <cstdint>
@@ -200,36 +201,238 @@ bool IsTableDelimiter(const std::string_view line) {
          std::all_of(s.begin(), s.end(), [](const char c) { return c == '|' || c == '-' || c == ':' || IsSpace(c); });
 }
 
-/** Inline marks off: images keep their alt words, links their words, and `**`, `__` and backticks go. */
-std::string InlinePlain(const std::string_view s) {
-  std::string out;
-  out.reserve(s.size());
-  for (size_t i = 0; i < s.size();) {
-    const bool image = s[i] == '!' && i + 1 < s.size() && s[i + 1] == '[';
-    if (s[i] == '[' || image) {
-      const size_t open = image ? i + 1 : i;
-      const size_t close = s.find(']', open + 1);
-      if (close != std::string_view::npos && close + 1 < s.size() && s[close + 1] == '(') {
-        const size_t end = s.find(')', close + 2);
-        if (end != std::string_view::npos) {
-          out += InlinePlain(s.substr(open + 1, close - open - 1));
-          i = end + 1;
-          continue;
+std::string TableText(const std::vector<std::vector<DocumentCell>>& rows);
+
+/** A text and where it is bold, italic or code. */
+struct Styled {
+  std::string text;
+  std::vector<DocumentStyleRun> styles;
+};
+
+bool IsAsciiPunctuation(const char c) {
+  return (c >= '!' && c <= '/') || (c >= ':' && c <= '@') || (c >= '[' && c <= '`') || (c >= '{' && c <= '~');
+}
+
+/** A letter or digit for `_`'s rule (no emphasis inside a word): ASCII ones, and each byte of a non-ASCII character. */
+bool IsWordByte(const char c) {
+  return std::isalnum(static_cast<unsigned char>(c)) != 0 || static_cast<unsigned char>(c) >= 0x80;
+}
+
+/**
+ * Markdown's inline marks (projects/in-app-reader IR010): `code`, **bold** and *italic* (or with `_`, never inside a
+ * word; three of them both), links and images by their words, a backslash keeping the punctuation after it. An
+ * emphasis that is never closed is its characters. Linear in the text: each search for a closing `]`, `)` or backtick
+ * run goes on from where the last one ended, and each kind of emphasis pairs with the last of its kind still open.
+ */
+class InlineReader {
+public:
+  Styled Read(const std::string_view text) {
+    Tokens(text);
+    Pair();
+    return Emit();
+  }
+
+private:
+  /** A run of `*` or `_` that may open or close an emphasis, or text (code, or as it is). */
+  struct Piece {
+    std::string text;
+    bool code = false;
+    char mark = 0; ///< '*' or '_': a delimiter run of `length`
+    int length = 0;
+    bool can_open = false;
+    bool can_close = false;
+    int paired = 0; ///< +1 an opener, -1 a closer, 0 neither (its characters are text)
+  };
+
+  /** Where the next `c` at or after `from` is, the searches going forward: each part of the text is looked at once. */
+  struct Next {
+    size_t from = 0;
+    size_t at = std::string_view::npos;
+    bool valid = false;
+  };
+  static size_t Find(const std::string_view s, const char c, const size_t from, Next& next) {
+    if (!next.valid || from > next.at || from < next.from) {
+      next = {from, s.find(c, from), true};
+    }
+    return next.at;
+  }
+
+  void Text(const char c) {
+    if (pieces_.empty() || pieces_.back().code || pieces_.back().mark != 0) {
+      pieces_.emplace_back();
+    }
+    pieces_.back().text += c;
+  }
+
+  void Tokens(const std::string_view s) {
+    Next bracket;
+    Next paren;
+    std::array<Next, kMaxTicks + 1> ticks;
+    for (size_t i = 0; i < s.size();) {
+      const char c = s[i];
+      if (c == '\\' && i + 1 < s.size() && IsAsciiPunctuation(s[i + 1])) {
+        Text(s[i + 1]);
+        i += 2;
+        continue;
+      }
+      if (c == '`') {
+        size_t n = 1;
+        while (i + n < s.size() && s[i + n] == '`') {
+          ++n;
+        }
+        const size_t close = n <= kMaxTicks ? FindTicks(s, i + n, n, ticks[n]) : std::string_view::npos;
+        if (close == std::string_view::npos) {
+          for (size_t k = 0; k < n; ++k) {
+            Text('`');
+          }
+        } else {
+          std::string_view code = s.substr(i + n, close - i - n);
+          if (code.size() >= 2 && code.front() == ' ' && code.back() == ' ' &&
+              code.find_first_not_of(' ') != std::string_view::npos) {
+            code = code.substr(1, code.size() - 2);
+          }
+          if (!code.empty()) {
+            Piece piece;
+            piece.text = std::string(code);
+            piece.code = true;
+            pieces_.push_back(std::move(piece));
+          }
+        }
+        i += close == std::string_view::npos ? n : close - i + n;
+        continue;
+      }
+      const bool image = c == '!' && i + 1 < s.size() && s[i + 1] == '[';
+      if ((c == '[' || image) && !in_link_) {
+        const size_t open = image ? i + 1 : i;
+        const size_t close = Find(s, ']', open + 1, bracket);
+        if (close != std::string_view::npos && close + 1 < s.size() && s[close + 1] == '(') {
+          const size_t end = Find(s, ')', close + 2, paren);
+          if (end != std::string_view::npos) {
+            in_link_ = true; // its words hold no ']', so no link inside: one level
+            Tokens(s.substr(open + 1, close - open - 1));
+            in_link_ = false;
+            i = end + 1;
+            continue;
+          }
         }
       }
-    }
-    if (s[i] == '`') {
+      if (c == '*' || c == '_') {
+        size_t n = 1;
+        while (i + n < s.size() && s[i + n] == c) {
+          ++n;
+        }
+        const char before = i > 0 ? s[i - 1] : ' ';
+        const char after = i + n < s.size() ? s[i + n] : ' ';
+        Piece piece;
+        piece.mark = c;
+        piece.length = static_cast<int>(n);
+        piece.can_open = !IsSpace(after) && (c == '*' || !IsWordByte(before));
+        piece.can_close = !IsSpace(before) && (c == '*' || !IsWordByte(after));
+        pieces_.push_back(std::move(piece));
+        i += n;
+        continue;
+      }
+      Text(c);
       ++i;
-      continue;
     }
-    if ((s[i] == '*' || s[i] == '_') && i + 1 < s.size() && s[i + 1] == s[i]) {
-      i += 2;
-      continue;
-    }
-    out += s[i];
-    ++i;
   }
-  return out;
+
+  /** The next run of exactly `n` backticks at or after `from`. */
+  static size_t FindTicks(const std::string_view s, const size_t from, const size_t n, Next& next) {
+    if (next.valid && from >= next.from && (next.at == std::string_view::npos || from <= next.at)) {
+      return next.at;
+    }
+    next = {from, std::string_view::npos, true};
+    for (size_t k = s.find('`', from); k != std::string_view::npos; k = s.find('`', k)) {
+      size_t run = 1;
+      while (k + run < s.size() && s[k + run] == '`') {
+        ++run;
+      }
+      if (run == n) {
+        next.at = k;
+        break;
+      }
+      k += run;
+    }
+    return next.at;
+  }
+
+  /** Each closer with the last opener of its kind (`*` or `_`, one, two or three) still open. */
+  void Pair() {
+    std::array<std::vector<size_t>, 6> open;
+    for (size_t k = 0; k < pieces_.size(); ++k) {
+      Piece& piece = pieces_[k];
+      if (piece.mark == 0 || piece.length > 3) {
+        continue;
+      }
+      std::vector<size_t>& stack = open[static_cast<size_t>((piece.mark == '*' ? 0 : 3) + piece.length - 1)];
+      if (piece.can_close && !stack.empty()) {
+        pieces_[stack.back()].paired = 1;
+        piece.paired = -1;
+        stack.pop_back();
+      } else if (piece.can_open) {
+        stack.push_back(k);
+      }
+    }
+  }
+
+  Styled Emit() {
+    Styled out;
+    int bold = 0;
+    int italic = 0;
+    for (const Piece& piece : pieces_) {
+      if (piece.mark != 0 && piece.paired != 0) {
+        bold += (piece.length >= 2 ? piece.paired : 0);
+        italic += (piece.length != 2 ? piece.paired : 0);
+        continue;
+      }
+      const std::string text =
+          piece.mark != 0 ? std::string(static_cast<size_t>(piece.length), piece.mark) : piece.text;
+      if (text.empty()) {
+        continue;
+      }
+      const auto style = static_cast<uint8_t>((bold > 0 ? kDocumentBold : 0) | (italic > 0 ? kDocumentItalic : 0) |
+                                              (piece.code ? kDocumentCode : 0));
+      AppendStyleRun(out.styles, static_cast<uint32_t>(out.text.size()), style);
+      out.text += text;
+    }
+    return out;
+  }
+
+  static constexpr size_t kMaxTicks = 16;
+
+  std::vector<Piece> pieces_;
+  bool in_link_ = false;
+};
+
+Styled Inline(const std::string_view text) {
+  return InlineReader().Read(text);
+}
+
+/** A table line's cells: between its unescaped pipes, trimmed; `\|` is a pipe in a cell. */
+std::vector<std::string> TableCells(std::string_view line) {
+  line = Trim(line);
+  if (!line.empty() && line.front() == '|') {
+    line.remove_prefix(1);
+  }
+  if (!line.empty() && line.back() == '|' && (line.size() < 2 || line[line.size() - 2] != '\\')) {
+    line.remove_suffix(1);
+  }
+  std::vector<std::string> cells(1);
+  for (size_t k = 0; k < line.size(); ++k) {
+    if (line[k] == '\\' && k + 1 < line.size() && line[k + 1] == '|') {
+      cells.back() += '|';
+      ++k;
+    } else if (line[k] == '|') {
+      cells.emplace_back();
+    } else {
+      cells.back() += line[k];
+    }
+  }
+  for (std::string& cell : cells) {
+    cell = std::string(Trim(cell));
+  }
+  return cells;
 }
 
 class MarkdownReader {
@@ -296,10 +499,11 @@ private:
       return;
     }
     if (open_ == Open::Paragraph && parts_.size() == 1 && SetextLevel(line) > 0) {
-      const std::string title = InlinePlain(parts_.front());
+      Styled title = Inline(parts_.front());
       parts_.clear();
       open_ = Open::None;
-      blocks_.push_back({DocumentBlock::Kind::Heading, SetextLevel(line), {}, title});
+      blocks_.push_back(
+          {DocumentBlock::Kind::Heading, SetextLevel(line), {}, std::move(title.text), std::move(title.styles)});
       return;
     }
     if (IsRule(line)) {
@@ -309,7 +513,12 @@ private:
     }
     if (const auto heading = HeadingOf(line)) {
       Flush();
-      blocks_.push_back({DocumentBlock::Kind::Heading, std::min(heading->level, 3), {}, InlinePlain(heading->text)});
+      Styled title = Inline(heading->text);
+      blocks_.push_back({DocumentBlock::Kind::Heading,
+                         std::min(heading->level, 3),
+                         {},
+                         std::move(title.text),
+                         std::move(title.styles)});
       return;
     }
     if (const auto item = ItemOf(line)) {
@@ -336,6 +545,8 @@ private:
       }
       if (!IsTableDelimiter(line)) {
         parts_.push_back(Trim(line));
+      } else if (parts_.size() == 1) {
+        table_header_ = true; // a header row, then its |---| row: a table, not text
       }
       return;
     }
@@ -362,34 +573,64 @@ private:
     if (open_ == Open::None) {
       return;
     }
-    std::string text;
-    for (const std::string_view part : parts_) {
-      if (!text.empty()) {
-        text += open_ == Open::Table ? '\n' : ' ';
+    if (open_ == Open::Table) {
+      FlushTable();
+    } else {
+      std::string raw;
+      for (const std::string_view part : parts_) {
+        raw += raw.empty() ? "" : " ";
+        raw += part;
       }
-      text += open_ == Open::Table ? std::string(part) : InlinePlain(part);
-    }
-    switch (open_) {
-      case Open::Paragraph:
-        blocks_.push_back({DocumentBlock::Kind::Paragraph, 0, {}, std::move(text)});
-        break;
-      case Open::Item:
-        blocks_.push_back({DocumentBlock::Kind::Item, 0, marker_, std::move(text)});
-        break;
-      case Open::Quote:
-        if (!text.empty()) {
-          blocks_.push_back({DocumentBlock::Kind::Quote, 0, {}, std::move(text)});
-        }
-        break;
-      case Open::Table:
-        blocks_.push_back({DocumentBlock::Kind::Code, 0, {}, std::move(text)});
-        break;
-      case Open::None:
-        break;
+      Styled text = Inline(raw); // marks may run over a line's end
+      const DocumentBlock::Kind kind = open_ == Open::Paragraph ? DocumentBlock::Kind::Paragraph
+                                       : open_ == Open::Item    ? DocumentBlock::Kind::Item
+                                                                : DocumentBlock::Kind::Quote;
+      if (kind != DocumentBlock::Kind::Quote || !text.text.empty()) {
+        blocks_.push_back({kind, 0, kind == DocumentBlock::Kind::Item ? marker_ : std::string(), std::move(text.text),
+                           std::move(text.styles)});
+      }
     }
     parts_.clear();
     marker_.clear();
     open_ = Open::None;
+    table_header_ = false;
+  }
+
+  /**
+   * A table (a header row, its |---| row, then rows): its cells with their marks, the header's marked; one of more than
+   * kDocumentMaxTableCells cells, or lines with no |---| row after the first, are shown as their lines.
+   */
+  void FlushTable() {
+    std::vector<std::vector<DocumentCell>> rows;
+    size_t cells = 0;
+    for (size_t r = 0; r < parts_.size() && table_header_; ++r) {
+      std::vector<std::string> line = TableCells(parts_[r]);
+      cells += line.size();
+      if (cells > kDocumentMaxTableCells) {
+        rows.clear();
+        break;
+      }
+      std::vector<DocumentCell>& row = rows.emplace_back();
+      for (const std::string& cell : line) {
+        Styled text = Inline(cell);
+        row.push_back({std::move(text.text), std::move(text.styles), r == 0});
+      }
+    }
+    if (!rows.empty()) {
+      std::string text = TableText(rows);
+      if (!text.empty()) {
+        DocumentBlock block{DocumentBlock::Kind::Table, 0, {}, std::move(text)};
+        block.rows = std::move(rows);
+        blocks_.push_back(std::move(block));
+      }
+      return;
+    }
+    std::string text;
+    for (const std::string_view part : parts_) {
+      text += text.empty() ? "" : "\n";
+      text += part;
+    }
+    blocks_.push_back({DocumentBlock::Kind::Code, 0, {}, std::move(text)});
   }
 
   std::vector<DocumentBlock> blocks_;
@@ -400,6 +641,7 @@ private:
   bool code_open_ = false;
   std::vector<std::string_view> code_;
   bool in_comment_ = false;
+  bool table_header_ = false;
   std::deque<std::string> scratch_; // lines with a comment cut out: the views above point into them, so they never move
 };
 
@@ -554,6 +796,145 @@ size_t CharacterCut(const std::string_view text, const size_t at, size_t limit) 
 
 } // namespace
 
+void AppendStyleRun(std::vector<DocumentStyleRun>& runs, const uint32_t at, const uint8_t style) {
+  const uint8_t current = runs.empty() ? 0 : runs.back().style;
+  if (style == current || runs.size() >= kDocumentMaxStyleRuns) {
+    return;
+  }
+  if (!runs.empty() && runs.back().begin == at) {
+    runs.pop_back(); // the run that started here had no bytes
+    AppendStyleRun(runs, at, style);
+    return;
+  }
+  if (runs.size() + 1 == kDocumentMaxStyleRuns && style != 0) {
+    if (current != 0) {
+      runs.push_back({at, 0}); // the last run there is room for: the rest is plain
+    }
+    return;
+  }
+  runs.push_back({at, style});
+}
+
+std::vector<DocumentStyleRun> StyleRunsIn(const std::vector<DocumentStyleRun>& runs, const size_t begin,
+                                          const size_t end) {
+  uint8_t first = 0; // the style at `begin`: the last run starting at or before it
+  for (const DocumentStyleRun& run : runs) {
+    if (run.begin > begin) {
+      break;
+    }
+    first = run.style;
+  }
+  std::vector<DocumentStyleRun> out;
+  AppendStyleRun(out, 0, first);
+  for (const DocumentStyleRun& run : runs) {
+    if (run.begin > begin && run.begin < end) {
+      AppendStyleRun(out, static_cast<uint32_t>(run.begin - begin), run.style);
+    }
+  }
+  return out;
+}
+
+namespace {
+
+/** A table's rows as text: each row's cells that have text, split by " | ". */
+std::string TableText(const std::vector<std::vector<DocumentCell>>& rows) {
+  std::string text;
+  for (const std::vector<DocumentCell>& row : rows) {
+    std::string line;
+    for (const DocumentCell& cell : row) {
+      if (!cell.text.empty()) {
+        line += line.empty() ? "" : " | ";
+        line += cell.text;
+      }
+    }
+    if (!line.empty()) {
+      text += text.empty() ? "" : "\n";
+      text += line;
+    }
+  }
+  return text;
+}
+
+void SplitText(DocumentBlock& block, std::vector<DocumentBlock>& out) {
+  const std::string_view text = block.text;
+  size_t at = 0;
+  bool first = true;
+  while (at < text.size()) {
+    size_t end = text.size();
+    size_t next = end;
+    if (end - at > kDocumentBlockMaxBytes) {
+      const std::string_view window = text.substr(at, kDocumentBlockMaxBytes);
+      size_t cut = window.rfind('\n');
+      if (cut == std::string_view::npos || cut == 0) {
+        cut = window.rfind(' ');
+      }
+      if (cut != std::string_view::npos && cut > 0) {
+        end = at + cut;
+        next = end + 1; // the break itself goes
+      } else {
+        end = CharacterCut(text, at, at + kDocumentBlockMaxBytes);
+        next = end;
+      }
+    }
+    DocumentBlock part;
+    const bool continues =
+        !first && (block.kind == DocumentBlock::Kind::Item || block.kind == DocumentBlock::Kind::Heading);
+    part.kind = continues ? DocumentBlock::Kind::Paragraph : block.kind;
+    part.level = continues ? 0 : block.level;
+    part.marker = first ? block.marker : std::string();
+    part.text = std::string(text.substr(at, end - at));
+    part.styles = StyleRunsIn(block.styles, at, end);
+    if (!part.text.empty()) {
+      out.push_back(std::move(part));
+    }
+    first = false;
+    at = next;
+  }
+}
+
+/** A long table cut between rows; a row too long for a block alone goes as text (SplitText). */
+void SplitTable(DocumentBlock& block, std::vector<DocumentBlock>& out) {
+  std::vector<std::vector<DocumentCell>> part;
+  size_t part_bytes = 0;
+  const auto flush = [&]() {
+    if (part.empty()) {
+      return;
+    }
+    for (size_t r = 0; r < part.size(); ++r) {
+      for (DocumentCell& cell : part[r]) {
+        cell.rowspan = std::min(cell.rowspan, static_cast<int>(part.size() - r)); // stops at the part's end
+      }
+    }
+    DocumentBlock table;
+    table.kind = DocumentBlock::Kind::Table;
+    table.text = TableText(part);
+    table.rows = std::move(part);
+    out.push_back(std::move(table));
+    part.clear();
+    part_bytes = 0;
+  };
+  for (std::vector<DocumentCell>& row : block.rows) {
+    std::vector<std::vector<DocumentCell>> alone{row};
+    const size_t bytes = TableText(alone).size() + 1;
+    if (bytes > kDocumentBlockMaxBytes) {
+      flush();
+      DocumentBlock text;
+      text.kind = DocumentBlock::Kind::Code;
+      text.text = TableText(alone);
+      SplitText(text, out);
+      continue;
+    }
+    if (part_bytes + bytes > kDocumentBlockMaxBytes) {
+      flush();
+    }
+    part.push_back(std::move(row));
+    part_bytes += bytes;
+  }
+  flush();
+}
+
+} // namespace
+
 std::vector<DocumentBlock> SplitLongBlocks(std::vector<DocumentBlock> blocks) {
   const bool any_long = std::any_of(blocks.begin(), blocks.end(), [](const DocumentBlock& block) {
     return block.text.size() > kDocumentBlockMaxBytes;
@@ -566,40 +947,10 @@ std::vector<DocumentBlock> SplitLongBlocks(std::vector<DocumentBlock> blocks) {
   for (DocumentBlock& block : blocks) {
     if (block.text.size() <= kDocumentBlockMaxBytes) {
       out.push_back(std::move(block));
-      continue;
-    }
-    const std::string_view text = block.text;
-    size_t at = 0;
-    bool first = true;
-    while (at < text.size()) {
-      size_t end = text.size();
-      size_t next = end;
-      if (end - at > kDocumentBlockMaxBytes) {
-        const std::string_view window = text.substr(at, kDocumentBlockMaxBytes);
-        size_t cut = window.rfind('\n');
-        if (cut == std::string_view::npos || cut == 0) {
-          cut = window.rfind(' ');
-        }
-        if (cut != std::string_view::npos && cut > 0) {
-          end = at + cut;
-          next = end + 1; // the break itself goes
-        } else {
-          end = CharacterCut(text, at, at + kDocumentBlockMaxBytes);
-          next = end;
-        }
-      }
-      DocumentBlock part;
-      const bool continues =
-          !first && (block.kind == DocumentBlock::Kind::Item || block.kind == DocumentBlock::Kind::Heading);
-      part.kind = continues ? DocumentBlock::Kind::Paragraph : block.kind;
-      part.level = continues ? 0 : block.level;
-      part.marker = first ? block.marker : std::string();
-      part.text = std::string(text.substr(at, end - at));
-      if (!part.text.empty()) {
-        out.push_back(std::move(part));
-      }
-      first = false;
-      at = next;
+    } else if (block.kind == DocumentBlock::Kind::Table && !block.rows.empty()) {
+      SplitTable(block, out);
+    } else {
+      SplitText(block, out);
     }
   }
   return out;

@@ -41,6 +41,7 @@ void DocumentModel::Bind(ui::DataModelConstructor& ctor) {
     row.RegisterMember("kind", &Row::kind);
     row.RegisterMember("marker", &Row::marker);
     row.RegisterMember("text", &Row::text);
+    row.RegisterMember("body_rml", &Row::body_rml);
   }
   ctor.RegisterArray<std::vector<Row>>();
   ctor.Bind("document_blocks", &rows_);
@@ -132,6 +133,13 @@ void DocumentModel::ApplyWindow() {
   const auto begin = all_rows_.begin();
   rows_.assign(begin + static_cast<std::ptrdiff_t>(window_.Begin()),
                begin + static_cast<std::ptrdiff_t>(window_.End()));
+  for (Row& row : rows_) {
+    if (!row.table.empty()) {
+      row.body_rml = TableMarkup(row.table);
+    } else if (!row.styles.empty()) {
+      row.body_rml = StyledTextMarkup(row.text, row.styles);
+    }
+  }
   top_space_ = Pixels(window_.TopSpace());
   DataModelHost& host = DataModelHost::Instance();
   host.Dirty(kModel, "document_blocks");

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "view/document/DocumentMarkup.h"
 #include "view/document/DocumentWindow.h"
 
 #include <ui/base/Types.h>
@@ -26,12 +27,21 @@ namespace pp::dude::view {
  */
 class DocumentModel {
 public:
-  /** One block. `kind` names its look: h1, h2, h3, p, lines, item, quote, code or rule. */
+  /** One block. `kind` names its look: h1, h2, h3, p, lines, item, quote, code, rule or table. */
   struct Row {
     ui::String kind;
     /** A list item's "•" or "2."; "" otherwise. */
     ui::String marker;
     ui::String text;
+    /** Where `text` is bold, italic or code; empty when it is all plain. */
+    std::vector<StyleRun> styles;
+    /** A table's rows of cells; `text` is the same table as text. */
+    std::vector<std::vector<TableCell>> table;
+    /**
+     * What the page draws in place of `text` when the block is styled or a table (DocumentMarkup); "" otherwise. Only
+     * the rows drawn have it: it is made when the window takes them.
+     */
+    ui::String body_rml;
 
     bool operator==(const Row&) const = default;
   };

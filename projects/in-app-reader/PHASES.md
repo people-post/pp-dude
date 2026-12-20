@@ -29,7 +29,7 @@ every step leaves the app working. Builds on the document page (`present/documen
   heading's number label and its title; sibling `span`s stay joined (rich-text exports cut words into spans), so a
   document of ours that wants two pieces apart puts them in blocks. Tests: a small PDF made the way Chrome makes them
   (Type 3 fonts, radicals in the ToUnicode map); the label, and the spans that must stay joined.
-- [ ] **ir7 Inline marks and tables** (IR010). Blocks gain inline runs (bold, italic, code) and a table kind (rows,
+- [x] **ir7 Inline marks and tables** (IR010). Blocks gain inline runs (bold, italic, code) and a table kind (rows,
   cells, header cells, clamped spans); the HTML and Markdown readers fill them; the view writes the markup for them
   with every text escaped. Fuzz targets cover the new kinds. Tests: a hostile table stays bounded; `{{` in a file
   shows as text; a wide table scrolls on its own.

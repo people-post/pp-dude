@@ -71,11 +71,20 @@ and the head dropped; nothing fetched or run. Bytes that are not UTF-8 are read 
 another encoding. A page only its scripts fill says so (`document.html_needs_scripts`). Fuzz target
 `html_blocks_fuzz`. Links show as their words until blocks have inline links.
 
+**ir6 built: our own documents read cleanly.** A PDF's CJK radical and stroke code points become the ideographs
+they stand for (`CjkRadicals`, by the catalog's `/Lang`); our two Chrome-printed documents read as poppler reads them.
+An HTML heading's number label is set apart from its title; sibling spans stay joined.
+
+**ir7 built: inline marks and tables (IR010).** HTML and Markdown keep bold, italic and code, and tables as tables
+(header cells, spans, a caption above); the view writes the page's markup for them with every text escaped
+(`DocumentMarkup`), and a wide table scrolls on its own. The fuzz targets check the blocks and that the markup gives
+back exactly the document's text. Our two HTML documents show their tables (with their row spans) and bold.
+
 **Long documents drawn a window at a time (ir2).** The document page draws at most four chunks of a document (16 KiB
 of text or 50 blocks each) and moves that window as the reader scrolls near either end (`DocumentWindow`); a space as
 tall as the chunks left above stands in their place, so the view does not jump. Every document page has it: text,
 Markdown, HTML and PDF. Tests: the rule alone, and the real page on the real stylesheets scrolled down and back up
 with the line in view kept in place.
 
-Not yet: ir4 (the renderer decision). Tried on an iPhone: pinch zoom (2026-12-20); the pull and the edge swipe are
+Not yet: ir4 (the renderer decision), ir8 (figures), ir9 (PDF paragraphs). Tried on an iPhone: pinch zoom (2026-12-20); the pull and the edge swipe are
 not yet tried on a device. Not tried: trackpads.
