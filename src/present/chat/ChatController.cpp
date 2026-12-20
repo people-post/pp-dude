@@ -1160,7 +1160,7 @@ void ChatController::BindUnlockEnsure(UnlockEnsurePorts ports) {
 void ChatController::BindShellNavigation(ShellNavigationPorts ports) {
   shell_navigation_ = std::move(ports);
   if (shell_navigation_.set_on_ask_side_changed) {
-    shell_navigation_.set_on_ask_side_changed([this](const bool open) { OnAskSideChanged(open); });
+    shell_navigation_.set_on_ask_side_changed([this](const bool open) { ask_side_.OnChanged(open); });
   }
   chrome_.BindShellNavigation(shell_navigation_);
   working_set_.BindShellNavigation(shell_navigation_);
@@ -8243,47 +8243,6 @@ bool ChatController::AskAiCompact() const {
   return !ChromeSnapshot().side_panel_fits;
 }
 
-std::string ChatController::AskAiSharedThread(const bool create) {
-  if (!messaging_ready_ || !facade_) {
-    return {};
-  }
-  // The AI chat used last is the conversation Home, the panel and "AI chat" continue.
-  std::string best;
-  int64_t best_at = std::numeric_limits<int64_t>::min();
-  if (auto threads = facade_->ListThreads()) {
-    for (const Thread& thread : *threads) {
-      if (thread.kind == ThreadKind::Ai && thread.listed && thread.updated_at > best_at) {
-        best = thread.id;
-        best_at = thread.updated_at;
-      }
-    }
-  }
-  if (best.empty() && create) {
-    // Not opened: the page under the panel (maybe a chat with a person) stays as it is.
-    if (auto created = facade_->CreateAiThread()) {
-      best = created->id;
-      SyncShellSessions();
-    } else {
-      log().warning << "Ask AI: could not create the AI chat: " << created.error().message;
-    }
-  }
-  return best;
-}
-
-std::string ChatController::AskAiNewThread() {
-  if (!messaging_ready_ || !facade_) {
-    return {};
-  }
-  // Not opened: the page under the panel stays as it is.
-  auto created = facade_->CreateAiThread();
-  if (!created) {
-    log().warning << "Ask AI: could not create the AI chat: " << created.error().message;
-    return {};
-  }
-  SyncShellSessions();
-  return created->id;
-}
-
 std::vector<AskAiRow> ChatController::AskAiRecentRows(const std::string& thread_id, const size_t limit) {
   std::vector<AskAiRow> out;
   if (!messaging_ready_ || !facade_ || thread_id.empty()) {
@@ -8306,48 +8265,13 @@ std::vector<AskAiRow> ChatController::AskAiRecentRows(const std::string& thread_
   return out;
 }
 
-bool ChatController::AskAiLastIsQuestion(const std::string& thread_id) {
-  if (!messaging_ready_ || !facade_ || thread_id.empty()) {
-    return false;
-  }
-  // A news read's hidden request is no question left unanswered: the newest message shown decides.
-  constexpr size_t kLookBack = 20;
-  auto newest = facade_->GetMessagesPage(thread_id, std::nullopt, kLookBack);
-  const ThreadMessage* shown = newest ? NewestShownMessage(*newest) : nullptr;
-  return shown && shown->sender_contact_id == kLocalSelfContactId;
-}
-
-std::string ChatController::AskAiStoreQuestion(const std::string& thread_id, const std::string& text) {
-  if (!messaging_ready_ || !facade_) {
-    return {};
-  }
-  ThreadMessage message;
-  message.id = util::GenerateUuid();
-  message.thread_id = thread_id;
-  message.sender_contact_id = kLocalSelfContactId;
-  message.text = text;
-  message.timestamp = util::NowUnixMs();
-  message.transport = MessageTransport::Local;
-  auto stored = facade_->AppendMessage(message);
-  if (!stored) {
-    log().warning << "Ask AI: could not store the question: " << stored.error().message;
-    return {};
-  }
-  (void)facade_->NameAiThreadFromFirstMessage(thread_id, text);
-  (void)facade_->UpdatePreview(thread_id, text);
-  SyncShellSessions();
-  return stored->id.empty() ? message.id : stored->id;
-}
-
 bool ChatController::AskAiSideAvailable() const {
-  return ChromeSnapshot().side_panel_fits && shell_navigation_.open_ask_side != nullptr;
+  return ask_side_.Available(ChromeSnapshot().side_panel_fits);
 }
 
 void ChatController::ToggleAskAiSide() {
   if (ask_ai_.IsOpen()) {
-    ask_side_user_close_ = true; // the top bar's button: the composer takes the focus back
-    ask_ai_.Close();
-    ask_side_user_close_ = false;
+    ask_side_.CloseAsUser([this] { ask_ai_.Close(); }); // the top bar's button: the composer takes the focus back
   } else {
     (void)ask_ai_.Open(AskAiEntry::Side);
   }
@@ -8362,22 +8286,14 @@ void ChatController::SyncAskAiSide() {
     DataModelHost::Instance().Dirty("chat", "show_ask_ai_side");
   }
   // The panel stays open while the user moves between chats, but not into an AI chat.
-  if (chat_.thread_is_ai && ask_side_layer_ >= 0) {
+  if (chat_.thread_is_ai && ask_side_.IsOpen()) {
     ask_ai_.Close();
   }
 }
 
 int ChatController::AskAiPushSheet(const PaneSpec& spec, std::function<void()> on_closed) {
   if (spec.key == "ask_ai_side") {
-    // The wide layout's side slot (one view, the same panel): not a layer. `ask_side_layer_` stands for it.
-    if (!shell_navigation_.open_ask_side || !shell_navigation_.open_ask_side()) {
-      return -1;
-    }
-    ask_side_on_closed_ = std::move(on_closed);
-    ask_side_layer_ = kAskSideLayerId;
-    chat_.ask_ai_side_open = true;
-    DataModelHost::Instance().Dirty("chat", "ask_ai_side_open");
-    return ask_side_layer_;
+    return ask_side_.Open(std::move(on_closed)); // the wide layout's side slot (one view, the same panel): not a layer
   }
   if (!shell_navigation_.push_layer) {
     return -1;
@@ -8389,24 +8305,9 @@ int ChatController::AskAiPushSheet(const PaneSpec& spec, std::function<void()> o
   return layer_id;
 }
 
-void ChatController::OnAskSideChanged(const bool open) {
-  chat_.ask_ai_side_open = open;
-  DataModelHost::Instance().Dirty("chat", "ask_ai_side_open");
-  if (!open && ask_side_layer_ >= 0) {
-    ask_side_layer_ = -1;
-    if (auto closed = std::move(ask_side_on_closed_)) {
-      ask_side_on_closed_ = nullptr;
-      closed(); // the panel hears it closed, whoever closed it (its X, Escape, the top bar's button, a layout change)
-    }
-  }
-}
-
 void ChatController::AskAiCloseSheet(const int layer_id) {
-  if (layer_id >= 0 && layer_id == ask_side_layer_) {
-    if (shell_navigation_.close_ask_side) {
-      shell_navigation_.close_ask_side(ask_side_user_close_); // OnAskSideChanged(false) tells the panel
-    }
-    return;
+  if (ask_side_.Close(layer_id)) {
+    return; // the side slot: its OnChanged(false) tells the panel
   }
   if (layer_id >= 0 && shell_navigation_.close_layer) {
     shell_navigation_.close_layer(layer_id); // the coordinator hears it closing and tells the panel
@@ -8680,57 +8581,6 @@ void ChatController::AskAiOpenInChat(const std::string& thread_id) {
   AppRuntime::PostUI([this, thread_id]() { ShowThreadInChat(thread_id); });
 }
 
-Roe<std::string> ChatController::AskAiEnsureSupport() {
-  if (!ensure_support_) {
-    return Error("Support is not available").WithUser(ViewText("settings.support.unavailable"));
-  }
-  return ensure_support_();
-}
-
-Roe<void> ChatController::AskAiSendToSupport(const std::string& thread_id, const std::string& text) {
-  if (!AccountRegistered()) {
-    // The relay refuses a sender it does not know (401 sender_key_required): say so here, before anything is stored.
-    return Error("An account is needed to reach PP Support").WithUser(ViewText("account.choice.message"));
-  }
-  if (!messaging_ready_ || !facade_ || thread_id.empty()) {
-    return Error("Messaging is not ready").WithUser(ViewText("ask_ai.support.try_later"));
-  }
-  // A plain message, as typed in that chat (stored and sent now, or queued with its clock when offline).
-  if (auto routed = facade_->RouteMessage(thread_id, text, std::nullopt); !routed) {
-    log().warning << "PP Support panel: the message was not sent: " << routed.error().message;
-    Error error = routed.error();
-    if (error.user.empty()) {
-      error.user = PaymentErrorUserMessage(routed.error());
-    }
-    return error;
-  }
-  SyncShellSessions(); // the chats list shows it as the newest message there
-  return {};
-}
-
-std::vector<SupportMessage> ChatController::AskAiSupportMessages(const std::string& thread_id, const size_t limit) {
-  std::vector<SupportMessage> out;
-  if (!messaging_ready_ || !facade_ || thread_id.empty()) {
-    return out;
-  }
-  auto page = facade_->GetMessagesPage(thread_id, std::nullopt, static_cast<int>(limit));
-  if (!page) {
-    return out;
-  }
-  std::vector<ThreadMessage> messages = std::move(*page);
-  std::stable_sort(messages.begin(), messages.end(),
-                   [](const ThreadMessage& a, const ThreadMessage& b) { return a.display_order < b.display_order; });
-  const int64_t now_ms = util::NowUnixMs();
-  std::optional<int64_t> next_mark_change; // the panel reads the marks again with the next change
-  for (const ThreadMessage& message : messages) {
-    if (std::optional<SupportMessage> read =
-            SupportMessageOf(message, presenter_.SendMarkOf(message, now_ms, next_mark_change))) {
-      out.push_back(std::move(*read));
-    }
-  }
-  return out;
-}
-
 void ChatController::AskAiLater(std::function<void()> fn) {
   AppRuntime::PostUI(std::move(fn));
 }
@@ -8753,12 +8603,6 @@ void ChatController::AskAiMarkRead(const std::string& thread_id) {
   reading_open_chat_ = false;
   // The chats list and the badges without it: drawn by the next refresh (nothing to read then, so no loop).
   AppRuntime::PostUI([this]() { RefreshFromMessaging(); });
-}
-
-void ChatController::AskAiSyncInbox() {
-  if (messaging_ready_ && facade_) {
-    facade_->SyncInboxFromWake(/*force=*/false); // the preferred relay; the fetch itself runs on a worker
-  }
 }
 
 void ChatController::AskAiRunAction(const std::string& thread_id, const std::string& entry_id, const int action_index) {
@@ -8786,22 +8630,6 @@ void ChatController::AskAiRunAction(const std::string& thread_id, const std::str
     ShowThreadInChat(thread_id);
     HandleLocalActionIn(thread_id, action.message, action.payload, entry_id);
   });
-}
-
-bool ChatController::AskAiIntroSeen() const {
-  return session_store_ && Store().Snapshot().profile_prefs.ai_panel_intro_seen;
-}
-
-void ChatController::AskAiMarkIntroSeen() {
-  if (!session_store_) {
-    return;
-  }
-  ProfilePreferences prefs = Store().Snapshot().profile_prefs;
-  prefs.schema_version = ProfilePreferences::kSchemaVersion;
-  prefs.ai_panel_intro_seen = true;
-  if (auto saved = Store().SaveProfilePrefs(prefs); !saved) {
-    log().warning << "Ask AI: could not remember the privacy card: " << saved.error().message;
-  }
 }
 
 } // namespace pp::dude::present

@@ -113,7 +113,7 @@ TEST(NewsReaderWiringTest, TheAskAiPanelAndItsQuestionCheckIgnoreTheReader) {
   const std::string header = ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.h");
   EXPECT_NE(header.find("OpenChatLinkIn(thread_id, entry_id, link_index, /*news_reader=*/false);"), std::string::npos)
       << "a news item in the ask-AI panel opens the browser (one sheet at a time there)";
-  EXPECT_NE(Body(kController, "bool ChatController::AskAiLastIsQuestion(").find("NewestShownMessage("),
+  EXPECT_NE(Body("src/present/chat/AskAiThreads.cpp", "bool AskAiThreads::LastIsQuestion(").find("NewestShownMessage("),
             std::string::npos);
   // The panel's rows are the chat page's rows (BuildMessageRows), which draw no hidden message.
   EXPECT_NE(Body(kController, "std::vector<AskAiRow> ChatController::AskAiRecentRows(").find("BuildMessageRows("),

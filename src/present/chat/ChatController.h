@@ -17,6 +17,8 @@
 #include "platform/ui/DropCollector.h"
 #include "present/chat/AgentTurnController.h"
 #include "present/chat/AskAiPanel.h"
+#include "present/chat/AskAiSideSlot.h"
+#include "present/chat/AskAiThreads.h"
 #include "present/chat/ChatListCards.h"
 #include "present/chat/HomeFeed.h"
 #include "present/chat/SessionRowDisplay.h"
@@ -117,7 +119,8 @@ class ChatController : public Module,
                        private GroupInfoPageHost,
                        private GroupLeaveSheetHost,
                        private HomeFeedHost,
-                       private ChatListCardsHost {
+                       private ChatListCardsHost,
+                       private AskAiThreadsHost {
 public:
   using AgentConfig = AgentTurnController::AgentConfig;
 
@@ -296,7 +299,7 @@ public:
   bool AskSupportPanel(const std::string& question) { return ask_ai_.OpenSupport(question); }
   /** The PP 客服 chat found or made, not opened (Application's EnsureSupportThread), for the sheet's PP 客服 mode. */
   void BindEnsureSupport(std::function<Roe<std::string>()> ensure_support) {
-    ensure_support_ = std::move(ensure_support);
+    ask_threads_.BindEnsureSupport(std::move(ensure_support));
   }
   /** Home's Security widget opens Me → that page (SettingsController::OpenSection). */
   void BindOpenSettingsSection(std::function<void(const std::string& section_id)> open) {
@@ -916,12 +919,14 @@ private:
   bool AskAiCompact() const override;
   bool AskAiSideAvailable() const override;
   void AskAiOpenEmoji(EmojiField field) override;
-  std::string AskAiSharedThread(bool create) override;
-  std::string AskAiNewThread() override;
+  std::string AskAiSharedThread(bool create) override { return ask_threads_.SharedThread(create); }
+  std::string AskAiNewThread() override { return ask_threads_.NewThread(); }
   std::vector<AskAiRow> AskAiRecentRows(const std::string& thread_id, size_t limit) override;
-  bool AskAiLastIsQuestion(const std::string& thread_id) override;
+  bool AskAiLastIsQuestion(const std::string& thread_id) override { return ask_threads_.LastIsQuestion(thread_id); }
   QueuedSendOutcome AskAiSendNow(const QueuedAgentSend& item) override { return RunQueuedAgentSend(item); }
-  std::string AskAiStoreQuestion(const std::string& thread_id, const std::string& text) override;
+  std::string AskAiStoreQuestion(const std::string& thread_id, const std::string& text) override {
+    return ask_threads_.StoreQuestion(thread_id, text);
+  }
   int AskAiPushSheet(const PaneSpec& spec, std::function<void()> on_closed) override;
   void AskAiCloseSheet(int layer_id) override;
   void AskAiOpenInChat(const std::string& thread_id) override;
@@ -931,14 +936,23 @@ private:
     // The panel holds one sheet at a time: a news item there opens the browser, as before.
     OpenChatLinkIn(thread_id, entry_id, link_index, /*news_reader=*/false);
   }
-  bool AskAiIntroSeen() const override;
-  void AskAiMarkIntroSeen() override;
+  bool AskAiIntroSeen() const override { return ask_threads_.IntroSeen(); }
+  void AskAiMarkIntroSeen() override { ask_threads_.MarkIntroSeen(); }
   void AskAiToast(const std::string& text) override { ShowToast(text); }
   bool AskAiMessagingReady() const override { return messaging_ready_ && facade_; }
-  Roe<std::string> AskAiEnsureSupport() override;
-  Roe<void> AskAiSendToSupport(const std::string& thread_id, const std::string& text) override;
-  std::vector<SupportMessage> AskAiSupportMessages(const std::string& thread_id, size_t limit) override;
-  void AskAiSyncInbox() override;
+  Roe<std::string> AskAiEnsureSupport() override { return ask_threads_.EnsureSupport(); }
+  Roe<void> AskAiSendToSupport(const std::string& thread_id, const std::string& text) override {
+    return ask_threads_.SendToSupport(thread_id, text);
+  }
+  std::vector<SupportMessage> AskAiSupportMessages(const std::string& thread_id, size_t limit) override {
+    return ask_threads_.SupportMessages(thread_id, limit);
+  }
+  void AskAiSyncInbox() override { ask_threads_.SyncInbox(); }
+  // AskAiThreadsHost
+  SendMark AskAiSendMarkOf(const ThreadMessage& message, int64_t now_ms,
+                           std::optional<int64_t>& next_change) const override {
+    return presenter_.SendMarkOf(message, now_ms, next_change);
+  }
   bool AskAiAttentive() const override;
   void AskAiMarkRead(const std::string& thread_id) override;
   /** ChatMenusHost: "⋯ → Ask AI" (phones, chats with people). */
@@ -1192,17 +1206,13 @@ private:
   std::unique_ptr<ForwardPreviewFiles> forward_preview_files_;
   /** The ask-AI half sheet over any page (DEV/PLAN-ui-batch5-ask-ai.md 5a). */
   AskAiPanel ask_ai_{*this, agent_};
-  /** The wide layout's side panel (AskAiEntry::Side) stands in for a layer id: >= 0 while it is open. */
-  static constexpr int kAskSideLayerId = 1 << 30;
-  int ask_side_layer_ = -1;
-  /** The close in progress is the user's (the top bar button), not a layout switch, a chat move or "Open in AI chat". */
-  bool ask_side_user_close_ = false;
-  std::function<void()> ask_side_on_closed_;
+  /** Its chats: the shared AI chat, the questions stored there, PP Support's chat and the privacy card. */
+  AskAiThreads ask_threads_{*this};
+  /** The wide layout's side slot it opens in (AskAiEntry::Side). */
+  AskAiSideSlot ask_side_{shell_navigation_, chat_};
   void ToggleAskAiSide();
   /** The top bar's "Ask AI" button (wide layout) and closing the panel when the chat becomes an AI chat. */
   void SyncAskAiSide();
-  void OnAskSideChanged(bool open);
-  std::function<Roe<std::string>()> ensure_support_;
   std::function<void(const std::string& section_id)> open_settings_section_;
   std::function<void(const std::string& text, const std::optional<NameWords>& words)> set_drop_hint_;
   /** The hint is showing; the preview page was open when it last was set (a page opening under it hides it). */
