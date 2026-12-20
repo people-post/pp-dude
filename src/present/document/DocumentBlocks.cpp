@@ -936,6 +936,9 @@ void SplitTable(DocumentBlock& block, std::vector<DocumentBlock>& out) {
 } // namespace
 
 size_t DocumentBlockBytes(const DocumentBlock& block) {
+  if (block.kind == DocumentBlock::Kind::Figure) {
+    return kDocumentBlockMaxBytes;
+  }
   size_t cells = 0;
   for (const std::vector<DocumentCell>& row : block.rows) {
     cells += row.size();

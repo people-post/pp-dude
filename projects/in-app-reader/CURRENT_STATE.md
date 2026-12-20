@@ -80,11 +80,22 @@ An HTML heading's number label is set apart from its title; sibling spans stay j
 (`DocumentMarkup`), and a wide table scrolls on its own. The fuzz targets check the blocks and that the markup gives
 back exactly the document's text. Our two HTML documents show their tables (with their row spans) and bold.
 
+**ir8 built: figures (IR010).** An HTML page's inline `svg` is a figure block: read through its own allowlist into
+nodes, every value read and written again, `use` drawn by copying what it names, markers, patterns and gradients kept by
+their ids, and bounds on what it keeps and on what the renderer draws (DESIGN § Structure, Figures). The view writes the
+app's `svg` with everything escaped, its text in the app's fonts, on white and untinted in both themes. A fuzz target of
+its own reads any bytes and has the renderer draw what it keeps. Our two HTML documents' five figures draw as in a
+browser (`scripts/dev/page_shot.sh`). The hostile-input review round IR010 asks for (2026-12-20) found no injection and
+no external load, and seven ways to make a figure cost far more than its bounds meant (markers on rects, text in
+markers, dashed curves huge in their own units, stacked glyphs, opacity on many shapes, reflected curve points, a long
+points list copied); each is bounded now, with a test, and the review's inputs draw in milliseconds (DESIGN § Structure,
+Figures).
+
 **Long documents drawn a window at a time (ir2).** The document page draws at most four chunks of a document (16 KiB
 of text or 50 blocks each) and moves that window as the reader scrolls near either end (`DocumentWindow`); a space as
 tall as the chunks left above stands in their place, so the view does not jump. Every document page has it: text,
 Markdown, HTML and PDF. Tests: the rule alone, and the real page on the real stylesheets scrolled down and back up
 with the line in view kept in place.
 
-Not yet: ir4 (the renderer decision), ir8 (figures), ir9 (PDF paragraphs). Tried on an iPhone: pinch zoom (2026-12-20); the pull and the edge swipe are
-not yet tried on a device. Not tried: trackpads.
+Not yet: ir4 (the renderer decision), ir9 (PDF paragraphs). Tried on an iPhone: pinch zoom (2026-12-20); the pull and
+the edge swipe are not yet tried on a device. Not tried: trackpads.

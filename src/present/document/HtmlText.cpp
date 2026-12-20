@@ -1,8 +1,11 @@
 #include "present/document/HtmlText.h"
 
+#include "present/document/SvgFigure.h"
+
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 
 namespace pp::dude::present {
@@ -433,6 +436,9 @@ private:
       ++at;
     }
     const Tag tag = TagOf(name);
+    if (tag == Tag::Svg && !closing && skip_ == 0 && table_ == 0 && pre_ == 0) {
+      return Figure(lt);
+    }
     Attributes attributes;
     at = ReadAttributes(at, tag, attributes);
     Spans(name == "span", closing);
@@ -452,6 +458,61 @@ private:
       return close == std::string_view::npos ? text_.size() : close + 1;
     }
     return at;
+  }
+
+  /**
+   * An inline `svg` at `lt`: a figure block when it is one (projects/in-app-reader IR010, SvgFigure.h), else left out
+   * with its content as before (an icon leaves a space). Where reading goes on: after its end tag.
+   */
+  size_t Figure(const size_t lt) {
+    const size_t end = SvgEnd(lt);
+    std::optional<DocumentFigure> figure = ReadSvgFigure(text_.substr(lt, end - lt));
+    if (!figure) {
+      Space();
+      return end;
+    }
+    Flush();
+    DocumentBlock block;
+    block.kind = DocumentBlock::Kind::Figure;
+    block.text = FigureWords(*figure);
+    block.figure = std::move(*figure);
+    blocks_.push_back(std::move(block));
+    return end;
+  }
+
+  /** After the '>' of the end tag of the `svg` at `lt` (an `svg` inside it counted), or the page's end. */
+  size_t SvgEnd(const size_t lt) const {
+    constexpr std::string_view kName = "svg";
+    int depth = 0;
+    for (size_t at = text_.find('<', lt); at != std::string_view::npos; at = text_.find('<', at + 1)) {
+      const bool closing = at + 1 < text_.size() && text_[at + 1] == '/';
+      const size_t name_at = at + (closing ? 2 : 1);
+      const size_t after = name_at + kName.size();
+      if (after >= text_.size()) {
+        break;
+      }
+      bool same = true;
+      for (size_t k = 0; k < kName.size() && same; ++k) {
+        same = Lower(text_[name_at + k]) == kName[k];
+      }
+      if (!same || !(IsHtmlSpace(text_[after]) || text_[after] == '/' || text_[after] == '>')) {
+        continue;
+      }
+      const size_t close = text_.find('>', after);
+      if (close == std::string_view::npos) {
+        break;
+      }
+      if (closing) {
+        if (--depth <= 0) {
+          return close + 1;
+        }
+      } else if (text_[close - 1] != '/') {
+        ++depth;
+      } else if (depth == 0) {
+        return close + 1; // <svg/>
+      }
+    }
+    return text_.size();
   }
 
   struct Attributes {
@@ -1058,6 +1119,10 @@ private:
 
 std::vector<DocumentBlock> HtmlBlocks(const std::string_view text) {
   return HtmlReader().Read(text);
+}
+
+std::string HtmlDecoded(const std::string_view text) {
+  return Decoded(text);
 }
 
 bool HtmlHasScript(const std::string_view text) {

@@ -3,6 +3,7 @@
 #include "present/document/DocumentBlocks.h"
 
 #include <cstddef>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -21,6 +22,9 @@ inline constexpr size_t kHtmlMaxOpenElements = 256;
  * fetched and nothing runs. `text` is UTF-8 (DocumentTextOf). Empty when no text is left.
  */
 std::vector<DocumentBlock> HtmlBlocks(std::string_view text);
+
+/** `text` with its character references decoded, as the page's text is (an SVG figure's text and values too). */
+std::string HtmlDecoded(std::string_view text);
 
 /** Whether the page has a script (an empty reader view then says the page needs its scripts). */
 bool HtmlHasScript(std::string_view text);

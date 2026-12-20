@@ -14224,6 +14224,12 @@ input.checkbox {
   overflow-x: auto;
 }
 
+/* A figure (an HTML file's inline SVG, IR010) at its own size, no wider than the page: the engine keeps its shape. */
+.document-figure {
+  display: block;
+  max-width: 100%;
+}
+
 /* One hairline between cells (the engine has no border-collapse): the table draws the top and left, each cell its
    right and bottom. */
 .document-table {

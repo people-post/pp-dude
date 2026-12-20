@@ -37,9 +37,11 @@ public:
     std::vector<StyleRun> styles;
     /** A table's rows of cells; `text` is the same table as text. */
     std::vector<std::vector<TableCell>> table;
+    /** A figure's nodes (IR010); `text` is its words. */
+    Figure figure;
     /**
-     * What the page draws in place of `text` when the block is styled or a table (DocumentMarkup); "" otherwise. Only
-     * the rows drawn have it: it is made when the window takes them.
+     * What the page draws in place of `text` when the block is styled, a table or a figure (DocumentMarkup); ""
+     * otherwise. Only the rows drawn have it: it is made when the window takes them.
      */
     ui::String body_rml;
 

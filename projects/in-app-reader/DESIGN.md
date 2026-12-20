@@ -117,7 +117,8 @@ reader in `present/document` (`HtmlBlocks`), one pass, no tree kept: a stack of 
   (below). A heading's leading number label (a first `span` with the title after it) gets a space before the title;
   other sibling `span`s stay joined, as rich-text exports cut words into them.
 - Dropped with their content: `head` (its `title` too: the bar shows the file name), `script`, `style`, `template`,
-  `noscript`, `iframe`, `object`, `embed`, `svg`, `math`, `canvas`, `select`, `textarea`, `button`.
+  `noscript`, `iframe`, `object`, `embed`, `math`, `canvas`, `select`, `textarea`, `button`; an `svg` too unless it
+  is a figure (below), and always in a table cell.
 - Nothing is fetched, nothing runs. A page with no text left says it shows nothing without its scripts, with IR002's
   offer.
 - Bounded (IR005): one pass over at most 8 MiB, open elements at most 256 deep (deeper tags are ignored, their text
@@ -154,6 +155,51 @@ A block carries its inline styles and, for a table, its cells; the page draws th
 - Fuzz targets: the HTML and Markdown targets check every block (runs in order inside their text, cells and spans in
   bounds, parts within the block size) and that the markup written for it, its tags taken out and entities decoded, is
   the document's text again with no brace in it.
+- Figures (`Kind::Figure`, `present/document/SvgFigure`): an HTML page's inline `svg` (its end tag found by counting
+  `svg`s inside it) is read through the figure allowlist into a tree of nodes; the block's text is the figure's words.
+  One drawn smaller than 48 dp on both sides is an icon and is dropped as before (a space in its paragraph); one larger
+  than 960 dp is drawn smaller, its shape kept, and the page draws it no wider than itself.
+  - Kept: `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`, `text`, `tspan`, gradients and
+    their `stop`s (64 a gradient), `marker`, `pattern`; `a` is a group, its link dropped. Their geometry, paint,
+    stroke, opacity, transform and text attributes, each value read and written again: numbers (seven digits, a `.`
+    whatever the locale; "px" and "%" only), path data (a command and its numbers, a path cut at its first error as a
+    browser draws it), transforms (one `matrix()`), colours (hex, `rgb()`, a name, `currentColor`), keywords from a
+    list. `font-family` is never kept: the view names the app's.
+  - `use` is drawn by copying in its place the `symbol` or element its `#id` names (a group with the use's position
+    and the symbol's view box as a transform), so no `use` reaches the renderer; another file's is never fetched, a
+    use inside what it names draws nothing, and copies count toward every bound below.
+  - Markers, patterns and gradients are written once in a `defs` of their own, with their ids; a paint or a marker
+    that names anything else (an id the figure has not kept, a clip, another file) is `none`, or its fallback colour.
+    Nothing else keeps an id. A pattern is kept only in `userSpaceOnUse` units, with no `href`.
+  - Left out with their content: `style`, `script`, `image`, `foreignObject`, animation, `clipPath`, `mask`,
+    `filter`, `title`, `desc`, a nested `svg`, and anything else; `href`, `class`, `style` and event attributes.
+  - Bounds, so a hostile figure costs what a large one does. Read: 1 MiB, 8192 elements, 256 open (past them, no
+    figure). Kept: 2048 nodes (copies counted), 32 deep, 8 KiB of text, 32768 path segments and points, at most 64 K
+    visits (uses of uses that draw nothing still end). Space: every point within eight times the figure's larger side
+    of its centre, through the transforms (a matrix stretching more than 10^6 or less than 10^-6 is dropped), and every
+    length, stroke width and font size checked the same way: an element out of reach is left out, an inherited stroke
+    width out of reach drops the stroke. Drawing: 64 K dashes a figure (a line past them is solid), a marker no larger
+    than the figure and drawn only at a line's ends (`marker-mid` is dropped), a pattern's tile no larger than a quarter
+    of the figure, 16 K marker and pattern nodes drawn in all (past them, none), four layers of group opacity deep and
+    64 in the figure (past them, opaque). From the hostile-input review (2026-12-20): a rect, circle or ellipse that
+    inherits a marker says none (the renderer would draw markers on every shape, unchecked); a marker or pattern holds
+    no text and no opacity (drawn again at each use, counted once); the control point an `S` or `T` reflects is checked
+    and measured as any other; dashed lengths in their own units come to 2^20 at most (the renderer cuts a curve for
+    dashes at a quarter of a unit there); the glyphs cover 16 figures at most (each an em square); a `points` list is
+    read only as far as the segments left. The renderer allocates a pattern's tile and dashes a line without bounds of
+    its own: these keep its time and memory to a large figure's.
+  - The page: the view writes the app's `svg` (class `document-figure`, the size and view box) and the nodes as
+    elements of their names, every value and text escaped as for tables; a name must be a letter, then letters,
+    digits and `-`. Each `text` names the app's family: Inter (`pp-figure`), or Noto Sans SC for a text with a
+    character of three UTF-8 bytes or more (`pp-figure-cjk`); the renderer gets these faces from the app's font files
+    when the first figure is shown (present's `LoadFigureFonts`, from the bytes `view::FontFileBytes` keeps). A figure
+    is drawn on white and untinted in both themes (`x-figure-paper`): documents' diagrams are drawn for paper, and the
+    app tints its own svg icons. A figure counts a whole block (8 KiB) and a whole window chunk (16 KiB), so few are
+    drawn at once.
+  - Fuzz: `svg_figure_fuzz` reads any bytes as an inline svg, checks the figure (bounds, only the allowlist's names,
+    no `href`, `style`, `class`, event or `font-family` attribute, no `url()` but `#id`, its markup's tags well formed
+    and every value escaped, its text the figure's), then has the renderer draw it at a quarter of its size; the HTML
+    target checks every figure it finds the same way.
 
 ## What changes for the user
 

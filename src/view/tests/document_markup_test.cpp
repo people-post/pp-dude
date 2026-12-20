@@ -41,6 +41,39 @@ TEST(DocumentMarkupTest, StyledTextIsEscapedAndEachStyledStretchIsASpan) {
       << "a run out of order or past the text is ignored";
 }
 
+TEST(DocumentMarkupTest, AFigureIsTheAppsSvgWithEveryValueAndTextEscaped) {
+  Figure figure{"0 0 300 100", "xMinYMin meet", 300, 100, {}};
+  figure.nodes = {
+      {"g", 0, {{"fill", "#000"}}, {}},
+      {"text", 1, {{"x", "1"}, {"y", "\"><script>{{x}}"}}, {}},
+      {{}, 2, {}, "a <b> & {{document_note}}"},
+      {"rect", 1, {{"width", "5"}, {"height", "5"}}, {}},
+      {"text", 1, {}, {}},
+      {"tspan", 2, {}, {}},
+      {{}, 3, {}, "\xE4\xBD\xA0\xE5\xA5\xBD"}, // 你好
+      {"line", 5, {{"x1", "2"}}, {}},          // deeper by more than one: one deeper
+  };
+  EXPECT_EQ(FigureMarkup(figure),
+            "<svg class=\"document-figure\" width=\"300\" height=\"100\" viewBox=\"0 0 300 100\" "
+            "preserveAspectRatio=\"xMinYMin meet\">"
+            "<g fill=\"#000\"><text x=\"1\" y=\"&quot;&gt;&lt;script&gt;&#123;&#123;x&#125;&#125;\" "
+            "font-family=\"pp-figure\">a &lt;b&gt; &amp; &#123;&#123;document_note&#125;&#125;</text>"
+            "<rect width=\"5\" height=\"5\"></rect>"
+            "<text font-family=\"pp-figure-cjk\"><tspan>\xE4\xBD\xA0\xE5\xA5\xBD<line "
+            "x1=\"2\"></line></tspan></text></g></svg>");
+  Figure bad = figure;
+  bad.nodes[3].name = "rect onload";
+  EXPECT_EQ(FigureMarkup(bad), "") << "a name no allowlist holds";
+  bad = figure;
+  bad.nodes[3].attributes.push_back({"1x", "0"});
+  EXPECT_EQ(FigureMarkup(bad), "") << "a name starts with a letter";
+  bad = figure;
+  bad.nodes[3].attributes.push_back({"font-family", "Evil"});
+  EXPECT_EQ(FigureMarkup(bad), "") << "the app names the font";
+  EXPECT_EQ(FigureMarkup({"0 0 1 1", "", 0, 10, figure.nodes}), "");
+  EXPECT_EQ(FigureMarkup({"0 0 1 1", "", 10, 10, {}}), "");
+}
+
 /** The markup without its columns' widths (ATablesColumnsShareItsWidthByTheirLongestTexts has them). */
 std::string WithoutColumns(const std::string& markup) {
   return std::regex_replace(markup, std::regex("<col style=\"width: [0-9.]+(%|em)\"></col>"), "");
@@ -234,6 +267,34 @@ TEST_F(DocumentMarkupPageTest, ATablesCellsSitInAGridAndAWideTableScrollsInsideI
   EXPECT_GT(rich->GetScrollWidth(), rich->GetClientWidth() + 50.f) << "the wide table scrolls inside its block";
   EXPECT_LE(page->GetScrollWidth(), page->GetClientWidth() + 0.5f) << "the page does not scroll sideways";
   EXPECT_GT(at(blocks[2]).y, at(blocks[1]).y + blocks[1]->GetBox().GetSize().y - 0.5f) << "the next block below it";
+}
+
+TEST_F(DocumentMarkupPageTest, AFigureWiderThanThePageIsDrawnNarrowerWithItsShapeKept) {
+  DocumentModel::Row figure{"figure", "", "Label {{document_note}}"};
+  figure.figure = {"0 0 600 200", "", 600, 200, {}};
+  figure.figure.nodes = {{"g", 0, {}, {}},
+                         {"rect", 1, {{"width", "600"}, {"height", "200"}, {"fill", "#0f0"}}, {}},
+                         {"text", 1, {{"x", "10"}, {"y", "20"}}, {}},
+                         {{}, 2, {}, "Label {{document_note}}"}};
+  model.Show({figure, {"p", "", "after"}}, "the note");
+  Load();
+  const std::vector<ui::Element*> blocks = Blocks();
+  ASSERT_EQ(blocks.size(), 2u);
+  EXPECT_TRUE(blocks[0]->IsClassSet("document-block--figure"));
+  ui::Element* svg = blocks[0]->QuerySelector(".document-figure");
+  ASSERT_NE(svg, nullptr);
+  EXPECT_EQ(svg->GetTagName(), "svg");
+  const ui::Vector2f size = svg->GetBox().GetSize();
+  EXPECT_LE(size.x, page->GetClientWidth() + 0.5f) << "no wider than the page";
+  EXPECT_GT(size.x, 200.f);
+  EXPECT_NEAR(size.y, size.x / 3, 1.f) << "its shape kept";
+  EXPECT_EQ(svg->GetComputedValues().image_color(), ui::Colourb(255, 255, 255)) << "untinted, unlike an icon";
+  EXPECT_EQ(svg->GetComputedValues().background_color().alpha, 255) << "on paper";
+  EXPECT_EQ(TextOf(blocks[0]), "") << "the figure's text is drawn by the figure, never bound";
+  EXPECT_EQ(CountTag(blocks[0], "rect"), 0) << "the figure's elements are the renderer's, not the page's";
+  EXPECT_EQ(CountTag(blocks[0], "text"), 0);
+  const auto at = [](ui::Element* element) { return element->GetAbsoluteOffset(ui::BoxArea::Border); };
+  EXPECT_GE(at(blocks[1]).y, at(svg).y + size.y - 0.5f) << "the next block below it";
 }
 
 } // namespace

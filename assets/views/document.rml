@@ -4,8 +4,9 @@
      offers "Open in another app" (projects/in-app-reader IR002): on phones in the stack bar (document_bar.rml), in a
      split column in its own row. A long document is drawn a window of chunks at a time as the reader scrolls
      (DocumentWindow): the space stands for the chunks left above. Plain text is bound as text; a block with bold,
-     italic or code in it, or a table, is drawn from the markup the model writes with all its text escaped
-     (DocumentMarkup, projects/in-app-reader IR010); a wide table scrolls sideways. -->
+     italic or code in it, a table or a figure (an HTML file's inline SVG through its allowlist), is drawn from the
+     markup the model writes with all its text escaped (DocumentMarkup, projects/in-app-reader IR010); a wide table
+     scrolls sideways, a wide figure is drawn narrower. -->
 <div class="document-page nav-bar-scroll" data-model="document" data-event-scroll="document_scroll()">
   <div class="document-actions row only-wide" data-if="document_open_elsewhere">
     <button class="stack-bar-text-btn" type="button"
@@ -22,5 +23,6 @@
      data-class-document-block--quote="block.kind == 'quote'"
      data-class-document-block--code="block.kind == 'code'"
      data-class-document-block--rule="block.kind == 'rule'"
-     data-class-document-block--table="block.kind == 'table'"><span class="document-marker" data-if="block.marker != ''">{{block.marker}}</span><span data-if="block.body_rml == ''">{{block.text}}</span><div class="document-rich" data-if="block.body_rml != ''" data-rml="block.body_rml"></div></p>
+     data-class-document-block--table="block.kind == 'table'"
+     data-class-document-block--figure="block.kind == 'figure'"><span class="document-marker" data-if="block.marker != ''">{{block.marker}}</span><span data-if="block.body_rml == ''">{{block.text}}</span><div class="document-rich" data-if="block.body_rml != ''" data-rml="block.body_rml"></div></p>
 </div>

@@ -2161,6 +2161,12 @@ input.checkbox:checked {
   border-color: #54545899;
 }
 
+/* A figure is drawn as on paper in both themes, and untinted (the svg rule above tints icons). */
+.document-figure {
+  background-color: #ffffff;
+  image-color: #ffffff;
+}
+
 .document-cell--head {
   background-color: #7878803d;
 }

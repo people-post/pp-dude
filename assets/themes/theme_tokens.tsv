@@ -180,3 +180,4 @@ x-pending-clip	#c7c7cc	#c7c7cc	extra: the sent picture's placeholder until its t
 x-file-tile	#80808038	#80808038	extra: the file tile in a file bubble (grey 22%)
 x-qr-paper	#ffffff	#ffffff	extra: the full-screen link code: white paper in both themes
 x-qr-ink	#000000	#000000	extra: the full-screen link code: the 4 digits, black in both themes
+x-figure-paper	#ffffff	#ffffff	extra: a document's figure (an HTML file's SVG, IR010) drawn as on paper in both themes, untinted (image-color white)

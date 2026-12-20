@@ -68,7 +68,9 @@ void DocumentModel::Show(std::vector<Row> rows, ui::String note, const bool open
       for (const std::vector<TableCell>& cells_of_row : row.table) {
         cells += cells_of_row.size();
       }
-      sizes.push_back(row.marker.size() + row.text.size() + cells * kTableCellBytes); // an empty cell is laid out too
+      // An empty cell is laid out too; a figure is a chunk of its own (its texture is the page's largest thing).
+      sizes.push_back(row.figure.nodes.empty() ? row.marker.size() + row.text.size() + cells * kTableCellBytes
+                                               : kDocumentChunkBytes);
     }
     window_.Reset(sizes);
   }
@@ -138,7 +140,9 @@ void DocumentModel::ApplyWindow() {
   rows_.assign(begin + static_cast<std::ptrdiff_t>(window_.Begin()),
                begin + static_cast<std::ptrdiff_t>(window_.End()));
   for (Row& row : rows_) {
-    if (!row.table.empty()) {
+    if (!row.figure.nodes.empty()) {
+      row.body_rml = FigureMarkup(row.figure);
+    } else if (!row.table.empty()) {
       row.body_rml = TableMarkup(row.table);
     } else if (!row.styles.empty()) {
       row.body_rml = StyledTextMarkup(row.text, row.styles);

@@ -7,6 +7,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace pp::dude::present {
@@ -50,6 +51,36 @@ struct DocumentCell {
   bool operator==(const DocumentCell&) const = default;
 };
 
+/**
+ * One element of a figure (an inline `svg`, IR010), or a run of text inside its `text`: the figure's tree in document
+ * order, each node under the nearest one before it that is less deep.
+ */
+struct DocumentFigureNode {
+  /** An element of the figure allowlist (SvgFigure.h), a name with static storage; empty for text. */
+  std::string_view name;
+  /** 0 under the figure's own `svg`. */
+  uint16_t depth = 0;
+  /** Allowlisted attributes (names with static storage), each value read and written again by the reader. */
+  std::vector<std::pair<std::string_view, std::string>> attributes;
+  std::string text;
+
+  bool operator==(const DocumentFigureNode&) const = default;
+};
+
+/** A figure the page draws (IR010): its user space, the size it is drawn at, and its allowlisted nodes. */
+struct DocumentFigure {
+  /** "x y width height", the figure's user space. */
+  std::string view_box;
+  /** Empty for the default (centred, whole). */
+  std::string preserve_aspect_ratio;
+  /** The size it is drawn at, in dp, capped (SvgFigure.h); a narrower page draws it smaller. */
+  int width = 0;
+  int height = 0;
+  std::vector<DocumentFigureNode> nodes;
+
+  bool operator==(const DocumentFigure&) const = default;
+};
+
 /** One block of a document as the page shows it, top to bottom. */
 struct DocumentBlock {
   enum class Kind {
@@ -58,9 +89,10 @@ struct DocumentBlock {
     Lines,     ///< text whose line breaks are kept (a plain-text paragraph, a PDF page's lines)
     Item,      ///< a list item; `marker` is "•" or its number ("2.")
     Quote,
-    Code,  ///< a fenced block or a table, line breaks and spaces kept
-    Rule,  ///< a thematic break; between a PDF's pages too
-    Table, ///< `rows` of cells; `text` is the same rows as text, cells split by " | "
+    Code,   ///< a fenced block or a table, line breaks and spaces kept
+    Rule,   ///< a thematic break; between a PDF's pages too
+    Table,  ///< `rows` of cells; `text` is the same rows as text, cells split by " | "
+    Figure, ///< `figure`, drawn; `text` is its words, for a page that cannot draw it
   };
   Kind kind = Kind::Paragraph;
   int level = 0;
@@ -70,6 +102,8 @@ struct DocumentBlock {
   std::vector<DocumentStyleRun> styles;
   /** A table's rows, header cells marked, spans clamped (kDocumentMaxCellSpan); at most kDocumentMaxTableCells. */
   std::vector<std::vector<DocumentCell>> rows;
+  /** A figure's nodes; empty for any other kind. */
+  DocumentFigure figure;
 
   bool operator==(const DocumentBlock&) const = default;
 };
@@ -95,7 +129,10 @@ std::vector<DocumentBlock> MarkdownBlocks(std::string_view text);
 inline constexpr size_t kDocumentBlockMaxBytes = 8 * 1024;
 /** What a table's cell counts for beside its text, as the page lays out each one: at most 256 cells a block. */
 inline constexpr size_t kDocumentCellBytes = 32;
-/** A block's size against kDocumentBlockMaxBytes: its text, and kDocumentCellBytes for each cell of a table. */
+/**
+ * A block's size against kDocumentBlockMaxBytes: its text, and kDocumentCellBytes for each cell of a table. A figure
+ * is never cut and counts as a whole block (kDocumentBlockMaxBytes).
+ */
 size_t DocumentBlockBytes(const DocumentBlock& block);
 std::vector<DocumentBlock> SplitLongBlocks(std::vector<DocumentBlock> blocks);
 

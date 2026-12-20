@@ -199,4 +199,72 @@ std::string TableMarkup(const std::vector<std::vector<TableCell>>& rows) {
   return out;
 }
 
+namespace {
+
+/** A name the figure may write: an ASCII letter, then up to 31 letters, digits and '-' (the allowlist's are such). */
+bool IsFigureName(const std::string_view name) {
+  const auto letter = [](const char c) { return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'); };
+  return !name.empty() && name.size() <= 32 && letter(name.front()) &&
+         std::all_of(name.begin(), name.end(),
+                     [&letter](const char c) { return letter(c) || (c >= '0' && c <= '9') || c == '-'; });
+}
+
+/** Whether the text under the `text` at `at` has a character of three UTF-8 bytes or more. */
+bool HasWideText(const std::vector<FigureNode>& nodes, const size_t at) {
+  for (size_t k = at + 1; k < nodes.size() && nodes[k].depth > nodes[at].depth; ++k) {
+    if (std::any_of(nodes[k].text.begin(), nodes[k].text.end(),
+                    [](const char c) { return static_cast<unsigned char>(c) >= 0xE0; })) {
+      return true;
+    }
+  }
+  return false;
+}
+
+} // namespace
+
+std::string FigureMarkup(const Figure& figure) {
+  if (figure.nodes.empty() || figure.width <= 0 || figure.height <= 0) {
+    return {};
+  }
+  std::string out = "<svg class=\"document-figure\" width=\"" + std::to_string(figure.width) + "\" height=\"" +
+                    std::to_string(figure.height) + "\" viewBox=\"" + EscapeRml(figure.view_box) + "\"";
+  if (!figure.preserve_aspect_ratio.empty()) {
+    out += " preserveAspectRatio=\"" + EscapeRml(figure.preserve_aspect_ratio) + "\"";
+  }
+  out += ">";
+  std::vector<std::string_view> open;
+  const auto close_to = [&out, &open](const size_t depth) {
+    while (open.size() > depth) {
+      out += "</" + std::string(open.back()) + ">";
+      open.pop_back();
+    }
+  };
+  for (size_t k = 0; k < figure.nodes.size(); ++k) {
+    const FigureNode& node = figure.nodes[k];
+    close_to(std::min<size_t>(node.depth, open.size()));
+    if (node.name.empty()) {
+      out += EscapeRml(node.text);
+      continue;
+    }
+    if (!IsFigureName(node.name)) {
+      return {};
+    }
+    out += "<" + std::string(node.name);
+    for (const auto& [name, value] : node.attributes) {
+      if (!IsFigureName(name) || name == "font-family") {
+        return {};
+      }
+      out += " " + std::string(name) + "=\"" + EscapeRml(value) + "\"";
+    }
+    if (node.name == "text") {
+      out += std::string(" font-family=\"") + (HasWideText(figure.nodes, k) ? kFigureCjkFamily : kFigureFamily) + "\"";
+    }
+    out += ">";
+    open.push_back(node.name);
+  }
+  close_to(0);
+  out += "</svg>";
+  return out;
+}
+
 } // namespace pp::dude::view

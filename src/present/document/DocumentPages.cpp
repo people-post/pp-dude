@@ -1,8 +1,13 @@
 #include "present/document/DocumentPages.h"
 
+#include "platform/IAssetLocator.h"
 #include "present/document/DocumentBlocks.h"
 #include "view/ViewSystem.h"
+#include "view/shell/FontFaces.h"
 
+#include <lunasvg.h>
+
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -27,6 +32,8 @@ const char* KindName(const DocumentBlock& block) {
       return "rule";
     case DocumentBlock::Kind::Table:
       return "table";
+    case DocumentBlock::Kind::Figure:
+      return "figure";
   }
   return "p";
 }
@@ -44,6 +51,39 @@ std::vector<view::StyleRun> StyleRunsOf(const std::vector<DocumentStyleRun>& run
   return out;
 }
 
+view::Figure FigureOf(const DocumentFigure& figure) {
+  view::Figure out{figure.view_box, figure.preserve_aspect_ratio, figure.width, figure.height, {}};
+  out.nodes.reserve(figure.nodes.size());
+  for (const DocumentFigureNode& node : figure.nodes) {
+    out.nodes.push_back({node.name, node.depth, node.attributes, node.text});
+  }
+  return out;
+}
+
+/**
+ * Gives the figure renderer (lunasvg) the font file at `path` as `family`, from the bytes the app's own engine holds
+ * (view::FontFileBytes, kept for the process). False when the file could not be read or the face was refused.
+ */
+bool LoadFigureFace(const std::string& path, const char* family, const bool bold) {
+  const auto& bytes = view::FontFileBytes(path);
+  return !bytes.empty() && lunasvg_add_font_face_from_data(family, bold, false /*italic*/, bytes.data(), bytes.size(),
+                                                           nullptr /*destroy*/, nullptr /*closure*/);
+}
+
+/** The app's fonts given to the figure renderer, once, before the first figure is drawn. */
+void LoadFigureFonts() {
+  static bool loaded = false;
+  if (loaded) {
+    return;
+  }
+  loaded = true;
+  const auto path = [](const char* relative) { return platform::IAssetLocator::Instance().Resolve(relative); };
+  LoadFigureFace(path("fonts/Inter-Regular.ttf"), view::kFigureFamily, false);
+  LoadFigureFace(path("fonts/Inter-Bold.ttf"), view::kFigureFamily, true);
+  LoadFigureFace(path("fonts/NotoSansSC-Medium.otf"), view::kFigureCjkFamily, false);
+  LoadFigureFace(path("fonts/NotoSansSC-Bold.otf"), view::kFigureCjkFamily, true);
+}
+
 view::DocumentModel::Row RowOf(const DocumentBlock& block) {
   view::DocumentModel::Row row{KindName(block), block.marker.c_str(), block.text.c_str()};
   row.styles = StyleRunsOf(block.styles);
@@ -54,6 +94,9 @@ view::DocumentModel::Row RowOf(const DocumentBlock& block) {
     for (const DocumentCell& cell : cells) {
       out.push_back({cell.text, StyleRunsOf(cell.styles), cell.header, cell.colspan, cell.rowspan});
     }
+  }
+  if (block.kind == DocumentBlock::Kind::Figure) {
+    row.figure = FigureOf(block.figure);
   }
   return row;
 }
@@ -121,6 +164,9 @@ void DocumentPages::Show(const ReadDocument& document) {
   std::vector<view::DocumentModel::Row> rows;
   rows.reserve(document.blocks.size());
   for (const DocumentBlock& block : document.blocks) {
+    if (block.kind == DocumentBlock::Kind::Figure) {
+      LoadFigureFonts();
+    }
     rows.push_back(RowOf(block));
   }
   shown_source_ = document.source;

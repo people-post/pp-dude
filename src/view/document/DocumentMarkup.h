@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace pp::dude::view {
@@ -47,5 +48,43 @@ struct TableCell {
  */
 std::string StyledTextMarkup(std::string_view text, const std::vector<StyleRun>& styles);
 std::string TableMarkup(const std::vector<std::vector<TableCell>>& rows);
+
+/** One node of a figure as present's reader kept it (SvgFigure.h): names from its allowlist, empty for text. */
+struct FigureNode {
+  std::string_view name;
+  uint16_t depth = 0;
+  std::vector<std::pair<std::string_view, std::string>> attributes;
+  std::string text;
+
+  bool operator==(const FigureNode&) const = default;
+};
+
+/** A figure (an inline `svg` of an HTML file, IR010): its user space, the size it is drawn at in dp, its nodes. */
+struct Figure {
+  std::string view_box;
+  std::string preserve_aspect_ratio;
+  int width = 0;
+  int height = 0;
+  std::vector<FigureNode> nodes;
+
+  bool operator==(const Figure&) const = default;
+};
+
+/**
+ * The families a figure's text is drawn in, the app's fonts as the figure renderer has them (present/document,
+ * DocumentPages.cpp): Inter, and for a text with a character of three UTF-8 bytes or more (CJK and the like) Noto
+ * Sans SC.
+ */
+inline constexpr const char* kFigureFamily = "pp-figure";
+inline constexpr const char* kFigureCjkFamily = "pp-figure-cjk";
+
+/**
+ * The markup the page draws for a figure: an `svg` of the app's (class `document-figure`, the figure's size and view
+ * box), holding the figure's nodes as elements of their names, every value and text escaped (EscapeRml, braces too);
+ * each `text` names the app's family. A node deeper than the one before it by more than one is taken as one deeper.
+ * Empty when the figure has nothing to draw, or a name is not one an allowlist could hold (a letter, then letters,
+ * digits and '-').
+ */
+std::string FigureMarkup(const Figure& figure);
 
 } // namespace pp::dude::view
