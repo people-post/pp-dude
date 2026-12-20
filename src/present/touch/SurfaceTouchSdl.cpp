@@ -1,4 +1,4 @@
-#include "present/avatar/AvatarCropSdlTouch.h"
+#include "present/touch/SurfaceTouchSdl.h"
 #include "present/types/Names.h"
 
 namespace pp::dude::present {
@@ -13,7 +13,7 @@ bool IsIndirectDevice(const SDL_TouchID touch) {
 }
 } // namespace
 
-bool FeedAvatarCropTouch(AvatarCropTouch& touch, const SDL_Event& event, const CropTouchSpace& space) {
+bool FeedSurfaceTouch(SurfaceTouch& touch, const SDL_Event& event, const TouchSpace& space) {
   FingerEventKind kind;
   switch (event.type) {
     case SDL_EVENT_FINGER_DOWN:

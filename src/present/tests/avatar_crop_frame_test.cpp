@@ -3,7 +3,7 @@
 #include "view/avatar/AvatarCropFrame.h"
 #include "present/AvatarCropOutput.h"
 
-#include "view/avatar/TwoFingerGesture.h"
+#include "view/touch/TwoFingerGesture.h"
 #include "platform/ImageSampleAffine.h"
 
 #include <SDL3/SDL.h>

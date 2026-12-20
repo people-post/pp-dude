@@ -1,4 +1,4 @@
-#include "view/avatar/TwoFingerGesture.h"
+#include "view/touch/TwoFingerGesture.h"
 
 #include <cmath>
 #include "view/types/Names.h"

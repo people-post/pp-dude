@@ -6,7 +6,7 @@
 
 namespace pp::dude::view {
 
-/** A finger event as the crop page sees it (SDL_EVENT_FINGER_DOWN / MOTION / UP / CANCELED). */
+/** A finger event as a touch surface sees it (SDL_EVENT_FINGER_DOWN / MOTION / UP / CANCELED). */
 enum class FingerEventKind { Down, Move, Up, Cancel };
 
 /**

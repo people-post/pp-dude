@@ -21,7 +21,7 @@ pp_browser_add_feature_library(pp_dude_present
     AttachmentRetryNote.cpp
     AvatarCropOutput.cpp
     avatar/AvatarCropController.cpp
-    avatar/AvatarCropSdlTouch.cpp
+    touch/SurfaceTouchSdl.cpp
     BlobQuotaRecoveryFlow.cpp
     CallBackOffer.cpp
     CallCardLine.cpp

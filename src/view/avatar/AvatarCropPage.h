@@ -2,7 +2,7 @@
 
 #include "view/FlowCoordinatorPorts.h"
 #include "view/avatar/AvatarCropFrame.h"
-#include "view/avatar/AvatarCropTouch.h"
+#include "view/touch/SurfaceTouch.h"
 #include "view/shell/ShellNavigationPorts.h"
 
 #include <ui/base/ObserverPtr.h>
@@ -84,8 +84,8 @@ public:
   const std::optional<AvatarCropFrame>& frame() const { return frame_; }
 
   /** Where the crop element is, for the touch side (`context` is the one the finger event came to). */
-  CropTouchSpace TouchSpace(ui::Context* context);
-  AvatarCropTouch& touch() { return touch_; }
+  TouchSpace CurrentTouchSpace(ui::Context* context);
+  SurfaceTouch& touch() { return touch_; }
 
   /** Once per frame, before Context::Update: layout changes, summed finger movement, the view for the element. */
   void Tick();
@@ -121,7 +121,7 @@ private:
   std::optional<AvatarCropFrame> frame_;
   /** The decoded picture, until the crop element exists and takes it. */
   std::optional<Picture> pending_picture_;
-  AvatarCropTouch touch_;
+  SurfaceTouch touch_;
   ui::ObserverPtr<ui::Element> surface_;
   ui::ObserverPtr<ui::Element> drag_doc_;
   bool listening_ = false;

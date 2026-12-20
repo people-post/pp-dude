@@ -87,6 +87,13 @@ void AvatarCropFrame::ZoomAt(const Point focus_dp, const double factor) {
   Pinch(focus_dp, factor, 0.0);
 }
 
+void AvatarCropFrame::ApplyGesture(const FingerGestureDelta& delta) {
+  Pan(delta.pan_dx, delta.pan_dy);
+  if (delta.HasPinch()) {
+    Pinch({delta.focus_x, delta.focus_y}, delta.scale, delta.rotation);
+  }
+}
+
 void AvatarCropFrame::RotateQuarter() {
   theta_ = WrapAngle(theta_ + kPi / 2.0);
   Clamp();

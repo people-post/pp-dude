@@ -1,6 +1,6 @@
 // Which finger events the avatar crop page keeps from the UI library (PLAN-avatar-edit items 9 and 12): a second
 // finger must not click or scroll the page, and the buttons still work when nothing is being dragged.
-#include "view/avatar/CropFingerOwnership.h"
+#include "view/touch/FingerOwnership.h"
 
 #include <gtest/gtest.h>
 #include "view/types/Names.h"
@@ -9,13 +9,13 @@ namespace pp::dude::view {
 namespace {
 
 using K = FingerEventKind;
-constexpr CropFingerRoute kOwn = CropFingerRoute::Own;
-constexpr CropFingerRoute kPass = CropFingerRoute::Pass;
+constexpr FingerRoute kOwn = FingerRoute::Own;
+constexpr FingerRoute kPass = FingerRoute::Pass;
 constexpr bool kInside = true;
 constexpr bool kOutside = false;
 
-TEST(CropFingerOwnershipTest, ADownInsideThePictureIsOwnedWithItsMovesAndUp) {
-  CropFingerOwnership o;
+TEST(FingerOwnershipTest, ADownInsideThePictureIsOwnedWithItsMovesAndUp) {
+  FingerOwnership o;
   EXPECT_EQ(o.OnFinger(K::Down, 1, kInside), kOwn);
   EXPECT_TRUE(o.Tracking());
   EXPECT_EQ(o.OnFinger(K::Move, 1, kOutside), kOwn) << "dragged off the picture onto a button";
@@ -23,16 +23,16 @@ TEST(CropFingerOwnershipTest, ADownInsideThePictureIsOwnedWithItsMovesAndUp) {
   EXPECT_FALSE(o.Tracking());
 }
 
-TEST(CropFingerOwnershipTest, ADownOutsideWithNothingTrackedPasses) {
-  CropFingerOwnership o;
+TEST(FingerOwnershipTest, ADownOutsideWithNothingTrackedPasses) {
+  FingerOwnership o;
   EXPECT_EQ(o.OnFinger(K::Down, 1, kOutside), kPass) << "the Done button";
   EXPECT_FALSE(o.Tracking());
   EXPECT_EQ(o.OnFinger(K::Move, 1, kInside), kPass) << "its moves go to the UI with it";
   EXPECT_EQ(o.OnFinger(K::Up, 1, kInside), kPass);
 }
 
-TEST(CropFingerOwnershipTest, WhileAFingerIsTrackedADownAnywhereIsOwned) {
-  CropFingerOwnership o;
+TEST(FingerOwnershipTest, WhileAFingerIsTrackedADownAnywhereIsOwned) {
+  FingerOwnership o;
   ASSERT_EQ(o.OnFinger(K::Down, 1, kInside), kOwn);
   EXPECT_EQ(o.OnFinger(K::Down, 2, kOutside), kOwn) << "a finger brushing the bottom bar during a drag";
   EXPECT_EQ(o.OnFinger(K::Down, 3, kOutside), kOwn) << "a third finger is owned too, never half in the UI";
@@ -44,8 +44,8 @@ TEST(CropFingerOwnershipTest, WhileAFingerIsTrackedADownAnywhereIsOwned) {
   EXPECT_EQ(o.OnFinger(K::Down, 4, kOutside), kPass) << "all lifted: the buttons work again";
 }
 
-TEST(CropFingerOwnershipTest, CancelAndFocusLossForgetEveryFinger) {
-  CropFingerOwnership o;
+TEST(FingerOwnershipTest, CancelAndFocusLossForgetEveryFinger) {
+  FingerOwnership o;
   o.OnFinger(K::Down, 1, kInside);
   o.OnFinger(K::Down, 2, kInside);
   EXPECT_EQ(o.OnFinger(K::Cancel, 1, kInside), kOwn) << "its Down never reached the UI";
@@ -60,8 +60,8 @@ TEST(CropFingerOwnershipTest, CancelAndFocusLossForgetEveryFinger) {
   EXPECT_EQ(o.OnFinger(K::Cancel, 9, kInside), kPass) << "an unknown finger's cancel is the UI's";
 }
 
-TEST(CropFingerOwnershipTest, PausedPassesEverything) {
-  CropFingerOwnership o;
+TEST(FingerOwnershipTest, PausedPassesEverything) {
+  FingerOwnership o;
   o.OnFinger(K::Down, 1, kInside);
   o.SetPaused(true); // the PIN pad opened over the page
   EXPECT_TRUE(o.paused());

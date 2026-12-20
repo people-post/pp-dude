@@ -1,6 +1,6 @@
 #pragma once
 
-#include "view/avatar/TwoFingerGesture.h"
+#include "view/touch/TwoFingerGesture.h"
 
 #include <cstdint>
 #include <vector>
@@ -9,7 +9,7 @@
 namespace pp::dude::view {
 
 /** Where a finger event goes: kept by the crop page (the UI library never sees it) or passed on to the page's UI. */
-enum class CropFingerRoute { Pass, Own };
+enum class FingerRoute { Pass, Own };
 
 /**
  * Which finger events the avatar crop page takes before the UI library sees them (PLAN-avatar-edit item 9; the UI
@@ -25,9 +25,9 @@ enum class CropFingerRoute { Pass, Own };
  * 4. Paused (a PIN pad, a confirm box or a menu is over the page): everything passes; pausing forgets the tracked
  *    fingers.
  */
-class CropFingerOwnership {
+class FingerOwnership {
 public:
-  CropFingerRoute OnFinger(FingerEventKind kind, int64_t finger_id, bool inside_picture_area);
+  FingerRoute OnFinger(FingerEventKind kind, int64_t finger_id, bool inside_picture_area);
   void Clear();
   void SetPaused(bool paused);
   bool paused() const { return paused_; }

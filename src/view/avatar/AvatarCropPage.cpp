@@ -150,8 +150,8 @@ void AvatarCropPage::SyncPaused() {
   touch_.SetPaused(loading_ || locked_ || !IsOpen());
 }
 
-CropTouchSpace AvatarCropPage::TouchSpace(ui::Context* context) {
-  CropTouchSpace space;
+TouchSpace AvatarCropPage::CurrentTouchSpace(ui::Context* context) {
+  TouchSpace space;
   const ui::Vector2i dims = context->GetDimensions();
   space.window_w_px = static_cast<float>(dims.x);
   space.window_h_px = static_cast<float>(dims.y);
@@ -185,7 +185,8 @@ void AvatarCropPage::Tick() {
     frame_->SetViewportDiameter(diameter);
     view_dirty_ = true;
   }
-  if (touch_.Apply(*frame_)) {
+  if (const std::optional<FingerGestureDelta> moved = touch_.Take()) {
+    frame_->ApplyGesture(*moved);
     view_dirty_ = true;
   }
   if (view_dirty_) {
