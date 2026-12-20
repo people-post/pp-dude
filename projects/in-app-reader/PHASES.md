@@ -17,7 +17,8 @@ every step leaves the app working. Builds on the document page (`present/documen
 - [x] **ir3 Pictures in the app.** A picture viewer over the chat: fit, pinch and double tap to zoom, "Open in another
   app" and "Share…" on its bar. Decoded from memory, scaled to what the screen and the zoom can show (IR006); a format
   the decoder lacks keeps today's path behind the explicit item; IR008 holds for it too.
-- [ ] **ir4 The renderer decision** (IR007). With what ir2 reads from real files in hand.
+- [x] **ir4 The renderer decision** (IR007). With what ir2 reads from real files in hand. Decided 2026-12-20: no
+  external renderer for now (they are large); PDFs stay read as text, with "Open in another app" for the look.
 - [x] **ir5 HTML as a reader view** (IR009, added 2026-12-20). `HtmlBlocks` as in the design's § HTML; `.html`,
   `.htm`, `.xhtml`, text/html and application/xhtml+xml read on the document page; the encodings; a page with nothing
   without its scripts says so. Fuzz target and seed corpus. Tests: scripts, styles and remote pictures leave nothing;

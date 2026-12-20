@@ -43,6 +43,9 @@ PDFs are read as text (ir2). A renderer (pdfium) is decided after ir2, with the 
 Hongwei: its build on every platform, its size, its licence notices. Encrypted PDFs likewise: out of scope, and the
 crypto primitives they need (pp-cpp-crypto has them, with no app-facing API) are the crypto owner's call.
 
+Decided 2026-12-20 (ir4, Hongwei): no external renderer for now. The renderers available are large; the app's own
+readers (text, structure, figures) and "Open in another app" cover a PDF. A new need opens this again.
+
 ## IR008 — Nothing read outlives the lock
 
 A document read from an attachment is plaintext in memory. The profile's lock, a sign-out and a profile switch pop

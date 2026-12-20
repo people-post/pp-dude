@@ -108,5 +108,7 @@ with tables, short lines, indented starts and two-line labels kept as drawn, and
 for privacy, and that another app shows everything but gets a copy (DESIGN, "A simple view says so"); English and
 Chinese drawn (`scripts/dev/page_shot.sh ... attachment FILE`, `--language`).
 
-Not yet: ir4 (the renderer decision, IR007: a decision, not code). Tried on an iPhone: pinch zoom (2026-12-20); the pull
-and the edge swipe are not yet tried on a device. Not tried: trackpads.
+**ir4 decided (IR007, 2026-12-20):** no external PDF renderer for now; renderers are large. Every phase is done.
+
+Tried on an iPhone: pinch zoom (2026-12-20); the pull and the edge swipe are not yet tried on a device. Not tried:
+trackpads.

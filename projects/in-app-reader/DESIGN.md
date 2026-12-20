@@ -118,9 +118,9 @@ empty password). Those would need RC4, AES-CBC, MD5 and SHA-256 from pp-cpp-cryp
 app-facing API for them): out of scope, and the third-party and crypto owner's call if wanted later. An encrypted PDF
 is shown as unreadable, with IR002's offer.
 
-How a page looks (fonts, drawings, pictures) needs a renderer. pdfium (BSD-style licence) is the candidate; MuPDF is
-not (AGPL). Adding one is its own decision (IR007), with the third-party repository's owner, after ir2 shows how far
-text gets.
+How a page looks (fonts, drawings, pictures) needs a renderer. pdfium (BSD-style licence) was the candidate; MuPDF
+is not (AGPL). IR007 held one off (ir4, 2026-12-20): renderers are large, so a PDF is read as text, and another app
+shows its look when the user asks.
 
 ## HTML: a reader view (IR009)
 
