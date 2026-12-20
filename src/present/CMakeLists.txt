@@ -51,6 +51,7 @@ pp_browser_add_feature_library(pp_dude_present
     chat/ChatActionLabel.cpp
     chat/ChatController.cpp
     chat/ChatListCards.cpp
+    chat/ChatSearch.cpp
     chat/ChatMentionPicker.cpp
     chat/ChatMenus.cpp
     chat/ChatPeerSheet.cpp

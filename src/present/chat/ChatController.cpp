@@ -191,9 +191,6 @@ ContextMenuAction AttachCancelAction() {
   return cancel;
 }
 
-/** Search inside a chat: typing settles this long before the query is applied (plan: 250 ms, 400 if IME jumps). */
-constexpr auto kSearchDebounce = std::chrono::milliseconds(250);
-
 /** Milliseconds of a monotonic clock, for the search index's rebuild spacing. */
 int64_t SteadyNowMs() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
@@ -1586,8 +1583,8 @@ void ChatController::OnSelectThread(std::string thread_id) { // by value: the ta
   if (!messaging_ready_) {
     return;
   }
-  if (thread_id != search_thread_) {
-    CloseSearch(); // another chat: the search and its index belong to the one left
+  if (thread_id != search_.Thread()) {
+    search_.Close(); // another chat: the search and its index belong to the one left
   }
   // The chat's route first (a tab change resets the tab's list): an AI conversation on the AI page (Home), so Back
   // returns to the AI list; every other chat on Chats, a row of Home's "New messages" widget too. A chat not known
@@ -1641,7 +1638,7 @@ void ChatController::CloseChatWith(const std::string& thread_id, const std::func
   news_reads_.erase(thread_id);
   news_streams_.erase(thread_id);
   if (was_open) {
-    CloseSearch();
+    search_.Close();
     chat_.draft = "";
     chat_.status = "";
     pending_reply_.reset();
@@ -1941,7 +1938,7 @@ void ChatController::OnPeerIconsChanged() {
 }
 
 void ChatController::OnProfileDataReset() {
-  CloseSearch();                                       // nothing decrypted from the old profile stays in memory
+  search_.Close();                                     // nothing decrypted from the old profile stays in memory
   QueueTextureRelease(picture_textures_.UnmountAll()); // the old profile's pictures leave video memory
   vault_locked_seen_ = false;
   preview_batcher_.Clear();
@@ -5062,7 +5059,7 @@ void ChatController::SyncDisplayFromThread() {
   }
   Roe<Thread> active = facade_ ? facade_->GetActiveThread() : Roe<Thread>::error(Error("no chat port"));
   if (!active) {
-    CloseSearch(); // no chat open (Home, or the chat was closed)
+    search_.Close(); // no chat open (Home, or the chat was closed)
     chrome_.ResetPanelState();
     agent_.RefreshBusyForActiveThread();
     SyncDraftOwner();
@@ -5097,29 +5094,7 @@ void ChatController::SyncDisplayFromThread() {
   chat_.use_messages_layout = true;
 
   scroller_.EndDisplaySync(thread_changed, prev_tail_id, prev_count);
-  if (search_.view().open) {
-    if (thread_changed || thread_id != search_thread_) {
-      CloseSearch();
-    } else {
-      // Messages added or removed (not a redraw): in the rows shown, or at the chat's end when the rows shown are
-      // older history.
-      const std::string tail =
-          chat_.messages.empty() ? std::string() : std::string(chat_.messages.back().message_id.c_str());
-      bool changed = tail != prev_tail_id || chat_.messages.size() != prev_count;
-      if (changed) {
-        if (!scroller_.LoadedMaxDisplayOrder()) {
-          search_thread_tail_ = tail; // the rows shown end at the chat's end
-        }
-      } else if (auto newest = facade_->GetMessagesPage(thread_id, std::nullopt, 1); newest && !newest->empty()) {
-        // The rows shown did not change; they may be older history: has the chat's end moved?
-        changed = newest->back().id != search_thread_tail_;
-        search_thread_tail_ = newest->back().id;
-      }
-      if (changed) {
-        OnSearchMessagesChanged();
-      }
-    }
-  }
+  search_.OnRowsSynced(thread_changed, thread_id, prev_tail_id, prev_count, !scroller_.LoadedMaxDisplayOrder());
   // Last, after everything that counts rows or reads the tail: the picture being sent, at the end of its chat.
   if (pending_uploads_.KeepAtTail(chat_.messages, thread_id, !scroller_.LoadedMaxDisplayOrder())) {
     chat_.has_turns = true;
@@ -5922,10 +5897,7 @@ void ChatController::DeleteMessageForMe(const std::string& message_id) {
     ShowToast(AppError::Display(deleted.error()));
     return;
   }
-  if (search_.DropHit(message_id)) {
-    (void)search_.TakeJump(); // the count follows at once; the view stays where the user is
-    ApplySearchView();
-  }
+  search_.OnMessageDeleted(message_id);
   SyncDisplayFromThread(); // the rows lost one: the index is rebuilt (throttled)
   DirtyChatTurns();
   NotifySurfaceChanged();
@@ -6727,7 +6699,7 @@ ChatController::ComposerEscape ChatController::OnComposerEscape() {
     return ComposerEscape::Handled; // Esc cancels a recording (the composer is not focused during one)
   }
   if (chat_.search_open) {
-    CloseSearch(/*refocus_composer=*/true); // the search box has the focus, not the composer
+    search_.Close(/*refocus_composer=*/true); // the search box has the focus, not the composer
     return ComposerEscape::Handled;
   }
   if (!draft_input_.Focused()) {
@@ -7203,7 +7175,7 @@ ChatActions ChatController::MakeChatActions() {
   a.forget_memory = [this] { OnForgetMemory(); };
   a.open_search = [this] { OnOpenSearch(); };
   a.toggle_ask_ai_side = [this] { ToggleAskAiSide(); };
-  a.close_search = [this] { CloseSearch(/*refocus_composer=*/true); };
+  a.close_search = [this] { search_.Close(/*refocus_composer=*/true); };
   a.forward_tap = [this](const std::string& message_id) {
     if (!IsPendingUploadRowId(message_id)) {
       forward_flow_->Tap(message_id);
@@ -7211,9 +7183,9 @@ ChatActions ChatController::MakeChatActions() {
   };
   a.forward_cancel = [this] { forward_flow_->Cancel(); };
   a.forward_next = [this] { forward_flow_->Next(); };
-  a.search_query_changed = [this] { OnSearchQueryChanged(); };
-  a.search_older = [this] { OnSearchOlder(); };
-  a.search_newer = [this] { OnSearchNewer(); };
+  a.search_query_changed = [this] { search_.OnQueryChanged(); };
+  a.search_older = [this] { search_.Older(); };
+  a.search_newer = [this] { search_.Newer(); };
   a.open_thread_actions_menu = [this](const ui::Vector2i at) { menus_.OpenThreadActions(at); };
   a.start_call = [this](const ui::Vector2i at) { menus_.StartCall(at); };
   a.msg_bar_reply = [this](const ContextMenuRequest& message) {
@@ -7396,7 +7368,7 @@ bool ChatController::Setup(ui::Context* context) {
         .when = [](ui::Context* ctx) { return FocusIs(ctx, "search-input"); },
         .action =
             [this]() {
-              OnSearchEnter();
+              search_.OnEnter();
               return false;
             },
         .priority = 50,
@@ -7544,7 +7516,7 @@ void ChatController::CancelVoice() {
 }
 
 void ChatController::OnApplicationPause() {
-  CloseSearch(); // the decrypted index does not stay in memory while the app is in the background
+  search_.Close(); // the decrypted index does not stay in memory while the app is in the background
   agent_.Cancel();
   // Going to the background loses a held press (no release will come) and ends a clip: cancel, never send.
   voice_->Lost();
@@ -7613,18 +7585,7 @@ void ChatController::Update() {
   group_leave_.Tick(std::chrono::steady_clock::now());
   join_prompt_->Tick(std::chrono::steady_clock::now());
 
-  if (search_.view().open) {
-    const auto search_now = std::chrono::steady_clock::now();
-    if (search_query_due_ && search_now >= *search_query_due_) {
-      search_query_due_.reset();
-      search_.SetQuery(chat_.search_query.c_str());
-      ApplySearchView();
-      JumpToSearchHit();
-    }
-    if (const std::optional<uint64_t> generation = search_.Tick(SteadyNowMs())) {
-      StartSearchIndex(*generation);
-    }
-  }
+  search_.Tick();
 
   // Voice: the hold's touch state, a call turning live, and the vault locking under a recording or a clip.
   const auto now = std::chrono::steady_clock::now();
@@ -7896,9 +7857,9 @@ void ChatController::OnSyncLayoutMeasured(const int64_t ms) {
 }
 
 void ChatController::AfterLayout() {
-  if (search_focus_ != SearchFocus::None && page_.HasDocument()) {
-    page_.Focus(search_focus_ == SearchFocus::Input ? "search-input" : "draft-input");
-    search_focus_ = SearchFocus::None;
+  if (const std::optional<std::string> focus = search_.FocusTarget(); focus && page_.HasDocument()) {
+    page_.Focus(focus->c_str());
+    search_.FocusMoved();
   }
   if (download_rings_.RedrawDue() && facade_ && page_.HasDocument()) {
     // The rows of the sync before this layout are on the screen: the rings drawn directly show the true value again.
@@ -8013,8 +7974,8 @@ void ChatController::OnOpenSearch() {
   if (!messaging_ready_ || !facade_ || thread_id.empty() || (voice_ && voice_->Recording())) {
     return;
   }
-  if (search_.view().open && search_thread_ == thread_id) {
-    search_focus_ = SearchFocus::Input;
+  if (search_.OpenOn(thread_id)) {
+    search_.FocusInput();
     return;
   }
   // The search box and the step bar take the header's and the composer's places: what floats over them goes.
@@ -8022,110 +7983,16 @@ void ChatController::OnOpenSearch() {
   if (emoji_picker_notify_.close_if_open) {
     emoji_picker_notify_.close_if_open();
   }
-  search_thread_ = thread_id;
-  search_thread_tail_.clear();
-  if (auto newest = facade_->GetMessagesPage(thread_id, std::nullopt, 1); newest && !newest->empty()) {
-    search_thread_tail_ = newest->back().id;
-  }
-  const uint64_t generation = search_.Open();
-  search_query_due_.reset();
-  chat_.search_query = "";
-  DataModelHost::Instance().Dirty("chat", "search_query");
-  ApplySearchView();
-  search_focus_ = SearchFocus::Input;
-  StartSearchIndex(generation);
-}
-
-void ChatController::CloseSearch(const bool refocus_composer) {
-  if (!search_.view().open && !chat_.search_open) {
-    return;
-  }
-  search_.Close();
-  search_thread_.clear();
-  search_thread_tail_.clear();
-  search_query_due_.reset();
-  chat_.search_query = "";
-  DataModelHost::Instance().Dirty("chat", "search_query");
-  ApplySearchView();
-  search_focus_ = refocus_composer ? SearchFocus::Composer : SearchFocus::None;
-}
-
-void ChatController::OnSearchQueryChanged() {
-  if (!search_.view().open) {
-    return;
-  }
-  search_query_due_ = std::chrono::steady_clock::now() + kSearchDebounce;
-}
-
-void ChatController::OnSearchEnter() {
-  if (!search_.view().open) {
-    return;
-  }
-  if (search_query_due_ || chat_.search_query.c_str() != search_.view().query) {
-    search_query_due_.reset(); // typed and not yet searched: search it now, at its newest hit
-    search_.SetQuery(chat_.search_query.c_str());
-    ApplySearchView();
-    JumpToSearchHit();
-    return;
-  }
-  OnSearchOlder();
-}
-
-void ChatController::OnSearchOlder() {
-  search_.Older();
-  ApplySearchView();
-  JumpToSearchHit();
-}
-
-void ChatController::OnSearchNewer() {
-  search_.Newer();
-  ApplySearchView();
-  JumpToSearchHit();
-}
-
-void ChatController::ApplySearchView() {
-  const ThreadSearchSession::View& view = search_.view();
-  chat_.search_open = view.open;
-  chat_.search_indexing = view.open && view.indexing;
-  chat_.search_has_hits = view.hit_count > 0;
-  chat_.search_can_older = view.can_older;
-  chat_.search_can_newer = view.can_newer;
-  std::string label;
-  if (view.open) {
-    if (view.indexing) {
-      label = ViewText("chat.search.indexing");
-    } else if (!FoldForSearch(view.query).empty()) {
-      label = view.hit_count == 0 ? ViewText("chat.search.none")
-                                  : ViewText("chat.search.count", {{"index", std::to_string(view.current + 1)},
-                                                                   {"count", std::to_string(view.hit_count)}});
-    }
-  }
-  chat_.search_count_label = label.c_str();
-
-  search_hit_ids_.clear();
-  for (const ThreadSearchHit& hit : search_.hits()) {
-    search_hit_ids_.insert(hit.message_id);
-  }
-  search_current_id_ = search_.CurrentMessageId();
-  search_folded_query_ = view.open ? FoldForSearch(view.query) : std::string();
-  InstallRowDecorator();
-  scroller_.Redecorate(); // the rows shown now: a new query or a step changes the tint, not the rows
-
-  for (const char* field : {"search_open", "search_indexing", "search_count_label", "search_has_hits",
-                            "search_can_older", "search_can_newer"}) {
-    DataModelHost::Instance().Dirty("chat", field);
-  }
+  search_.Open(thread_id);
 }
 
 void ChatController::InstallRowDecorator() {
-  if (!search_.view().open && !forward_flow_->Selecting()) {
+  if (!search_.IsOpen() && !forward_flow_->Selecting()) {
     scroller_.SetRowDecorator({});
     return;
   }
   scroller_.SetRowDecorator([this](std::vector<MessageDisplayRow>& rows) {
-    if (search_.view().open) {
-      MarkSearchRows(rows, search_hit_ids_, search_current_id_, search_folded_query_);
-    }
+    search_.MarkRows(rows);
     // Choosing messages to forward: every row takes a tap as a tick; the ones that can go show a tick box.
     const bool choosing = forward_flow_->Selecting();
     for (MessageDisplayRow& row : rows) {
@@ -8160,73 +8027,10 @@ void ChatController::OnForwardChanged() {
   }
 }
 
-void ChatController::JumpToSearchHit() {
-  // Each NotFound drops one hit, so this ends.
-  while (std::optional<std::string> message_id = search_.TakeJump()) {
-    if (scroller_.JumpToMessage(*message_id) != ChatTranscriptScroller::JumpResult::NotFound) {
-      return; // jumped; or the store did not answer (not proof that it is gone: the hit stays)
-    }
-    search_.DropHit(*message_id); // deleted since the index was built
-    ApplySearchView();
-  }
-}
-
-void ChatController::StartSearchIndex(const uint64_t generation) {
-  ConversationsFacade* facade = facade_;
-  const std::string thread_id = search_thread_;
-  if (!facade || thread_id.empty()) {
-    return;
-  }
-  // Reading the whole chat decrypts every message: off the UI thread. Only the index comes back; the
-  // decrypted messages die with this worker task.
-  AppRuntime::PostWorkerNormal([this, facade, thread_id, generation]() {
-    const auto started = std::chrono::steady_clock::now();
-    std::vector<ThreadSearchEntry> index;
-    size_t rows = 0;
-    std::optional<std::string> failure;
-    if (auto messages = facade->GetMessages(thread_id)) {
-      rows = messages->size();
-      index = BuildSearchIndex(*messages);
-    } else {
-      failure = messages.error().message;
-    }
-    const auto ms =
-        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
-    AppRuntime::PostUI([this, generation, index = std::move(index), rows, ms, failure]() mutable {
-      if (failure) {
-        // A failed read is not an empty chat: the index it would have replaced stays.
-        log().warning << "chat search index failed err=" << *failure;
-        if (search_.IndexFailed(generation, SteadyNowMs())) {
-          ApplySearchView();
-        }
-      } else {
-        log().info << "chat search index rows=" << rows << " ms=" << ms;
-        // A late result (closed, or another chat since) is dropped here, before anything keeps it.
-        if (search_.IndexReady(generation, std::move(index), SteadyNowMs())) {
-          ApplySearchView();
-          JumpToSearchHit();
-        }
-      }
-      if (const std::optional<uint64_t> next = search_.Tick(SteadyNowMs())) {
-        StartSearchIndex(*next);
-      }
-    });
-  });
-}
-
-void ChatController::OnSearchMessagesChanged() {
-  if (!search_.view().open) {
-    return;
-  }
-  if (const std::optional<uint64_t> generation = search_.MessagesChanged(SteadyNowMs())) {
-    StartSearchIndex(*generation);
-  }
-}
-
 void ChatController::OnAgentTurnEnded(const std::string& thread_id) {
   OnNewsReadEnded(thread_id);
-  if (!thread_id.empty() && thread_id == search_thread_) {
-    OnSearchMessagesChanged(); // the answer is stored now
+  if (!thread_id.empty() && thread_id == search_.Thread()) {
+    search_.OnMessagesChanged(); // the answer is stored now
   }
   ask_ai_.OnTurnEnded(thread_id);
 }

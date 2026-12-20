@@ -509,7 +509,7 @@ TEST(PendingPictureSourcePinTest, TheDisplaySyncCountsRealRowsAndPutsThePictureB
   const size_t real_tail = body.find("PendingUploadRows::RealTail(chat_.messages)");
   const size_t rows = body.find("chat_.messages = scroller_.Rows(");
   const size_t end_sync = body.find("scroller_.EndDisplaySync(");
-  const size_t search = body.find("OnSearchMessagesChanged()");
+  const size_t search = body.find("search_.OnRowsSynced(");
   const size_t keep = body.find("pending_uploads_.KeepAtTail(");
   ASSERT_NE(real_tail, std::string::npos);
   ASSERT_NE(keep, std::string::npos);

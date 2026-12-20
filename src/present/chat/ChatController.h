@@ -20,6 +20,7 @@
 #include "present/chat/AskAiSideSlot.h"
 #include "present/chat/AskAiThreads.h"
 #include "present/chat/ChatListCards.h"
+#include "present/chat/ChatSearch.h"
 #include "present/chat/HomeFeed.h"
 #include "present/chat/SessionRowDisplay.h"
 #include "core/runtime/BackgroundActivity.h"
@@ -120,7 +121,8 @@ class ChatController : public Module,
                        private GroupLeaveSheetHost,
                        private HomeFeedHost,
                        private ChatListCardsHost,
-                       private AskAiThreadsHost {
+                       private AskAiThreadsHost,
+                       private ChatSearchHost {
 public:
   using AgentConfig = AgentTurnController::AgentConfig;
 
@@ -894,25 +896,9 @@ private:
   void SyncComposerOverlay();
   void OnAiSessionsScroll();
   void OnJumpToLatest();
-  // Search inside the open chat (DEV/PLAN-chat-search.md). The decisions are ThreadSearchSession's; these bind
-  // them to the screen, build the index on a worker and scroll to the hits.
+  // Search inside the open chat (DEV/PLAN-chat-search.md): ChatSearch. Opening it closes what floats over the header
+  // and the composer.
   void OnOpenSearch() override;
-  /** The one way the search ends (Cancel, Esc, another chat, background, profile reset): the index is dropped.
-   *  `refocus_composer`: the user closed it, so typing goes on in the composer. */
-  void CloseSearch(bool refocus_composer = false);
-  void OnSearchQueryChanged();
-  /** Enter in the search box: searches what was just typed, else steps to the next older hit. */
-  void OnSearchEnter();
-  void OnSearchOlder();
-  void OnSearchNewer();
-  /** Copies the session's view into the data model and marks the shown rows again (no rows rebuilt). */
-  void ApplySearchView();
-  /** Scrolls to the session's pending jump; a hit whose message is gone is dropped and the next one taken. */
-  void JumpToSearchHit();
-  /** Reads and decrypts the chat on a worker, indexes it there; the UI thread gets the index for `generation`. */
-  void StartSearchIndex(uint64_t generation);
-  /** Messages of the searched chat were added or removed: rebuild the index (at most every 2 s, one at a time). */
-  void OnSearchMessagesChanged();
   void OnAgentTurnEnded(const std::string& thread_id) override;
   bool AskAiPanelShows(const std::string& thread_id) const override { return ask_ai_.Shows(thread_id); }
   // The ask-AI panel's side of the screen (AskAiPanelHost).
@@ -948,6 +934,14 @@ private:
     return ask_threads_.SupportMessages(thread_id, limit);
   }
   void AskAiSyncInbox() override { ask_threads_.SyncInbox(); }
+  // ChatSearchHost
+  void SearchRedecorate() override {
+    InstallRowDecorator();
+    scroller_.Redecorate();
+  }
+  ChatTranscriptScroller::JumpResult SearchJumpTo(const std::string& message_id) override {
+    return scroller_.JumpToMessage(message_id);
+  }
   // AskAiThreadsHost
   SendMark AskAiSendMarkOf(const ThreadMessage& message, int64_t now_ms,
                            std::optional<int64_t>& next_change) const override {
@@ -1292,18 +1286,9 @@ private:
   std::map<std::string, NewsStreamText> news_streams_;  // AI thread -> its running read's text so far (never stored)
   bool local_action_in_flight_ = false; // a row action (Add / Message) is waiting on its directory lookup
   bool focus_draft_after_sync_ = false;
-  std::optional<int64_t> last_escape_ms_;          // a second Escape within kDoubleEscapeWindowMs stops the turn
-  ThreadSearchSession search_;                     // search inside the open chat; its index lives only while open
-  std::string search_thread_;                      // the chat it was opened on
-  std::string search_thread_tail_;                 // that chat's newest message id when last checked
-  std::unordered_set<std::string> search_hit_ids_; // the rows whose matching text the decorator marks
-  std::string search_current_id_;
-  std::string search_folded_query_;
-  /** Typing settles for kSearchDebounce before the query is applied. */
-  std::optional<std::chrono::steady_clock::time_point> search_query_due_;
-  enum class SearchFocus { None, Input, Composer };
-  SearchFocus search_focus_ = SearchFocus::None; // moved after the next layout (data-if shows the element first)
-  SessionListWindow session_window_;             // how many rows of the chats list the sidebar draws
+  std::optional<int64_t> last_escape_ms_;     // a second Escape within kDoubleEscapeWindowMs stops the turn
+  ChatSearch search_{*this, chat_};           // search inside the open chat
+  SessionListWindow session_window_;          // how many rows of the chats list the sidebar draws
   SessionListWindow ai_session_window_;       // how many AI conversations the drawer (or the desktop's AI list) draws
   ThreadDrafts drafts_;                       // unsent text per conversation; the composer widget is shared
   std::map<std::string, std::string> quotes_; // a quote being replied to, per conversation, while another is shown
