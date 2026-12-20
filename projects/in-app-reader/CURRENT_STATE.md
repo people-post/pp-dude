@@ -24,15 +24,22 @@ the tap or back (the shared `view/touch` module: `SurfaceTouch` with `DoubleTap`
 the wheel zooms at the pointer, a double click zooms in or back. While a finger (or the mouse button) is down the
 picture is looser: a pinch goes below the fit (half rate, down to half size) and a drag at the fit pulls it up or
 down; let go, both spring back, and a pull of 96 dp or more closes the page. The left 28 dp edge strip is left to the
-shell's swipe back, which closes it like the avatar view. The close button, the back key, a swipe and a pull tell the
+shell's swipe back, which closes it. The close button, the back key, a swipe and a pull tell the
 owner (`dismissed`); `Close` and a replacing `Open` do not.
 
 **After the first iPhone test (2026-12-20).** Pinch zoom worked, but the stop at the fit read as "nothing happens",
 and dragging a fitted picture did nothing: the pull and the spring back above answer both. The bar's icons were
 invisible in the light theme (the phone's round-button label colour won over the viewer's white, three classes to
-two; the avatar view's and the crop's close buttons had the same rule): fixed, with a test on the light theme. Pushed
+two; the avatar crop's close button had the same rule): fixed, with a test on the light theme. Pushed
 phone pages (`nav-bar-scroll`: a file read in the app, settings pages, the contact page) now follow a drag and spring
 back even when they fit, as root pages do.
+
+**Profile photos use the viewer (2026-12-20).** One picture behaviour everywhere: a tap on the user's own photo (Me,
+on a phone) or on a contact's (the contact page) opens it in the picture viewer, titled with the person's name, with no
+bar items. `PictureViewerController::OpenPhoto` reads the stored icon (a plain local file, `ReadFileWithin`, at most
+64 MiB) and decodes it on a worker (`ReadProfilePhoto`, the chat's decoder `DecodeViewerPicture`); a `Close` or another
+`Open` before the answer wins. A tap no longer closes the photo: the close button, the back key, the edge swipe and a
+pull do. The avatar view (`AvatarViewController`, `avatar_view.rml`) is gone; the avatar crop page stays.
 
 **ir3 present side.** A tap on a ready picture is `AttachmentTap::ViewPicture` on
 every platform. `AttachmentReadFlow` (`AttachmentReadKind::Picture`) checks the sizes before decrypting (64 MiB),

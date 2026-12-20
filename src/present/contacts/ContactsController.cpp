@@ -2173,10 +2173,10 @@ bool ContactsController::SetContactTrust(const std::string& contact_id, const st
 
 void ContactsController::OnTapAvatar() {
   const std::string src = view().selected.icon_src.c_str();
-  if (!view().selected.has_icon || src.empty() || !open_avatar_viewer_) {
+  if (!view().selected.has_icon || src.empty() || !open_profile_photo_) {
     return;
   }
-  open_avatar_viewer_(src);
+  open_profile_photo_(src, view().selected.title.c_str());
 }
 
 void ContactsController::OnToggleStar() {

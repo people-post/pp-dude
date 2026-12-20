@@ -19859,54 +19859,6 @@ textarea:composing ~ .prompt-composer-label,
   white-space: nowrap;
 }
 
-/* The profile photo viewer (a full-screen layer, like the scanner): the stored square centred, as wide as the screen up
-   to 512dp, the close button top left inside the safe area. Colours: colors.rcss.tmpl. */
-.avatar-view {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-}
-
-.avatar-view-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-}
-
-.avatar-view-close {
-  position: relative;
-  z-index: 1;
-  flex-shrink: 0;
-  align-self: flex-start;
-  width: 52dp;
-  height: 52dp;
-  margin: 0 0 0 12dp;
-  padding: 0;
-  border: 0;
-  cursor: pointer;
-}
-
-.avatar-view-stage {
-  position: relative;
-  z-index: 1; /* above the absolute black behind it, which would otherwise cover the picture */
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.avatar-view-image {
-  width: 100vw;
-  max-width: 512dp;
-  height: 100vw;
-  max-height: 512dp;
-}
-
 /* The picture viewer (projects/in-app-reader ir3): a dark full-screen page, the bar on top (close, the file's name,
    "Open in another app", Share) inside the safe area, the picture filling the rest (the custom element draws it, fitted
    and zoomed). Edge to edge on phones and on a desktop computer. Colours (always dark): colors.rcss.tmpl. */

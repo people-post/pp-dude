@@ -32,7 +32,8 @@ app, on every platform:
   wheel and a double click), panned when zoomed, up to two screen pixels a picture pixel (at least 4x). A pinch below
   the fit and a drag at the fit move the picture while held and spring back on release; a drag far enough up or down
   closes the page, and so does the edge swipe. A dark full-screen page, edge to edge on a desktop computer too; its bar
-  has close, the file's name, "Open in another app" and Share.
+  has close, the file's name, "Open in another app" and Share. A profile photo (the user's own, a contact's) opens in
+  the same viewer, titled with the person's name, with no bar items.
 - Everything else (videos, sound files the app does not play, archives, office files, a picture format the decoder
   lacks): as today, until it has a reader.
 

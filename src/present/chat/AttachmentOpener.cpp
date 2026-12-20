@@ -9,13 +9,13 @@
 #include "messaging/voice/VoiceSupport.h"
 #include "platform/NativeFileDialog.h"
 #include "platform/PlatformOpenFile.h"
-#include "platform/PictureDecode.h"
 #include "platform/PlatformShareFile.h"
 #include "platform/SavedFileCopy.h"
 #include "platform/os/OsDownloadMark.h"
 #include "platform/os/OsFolderName.h"
 #include "platform/ui/RmlUi_Backend.h"
 #include "present/chat/ChatMenus.h"
+#include "present/picture/ProfilePhoto.h"
 #include "view/UserFeedback.h"
 #include "view/ViewSystem.h"
 
@@ -125,17 +125,7 @@ AttachmentOpener::AttachmentOpener(AttachmentOpenerHost& host, const ShellFeedba
     }
     return facade->StoredAttachmentPlaintext(content_hash);
   };
-  read_ports.decode_picture = [](const ByteVector& bytes, const std::string& type_hint) {
-    PictureDecodeResult decoded = DecodePictureBytes(bytes.data(), bytes.size(), type_hint.c_str(),
-                                                     kPictureViewerMaxEdge, kPictureMaxPixels, /*premultiply=*/true);
-    PictureDecodeAnswer answer;
-    answer.too_large = decoded.failure == PictureDecodeFailure::TooLarge;
-    if (decoded.picture) {
-      answer.pixels = ReadPicturePixels{decoded.picture->width, decoded.picture->height, decoded.picture->full_width,
-                                        decoded.picture->full_height, std::move(decoded.picture->rgba)};
-    }
-    return answer;
-  };
+  read_ports.decode_picture = DecodeViewerPicture;
   read_ports.show = [this](ReadDocument document) {
     log().info << "attachment read: " << document.blocks.size() << " blocks"
                << (document.note_key.empty() ? "" : ", note ") << document.note_key;

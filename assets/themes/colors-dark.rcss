@@ -4342,7 +4342,7 @@ input.checkbox:checked {
   color: #ffffff;
 }
 
-/* Profile page camera badge and the photo viewer. */
+/* Profile page camera badge and the avatar crop page's close button. */
 .me-profile-avatar-badge-dot {
   background-color: #0a84ff;
   border-color: #1c1c1e;
@@ -4352,20 +4352,11 @@ input.checkbox:checked {
   image-color: #ffffff;
 }
 
-.avatar-view-bg {
-  background-color: #000000;
-}
-
-.avatar-view-close,
-.avatar-view-close:active,
 .avatar-crop-close,
 .avatar-crop-close:active {
   background-color: transparent;
 }
 
-.avatar-view-close .shell-circle-btn-face,
-.avatar-view-close:active .shell-circle-btn-face,
-.shell-layer-compact .avatar-view-close.press-held .shell-circle-btn-face,
 .avatar-crop-close .shell-circle-btn-face,
 .avatar-crop-close:active .shell-circle-btn-face,
 .shell-layer-compact .avatar-crop-close.press-held .shell-circle-btn-face {
@@ -4375,9 +4366,7 @@ input.checkbox:checked {
 }
 
 /* White on the dark page in both themes: on a phone above the round buttons' label colour (three classes, later). */
-.avatar-view-close .shell-circle-btn-face svg,
 .avatar-crop-close .shell-circle-btn-face svg,
-.shell-layer-compact .avatar-view-close .shell-circle-btn-face svg,
 .shell-layer-compact .avatar-crop-close .shell-circle-btn-face svg {
   image-color: #ffffff;
 }
