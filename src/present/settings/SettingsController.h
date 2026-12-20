@@ -94,8 +94,9 @@ public:
   /** App fills ports (session, messaging views, register, UPnP, …). Not a process singleton. */
   void BindCommands(SettingsCommands commands);
   /**
-   * A "?" beside a hard setting: phones ask the AI in the ask-AI panel (a one-off question; the panel offers PP 客服
-   * too), the desktop asks PP 客服 (sends the question; the answer arrives in that chat).
+   * A "?" beside a hard setting: a small alert with the setting's name and this app's own answer (SettingHelpAnswer),
+   * OK and "Ask PP Support". Only that button asks PP 客服: on phones in the half-screen panel, on the desktop in its
+   * chat. A topic without an answer asks PP 客服 at once.
    */
   void OnAskSettingHelp(const std::string& label_key) override;
   /**
@@ -357,6 +358,8 @@ private:
   void MaybeShowSaveToast(const std::string& section_id);
   void ReportFailure(const Error& err) override;
   void ReportFailure(const std::string& technical_message);
+  /** Sends a settings "?" question to PP 客服: the half-screen panel on phones, the support chat on the desktop. */
+  void AskSupportAbout(const std::string& question);
   void DirtyAll(bool include_profile_nickname = true);
   void OnOpenSupportChat() override;
   void OnAddMcpServer() override;
@@ -476,5 +479,14 @@ private:
  * setting's own label key (a "settings." key); anything else asks nothing ("").
  */
 std::string SettingHelpQuestion(const std::string& label_key);
+
+/**
+ * This app's own answer to a settings "?" in the UI language: a few sentences, shown on the device (no AI, no network).
+ * `label_key` is the key the "?" passes; "" for a topic without an answer.
+ */
+std::string SettingHelpAnswer(const std::string& label_key);
+
+/** The label keys whose "?" has a local answer (SettingHelpAnswer), for tests and docs. */
+std::vector<std::string> SettingHelpTopics();
 
 } // namespace pp::dude::present
