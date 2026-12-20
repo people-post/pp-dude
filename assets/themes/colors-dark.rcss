@@ -4379,6 +4379,34 @@ input.checkbox:checked {
   image-color: #ffffff;
 }
 
+/* The picture viewer: always dark, like the avatar crop page. */
+.picture-viewer-bg,
+.picture-viewer-stage {
+  background-color: #000000;
+}
+
+.picture-viewer-title,
+.picture-viewer-note {
+  color: #ffffff;
+}
+
+.picture-viewer-btn,
+.picture-viewer-btn:active {
+  background-color: transparent;
+}
+
+.picture-viewer-btn .shell-circle-btn-face,
+.picture-viewer-btn:active .shell-circle-btn-face,
+.shell-layer-compact .picture-viewer-btn.press-held .shell-circle-btn-face {
+  background-color: #00000099;
+  decorator: none;
+  box-shadow: none;
+}
+
+.picture-viewer-btn .shell-circle-btn-face svg {
+  image-color: #ffffff;
+}
+
 /* The send time of an attachment bubble: the text bubble's time colours on that bubble (received: label-2; sent: the
    sent bubble's meta white). */
 .chat-attachment-clock,

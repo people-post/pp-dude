@@ -554,8 +554,9 @@ std::string TxCardRml(const TranscriptTxCard& card) {
 }
 
 std::string PictureCardRml(const TranscriptPictureCard& card) {
-  // A tap opens the full picture in the system viewer (zoomable). The bubble shows its preview (or the picture, when
-  // no longer than the preview) fitted inside the box, or a placeholder of that size until the preview is made.
+  // A tap opens the full picture in the app's picture viewer (projects/in-app-reader ir3; the system viewer until the
+  // app binds the page). The bubble shows its preview (or the picture, when no longer than the preview) fitted inside
+  // the box, or a placeholder of that size until the preview is made.
   std::string html = "<div class=\"chat-card chat-attachment-card chat-attachment-card--image\">";
   html += ChatPictureClipRml(card.message_id, card.hash_hex, card.picture);
   // The time is a row under the picture, inside the bubble, not over it; beside the clip, not in it (a preview that

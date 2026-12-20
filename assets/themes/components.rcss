@@ -19899,6 +19899,85 @@ textarea:composing ~ .prompt-composer-label,
   max-height: 512dp;
 }
 
+/* The picture viewer (projects/in-app-reader ir3): a dark full-screen page, the bar on top (close, the file's name,
+   "Open in another app", Share) inside the safe area, the picture filling the rest (the custom element draws it, fitted
+   and zoomed). Edge to edge on phones and on a desktop computer. Colours (always dark): colors.rcss.tmpl. */
+.picture-viewer {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.picture-viewer-bg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.picture-viewer-bar,
+.picture-viewer-stage {
+  /* Positioned and above the absolute black behind them: an in-flow block paints under a positioned sibling (and the
+     sibling takes its taps). */
+  position: relative;
+  z-index: 1;
+}
+
+.picture-viewer-bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  height: 52dp;
+  padding: 0 8dp;
+}
+
+.picture-viewer-btn {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 52dp;
+  height: 52dp;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+.picture-viewer-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0 8dp;
+  font-size: 17dp;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.picture-viewer-stage {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.picture-viewer-surface {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.picture-viewer-note {
+  margin: 0;
+  padding: 48dp 24dp;
+  text-align: center;
+  font-size: 17dp;
+}
+
 /* A link code full screen (QrFullController): the code as wide as the screen's short side, its 4 digits under it, all
    centred; a tap closes it. Colours: colors.rcss.tmpl. */
 .qr-full {

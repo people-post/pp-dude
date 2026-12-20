@@ -4,7 +4,7 @@
 namespace pp::dude::view {
 
 bool SurfaceTouch::OnFinger(const FingerEventKind kind, const int64_t id, const float x, const float y,
-                            const TouchSpace& space) {
+                            const uint64_t time_ms, const TouchSpace& space) {
   const float ratio = space.px_per_dp > 0.0f ? space.px_per_dp : 1.0f;
   const double x_dp = static_cast<double>(x) * space.window_w_px / ratio;
   const double y_dp = static_cast<double>(y) * space.window_h_px / ratio;
@@ -15,6 +15,7 @@ bool SurfaceTouch::OnFinger(const FingerEventKind kind, const int64_t id, const 
     // The ownership forgot every finger (owned or not): the gesture and the movement not taken yet go with them.
     gesture_.Reset();
     sum_.Reset();
+    double_tap_.Reset();
     return route == FingerRoute::Own;
   }
   if (route == FingerRoute::Pass) {
@@ -27,6 +28,10 @@ bool SurfaceTouch::OnFinger(const FingerEventKind kind, const int64_t id, const 
   if (kind == FingerEventKind::Move) {
     sum_.Add(delta);
   }
+  DoubleTap::Point at;
+  if (double_taps_ && double_tap_.OnEvent(kind, id, rel_x, rel_y, time_ms, &at)) {
+    tapped_ = at;
+  }
   return true;
 }
 
@@ -34,6 +39,8 @@ void SurfaceTouch::Clear() {
   ownership_.Clear();
   gesture_.Reset();
   sum_.Reset();
+  double_tap_.Reset();
+  tapped_.reset();
 }
 
 void SurfaceTouch::SetPaused(const bool paused) {
@@ -41,7 +48,21 @@ void SurfaceTouch::SetPaused(const bool paused) {
   if (paused) {
     gesture_.Reset();
     sum_.Reset();
+    double_tap_.Reset();
+    tapped_.reset();
   }
+}
+
+void SurfaceTouch::SetDoubleTaps(const bool on) {
+  double_taps_ = on;
+  double_tap_.Reset();
+  tapped_.reset();
+}
+
+std::optional<DoubleTap::Point> SurfaceTouch::TakeDoubleTap() {
+  std::optional<DoubleTap::Point> at = tapped_;
+  tapped_.reset();
+  return at;
 }
 
 } // namespace pp::dude::view

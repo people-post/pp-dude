@@ -757,6 +757,27 @@ TEST(ShellLayoutRmlTest, TheScannerFillsTheWindowOnADesktopComputerOnly) {
   EXPECT_TRUE(Has(ipad, "close_layer(9)"));
 }
 
+// The picture viewer (projects/in-app-reader ir3) fills a desktop computer's window like the scanner, with the same
+// class; an iPad's expanded layout keeps the framed panel.
+TEST(ShellLayoutRmlTest, ThePictureViewerFillsTheWindowOnADesktopComputer) {
+  ShellState state = WithChatPane(ColumnLayout::Split);
+  state.rail = true;
+  OverlayEntry viewer;
+  viewer.id = 11;
+  viewer.key = "picture_viewer";
+  viewer.full_screen = true;
+  state.overlay_stack.push_back(viewer);
+  state.desktop_computer = true;
+  const std::string computer = ShellLayoutRml(state, false, "").ShellRoot();
+  EXPECT_TRUE(Has(computer, "shell-layer-full-screen\" id=\"shell-full-screen-11\""));
+  EXPECT_TRUE(Has(computer, "<div class=\"shell-overlay-body shell-layer-computer\" id=\"overlay-body-11\">"));
+  EXPECT_FALSE(Has(computer, "close_layer(11)"));
+  state.desktop_computer = false; // an iPad
+  const std::string ipad = ShellLayoutRml(state, false, "").ShellRoot();
+  EXPECT_FALSE(Has(ipad, "shell-layer-full-screen"));
+  EXPECT_TRUE(Has(ipad, "close_layer(11)"));
+}
+
 // The phone chat draws no bar of its own: the stack bar over it has the back, the chat's header (chat_bar.rml, mounted
 // into its slot) and the bar's material (projects/nav-stacks NV001, nv5).
 TEST(ShellLayoutRmlTest, ACompactChatHasNoBarOfItsOwnAndTheStackBarHoldsTheBackAndTheMaterial) {

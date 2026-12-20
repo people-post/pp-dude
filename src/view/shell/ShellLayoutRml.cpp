@@ -434,9 +434,11 @@ std::string ShellLayoutRml::TransientPage(const PaneState& page, const bool unde
 std::string ShellLayoutRml::Overlays() const {
   std::ostringstream out;
   for (const OverlayEntry& overlay : state_.overlay_stack) {
-    // The scanner is also edge to edge on a desktop computer, in any window width (the camera shows larger; an iPad's
-    // expanded layout keeps the framed panel). Its own class: the phone's rules do not apply there.
-    const bool computer_scan = overlay.full_screen && overlay.key == "qr_scan" && state_.desktop_computer;
+    // The scanner and the picture viewer are also edge to edge on a desktop computer, in any window width (the camera
+    // and the picture show larger; an iPad's expanded layout keeps the framed panel). Their own class: the phone's
+    // rules do not apply there.
+    const bool computer_scan =
+        overlay.full_screen && (overlay.key == "qr_scan" || overlay.key == "picture_viewer") && state_.desktop_computer;
     if (overlay.full_screen && (!state_.rail || computer_scan)) {
       // Phone full-screen page (the scanner): no scrim, frame or close button; the view has its own back. ShellHost
       // lifts the layer under the status bar and pads the body by the safe areas.

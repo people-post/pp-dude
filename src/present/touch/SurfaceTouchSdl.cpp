@@ -41,7 +41,9 @@ bool FeedSurfaceTouch(SurfaceTouch& touch, const SDL_Event& event, const TouchSp
   if (IsIndirectDevice(finger.touchID)) {
     return false;
   }
-  return touch.OnFinger(kind, static_cast<int64_t>(finger.fingerID), finger.x, finger.y, space);
+  // SDL timestamps are ns since SDL started.
+  return touch.OnFinger(kind, static_cast<int64_t>(finger.fingerID), finger.x, finger.y, finger.timestamp / 1000000u,
+                        space);
 }
 
 } // namespace pp::dude::present

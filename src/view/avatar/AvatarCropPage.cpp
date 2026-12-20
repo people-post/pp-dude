@@ -2,6 +2,7 @@
 
 #include "view/avatar/ElementAvatarCrop.h"
 #include "view/shell/DataModelHost.h"
+#include "view/touch/WheelZoom.h"
 
 #include <ui/data/DataModelHandle.h>
 #include <ui/dom/Context.h>
@@ -16,19 +17,10 @@ namespace pp::dude::view {
 namespace {
 constexpr double kMargin = 48.0;
 constexpr double kMaxDiameter = 320.0;
-// One wheel unit scrolls 80 dp in the UI library (Context.cpp UNIT_SCROLL_LENGTH); the zoom reads it as that many px.
-constexpr double kWheelUnitPx = 80.0;
 } // namespace
 
 double AvatarCropViewportDiameter(const double element_w_dp, const double element_h_dp) {
   return std::max(1.0, std::min({element_w_dp - kMargin, element_h_dp - kMargin, kMaxDiameter}));
-}
-
-double AvatarCropWheelFactor(const double wheel_delta_y) {
-  if (!std::isfinite(wheel_delta_y)) {
-    return 1.0;
-  }
-  return std::clamp(std::pow(1.0015, -wheel_delta_y * kWheelUnitPx), 0.9, 1.1);
 }
 
 AvatarCropPage::AvatarCropPage(AvatarCropActions actions) : actions_(std::move(actions)) {}
@@ -293,7 +285,7 @@ void AvatarCropPage::ProcessEvent(ui::Event& event) {
       const ui::Vector2f at = surface->GetAbsoluteOffset(ui::BoxArea::Content);
       const ui::Vector2f size = surface->GetBox().GetSize(ui::BoxArea::Content);
       const AvatarCropFrame::Point focus{(x - (at.x + size.x * 0.5f)) / ratio, (y - (at.y + size.y * 0.5f)) / ratio};
-      frame_->ZoomAt(focus, AvatarCropWheelFactor(event.GetParameter<float>("wheel_delta_y", 0.0f)));
+      frame_->ZoomAt(focus, WheelZoomFactor(event.GetParameter<float>("wheel_delta_y", 0.0f)));
       PushView();
       event.StopPropagation(); // the page must not scroll under the wheel
       break;

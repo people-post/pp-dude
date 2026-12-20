@@ -4,6 +4,7 @@
 #include "present/avatar/AvatarCropController.h"
 #include "view/avatar/ElementAvatarCrop.h"
 #include "view/shell/DataModelHost.h"
+#include "view/touch/WheelZoom.h"
 #include "view/ViewCatalog.h"
 
 #include <ui/core/Core.h>
@@ -108,15 +109,15 @@ TEST(AvatarCropRulesTest, TheViewportCirclePicksTheSmallestOfWidthHeightAndTheCa
   EXPECT_DOUBLE_EQ(AvatarCropViewportDiameter(10, 10), 1.0) << "not laid out yet";
 }
 
-TEST(AvatarCropRulesTest, TheWheelZoomsInWhenUpAndEachEventIsClamped) {
-  EXPECT_GT(AvatarCropWheelFactor(-1.0), 1.0);
-  EXPECT_LT(AvatarCropWheelFactor(1.0), 1.0);
-  EXPECT_DOUBLE_EQ(AvatarCropWheelFactor(-100.0), 1.1);
-  EXPECT_DOUBLE_EQ(AvatarCropWheelFactor(100.0), 0.9);
-  EXPECT_DOUBLE_EQ(AvatarCropWheelFactor(0.0), 1.0);
+TEST(WheelZoomTest, TheWheelZoomsInWhenUpAndEachEventIsClamped) {
+  EXPECT_GT(WheelZoomFactor(-1.0), 1.0);
+  EXPECT_LT(WheelZoomFactor(1.0), 1.0);
+  EXPECT_DOUBLE_EQ(WheelZoomFactor(-100.0), 1.1);
+  EXPECT_DOUBLE_EQ(WheelZoomFactor(100.0), 0.9);
+  EXPECT_DOUBLE_EQ(WheelZoomFactor(0.0), 1.0);
   // A trackpad's small values are a small change, not a jump to the limit.
-  EXPECT_NEAR(AvatarCropWheelFactor(-0.05), std::pow(1.0015, 4.0), 1e-9);
-  EXPECT_DOUBLE_EQ(AvatarCropWheelFactor(std::nan("")), 1.0);
+  EXPECT_NEAR(WheelZoomFactor(-0.05), std::pow(1.0015, 4.0), 1e-9);
+  EXPECT_DOUBLE_EQ(WheelZoomFactor(std::nan("")), 1.0);
 }
 
 TEST(AvatarCropRulesTest, DoneAndRotateNeedAPhotoAndNothingInFlightAndCancelOnlyWhenNotLocked) {

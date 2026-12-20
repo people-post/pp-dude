@@ -24,9 +24,6 @@ namespace pp::dude::view {
 /** The crop page's viewport circle: min(width - 48, height - 48, 320) dp, at least 1. */
 double AvatarCropViewportDiameter(double element_w_dp, double element_h_dp);
 
-/** What a mouse wheel notch does: zoom factor for `wheel_delta_y` (positive = down = out), clamped per event. */
-double AvatarCropWheelFactor(double wheel_delta_y);
-
 /**
  * The page's state, as a pure decision for "Done" and the buttons: a photo must be on screen and nothing in flight.
  * Done while locked (a double tap) or while loading does nothing.
