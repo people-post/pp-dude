@@ -68,7 +68,11 @@ TEST(VoiceSendPolicy, TheKeyboardKeyIsTheOnlyWayOutAndItIsRemembered) {
   EXPECT_EQ(eligible_body.find("AttachmentBusy()"), std::string::npos);
   EXPECT_EQ(source.find("voice_ports.busy"), std::string::npos)
       << "no busy port: the bar is never refused for an upload";
-  EXPECT_NE(source.find("voice_queue_ports.slot_free = [this]() {"), std::string::npos);
+  // The voice line waits for the slot (AttachmentSends, the slot's own part).
+  std::ifstream sends_in(std::filesystem::path(PP_SOURCE_DIR) / "src/present/chat/AttachmentSends.cpp");
+  std::stringstream sends;
+  sends << sends_in.rdbuf();
+  EXPECT_NE(sends.str().find("voice_queue_ports.slot_free = [this]() {"), std::string::npos);
 }
 
 } // namespace

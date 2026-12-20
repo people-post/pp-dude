@@ -490,7 +490,8 @@ std::string ReadAll(const std::string& path) {
 }
 
 std::string Controller() {
-  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
+  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
+         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp");
 }
 
 /** The body of the function whose definition starts with `signature` (to its closing brace at column 0). */
@@ -510,7 +511,7 @@ TEST(PendingPictureSourcePinTest, TheDisplaySyncCountsRealRowsAndPutsThePictureB
   const size_t rows = body.find("chat_.messages = scroller_.Rows(");
   const size_t end_sync = body.find("scroller_.EndDisplaySync(");
   const size_t search = body.find("search_.OnRowsSynced(");
-  const size_t keep = body.find("pending_uploads_.KeepAtTail(");
+  const size_t keep = body.find("sends_.Rows().KeepAtTail(");
   ASSERT_NE(real_tail, std::string::npos);
   ASSERT_NE(keep, std::string::npos);
   EXPECT_LT(real_tail, rows);
@@ -520,12 +521,12 @@ TEST(PendingPictureSourcePinTest, TheDisplaySyncCountsRealRowsAndPutsThePictureB
 
 TEST(PendingPictureSourcePinTest, RowsAreBuiltThroughThePendingRowsAtTheTip) {
   const std::string body = Body(Controller(), "std::vector<MessageDisplayRow> ChatController::BuildMessageRows(");
-  EXPECT_NE(body.find("pending_uploads_.Render("), std::string::npos);
+  EXPECT_NE(body.find("sends_.RenderRows("), std::string::npos);
   EXPECT_NE(body.find("!newest_inclusive.has_value()"), std::string::npos);
 }
 
 TEST(PendingPictureSourcePinTest, ASentPictureIsTakenBackWithoutARedrawThenTheOneSyncDrawsTheRealRow) {
-  const std::string body = Body(Controller(), "void ChatController::StartAttachmentUpload(");
+  const std::string body = Body(Controller(), "void AttachmentSends::StartAttachmentUpload(");
   ASSERT_FALSE(body.empty());
   const size_t finished = body.find("PendingUploadStep step = OnUploadSendFinished(now, outcome);");
   ASSERT_NE(finished, std::string::npos);
@@ -538,10 +539,14 @@ TEST(PendingPictureSourcePinTest, ASentPictureIsTakenBackWithoutARedrawThenTheOn
 }
 
 TEST(PendingPictureSourcePinTest, TheLockDeletesTheThumbnailOnTheExistingLockCheck) {
-  const std::string body = Body(Controller(), "void ChatController::Update(");
+  const std::string source = Controller();
+  const std::string update = Body(source, "void ChatController::Update(");
+  const size_t locked = update.find("sends_.DropThumbnailsOnLock(SendsPageRoot());");
+  ASSERT_NE(locked, std::string::npos);
+  EXPECT_NE(update.rfind("messaging_ready_ && !MessagingReady()", locked), std::string::npos);
+  const std::string body = Body(source, "void AttachmentSends::DropThumbnailsOnLock(");
   const size_t lock = body.find("pending_uploads_.Apply(item.row_id, OnAppLocked)");
   ASSERT_NE(lock, std::string::npos);
-  EXPECT_NE(body.rfind("messaging_ready_ && !MessagingReady()", lock), std::string::npos);
   EXPECT_NE(body.find("DropPendingThumbnail(", lock), std::string::npos);
   EXPECT_NE(body.find("pending_uploads_.RefreshTail(chat_.messages)", lock), std::string::npos);
 }
@@ -554,15 +559,15 @@ TEST(PendingPictureSourcePinTest, AJumpJudgesTheTailByTheRealRows) {
 
 TEST(PendingPictureSourcePinTest, ProfileResetAndShutdownDropTheBubble) {
   const std::string source = Controller();
-  EXPECT_NE(Body(source, "void ChatController::OnProfileDataReset(").find("pending_uploads_.Drop()"),
-            std::string::npos);
-  EXPECT_NE(Body(source, "void ChatController::Shutdown(").find("pending_uploads_.Drop()"), std::string::npos);
+  EXPECT_NE(Body(source, "void ChatController::OnProfileDataReset(").find("sends_.ForgetAll();"), std::string::npos);
+  EXPECT_NE(Body(source, "void ChatController::Shutdown(").find("sends_.ForgetAll();"), std::string::npos);
+  EXPECT_NE(Body(source, "void AttachmentSends::ForgetAll(").find("pending_uploads_.Drop()"), std::string::npos);
 }
 
 TEST(PendingPictureSourcePinTest, RetryAndDiscardAskWhoseTapItIs) {
   const std::string source = Controller();
   for (const char* handler :
-       {"void ChatController::OnRetryAttachmentSend(", "void ChatController::OnDiscardAttachmentSend("}) {
+       {"void AttachmentSends::OnRetryAttachmentSend(", "void AttachmentSends::OnDiscardAttachmentSend("}) {
     SCOPED_TRACE(handler);
     const std::string body = Body(source, handler);
     const size_t decide = body.find("FailedVoiceTakesTheTap(");
@@ -583,9 +588,9 @@ TEST(PendingPictureSourcePinTest, BesideABubbleTheMicrophoneIsGreyedNotHidden) {
 // Plan step 1 item 2a: the chip's Retry / Discard carry no id and never touch a bubble; a bubble's carry its id.
 TEST(PendingPictureSourcePinTest, ChipEventsHaveNoIdAndBubbleEventsCarryOne) {
   const std::string source = Controller();
-  for (const char* handler : {"void ChatController::OnRetryAttachmentSend(const std::string& item_id)",
-                              "void ChatController::OnDiscardAttachmentSend(const std::string& item_id)",
-                              "void ChatController::OnCancelAttachmentSend(const std::string& item_id)"}) {
+  for (const char* handler : {"void AttachmentSends::OnRetryAttachmentSend(const std::string& item_id)",
+                              "void AttachmentSends::OnDiscardAttachmentSend(const std::string& item_id)",
+                              "void AttachmentSends::OnCancelAttachmentSend(const std::string& item_id)"}) {
     SCOPED_TRACE(handler);
     const std::string body = Body(source, handler);
     ASSERT_FALSE(body.empty());
@@ -604,7 +609,7 @@ TEST(PendingPictureSourcePinTest, ChipEventsHaveNoIdAndBubbleEventsCarryOne) {
 // bubble learns its name and size from the preparation. A voice recording gets a bubble too (the finished voice bubble
 // with the upload disc over its play button), made at once like a file's; its file fate stays with the voice flag.
 TEST(PendingPictureSourcePinTest, VideoPosterFirstLatePosterDeletedVoiceHasItsOwnBubble) {
-  const std::string body = Body(Controller(), "void ChatController::StartAttachmentUpload(");
+  const std::string body = Body(Controller(), "void AttachmentSends::StartAttachmentUpload(");
   ASSERT_FALSE(body.empty());
   EXPECT_NE(body.find("const bool with_bubble = bubble.has_value();"), std::string::npos);
   EXPECT_NE(body.find("with_bubble && *bubble == PendingUploadKind::Voice"), std::string::npos);
@@ -615,7 +620,8 @@ TEST(PendingPictureSourcePinTest, VideoPosterFirstLatePosterDeletedVoiceHasItsOw
   ASSERT_NE(poster, std::string::npos);
   EXPECT_LT(poster, prepare) << "the poster before the preparation";
   const size_t cancelled = body.find(
-      "if (!pick_current || session != messaging_session_ || send_cancel_ != cancel || cancel->load()) {", poster);
+      "if (!pick_current || session != host_.MessagingSession() || send_cancel_ != cancel || cancel->load()) {",
+      poster);
   ASSERT_NE(cancelled, std::string::npos);
   EXPECT_LT(body.find("remove_poster();", cancelled), body.find("StartPendingUpload(", cancelled));
   EXPECT_NE(body.find("return OnUploadDetails(now, title, size);"), std::string::npos);
@@ -627,18 +633,18 @@ TEST(PendingPictureSourcePinTest, PickResultsCarryTheirSerialAndEveryEndClosesTh
   const std::string source = Controller();
   const std::string attach = Body(source, "void ChatController::OnAttachFile(");
   size_t taken = 0;
-  for (size_t at = attach.find("= TakePickResult(serial, paths);"); at != std::string::npos;
-       at = attach.find("= TakePickResult(serial, paths);", at + 1)) {
+  for (size_t at = attach.find("= sends_.TakePickResult(serial, paths);"); at != std::string::npos;
+       at = attach.find("= sends_.TakePickResult(serial, paths);", at + 1)) {
     ++taken;
   }
   EXPECT_EQ(taken, 3u) << "the file picker's, the library's (Android) and the computer pickers' results";
-  EXPECT_NE(Body(source, "void ChatController::OpenCameraCapture(").find("= TakePickResult(serial, paths);"),
+  EXPECT_NE(Body(source, "void ChatController::OpenCameraCapture(").find("= sends_.TakePickResult(serial, paths);"),
             std::string::npos);
-  EXPECT_NE(Body(source, "void ChatController::ShowPictureSendChoice(").find("picks_.EndCurrent();"),
+  EXPECT_NE(Body(source, "void ChatController::ShowPictureSendChoice(").find("sends_.EndCurrentPick();"),
             std::string::npos);
-  const std::string start = Body(source, "void ChatController::StartAttachmentUpload(");
+  const std::string start = Body(source, "void AttachmentSends::StartAttachmentUpload(");
   EXPECT_NE(start.find("UserFeedback::Fail(ViewText(\"chat.attach.previous_still_sending\"))"), std::string::npos);
-  EXPECT_NE(Body(source, "void ChatController::Update(").find("AbandonPick(); // locked"), std::string::npos);
+  EXPECT_NE(Body(source, "void ChatController::Update(").find("sends_.AbandonPick(); // locked"), std::string::npos);
 }
 
 // Kenneth 2026-11-19: the system camera's "Use Photo" is the confirmation, so a camera picture goes straight on, sent
@@ -673,7 +679,7 @@ TEST(PendingPictureSourcePinTest, ACameraPictureGoesStraightOnWithoutTheSendChoi
 // camera's and the picture choice hand that thread to StartAttachmentUpload, which never reads the open chat.
 TEST(PendingPictureSourcePinTest, APickIsSentOnlyToTheChatItWasArmedIn) {
   const std::string source = Controller();
-  const std::string start = Body(source, "void ChatController::StartAttachmentUpload(");
+  const std::string start = Body(source, "void AttachmentSends::StartAttachmentUpload(");
   ASSERT_FALSE(start.empty());
   EXPECT_NE(start.find("const std::string& thread_id = to_thread;"), std::string::npos);
   EXPECT_EQ(start.find("thread_id = ActiveThreadId()"), std::string::npos);
@@ -686,8 +692,8 @@ TEST(PendingPictureSourcePinTest, APickIsSentOnlyToTheChatItWasArmedIn) {
   EXPECT_NE(choice.find("/*voice_file=*/false, thread_id, PendingUploadKind::Picture"), std::string::npos);
   EXPECT_NE(Body(source, "void ChatController::OpenCameraCapture(").find("MakeCaptureFlowPorts(serial, *thread)"),
             std::string::npos);
-  EXPECT_NE(Body(source, "std::optional<std::string> ChatController::TakePickResult(")
-                .find("picks_.TakeResult(serial, ActiveThreadId(), files"),
+  EXPECT_NE(Body(source, "std::optional<std::string> AttachmentSends::TakePickResult(")
+                .find("picks_.TakeResult(serial, host_.ActiveThreadId(), files"),
             std::string::npos);
 }
 
@@ -715,7 +721,7 @@ TEST(AttachIntakeSourcePinTest, TheComputersPickersGoOnlyThroughOpenAttachPrevie
 
   const std::string result = Between(attach, "const auto picked_for_preview", "// A picture is asked about");
   ASSERT_FALSE(result.empty());
-  EXPECT_NE(result.find("= TakePickResult(serial, paths);"), std::string::npos) << "the pick serial is checked";
+  EXPECT_NE(result.find("= sends_.TakePickResult(serial, paths);"), std::string::npos) << "the pick serial is checked";
   EXPECT_NE(result.find("intake_.OpenPreview("), std::string::npos);
   EXPECT_NE(result.find("AttachSource::Picker"), std::string::npos);
   EXPECT_EQ(result.find("ShowPictureSendChoice"), std::string::npos);
@@ -726,9 +732,11 @@ TEST(AttachIntakeSourcePinTest, TheComputersPickersGoOnlyThroughOpenAttachPrevie
   const std::string file = Between(attach, "const auto pick_file", "// A phone's chat");
   ASSERT_FALSE(file.empty());
   EXPECT_NE(file.find("ViewOnMobile()"), std::string::npos) << "a phone keeps its own file path";
-  EXPECT_NE(file.find("ShowOpenFileDialog(Backend::GetWindow(), picked_for_preview(ArmPick()),"), std::string::npos);
+  EXPECT_NE(file.find("ShowOpenFileDialog(Backend::GetWindow(), picked_for_preview(sends_.ArmPick()),"),
+            std::string::npos);
   EXPECT_NE(file.find("PictureSendQueue::kMaxItems"), std::string::npos) << "up to nine files at once";
-  EXPECT_NE(file.find("picked(OutgoingPickSource::File, ArmPick())"), std::string::npos) << "the phone's file pick";
+  EXPECT_NE(file.find("picked(OutgoingPickSource::File, sends_.ArmPick())"), std::string::npos)
+      << "the phone's file pick";
 }
 
 // Kenneth 2026-11-27: on a computer the one dialog already picks pictures and files together; the menu with separate
@@ -749,7 +757,7 @@ TEST(AttachIntakeSourcePinTest, OnAComputerPlusOpensTheFileAndCardMenuAndNeverBu
   }
   // The computer branch of pick_file: all file types, up to nine, into the one intake.
   const std::string file = Between(attach, "const auto pick_file", "// A phone's chat");
-  EXPECT_NE(file.find("ShowOpenFileDialog(Backend::GetWindow(), picked_for_preview(ArmPick()),\n"
+  EXPECT_NE(file.find("ShowOpenFileDialog(Backend::GetWindow(), picked_for_preview(sends_.ArmPick()),\n"
                       "                           static_cast<int>(PictureSendQueue::kMaxItems));"),
             std::string::npos);
   // No entry or string of the old split is left, nor the picture-only picker.
@@ -851,24 +859,28 @@ TEST(AttachIntakeSourcePinTest, TheFileDialogTakesAHowManyAndTheComputerPassesIt
 // recording is kept, not deleted; Retry is refused while recording or preparing.
 TEST(PendingPictureSourcePinTest, PickEndsEndPreparingStalePostersBuildNothingRecordingsAreKept) {
   const std::string source = Controller();
-  const std::string abandon = Body(source, "void ChatController::AbandonPick(");
+  const std::string abandon = Body(source, "void AttachmentSends::AbandonPick(");
   EXPECT_NE(abandon.find("EndAttachmentPreparing();"), std::string::npos);
-  for (const char* fn : {"void ChatController::OnProfileDataReset(", "void ChatController::Shutdown(",
-                         "void ChatController::OnCancelPicking("}) {
+  for (const char* fn : {"void AttachmentSends::ForgetAll(", "void AttachmentSends::OnCancelPicking(",
+                         "void AttachmentSends::OnChatDeleted("}) {
     EXPECT_NE(Body(source, fn).find("AbandonPick();"), std::string::npos) << fn;
   }
-  EXPECT_NE(Body(source, "void ChatController::CloseChatWith(").find("AbandonPick();"), std::string::npos);
-  EXPECT_NE(Body(source, "void ChatController::Update(").find("AbandonPick(); // locked"), std::string::npos);
-  const std::string start = Body(source, "void ChatController::StartAttachmentUpload(");
+  for (const char* fn : {"void ChatController::OnProfileDataReset(", "void ChatController::Shutdown("}) {
+    EXPECT_NE(Body(source, fn).find("sends_.ForgetAll();"), std::string::npos) << fn;
+  }
+  EXPECT_NE(Body(source, "void ChatController::CloseChatWith(").find("sends_.OnChatDeleted(thread_id);"),
+            std::string::npos);
+  EXPECT_NE(Body(source, "void ChatController::Update(").find("sends_.AbandonPick(); // locked"), std::string::npos);
+  const std::string start = Body(source, "void AttachmentSends::StartAttachmentUpload(");
   EXPECT_NE(start.find("const bool pick_current = from_picture_queue || picks_.IsCurrent(pick_serial);"),
             std::string::npos);
-  EXPECT_NE(start.find("session != messaging_session_"), std::string::npos);
+  EXPECT_NE(start.find("session != host_.MessagingSession()"), std::string::npos);
   const size_t refused = start.find("if (voice_file && !thread_id.empty()) {");
   ASSERT_NE(refused, std::string::npos);
   EXPECT_LT(start.find("FailVoiceKeepingRecording(reuse_row, path, thread_id);", refused),
             start.find("release_pick_(path);", refused));
-  const std::string retry = Body(source, "void ChatController::OnRetryAttachmentSend(");
-  EXPECT_NE(retry.find("if (AttachmentBusy() || chat_.voice_recording) {"), std::string::npos);
+  const std::string retry = Body(source, "void AttachmentSends::OnRetryAttachmentSend(");
+  EXPECT_NE(retry.find("if (host_.SendSlotBusy() || chat_.voice_recording) {"), std::string::npos);
   EXPECT_EQ(retry.find("!item->record_id.empty() ? item->record_id : failed_record_id_"), std::string::npos)
       << "N2: no fallback for a bubble";
   EXPECT_NE(retry.find("const std::string record_id = item ? item->record_id : failed_record_id_;"), std::string::npos);
@@ -880,27 +892,27 @@ TEST(PendingPictureSourcePinTest, PickEndsEndPreparingStalePostersBuildNothingRe
 // "no connection" for an unanswered failure while offline.
 TEST(PendingPictureSourcePinTest, OfflineRetriesStayFailedFailFastAndSayNoConnection) {
   const std::string source = Controller();
-  const std::string retry = Body(source, "void ChatController::OnRetryAttachmentSend(");
-  const std::string run = Body(source, "void ChatController::StartAttachmentRetry(");
+  const std::string retry = Body(source, "void AttachmentSends::OnRetryAttachmentSend(");
+  const std::string run = Body(source, "void AttachmentSends::StartAttachmentRetry(");
   EXPECT_NE(run.find("OnUploadResumeFinished(now, sent, staged)"), std::string::npos);
   EXPECT_NE(run.find("if (!sent && !stale_chip) {"), std::string::npos) << "the copy is looked for after a cancel too";
   EXPECT_NE(run.find("bubble_tap_guard_until_ ="), std::string::npos);
   EXPECT_NE(run.find("offline_stop->load()"), std::string::npos);
   const std::string progress =
-      Body(source, "std::function<bool(uint64_t done, uint64_t total)> ChatController::MakeSendProgress(");
+      Body(source, "std::function<bool(uint64_t done, uint64_t total)> AttachmentSends::MakeSendProgress(");
   const size_t held = progress.find("stop = held->hold.Update(facade->DeviceOffline(), SteadyNowMs());");
   ASSERT_NE(held, std::string::npos) << "only offline held for a while stops it (OfflineHold)";
   const size_t flagged = progress.find("offline_stop->store(true);", held);
   ASSERT_NE(flagged, std::string::npos);
   const size_t stopped = progress.find("return false;", flagged);
   EXPECT_NE(stopped, std::string::npos) << "the flag is set before the transfer is told to stop";
-  const std::string cancel = Body(source, "void ChatController::OnCancelAttachmentSend(");
+  const std::string cancel = Body(source, "void AttachmentSends::OnCancelAttachmentSend(");
   EXPECT_NE(cancel.find("std::chrono::steady_clock::now() < bubble_tap_guard_until_"), std::string::npos);
-  const std::string start = Body(source, "void ChatController::StartAttachmentUpload(");
+  const std::string start = Body(source, "void AttachmentSends::StartAttachmentUpload(");
   EXPECT_NE(start.find("MakeSendProgress(offline_stop)"), std::string::npos);
   EXPECT_NE(start.find("offline_stop->load()"), std::string::npos);
   // Re-review item 4: a result dropped because its chat was left says so.
-  EXPECT_NE(Body(source, "std::optional<std::string> ChatController::TakePickResult(")
+  EXPECT_NE(Body(source, "std::optional<std::string> AttachmentSends::TakePickResult(")
                 .find("ViewText(\"chat.attach.not_sent_left_chat\")"),
             std::string::npos);
   EXPECT_NE(

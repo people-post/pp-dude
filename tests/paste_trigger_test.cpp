@@ -280,7 +280,8 @@ std::string Body(const std::string& source, const std::string& signature) {
 }
 
 TEST(PasteWiringTest, TheTriggersAreInstalledOnAComputerOnlyAndShareOneFunction) {
-  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
+  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
+                             ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp");
   const std::string intake = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachDropPaste.cpp");
   const std::string install = Body(intake, "void AttachDropPaste::InstallPasteTriggers(");
   ASSERT_FALSE(install.empty());
@@ -307,7 +308,8 @@ TEST(PasteWiringTest, ThePasteIsReadOnTheUiThreadAndWrittenOnAWorker) {
 }
 
 TEST(PasteWiringTest, EveryOwnedFileExitIsWiredToTheFolderBoundRelease) {
-  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
+  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
+                             ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp");
   const std::string intake = Body(ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachDropPaste.cpp"),
                                   "AttachIntakePorts AttachDropPaste::MakeAttachIntakePorts()");
   EXPECT_NE(intake.find("ports.release_owned = [dir = PastedDir()]"), std::string::npos);
@@ -322,7 +324,8 @@ TEST(PasteWiringTest, EveryOwnedFileExitIsWiredToTheFolderBoundRelease) {
 }
 
 TEST(PasteWiringTest, ThePasteFlagIsReadFromThePasteAndTheNameReachesTheQueue) {
-  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
+  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
+                             ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp");
   const std::string state = Body(source, "AttachState ChatController::CurrentAttachState() const");
   EXPECT_NE(state.find("intake_.PasteInFlight()"), std::string::npos);
   EXPECT_NE(Body(ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachDropPaste.cpp"),
@@ -334,7 +337,8 @@ TEST(PasteWiringTest, ThePasteFlagIsReadFromThePasteAndTheNameReachesTheQueue) {
 }
 
 TEST(PasteWiringTest, TheStartUpSweepRunsOnceAfterTheFirstUnlockAndOnlyEmptiesThePastedFolder) {
-  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
+  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
+                             ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp");
   const std::string wire = Body(source, "void ChatController::WireMessagingBindings()");
   ASSERT_FALSE(wire.empty());
   EXPECT_NE(wire.find("intake_.SweepPastedFilesOnce();"), std::string::npos);
@@ -369,14 +373,16 @@ TEST(DropWiringTest, ADropGoesToTheIntakeAsTheUsersOwnFilesFromTheDropSource) {
 
 // S3: the "+" button's own gate is part of the state every entry (drop, paste, picker) is judged by.
 TEST(DropWiringTest, TheAttachStateCarriesTheButtonsOwnGate) {
-  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
+  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
+                             ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp");
   const std::string state = Body(source, "AttachState ChatController::CurrentAttachState() const");
   EXPECT_NE(state.find("state.attach_unavailable = state.chat_open && !chat_.show_attach_button"), std::string::npos);
 }
 
 // N5: the page names the chat its queue belongs to, not whichever chat is open now.
 TEST(DropWiringTest, TheRecipientLineIsTheTitleOfTheQueuesOwnThread) {
-  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
+  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
+                             ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp");
   const std::string host = Body(source, "PictureSendHost ChatController::MakePictureSendHost()");
   ASSERT_FALSE(host.empty());
   const size_t recipient = host.find("host.recipient");
@@ -388,7 +394,8 @@ TEST(DropWiringTest, TheRecipientLineIsTheTitleOfTheQueuesOwnThread) {
 
 // N1: the page that cannot open leaves every item with exactly one owner: the queue after Add, this function before.
 TEST(DropWiringTest, AnItemTheQueueNeverTookIsReleasedByTheFunctionThatOpensThePage) {
-  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
+  const std::string source = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
+                             ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp");
   const std::string items = Body(source, "bool ChatController::OpenAttachItems(");
   ASSERT_FALSE(items.empty());
   const size_t no_queue = items.find("if (!queue)");

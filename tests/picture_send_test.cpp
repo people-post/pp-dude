@@ -1168,7 +1168,8 @@ TEST_P(PictureSendPageTest, TappingASmallPictureShowsItAndTheBackAndSendButtonsA
 // ---- how the chat screen wires the page (the screen cannot be built in a unit test: source pins) --------------
 
 std::string ControllerSource() {
-  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
+  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
+         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp");
 }
 
 std::string BodyOf(const std::string& source, const std::string& signature) {
@@ -1728,7 +1729,7 @@ TEST(PictureSendWiringPinTest, EveryPictureOfAPickIsCheckedWhenItArrives) {
   ASSERT_FALSE(arrive.empty());
   EXPECT_NE(arrive.find("!MessagingReady()"), std::string::npos) << "the live lock check";
   EXPECT_NE(arrive.find("batch.session != messaging_session_"), std::string::npos);
-  EXPECT_NE(arrive.find("!picks_.IsCurrent(pick_serial)"), std::string::npos);
+  EXPECT_NE(arrive.find("!sends_.PickCurrent(pick_serial)"), std::string::npos);
   EXPECT_NE(arrive.find("batch.thread_id != ActiveThreadId()"), std::string::npos) << "the chat it was picked in";
   EXPECT_NE(arrive.find("drop(path)"), std::string::npos) << "a refused picture's copy is released";
   EXPECT_EQ(arrive.find("picked_picture"), std::string::npos) << "the batch never goes through the single-pick path";

@@ -63,6 +63,7 @@
 #include "present/chat/AttachmentDownloads.h"
 #include "present/chat/AttachmentOpener.h"
 #include "present/chat/AttachDropPaste.h"
+#include "present/chat/AttachmentSends.h"
 #include "view/chat/SessionListWindow.h"
 #include "present/chat/ThreadDrafts.h"
 #include "present/chat/WorkingSetController.h"
@@ -127,7 +128,8 @@ class ChatController : public Module,
                        private MessagingUpkeepHost,
                        private AttachmentDownloadsHost,
                        private AttachmentOpenerHost,
-                       private AttachDropPasteHost {
+                       private AttachDropPasteHost,
+                       private AttachmentSendsHost {
 public:
   using AgentConfig = AgentTurnController::AgentConfig;
 
@@ -460,28 +462,6 @@ private:
   void ToggleVoiceMode();
   float VoiceTopLimitDp() const;
   float VoiceOverlayTopDp() const;
-  /** A video was accepted and is being copied out by the system (iOS): the chip says "Sending…" until it arrives. */
-  void BeginAttachmentPreparing(const std::string& name);
-  /** Every way out of that wait (path arrived, nothing came, cancelled, failed) ends it. */
-  void EndAttachmentPreparing();
-  /** Mirror preparing_ into the chat fields (the one place chat_.attachment_preparing is written). */
-  void SyncAttachmentPreparing();
-  /** chat_.attachment_here: an attachment is in flight (or failed) in the chat that is open now. */
-  void RefreshAttachmentHere();
-  /**
-   * Sends `path` to `to_thread` and only there: the chat a pick was armed in, a recording's own (never whatever
-   * chat is open when this runs; empty: nothing is sent). `voice_file`: a voice recording of ours; it is deleted once
-   * the send succeeded or is staged for a retry, otherwise it is kept and the chip offers Retry / Discard.
-   * `reuse_row`: a voice message from voice_queue_, whose bubble was made when the recording was finished.
-   * `on_finished` hears how the send ended exactly once, on every way out (AttachmentSendOnce; empty: nobody asks).
-   * `from_picture_queue`: an item of picture_queue_, which holds the attachment slot between its items, so only a send
-   * really running refuses it; its file is the queue's (released by the queue, never here), it has no pick, a pace
-   * refusal says nothing (the queue tries again), and a failed bubble does not give way to it.
-   */
-  void StartAttachmentUpload(const std::string& path, OutgoingPickSource source, bool voice_file,
-                             const std::string& to_thread, std::optional<PendingUploadKind> bubble = std::nullopt,
-                             uint64_t pick_serial = 0, std::function<void(AttachmentSendOutcome)> on_finished = {},
-                             bool from_picture_queue = false, const std::string& reuse_row = {});
   /**
    * The one "an attachment is on its way" check: preparing (a pick being copied), uploading, or a picture queue that
    * has started and not ended (its gaps and pace waits included). Every entry that starts an attachment, and every
@@ -527,85 +507,6 @@ private:
   void ShowPictureProgress();
   /** How the queue ended: the pill's last word, and the metrics line. */
   void OnPictureQueueDone(const PictureSendReport& report);
-  // The wait between a pick and its choice / bubble (DEV/PLAN-attachment-bubbles-multi-pick.md step 3): a pick serial
-  // per picker opening, the centred overlay while it is prepared, its late results dropped once it is over.
-  uint64_t ArmPick();
-  void ShowPick(uint64_t serial);
-  void EndPick(uint64_t serial);
-  /**
-   * A late result of pick `serial`: the chat it was armed in when it is current and that chat is still open (the only
-   * chat it may go to); otherwise none, and its files are released.
-   */
-  std::optional<std::string> TakePickResult(uint64_t serial, const std::vector<std::string>& files);
-  /** The current pick ends now (lock, sign-out, chat deleted, Cancel): preparing ends too, the entries come back. */
-  void AbandonPick();
-  /** chat_.picking_busy / picking_busy_slow from the pick and the open chat (PickOverlayOf). */
-  void RefreshPickOverlay();
-  /** The overlay's Cancel: the pick ends; a video waiting for its poster stops sending. */
-  void OnCancelPicking();
-  /**
-   * The picture being sent shows as a bubble at the end of its chat (`picture` above; DEV/PLAN-picture-upload-bubble.md):
-   * an event's result is taken, and the transcript drawn again when the row changed and its chat is open (`redraw`:
-   * false when the caller draws it right after, in the same UI task).
-   */
-  void ApplyPendingUpload(PendingUploadStep step, bool redraw = true);
-  /**
-   * `event` applied to the bubble `row_id` (each send carries its own row: several bubbles may show while a picture
-   * queue runs, its failed ones kept); nothing when that row is gone. Redrawn as ApplyPendingUpload.
-   */
-  void ApplyPendingUploadTo(const std::string& row_id, const PendingUploadRows::Event& event, bool redraw = true);
-  /** chat_.attachment_in_transcript: the open chat shows that bubble, so the composer's upload card / chip stay hidden. */
-  void RefreshAttachmentInTranscript();
-  /** A voice recording that could not be sent and was not staged: the chip offers Retry / Discard for the file. */
-  void KeepVoiceForRetry(const std::string& path, const std::string& thread_id);
-  /**
-   * A voice send ended with nothing staged: the bubble `row_id` shows Failed with `path` behind its own Retry / ✕; the
-   * bubble goes when the recording is empty or gone or it was cancelled. No bubble: the chip's single Retry.
-   */
-  void FailVoiceKeepingRecording(const std::string& row_id, const std::string& path, const std::string& thread_id);
-  /** A failed voice bubble's Retry when it holds its own recording: a fresh job for that file, at the end of the line. */
-  void EnqueueVoiceResend(const std::string& row_id, const std::string& thread_id, const std::string& path);
-  /**
-   * Failed voice bubbles holding their own recording go, rows and files: all of them on the lock (it wipes the
-   * recording folder), or `thread_id`'s when that chat is deleted.
-   */
-  void DropFailedVoiceRecordings(const std::optional<std::string>& thread_id = std::nullopt);
-  /** Which way the voice message just sent went (`voice_send_won_`), for its voice.send line. */
-  void NoteVoiceSendWon(const ThreadMessage& sent);
-  /**
-   * A finished recording: its bubble goes up at once and its send joins voice_queue_, which sends the recordings one
-   * at a time in the order they were made, behind any other attachment in flight. Never refused for being busy.
-   */
-  void EnqueueVoiceSend(const std::string& path, const std::string& thread_id);
-  /** A failed voice bubble's Retry: the row shows uploading again and its resend joins voice_queue_. */
-  void EnqueueVoiceRetry(const std::string& row_id, const std::string& thread_id);
-  /** The voice jobs that have not started leave (lock, sign-out, a deleted chat: `thread_id`) and their bubbles are fixed. */
-  void DropWaitingVoice(const std::optional<std::string>& thread_id = std::nullopt);
-  /** The row of a voice job that left the line before it started: a recording's goes, a retry's is Failed again. */
-  void SettleLeftVoiceJob(const VoiceSendJob& job);
-  /** Resends the staged copy `record_id` (the Retry of a bubble `item_id`, or of the chip: empty); `on_done` once it ends. */
-  void StartAttachmentRetry(const std::string& item_id, const std::string& record_id, const std::string& thread_id,
-                            std::function<void(bool sent)> on_done = {});
-  /**
-   * Retry / discard the failed send: a bubble's carries its item id (that item and its own staged copy); the chip's
-   * none (the send it shows). The staged ciphertext is what a retry sends again.
-   */
-  void OnRetryAttachmentSend(const std::string& item_id = {});
-  void OnDiscardAttachmentSend(const std::string& item_id = {});
-  /** Cancel the send in flight (a bubble's disc carries its id): its upload stops, its staged copy goes, nothing is sent. */
-  void OnCancelAttachmentSend(const std::string& item_id = {});
-  /** The upload card for a send starting (`name`: the file's name) or ended (empty): bar, badge, picture, ✕. */
-  void ResetUploadCard(const std::string& name);
-  /** Show the chip for a staged send of the open thread that did not finish (also after the app was killed). */
-  void RefreshPendingAttachmentChip(bool force);
-  void ShowFailedAttachment(const std::string& record_id, const std::string& name);
-  /** Progress for the chip: the percent line, with a "please stay in PP" hint for a large file. */
-  /**
-   * `offline_stop`: set when the progress stopped the transfer because the device stayed offline (OfflineHold); the
-   * result handler then says "no connection" (the HTTP layer reports a cancelled request).
-   */
-  std::function<bool(uint64_t done, uint64_t total)> MakeSendProgress(
-      std::shared_ptr<std::atomic<bool>> offline_stop = nullptr);
   /** The composer sends to an AI thread: an open AI thread, or Home (its first send opens one). */
   bool InAiComposerContext() const override;
   /** Phones: "Photo / File / Cancel" before a picker (both composers). */
@@ -712,14 +613,8 @@ private:
   /** The hover bar's reactions follow the recently used emoji (the same row the message menu opens with). */
   void RefreshBarEmojis();
   void ResetChatPanelState();
-  std::string failed_record_id_;
-  /** The picture being sent, as a temporary bubble at the end of its chat; one at a time. */
-  PendingUploadRows pending_uploads_;
-  uint64_t pending_upload_serial_ = 0;
   /** The pictures of one pick being chosen or sent one at a time (none most of the time); see BeginPictureQueue. */
   std::unique_ptr<PictureSendQueue> picture_queue_;
-  /** Voice messages waiting for the attachment slot (always there; empty most of the time). */
-  std::unique_ptr<VoiceSendQueue> voice_queue_;
   /** Names the current queue: an item's late end or a late tick for an older one is told apart. */
   uint64_t picture_queue_serial_ = 0;
   /** The preview page of the pictures picked together (hosted here like OpenHomeEdit's layer). */
@@ -741,34 +636,10 @@ private:
   bool picture_paced_ = false;
   int64_t picture_pace_since_ms_ = 0;
   int64_t picture_wait_ms_ = 0;
-  AttachmentPicks picks_;
-  /**
-   * A bubble's disc ignores a cancel tap this long after the tap that started or retried it: the retry disc and the
-   * cancel disc sit in the same place, and a tap delivered twice (touch and the mouse made from it) must not cancel.
-   */
-  static constexpr std::chrono::milliseconds kBubbleTapGuard{600};
-  std::chrono::steady_clock::time_point bubble_tap_guard_until_{};
-  /** The chat whose video bubble waits for its poster (the card stays hidden there); empty when none. */
-  std::string video_bubble_thread_;
-  /** Set by Cancel on the chip while a send is in flight; a new one for each send. */
-  std::shared_ptr<std::atomic<bool>> send_cancel_;
-  /** A voice recording waiting for Retry / Discard (nothing was staged), and the chat it is for. */
-  std::string failed_voice_path_;
-  /** "direct" or "server": the last voice send's winning leg, read once by the voice.send line. */
-  std::string voice_send_won_;
-  std::string failed_voice_thread_;
   std::chrono::steady_clock::time_point last_voice_call_check_{};
   /** Where the attach menu ends: just above the attach button (B90), refreshed on each tap. */
-  /** Deletes a picked / captured file once it is read or given up; tests swap it to count the releases. */
-  std::function<void(const std::string& path)> release_pick_ = [](const std::string& path) { ReleasePickedFile(path); };
-  AttachmentPreparing preparing_;
-  /** Held while the system copies a picked / captured video, so the copy gets background time on iOS. */
-  std::unique_ptr<BackgroundActivity> preparing_activity_;
   int attach_menu_x_ = 12;
   int attach_menu_y_ = 120;
-  std::string pending_chip_thread_;
-  /** The chat the attachment in flight (preparing, uploading, or the failed one) belongs to. */
-  std::string attachment_thread_;
   void UpdateSidebarPreview(const std::string& preview_text) override;
   void HandleLocalAction(const std::string& message, const std::optional<std::string>& payload,
                          const std::string& entry_id) override {
@@ -988,6 +859,8 @@ private:
   ChatState chat_;
   /** Files reaching the send preview: the one intake, a drop and its hint, a paste and its triggers. */
   AttachDropPaste intake_{*this, chat_};
+  /** The attachment slot: the pick, preparing, the upload, the chip, the bubbles and the voice line. */
+  AttachmentSends sends_{*this, chat_};
   ShellState shell_;
   HomeFeed home_{*this, shell_};       // the phone Home page's widgets and Edit Home
   ChatListCards cards_{*this, shell_}; // the recovery-phrase and update cards over the chats list
@@ -1093,6 +966,13 @@ private:
   AttachmentDownloads downloads_{*this};
   // AttachmentDownloadsHost
   ui::Element* ShownChatRoot() const override;
+  // AttachmentSendsHost
+  bool SendSlotBusy() const override { return AttachmentBusy(); }
+  bool SendRefusedWhileHeld(const std::string& thread_id) override { return RefuseSendWhileHeld(thread_id); }
+  void SendsScrollToLatest() override;
+  bool SendsPreviewOpen() const override { return picture_send_.IsOpen(); }
+  void SendsVoiceRefresh() override;
+  ui::Element* SendsPageRoot() const override;
   std::unordered_set<std::string> previews_failed_;
   void OnChatPreviewDone(const std::string& thread_id, const std::vector<uint8_t>& content_hash, bool made);
   void RedrawPreviews();

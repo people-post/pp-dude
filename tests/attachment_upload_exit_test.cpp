@@ -27,11 +27,12 @@ std::string ReadAll(const std::string& path) {
 }
 
 std::string Controller() {
-  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
+  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
+         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp");
 }
 
 std::string Header() {
-  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.h");
+  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.h");
 }
 
 /** The body of the function whose definition starts with `signature` (to its closing brace at column 0). */
@@ -53,7 +54,7 @@ size_t Count(const std::string& text, const std::string& needle) {
 }
 
 std::string Upload() {
-  return Body(Controller(), "void ChatController::StartAttachmentUpload(");
+  return Body(Controller(), "void AttachmentSends::StartAttachmentUpload(");
 }
 
 /** `report` comes after `anchor` and before the first `return;` after it. */
@@ -102,7 +103,7 @@ TEST(AttachmentUploadExit, PictureQueueEveryExitFiresTheWrapper) {
   EXPECT_LT(ended, body.find("            if (!sent) {", ended));
   EXPECT_NE(body.find("IsAttachmentRateLimited(sent.error())"), std::string::npos);
   // 7: a held chat (B236: the recipient has not added us) sends nothing, before anything else is touched.
-  ExpectReportedBeforeReturn(body, "RefuseSendWhileHeld(thread_id)) {", "finished.Fire(");
+  ExpectReportedBeforeReturn(body, "host_.SendRefusedWhileHeld(thread_id)) {", "finished.Fire(");
   EXPECT_EQ(Count(body, "finished.Fire("), 8u); // + a queued voice job whose bubble is gone
   // A tripwire, not a rule: a new `return;` here may be a new way out, which must report through finished.Fire (the
   // other returns are inside helpers and callbacks that are not ways out). Update the count once that is checked.
@@ -133,7 +134,7 @@ TEST(AttachmentUploadExit, PictureQueueEachSendCarriesItsOwnRow) {
          "failure: FailVoiceKeepingRecording)";
   EXPECT_NE(body.find("if (!pending_uploads_.Queue().Find(row_id)) {"), std::string::npos)
       << "a thumbnail for a row that is gone is deleted";
-  const std::string apply = Body(Controller(), "void ChatController::ApplyPendingUploadTo(");
+  const std::string apply = Body(Controller(), "void AttachmentSends::ApplyPendingUploadTo(");
   EXPECT_NE(apply.find("pending_uploads_.Apply(row_id, event)"), std::string::npos);
 }
 
@@ -189,15 +190,15 @@ TEST(AttachmentUploadExit, PictureQueueOneBusyCheckHoldsTheSlotForTheQueue) {
   };
   const Site sites[] = {
       {"voice_queue_ports.slot_free = [this]",
-       "!AttachmentBusy()"}, // a voice message waits for the slot, never refused
+       "!host_.SendSlotBusy()"}, // a voice message waits for the slot, never refused
       {"void ChatController::RefreshShowCapture() {", "AttachmentBusy() || (chat_.attachment_failed"},
-      {"void ChatController::BeginAttachmentPreparing(", "if (AttachmentBusy() || !preparing_.Begin("},
+      {"void AttachmentSends::BeginAttachmentPreparing(", "if (host_.SendSlotBusy() || !preparing_.Begin("},
       {"void ChatController::SyncComposerInputState() {", "chat_.attachment_in_transcript, AttachmentBusy(),"},
       {"void ChatController::SyncComposerInputState() {", "const bool voice_off = AttachmentBusy() &&"},
       {"void ChatController::OnAttachFile(", "chat_.composer_input_disabled || AttachmentBusy() ||"},
       {"void ChatController::OnAttachCapture(", "chat_.composer_input_disabled || AttachmentBusy() ||"},
-      {"void ChatController::RefreshPendingAttachmentChip(", "!messaging_ready_ || AttachmentBusy()) {"},
-      {"void ChatController::OnRetryAttachmentSend(", "if (AttachmentBusy() || chat_.voice_recording) {"},
+      {"void AttachmentSends::RefreshPendingAttachmentChip(", "!host_.MessagingIsReady() || host_.SendSlotBusy()) {"},
+      {"void AttachmentSends::OnRetryAttachmentSend(", "if (host_.SendSlotBusy() || chat_.voice_recording) {"},
       {"a.home_attach_menu = ", "AttachmentBusy() ||\n        !chat_.show_attach_button"},
   };
   for (const Site& site : sites) {
@@ -209,13 +210,15 @@ TEST(AttachmentUploadExit, PictureQueueOneBusyCheckHoldsTheSlotForTheQueue) {
     EXPECT_LT(check - at, 2500u) << "in that entry";
   }
   // 12: the refusal point lets the queue's own next item through a gap the queue holds, nobody else.
-  EXPECT_NE(Upload().find("const bool busy = from_picture_queue ? chat_.attachment_uploading || "
-                          "chat_.attachment_preparing : AttachmentBusy();"),
-            std::string::npos);
+  EXPECT_NE(
+      Upload().find(
+          "const bool busy =\n      from_picture_queue ? chat_.attachment_uploading || chat_.attachment_preparing : "
+          "host_.SendSlotBusy();"),
+      std::string::npos);
   // No new ad-hoc copy: the pair appears only in the predicate, the refusal point and RefreshAttachmentHere (5: the
   // chip / locked input belong to a real send, never to a gap — the text stays typeable while a queue runs).
   EXPECT_EQ(Count(source, "chat_.attachment_uploading || chat_.attachment_preparing"), 3u);
-  EXPECT_NE(Body(source, "void ChatController::RefreshAttachmentHere() {")
+  EXPECT_NE(Body(source, "void AttachmentSends::RefreshAttachmentHere() {")
                 .find("chat_.attachment_uploading || chat_.attachment_preparing || chat_.attachment_failed"),
             std::string::npos);
   EXPECT_EQ(Count(source, "!chat_.attachment_uploading && !chat_.attachment_preparing"), 0u);
@@ -272,7 +275,7 @@ TEST(AttachmentUploadExit, PictureQueueIsWiredToTheExitsAndTheOriginChat) {
   // anything else (the user's own file, a picked copy) as before.
   EXPECT_NE(ports.find("its queue is gone (sign-out, teardown)"), std::string::npos);
   EXPECT_NE(ports.find("ReleasePastedFile(path, AttachDropPaste::PastedDir());"), std::string::npos);
-  EXPECT_NE(ports.find("release_pick_(path);"), std::string::npos);
+  EXPECT_NE(ports.find("sends_.ReleasePick(path);"), std::string::npos);
   EXPECT_NE(Body(source, "void ChatController::Update(").find("picture_queue_->Locked();"), std::string::npos);
   EXPECT_NE(Body(source, "void ChatController::OnProfileDataReset(").find("picture_queue_->SignedOut();"),
             std::string::npos);
