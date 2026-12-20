@@ -62,8 +62,13 @@ limits per format (defaults, IR006): text and Markdown 8 MiB, PDF 64 MiB, a pict
 its header before decoding when it says), and one is decoded scaled to a long side of 4096 px (what the screen and the
 zoom can show), never kept at full size when larger.
 
-**Long documents** (ir2). The document page draws every block today. A long PDF (hundreds of pages) is shown a page
-at a time as the reader scrolls, so the page never holds more than a few hundred blocks.
+**Long documents** (ir2). The document page draws a long document a window at a time (`DocumentWindow`, view). Its
+blocks are cut into chunks of 16 KiB of text or 50 blocks (a PDF page is one block), and at most four chunks are
+drawn: never more than 200 blocks or about 64 KiB of text. The next chunk is drawn a viewport before the reader gets
+to the end of what is. When the window is full its first chunk goes, and a space as tall as it was, measured before it
+goes, takes its place, so nothing on the screen moves; scrolling back draws it again in the space's place. The blocks
+stay in memory as the page's route (NV005); only what is drawn is windowed. The same document shown again (its page
+back on top) keeps its window.
 
 ## PDF: how far text gets
 

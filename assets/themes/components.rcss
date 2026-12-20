@@ -14122,6 +14122,12 @@ input.checkbox {
   margin-bottom: 10dp;
 }
 
+/* In place of the chunks of a long document left above (DocumentWindow); its 1px of padding keeps the first block's
+   margin from collapsing through it while it is empty. */
+.document-space {
+  padding-top: 1px;
+}
+
 .document-note {
   margin-top: 48dp;
   font-size: 15dp;

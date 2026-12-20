@@ -30,5 +30,11 @@ and the head dropped; nothing fetched or run. Bytes that are not UTF-8 are read 
 another encoding. A page only its scripts fill says so (`document.html_needs_scripts`). Fuzz target
 `html_blocks_fuzz`. Links show as their words until blocks have inline links.
 
+**Long documents drawn a window at a time (ir2).** The document page draws at most four chunks of a document (16 KiB
+of text or 50 blocks each) and moves that window as the reader scrolls near either end (`DocumentWindow`); a space as
+tall as the chunks left above stands in their place, so the view does not jump. Every document page has it: text,
+Markdown, HTML and PDF. Tests: the rule alone, and the real page on the real stylesheets scrolled down and back up
+with the line in view kept in place.
+
 Not yet: ir2 (PDF text from real files), the ir3 viewer page, ir4. Today's PDF reader says "no text" for most
 real PDFs (subset fonts), with the page's "Open in another app".
