@@ -124,12 +124,12 @@ public:
   TextReader(PdfDocument& document, Spend& spend) : document_(document), spend_(spend) {}
 
   /** A page's (or a stream's) content: its text, lines as the text moves. */
-  std::string Read(const std::vector<PdfStreamBytes>& contents, const PdfObject& resources) {
+  std::string Read(const std::vector<std::shared_ptr<const PdfStreamBytes>>& contents, const PdfObject& resources) {
     text_.clear();
     has_end_ = false;
     Scope scope = ScopeOf(resources);
-    for (const PdfStreamBytes& content : contents) {
-      Interpret(content.View(), scope, 0);
+    for (const std::shared_ptr<const PdfStreamBytes>& content : contents) {
+      Interpret(content->View(), scope, 0);
     }
     return Tidy(text_);
   }
@@ -252,14 +252,8 @@ private:
     if (!form.Is(PdfObject::Type::Stream) || !form.Get("Subtype").IsName("Form")) {
       return;
     }
-    // Decoded once per form, however often it is drawn.
-    auto [cached, added] = forms_.try_emplace(named.ref_number);
-    if (added) {
-      if (std::optional<PdfStreamBytes> data = document_.StreamData(form)) {
-        cached->second = std::make_shared<const PdfStreamBytes>(std::move(*data));
-      }
-    }
-    const std::shared_ptr<const PdfStreamBytes> data = cached->second;
+    // Decoded once per form, however often it is drawn (PdfDocument::StreamData keeps it).
+    const std::shared_ptr<const PdfStreamBytes> data = document_.StreamData(form);
     if (!data) {
       return;
     }
@@ -433,7 +427,6 @@ private:
   std::unordered_map<uint32_t, std::unique_ptr<PdfFont>> fonts_by_object_;
   std::unordered_map<const PdfContainer*, std::pair<std::shared_ptr<const PdfContainer>, std::unique_ptr<PdfFont>>>
       direct_fonts_;
-  std::unordered_map<uint32_t, std::shared_ptr<const PdfStreamBytes>> forms_;
 };
 
 struct Page {
@@ -517,18 +510,18 @@ PdfText PdfReadText(const std::string_view bytes) {
   TextReader reader(document, spend);
   const std::vector<Page> pages = PagesOf(document);
   for (const Page& page : pages) {
-    // Unfiltered parts are views into the file; decoded ones count against the budget, so a part listed 200000
-    // times costs nothing or stops there.
-    std::vector<PdfStreamBytes> contents;
+    // Each part is decoded once (PdfDocument::StreamData keeps it), so a part listed 200000 times is shared, and
+    // reading it again is charged as the lexer walks it.
+    std::vector<std::shared_ptr<const PdfStreamBytes>> contents;
     const PdfObject content = document.Resolve(page.page.Get("Contents"));
     if (content.Is(PdfObject::Type::Stream)) {
-      if (std::optional<PdfStreamBytes> data = document.StreamData(content)) {
-        contents.push_back(std::move(*data));
+      if (std::shared_ptr<const PdfStreamBytes> data = document.StreamData(content)) {
+        contents.push_back(std::move(data));
       }
     } else {
       for (const PdfObject& part : content.Array()) {
-        if (std::optional<PdfStreamBytes> data = document.StreamData(document.Resolve(part))) {
-          contents.push_back(std::move(*data));
+        if (std::shared_ptr<const PdfStreamBytes> data = document.StreamData(document.Resolve(part))) {
+          contents.push_back(std::move(data));
         }
       }
     }
@@ -537,12 +530,12 @@ PdfText PdfReadText(const std::string_view bytes) {
   if (pages.empty()) {
     // No page tree: every stream that draws text, in file order, as a page of its own.
     for (const PdfObject& stream : document.StreamsInFileOrder()) {
-      std::optional<PdfStreamBytes> data = document.StreamData(stream);
+      std::shared_ptr<const PdfStreamBytes> data = document.StreamData(stream);
       if (!data || data->View().find("BT") == std::string_view::npos) {
         continue;
       }
-      std::vector<PdfStreamBytes> contents;
-      contents.push_back(std::move(*data));
+      std::vector<std::shared_ptr<const PdfStreamBytes>> contents;
+      contents.push_back(std::move(data));
       AddPage(read.blocks, reader.Read(contents, PdfObject{}));
     }
   }

@@ -19,6 +19,7 @@ constexpr size_t kMaxStreamObjects = 1u << 20;  // objects in one object stream
 constexpr int kMaxLoadDepth = 32;               // objects loaded while loading another (a /Length in another stream)
 constexpr size_t kMaxStringBytes = 1u << 20;    // a string's bytes kept (the rest is read past)
 constexpr size_t kMaxSpaceBeforeEndstream = 64; // whitespace between a stream's data and its "endstream"
+constexpr size_t kSharedStringBytes = sizeof(std::string) + 32; // a PdfBytes' block beyond its bytes (estimated)
 
 bool IsSpace(const char c) {
   return c == ' ' || c == '\n' || c == '\r' || c == '\t' || c == '\f' || c == '\0';
@@ -138,7 +139,9 @@ bool PdfLexer::Walked(const size_t from) {
   return true;
 }
 
-bool PdfLexer::Kept(const size_t bytes) {
+bool PdfLexer::Kept(const size_t size) {
+  // A kept string's bytes are shared (PdfBytes): their own block on the heap.
+  const size_t bytes = size == 0 ? 0 : size + kSharedStringBytes;
   if (bytes > budget_.value_bytes) {
     budget_.value_bytes = 0;
     Stop();
@@ -585,7 +588,7 @@ bool PdfDocument::ReadXrefStream(const PdfObject& stream) {
   if (row == 0) {
     return false;
   }
-  const std::optional<PdfStreamBytes> stored = StreamData(stream);
+  const std::shared_ptr<const PdfStreamBytes> stored = StreamData(stream);
   if (!stored) {
     return false;
   }
@@ -862,7 +865,7 @@ PdfObject PdfDocument::Load(const uint32_t number) {
         index = place->second;
       }
       *found = true;
-      PdfLexer lexer(stream->data.View(), budget_);
+      PdfLexer lexer(stream->data->View(), budget_);
       lexer.Seek(stream->objects[index].second);
       return lexer.Next(); // no streams in an object stream
     }
@@ -898,13 +901,13 @@ const PdfDocument::ObjectStream* PdfDocument::LoadObjectStream(const uint32_t nu
       first < 0) {
     return nullptr;
   }
-  std::optional<PdfStreamBytes> data = StreamData(stream);
+  std::shared_ptr<const PdfStreamBytes> data = StreamData(stream);
   if (!data || static_cast<uint64_t>(first) > data->View().size()) {
     return nullptr;
   }
   auto loaded = std::make_unique<ObjectStream>();
-  loaded->data = std::move(*data);
-  const std::string_view bytes = loaded->data.View(); // taken after the move: a short string moves its bytes
+  loaded->data = std::move(data);
+  const std::string_view bytes = loaded->data->View();
   PdfLexer header(bytes.substr(0, static_cast<size_t>(first)), budget_);
   for (int64_t i = 0; i < count; ++i) {
     const PdfObject object = header.Next(nullptr, false);
@@ -923,10 +926,19 @@ const PdfDocument::ObjectStream* PdfDocument::LoadObjectStream(const uint32_t nu
   return kept;
 }
 
-std::optional<PdfStreamBytes> PdfDocument::StreamData(const PdfObject& stream) {
-  if (!stream.Is(PdfObject::Type::Stream)) {
-    return std::nullopt;
+std::shared_ptr<const PdfStreamBytes> PdfDocument::StreamData(const PdfObject& stream) {
+  if (!stream.Is(PdfObject::Type::Stream) || !stream.items) {
+    return nullptr;
   }
+  if (const auto kept = decoded_.find(stream.items.get()); kept != decoded_.end()) {
+    return kept->second.data;
+  }
+  std::shared_ptr<const PdfStreamBytes> data = Decode(stream);
+  decoded_[stream.items.get()] = {stream.items, data};
+  return data;
+}
+
+std::shared_ptr<const PdfStreamBytes> PdfDocument::Decode(const PdfObject& stream) {
   std::vector<PdfObject> filters;
   std::vector<PdfObject> params;
   const PdfObject filter = Resolve(stream.Get("Filter"));
@@ -942,24 +954,29 @@ std::optional<PdfStreamBytes> PdfDocument::StreamData(const PdfObject& stream) {
     }
   }
   if (filters.size() > static_cast<size_t>(kMaxFilters)) {
-    return std::nullopt;
+    return nullptr;
   }
-  PdfStreamBytes data;
-  data.stored = stream.stream;
+  auto data = std::make_shared<PdfStreamBytes>();
+  data->stored = stream.stream;
   for (size_t i = 0; i < filters.size(); ++i) {
     if (!filters[i].Is(PdfObject::Type::Name)) {
-      return std::nullopt;
+      return nullptr;
     }
+    // A filter walks its input even when it writes nothing (50 MiB of spaces through ASCIIHexDecode).
+    const size_t input = data->View().size();
+    if (input > budget_.lexed_bytes) {
+      budget_.lexed_bytes = 0;
+      return nullptr;
+    }
+    budget_.lexed_bytes -= input;
     std::string out; // charged to the budget as the filter writes it
-    if (!PdfDecode(filters[i].text, params[i], data.View(), out, budget_)) {
-      return std::nullopt;
+    if (!PdfDecode(filters[i].text, params[i], data->View(), out, budget_)) {
+      return nullptr;
     }
-    data.decoded = std::move(out);
-    data.filtered = true;
-  }
-  if (data.filtered) {
+    data->decoded = std::move(out);
+    data->filtered = true;
     // Decoded bytes may be lexed twice over too (an object stream, a CMap), as the file's own may.
-    const size_t more = 2 * data.decoded.size();
+    const size_t more = 2 * data->decoded.size();
     budget_.lexed_bytes = SIZE_MAX - budget_.lexed_bytes < more ? SIZE_MAX : budget_.lexed_bytes + more;
   }
   return data;

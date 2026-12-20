@@ -7,10 +7,11 @@
 namespace pp::dude::present {
 namespace {
 
-constexpr size_t kMaxCMapItems = 1u << 16;    // values in one CMap block or array
-constexpr uint32_t kMaxRangeSpan = 1u << 16;  // codes one bfrange may cover
-constexpr size_t kMaxCMapEntries = 1u << 18;  // bfchar entries and expanded array ranges, in all
-constexpr size_t kMaxCodespaces = 32;         // codespace ranges (a real CMap has a handful)
+constexpr size_t kMaxCMapItems = 1u << 16;   // values in one CMap block or array
+constexpr uint32_t kMaxRangeSpan = 1u << 16; // codes one bfrange may cover
+constexpr size_t kMaxCMapEntries = 1u << 18; // bfchar entries and expanded array ranges, in all
+constexpr size_t kMaxCodespaces = 32;        // codespace ranges (a real CMap has a handful); one bit each
+static_assert(kMaxCodespaces <= 32);
 constexpr size_t kMaxWidthEntries = 1u << 17; // a composite font's widths
 
 enum class BaseEncoding { Standard, WinAnsi, MacRoman };
@@ -509,7 +510,7 @@ PdfFont PdfFont::Load(PdfDocument& document, const PdfObject& font_object) {
 }
 
 void PdfFont::ReadToUnicode(PdfDocument& document, const PdfObject& stream) {
-  const std::optional<PdfStreamBytes> data = document.StreamData(stream);
+  const std::shared_ptr<const PdfStreamBytes> data = document.StreamData(stream);
   if (!data) {
     return;
   }
@@ -539,14 +540,17 @@ void PdfFont::ReadToUnicode(PdfDocument& document, const PdfObject& stream) {
         if (low.empty() || low.size() > 4 || low.size() != high.size()) {
           continue;
         }
-        Codespace space;
-        space.bytes = static_cast<int>(low.size());
-        for (size_t b = 0; b < low.size(); ++b) {
-          space.low[b] = static_cast<unsigned char>(low[b]);
-          space.high[b] = static_cast<unsigned char>(high[b]);
+        if (static_cast<size_t>(codespace_count_) >= kMaxCodespaces) {
+          continue;
         }
-        if (codespaces_.size() < kMaxCodespaces) {
-          codespaces_.push_back(space);
+        const uint32_t bit = 1u << codespace_count_++;
+        codespace_lengths_[low.size()] |= bit;
+        for (size_t b = 0; b < low.size(); ++b) {
+          const auto from = static_cast<unsigned char>(low[b]);
+          const auto to = static_cast<unsigned char>(high[b]);
+          for (unsigned v = from; v <= to; ++v) {
+            codespace_bytes_[b][v] |= bit;
+          }
         }
       }
       section.clear();
@@ -592,22 +596,18 @@ int PdfFont::CodeLength(const std::string_view bytes) const {
   if (!composite_) {
     return 1;
   }
-  if (codespaces_.empty()) {
+  if (codespace_count_ == 0) {
     return 2; // Identity-H and most composite fonts
   }
-  for (int length = 1; length <= 4 && static_cast<size_t>(length) <= bytes.size(); ++length) {
-    for (const Codespace& space : codespaces_) {
-      if (space.bytes != length) {
-        continue;
-      }
-      bool inside = true;
-      for (int b = 0; b < length && inside; ++b) {
-        const auto byte = static_cast<unsigned char>(bytes[static_cast<size_t>(b)]);
-        inside = byte >= space.low[static_cast<size_t>(b)] && byte <= space.high[static_cast<size_t>(b)];
-      }
-      if (inside) {
-        return length;
-      }
+  // The ranges that allow the bytes so far; the shortest range that ends there and allows them all wins.
+  uint32_t allowed = ~0u;
+  for (size_t length = 1; length <= 4 && length <= bytes.size(); ++length) {
+    allowed &= codespace_bytes_[length - 1][static_cast<unsigned char>(bytes[length - 1])];
+    if ((allowed & codespace_lengths_[length]) != 0) {
+      return static_cast<int>(length);
+    }
+    if (allowed == 0) {
+      break;
     }
   }
   return 1;

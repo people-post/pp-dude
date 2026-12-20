@@ -586,5 +586,49 @@ TEST(PdfTextTest, HugeNumbersInTheCrossReferencesAreClamped) {
   EXPECT_EQ(Text(PdfBlocks(pdf)), "kept");
 }
 
+TEST(PdfTextTest, AFilterThatWritesNothingIsDecodedOnce) {
+  // 8 MiB of spaces through ASCIIHexDecode (nothing written, so nothing spent), listed 200000 times in /Contents: each
+  // listing walked the 8 MiB again. Now the stream is decoded once and its input charged as it is walked.
+  std::vector<std::string> objects = Pages({"BT (a) Tj ET"}, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  std::string list = "[4 0 R ";
+  for (int i = 0; i < 200000; ++i) {
+    list += "6 0 R ";
+  }
+  objects[2] = "<< /Type /Page /Parent 2 0 R /Contents " + list + "] >>";
+  objects.push_back(Stream(" /Filter /ASCIIHexDecode", std::string(8u << 20, ' '))); // 6
+  Quick([&objects] { EXPECT_EQ(Text(PdfBlocks(BuildPdf(objects))), "a"); });
+}
+
+TEST(PdfTextTest, ALongStringLookedUpOverAndOverIsNotCopiedEachTime) {
+  // Object 6 is a 1 MiB string, listed 1.2 million times in /Contents (about as many as the value budget lets a page
+  // list): each lookup copied the string out of the cache, 1.2 TiB in all (17 s in a release build, far longer under
+  // sanitizers; 60 ms now).
+  std::vector<std::string> objects = Pages({"BT (a) Tj ET"}, "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+  std::string list = "[4 0 R ";
+  for (int i = 0; i < 1200000; ++i) {
+    list += "6 0 R ";
+  }
+  objects[2] = "<< /Type /Page /Parent 2 0 R /Contents " + list + "] >>";
+  objects.push_back("(" + std::string(1u << 20, 'x') + ")"); // 6
+  Quick([&objects] { EXPECT_EQ(Text(PdfBlocks(BuildPdf(objects))), "a"); });
+}
+
+TEST(PdfTextTest, CodesOfMixedLengthsAreSplitByTheirCodespaceRanges) {
+  // One-byte codes 00-80, two-byte codes 8140-9FFC (a Shift-JIS-like CMap), and a three-byte range whose first byte
+  // matches A0 but whose second byte never does: a code is the shortest range that holds all its bytes, else one byte.
+  const std::string cmap =
+      "/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n"
+      "3 begincodespacerange <00> <80> <8140> <9FFC> <A00000> <A00000> endcodespacerange\n"
+      "4 beginbfchar <41> <0041> <8140> <3042> <9FFC> <3044> <A0> <0042> endbfchar\n"
+      "endcmap CMapName currentdict /CMap defineresource pop end end";
+  std::vector<std::string> objects =
+      Pages({"BT /F1 10 Tf <41814041A0419FFC> Tj ET"},
+            "<< /Type /Font /Subtype /Type0 /BaseFont /ABCDEF+Some /Encoding /Identity-H /ToUnicode 6 0 R >>");
+  objects.push_back(Stream("", cmap));
+  EXPECT_EQ(Text(PdfBlocks(BuildPdf(objects))),
+            "A\xE3\x81\x82"
+            "ABA\xE3\x81\x84");
+}
+
 } // namespace
 } // namespace pp::dude::present

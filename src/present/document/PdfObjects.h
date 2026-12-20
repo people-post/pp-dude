@@ -20,14 +20,44 @@ namespace pp::dude::present {
 
 struct PdfContainer;
 
-/** One PDF value. Arrays and dictionaries share their items (a copy is cheap). */
+/**
+ * A string's or a name's bytes, shared between copies: a value is copied out of the document's cache on every lookup,
+ * and a crafted file can look a long string up a million times (IR005).
+ */
+class PdfBytes {
+public:
+  PdfBytes() = default;
+  PdfBytes(std::string bytes) // NOLINT(google-explicit-constructor): assigned like the string it holds
+      : bytes_(bytes.empty() ? nullptr : std::make_shared<const std::string>(std::move(bytes))) {}
+
+  const std::string& str() const { return bytes_ ? *bytes_ : Empty(); }
+  operator const std::string&() const { return str(); } // NOLINT(google-explicit-constructor)
+  operator std::string_view() const { return str(); }   // NOLINT(google-explicit-constructor)
+  size_t size() const { return str().size(); }
+  bool empty() const { return str().empty(); }
+  const char* data() const { return str().data(); }
+  const char* c_str() const { return str().c_str(); }
+  char operator[](size_t i) const { return str()[i]; }
+  std::string::const_iterator begin() const { return str().begin(); }
+  std::string::const_iterator end() const { return str().end(); }
+  friend bool operator==(const PdfBytes& a, std::string_view b) { return std::string_view(a.str()) == b; }
+
+private:
+  static const std::string& Empty() {
+    static const std::string empty;
+    return empty;
+  }
+  std::shared_ptr<const std::string> bytes_;
+};
+
+/** One PDF value. Arrays, dictionaries and strings share their bytes and items (a copy is cheap). */
 struct PdfObject {
   enum class Type { Null, Bool, Number, String, Name, Array, Dict, Ref, Stream };
   Type type = Type::Null;
   bool boolean = false;
   double number = 0;
   /** A string's bytes, or a name without its slash (#xx escapes read). */
-  std::string text;
+  PdfBytes text;
   /** A reference's object and generation. */
   uint32_t ref_number = 0;
   uint32_t ref_generation = 0;
@@ -150,10 +180,12 @@ public:
   /** Object `number`; Null when there is none. */
   PdfObject Get(uint32_t number);
   /**
-   * A stream's bytes with its filters applied (a view into the file when it has none); nullopt when a filter is
-   * unknown, broken or over the budget.
+   * A stream's bytes with its filters applied (a view into the file when it has none); null when a filter is unknown,
+   * broken or over the budget. Kept: a stream asked for again (a page's /Contents listing one stream many times, fonts
+   * sharing a ToUnicode CMap) is not decoded again. The filters' input is charged to the lexed bytes, their output to
+   * the decoded bytes.
    */
-  std::optional<PdfStreamBytes> StreamData(const PdfObject& stream);
+  std::shared_ptr<const PdfStreamBytes> StreamData(const PdfObject& stream);
   /** Every object that is a stream, in file order (for a file with no usable page tree). */
   std::vector<PdfObject> StreamsInFileOrder();
 
@@ -168,7 +200,7 @@ private:
     uint32_t index = 0;  ///< InStream: the object's place in it
   };
   struct ObjectStream {
-    PdfStreamBytes data;
+    std::shared_ptr<const PdfStreamBytes> data;
     std::vector<std::pair<uint32_t, size_t>> objects; ///< number, offset from data's start
     std::unordered_map<uint32_t, uint32_t> index_of;  ///< number to its place in `objects` (the first, if twice)
   };
@@ -184,6 +216,7 @@ private:
   const ObjectStream* LoadObjectStream(uint32_t number);
   std::string_view StreamBytes(const PdfObject& dict, size_t data_start);
   size_t EndstreamAfter(size_t from);
+  std::shared_ptr<const PdfStreamBytes> Decode(const PdfObject& stream);
 
   std::string_view bytes_;
   PdfBudget& budget_;
@@ -194,6 +227,12 @@ private:
   bool scanned_ = false;
   std::unordered_map<uint32_t, PdfObject> cache_;
   std::unordered_map<uint32_t, std::unique_ptr<ObjectStream>> object_streams_;
+  /** StreamData's results (null for a stream that did not decode), by the stream's parsed dictionary (held). */
+  struct DecodedStream {
+    std::shared_ptr<const PdfContainer> dictionary;
+    std::shared_ptr<const PdfStreamBytes> data;
+  };
+  std::unordered_map<const PdfContainer*, DecodedStream> decoded_;
   std::unordered_set<uint32_t> loading_;
   /** Loads inside loads (a stream's /Length in another stream, whose /Length is in another...): bounded. */
   int load_depth_ = 0;

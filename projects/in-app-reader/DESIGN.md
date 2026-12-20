@@ -59,7 +59,8 @@ order mark (as Notepad saves it), converted; a picture decodes. A file that does
 **Readers parse untrusted input** (IR005). Each reader bounds its work and memory whatever the bytes (the PDF reader's
 limits, over the whole file: bytes decoded, bytes the lexer walks, the memory its values take, loads nested inside
 loads, fonts and their entries, forms drawn; and per value: depth, operands and items kept, string length; an
-unfiltered stream is read in place, never copied), gets a fuzz target, and runs in the sanitizer job. Size
+unfiltered stream is read in place, a stream is decoded once however often it is listed, a filter's input counts as
+walked, and a value's bytes are shared, never copied per lookup), gets a fuzz target, and runs in the sanitizer job. Size
 limits per format (defaults, IR006): text and Markdown 8 MiB, PDF 64 MiB, a picture 64 MiB; a picture of more than 64 million pixels is refused (from
 its header before decoding when it says), and one is decoded scaled to a long side of 4096 px (what the screen and the
 zoom can show), never kept at full size when larger.

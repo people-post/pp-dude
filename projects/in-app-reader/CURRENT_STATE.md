@@ -31,8 +31,9 @@ where the text is placed. An encrypted file says it can't be shown. Every walk i
 crafted files found nine ways a small file could still crash, fill memory or hang (loads nested across objects, a
 stream copied per listing, a font rebuilt per form drawn, a lexer sent back over the same bytes, unclosed strings,
 codespace ranges, an object stream's wrong indices, nested arrays in a content stream, huge numbers cast); each is
-bounded now, with a test, and small versions are seeds in the PDF corpus. Five minutes of the fuzz target under ASan
-and UBSan found nothing. Files from pdfLaTeX, LibreOffice (Chinese, Japanese) and
+bounded now, with a test, and small versions are seeds in the PDF corpus. A second pass found two more hangs (a filter
+that writes nothing, listed a million times; a long string copied per lookup), bounded the same way, and made a code's
+length in a composite font a few lookups. Five minutes of the fuzz target under ASan and UBSan found nothing. Files from pdfLaTeX, LibreOffice (Chinese, Japanese) and
 Ghostscript read as their text; they are seeds in the PDF corpus.
 
 **ir5 built (IR009, added 2026-12-20).** An HTML file (text/html, application/xhtml+xml, `.html`, `.htm`, `.xhtml`)

@@ -38,11 +38,6 @@ private:
     uint32_t high = 0;
     std::u16string first; ///< the text of `low`; each next code adds one to its last unit
   };
-  struct Codespace {
-    int bytes = 1;
-    std::array<unsigned char, 4> low{};
-    std::array<unsigned char, 4> high{};
-  };
   struct WidthRange {
     uint32_t low = 0;
     uint32_t high = 0;
@@ -56,7 +51,14 @@ private:
 
   bool composite_ = false;
   bool unicode_codes_ = false; ///< a composite font whose codes are UTF-16 (UniGB-UCS2-H, UniJIS-UTF16-H, ...)
-  std::vector<Codespace> codespaces_;
+  /**
+   * The codespace ranges as bit masks, bit i for range i: which ranges allow byte value v at place b, and which are n
+   * bytes long. A code's length is then a few lookups however many ranges there are (a glyph costs no more in a font
+   * with 32 ranges than in one with 1).
+   */
+  int codespace_count_ = 0;
+  std::array<std::array<uint32_t, 256>, 4> codespace_bytes_{};
+  std::array<uint32_t, 5> codespace_lengths_{};
   std::unordered_map<uint32_t, std::string> chars_;
   std::vector<Range> ranges_;               ///< sorted by `low`
   std::array<std::string, 256> encoding_{}; ///< a simple font's text per code
