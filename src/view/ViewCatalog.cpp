@@ -37,19 +37,14 @@ const std::unordered_map<std::string, std::string>& KnownKeys() {
   static const std::unordered_map<std::string, std::string> keys = {
       {"sidebar", "views/sidebar.rml"},
       {"chat", "views/chat.rml"},
-      {"chat_wide", "views/chat_wide.rml"},
       {"home", "views/home.rml"},
-      {"ai_list_wide", "views/ai_list_wide.rml"},
-      {"ai_drawer", "views/ai_drawer.rml"},
+      {"ai_list", "views/ai_list.rml"},
       {"preview", "views/preview.rml"},
       {"dialog", "views/dialog.rml"},
       {"composer", "views/composer.rml"},
-      {"composer_wide", "views/composer_wide.rml"},
       {"nav_rail", "views/nav_rail.rml"},
       {"contacts", "views/contacts.rml"},
-      {"contacts_wide", "views/contacts_wide.rml"},
       {"contact_detail", "views/contact_detail.rml"},
-      {"contact_detail_wide", "views/contact_detail_wide.rml"},
       {"new_chat", "views/new_chat.rml"},
       {"add_contact", "views/add_contact.rml"},
       {"my_qr", "views/my_qr.rml"},
@@ -60,27 +55,26 @@ const std::unordered_map<std::string, std::string>& KnownKeys() {
       {"home_edit", "views/home_edit.rml"},
       {"reactors_sheet", "views/reactors_sheet.rml"},
       {"news_reader", "views/news_reader.rml"},
-      {"news_reader_wide", "views/news_reader_wide.rml"},
       {"blocked_people", "views/blocked_people.rml"},
+      {"document", "views/document.rml"},
       {"group_list", "views/group_list.rml"},
-      {"group_list_wide", "views/group_list_wide.rml"},
       {"people_picker", "views/people_picker.rml"},
-      {"people_picker_wide", "views/people_picker_wide.rml"},
+      {"people_picker_preview", "views/people_picker_preview.rml"},
       {"qr_scan", "views/qr_scan.rml"},
       {"avatar_crop", "views/avatar_crop.rml"},
-      {"avatar_view", "views/avatar_view.rml"},
+      {"picture_viewer", "views/picture_viewer.rml"},
       {"qr_full", "views/qr_full.rml"},
       {"picture_send", "views/picture_send.rml"},
-      {"picture_send_wide", "views/picture_send_wide.rml"},
       {"forward_progress", "views/forward_progress.rml"},
-      {"forward_progress_wide", "views/forward_progress_wide.rml"},
       {"onboarding", "views/onboarding.rml"},
       {"account_choice", "views/account_choice.rml"},
       {"account_sheet", "views/account_sheet.rml"},
       {"emoji_picker", "views/emoji_picker.rml"},
       {"settings", "views/settings.rml"},
-      {"settings_wide", "views/settings_wide.rml"},
-      {"settings_detail", "views/settings_detail.rml"},
+      {"settings_section", "views/settings_section.rml"},
+      {"settings_page", "views/settings_page.rml"},
+      {"storage_manage", "views/storage_manage.rml"},
+      {"storage_items", "views/storage_items.rml"},
       {"settings_sections", "views/settings_sections.rml"},
       {"settings_subpages", "views/settings_subpages.rml"},
       {"settings_section_profile", "views/settings_section_profile.rml"},
@@ -106,7 +100,9 @@ const std::unordered_map<std::string, std::string>& KnownKeys() {
       {"chat_bar", "views/chat_bar.rml"},
       {"sidebar_bar", "views/sidebar_bar.rml"},
       {"contacts_bar", "views/contacts_bar.rml"},
-      {"settings_subpage_bar", "views/settings_subpage_bar.rml"},
+      {"settings_page_bar", "views/settings_page_bar.rml"},
+      {"storage_items_bar", "views/storage_items_bar.rml"},
+      {"document_bar", "views/document_bar.rml"},
   };
   return keys;
 }
@@ -158,14 +154,6 @@ std::vector<std::string> ViewCatalog::KnownViewPaths() {
     out.push_back(path);
   }
   return out;
-}
-
-std::string ViewCatalog::KeyForLayout(const std::string& key, const bool wide) {
-  if (!wide) {
-    return key;
-  }
-  const std::string wide_key = key + "_wide";
-  return KnownKeys().count(wide_key) != 0 ? wide_key : key;
 }
 
 std::string ViewCatalog::BarKey(const std::string& key) {

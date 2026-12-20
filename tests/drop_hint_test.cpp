@@ -54,15 +54,16 @@ bool Has(const std::string& text, const std::string& part) {
   return text.find(part) != std::string::npos;
 }
 
-ShellState DesktopChat(const LayoutMode mode) {
+ShellState DesktopChat(const ColumnLayout mode) {
   ShellState state;
-  state.layout_mode = mode;
+  state.column_layout = mode;
+  state.rail = state.column_layout == ColumnLayout::Split;
   state.nav_tab = NavTab::Sessions;
-  if (mode == LayoutMode::Compact) {
+  if (mode == ColumnLayout::Stacked) {
     ShellLayout::Stack(state).OpenChat();
   } else {
     state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-    state.primary_pane_key = "chat";
+    ShellLayout::Stack(state).OpenChat("t1");
   }
   return state;
 }
@@ -72,7 +73,7 @@ TEST(DropHintMarkupTest, TheWideChatPaneAndTheNarrowChatPageEachCarryTheHint) {
   ASSERT_TRUE(Has(hint, "data-if=\"drop_hint_visible\""));
   ASSERT_TRUE(Has(hint, "{{drop_hint_text}}"));
 
-  const ShellState wide_state = DesktopChat(LayoutMode::Expanded);
+  const ShellState wide_state = DesktopChat(ColumnLayout::Split);
   const std::string wide = ShellLayoutRml(wide_state, false, "").ShellRoot();
   const size_t pane = wide.find("id=\"pane-chat\"");
   const size_t at = wide.find(hint);
@@ -82,7 +83,7 @@ TEST(DropHintMarkupTest, TheWideChatPaneAndTheNarrowChatPageEachCarryTheHint) {
   EXPECT_LT(at, wide.find("id=\"pane-composer-chat\"")) << "inside the pane, before its composer strip";
   EXPECT_EQ(wide.find(hint, at + 1), std::string::npos) << "one";
 
-  const ShellState narrow_state = DesktopChat(LayoutMode::Compact);
+  const ShellState narrow_state = DesktopChat(ColumnLayout::Stacked);
   const std::string narrow = ShellLayoutRml(narrow_state, false, "").ShellRoot();
   const size_t overlay = narrow.find("id=\"shell-chat-overlay\"");
   ASSERT_NE(overlay, std::string::npos);
@@ -92,13 +93,15 @@ TEST(DropHintMarkupTest, TheWideChatPaneAndTheNarrowChatPageEachCarryTheHint) {
 
 TEST(DropHintMarkupTest, NoOtherPaneHasIt) {
   ShellState state;
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
+  state.rail = true;
   state.nav_tab = NavTab::Contacts;
   state.panes.push_back({.spec = {.key = "contact_detail", .rml_path = "views/contact_detail.rml"}, .id = 1});
-  state.primary_pane_key = "contact_detail";
+  ShellLayout::Stack(state).PushPage({.spec = state.panes.back().spec, .id = 2, .picked = true});
   EXPECT_FALSE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "drop-hint"));
   ShellState list_only;
-  list_only.layout_mode = LayoutMode::Compact;
+  list_only.column_layout = ColumnLayout::Stacked;
+  list_only.rail = false;
   list_only.nav_tab = NavTab::Sessions;
   EXPECT_FALSE(Has(ShellLayoutRml(list_only, false, "").ShellRoot(), "drop-hint")) << "the list shows, no chat open";
 }
@@ -173,7 +176,7 @@ TEST(DropHintShellTest, TheWakeForTheHintsSecondIsArmedByNotifyFrameEnd) {
 
 constexpr const char* kContext = "drop-hint-render-test";
 
-class DropHintRenderTest : public testing::TestWithParam<LayoutMode> {
+class DropHintRenderTest : public testing::TestWithParam<ColumnLayout> {
 protected:
   void TearDown() override {
     DataModelHost::Instance().Clear();
@@ -207,15 +210,15 @@ protected:
     root = std::regex_replace(
         root, std::regex("\\s+data-(?!model=\"window\"|[a-z-]+=\"[^\"]*drop_hint)[a-z-]+=\"[^\"]*\""), "");
     root = std::regex_replace(root, std::regex("\\{\\{(?!drop_hint_)[^}]*\\}\\}"), ""); // other models' words
-    const bool wide = GetParam() == LayoutMode::Expanded;
+    const bool wide = GetParam() == ColumnLayout::Split;
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-                            (wide ? Asset("themes/wide.rcss") : std::string()) + Asset("themes/colors-light.rcss") +
+                            (wide ? Asset("themes/rail.rcss") : std::string()) + Asset("themes/colors-light.rcss") +
                             "#frame { position: absolute; top: 0dp; left: 0dp; width: 1000dp; height: 700dp; }"
                             ".shell-layer { position: absolute; top: 0dp; left: 0dp; right: 0dp; bottom: 0dp; }"
                             ".shell-pane-row { display: flex; flex-direction: row; width: 100%; height: 100%; }"
                             ".shell-pane-chat { flex: 1; }"
                             "</style></head><body><div id=\"frame\" class=\"" +
-                            std::string(wide ? "shell-body--wide" : "shell-body--compact") + "\">" + root +
+                            std::string(wide ? "shell-body--rail" : "shell-body--capsule") + "\">" + root +
                             "</div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);
     ASSERT_NE(document, nullptr);
@@ -224,7 +227,7 @@ protected:
   }
 
   ui::Element* Pane() {
-    return document->GetElementById(GetParam() == LayoutMode::Expanded ? "pane-chat" : "shell-chat-overlay");
+    return document->GetElementById(GetParam() == ColumnLayout::Split ? "pane-chat" : "shell-chat-overlay");
   }
   ui::Element* Hint() { return document->GetElementById("drop-hint"); }
   ui::Element* ByClass(const char* cls) {
@@ -417,7 +420,7 @@ TEST_P(DropHintRenderTest, ThePaneHitTestIncludesTheTopLeftEdgeAndExcludesTheBot
   const ui::Vector2f size = pane->GetBox().GetSize(ui::BoxArea::Border);
   ASSERT_GT(size.x, 50.f);
   ASSERT_GT(size.y, 50.f);
-  const LayoutMode mode = GetParam();
+  const ColumnLayout mode = GetParam();
   const int left = static_cast<int>(std::ceil(origin.x));
   const int top = static_cast<int>(std::ceil(origin.y));
   const int right = static_cast<int>(std::ceil(origin.x + size.x)) - 1; // the last whole point inside
@@ -436,7 +439,7 @@ TEST_P(DropHintRenderTest, ThePaneHitTestIncludesTheTopLeftEdgeAndExcludesTheBot
 
 TEST_P(DropHintRenderTest, AnotherLayoutsPaneOrNoDocumentIsNeverHit) {
   Load();
-  const LayoutMode other = GetParam() == LayoutMode::Expanded ? LayoutMode::Compact : LayoutMode::Expanded;
+  const ColumnLayout other = GetParam() == ColumnLayout::Split ? ColumnLayout::Stacked : ColumnLayout::Split;
   EXPECT_FALSE(DropPaneContains(document, other, 500, 300)) << "that layout's pane is not in this page";
   EXPECT_FALSE(DropPaneContains(nullptr, GetParam(), 500, 300));
 }
@@ -459,17 +462,18 @@ TEST(DropPaneAiHomeTest, TheWideAiHomePaneTakesADropAndAnOpenConversationPaneSti
   ASSERT_NE(only_home, nullptr);
   only_home->Show();
   context->Update();
-  EXPECT_TRUE(DropPaneContains(only_home, LayoutMode::Expanded, 300, 200));
-  EXPECT_FALSE(DropPaneContains(only_home, LayoutMode::Expanded, 50, 200)) << "outside the AI home";
-  EXPECT_FALSE(DropPaneContains(only_home, LayoutMode::Compact, 300, 200)) << "the phone has no drag and no pane-home";
+  EXPECT_TRUE(DropPaneContains(only_home, ColumnLayout::Split, 300, 200));
+  EXPECT_FALSE(DropPaneContains(only_home, ColumnLayout::Split, 50, 200)) << "outside the AI home";
+  EXPECT_FALSE(DropPaneContains(only_home, ColumnLayout::Stacked, 300, 200))
+      << "the phone has no drag and no pane-home";
   only_home->Close();
   ui::ElementDocument* both = load(
       home + "<div id=\"pane-chat\" style=\"position:absolute;left:600dp;top:50dp;width:300dp;height:300dp\">y</div>");
   ASSERT_NE(both, nullptr);
   both->Show();
   context->Update();
-  EXPECT_TRUE(DropPaneContains(both, LayoutMode::Expanded, 700, 200)) << "the open conversation";
-  EXPECT_FALSE(DropPaneContains(both, LayoutMode::Expanded, 300, 200)) << "the chat pane wins when it is shown";
+  EXPECT_TRUE(DropPaneContains(both, ColumnLayout::Split, 700, 200)) << "the open conversation";
+  EXPECT_FALSE(DropPaneContains(both, ColumnLayout::Split, 300, 200)) << "the chat pane wins when it is shown";
   both->Close();
   ui::RemoveContext("drop-pane-ai-home");
   ui::Shutdown();
@@ -477,9 +481,9 @@ TEST(DropPaneAiHomeTest, TheWideAiHomePaneTakesADropAndAnOpenConversationPaneSti
 }
 
 INSTANTIATE_TEST_SUITE_P(DesktopChatLayouts, DropHintRenderTest,
-                         testing::Values(LayoutMode::Expanded, LayoutMode::Compact),
-                         [](const testing::TestParamInfo<LayoutMode>& info) {
-                           return info.param == LayoutMode::Expanded ? "Wide" : "Narrow";
+                         testing::Values(ColumnLayout::Split, ColumnLayout::Stacked),
+                         [](const testing::TestParamInfo<ColumnLayout>& info) {
+                           return info.param == ColumnLayout::Split ? "Wide" : "Narrow";
                          });
 
 } // namespace

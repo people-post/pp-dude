@@ -1,10 +1,11 @@
 // The desktop (wide) Settings follow the phone's arrangement: the same rows, in the same order, with the same labels,
 // captions, "?" marks and handlers; only mouse and the two-pane window may differ (Kenneth 2026-12-03).
 //
-// Every settings view is one file for both layouts; the phone and the wide layout differ only through the classes
-// settings-phone-only / settings-desktop-only / settings-wide-too (components.rcss, wide.rcss). This test replays that
-// visibility from the markup and the two stylesheets' rules and compares, per view, the sequence of what each layout
-// shows: handlers (data-event-*), bindings and label keys. What is allowed to differ is listed below with the reason, so
+// Every settings view is one file for both layouts; the phone (a narrow column, touch) and the desktop (a wide column,
+// a mouse) differ only through the width classes only-narrow / only-wide and the input classes only-touch / only-pointer
+// (components.rcss, adaptive-layout DESIGN § 4). This test replays that visibility from the markup and the stylesheet's
+// rules and compares, per view, the sequence of what each layout shows: handlers (data-event-*), bindings and label
+// keys. What is allowed to differ is listed below with the reason, so
 // a row added to one layout only (or moved on one) fails here instead of drifting.
 //
 // Also pinned: the phone's sequence (data/settings_phone_rows.txt: it must not change with a desktop-only change) and
@@ -68,9 +69,8 @@ bool HasClass(const std::string& tag, const std::string& cls) {
 }
 
 struct Open {
-  bool phone_only = false;   // hidden on the wide layout (wide.rcss) unless wide_too
-  bool desktop_only = false; // hidden on the phone
-  bool wide_too = false;     // settings-wide-too beside settings-phone-only: shown on the wide layout as well
+  bool phone_only = false;   // only-narrow or only-touch: hidden on the desktop
+  bool desktop_only = false; // only-wide or only-pointer: hidden on the phone
   bool head = false;         // a group heading: hidden in both layouts' grouped pages
   bool q_head = false;       // settings-q-head: the heading that carries a "?" stays on the wide layout
 };
@@ -82,7 +82,7 @@ struct Token {
 };
 
 // Handlers, bindings and labels of one view, in document order, with where each is shown.
-std::vector<Token> Scan(const std::string& raw, bool profile_page) {
+std::vector<Token> Scan(const std::string& raw) {
   static const std::regex token_re(
       R"((\{\{[^}]*\}\}|data-event-[a-z]+="[^"]*"|data-value="[^"]*"|data-class-settings-switch--on="[^"]*"|data-help-key="[^"]*"))");
   const std::string text = StripComments(raw);
@@ -93,20 +93,17 @@ std::vector<Token> Scan(const std::string& raw, bool profile_page) {
     bool desktop_only = false;
     bool head = false;
     bool q_head = false;
-    bool phone_only_hidden_on_wide = false;
     for (const Open& open : stack) {
       phone_only = phone_only || open.phone_only;
       desktop_only = desktop_only || open.desktop_only;
       head = head || open.head;
       q_head = q_head || open.q_head;
-      phone_only_hidden_on_wide = phone_only_hidden_on_wide || (open.phone_only && !open.wide_too);
     }
     for (std::sregex_iterator it(segment.begin(), segment.end(), token_re), end; it != end; ++it) {
       Token token;
       token.text = (*it)[1].str();
       token.phone = !desktop_only && !head;
-      // My profile on the wide layout shows the phone's rows and hides the desktop's (wide.rcss, .settings-detail--profile).
-      token.wide = profile_page ? (!desktop_only && !head) : (!phone_only_hidden_on_wide && (!head || q_head));
+      token.wide = !phone_only && (!head || q_head);
       found.push_back(token);
     }
   };
@@ -137,9 +134,8 @@ std::vector<Token> Scan(const std::string& raw, bool profile_page) {
       }
     } else {
       Open open;
-      open.phone_only = HasClass(tag, "settings-phone-only");
-      open.desktop_only = HasClass(tag, "settings-desktop-only");
-      open.wide_too = HasClass(tag, "settings-wide-too");
+      open.phone_only = HasClass(tag, "only-narrow") || HasClass(tag, "only-touch");
+      open.desktop_only = HasClass(tag, "only-wide") || HasClass(tag, "only-pointer");
       open.head = HasClass(tag, "group-head") && !HasClass(tag, "group-head--field");
       open.q_head = HasClass(tag, "settings-q-head");
       stack.push_back(open);
@@ -164,8 +160,8 @@ std::vector<std::string> Views() {
   for (const auto& entry :
        std::filesystem::directory_iterator(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "views")) {
     const std::string name = entry.path().stem().string();
-    if (name.rfind("settings_", 0) == 0 && name != "settings_wide" && name != "settings_detail" &&
-        name != "settings_sections") {
+    // Settings' views, and Storage's pages pushed over its section.
+    if ((name.rfind("settings_", 0) == 0 && name != "settings_sections") || name.rfind("storage_", 0) == 0) {
       names.push_back(name);
     }
   }
@@ -174,7 +170,7 @@ std::vector<std::string> Views() {
 }
 
 std::vector<Token> ScanView(const std::string& name) {
-  return Scan(ReadAsset("views/" + name + ".rml"), name == "settings_section_profile");
+  return Scan(ReadAsset("views/" + name + ".rml"));
 }
 
 std::vector<std::string> Shown(const std::vector<Token>& tokens, bool wide, const std::set<std::string>& skip) {
@@ -191,14 +187,22 @@ using Allow = std::map<std::string, std::set<std::string>>;
 
 // What a layout shows that the other does not, per view, each with its mark. Everything else is the same on both
 // layouts (owner 2026-12-03): the PIN, the recovery phrase, Link a new device, the device rows, the service rows and My
-// relays are the phone's rows, and the pages they push open in the wide layout's right pane (settings_detail.rml).
-//  (W) the mouse: a native <select> where the phone has a chooser row; both go through ApplyLlmPresetChoice /
-//      on_llm_preset_changed (SettingsRealViewTest compares the two paths).
+// relays are the phone's rows, and the pages they push open in the wide layout's right pane (settings_page.rml).
+//  (W) the mouse: a native <select> where touch has a chooser row (only-pointer / only-touch); both go through
+//      ApplyLlmPresetChoice / on_llm_preset_changed (SettingsRealViewTest compares the two paths).
 //  (-) hidden on both layouts by an inline display:none until Home has a widgets page (ChatController
 //      kWidgetsPageOnHome).
+//  (T) a pushed page's title (and what sits beside it: the choice page's "?", Storage's Select / Cancel) is the stack
+//      bar's on a phone (its <key>_bar.rml, ViewCatalog::BarKey) and the page's own header in a split column.
 // The handler of every row is the same on both layouts (HighRiskHandlersAreBoundOnBothLayouts).
 const Allow& Allowed() {
   static const Allow allowed = {
+      {"settings_section", {"{{selected_title}}"}},
+      {"settings_page", {"{{security_page_title}}", "data-event-click=\"ask_setting_help(choice_help_topic)\""}},
+      {"storage_manage", {"{{i18n:settings.storage.manage.row}}"}},
+      {"storage_items",
+       {"{{storage_items_title}}", "data-event-click=\"storage_toggle_select()\"",
+        "{{i18n:settings.storage.manage.select}}", "{{i18n:common.cancel}}"}},
       {"settings_section_advanced",
        {"data-event-click=\"on_choose_llm_preset()\"", "{{llm_preset_label}}",
         "data-event-change=\"on_llm_preset_changed()\"", "data-value=\"llm_preset\"",
@@ -238,21 +242,25 @@ TEST(SettingsLayoutParityTest, EveryViewShowsTheSameRowsInTheSameOrderOnBothLayo
   }
 }
 
-// The stylesheets' rules the replay above assumes.
-TEST(SettingsLayoutParityTest, TheWideStylesheetHidesPhoneOnlyPiecesAndHeadingsAsAssumed) {
-  const std::string wide = ReadAsset("themes/wide.rcss");
-  EXPECT_NE(wide.find(".shell-body--wide .settings-phone-only {\n  display: none;"), std::string::npos);
-  EXPECT_NE(wide.find(".shell-body--wide .settings-wide-too.settings-phone-only {\n  display: block;"),
-            std::string::npos);
-  EXPECT_NE(wide.find(".shell-body--wide .settings-section--grouped .group-head {\n  display: none;"),
-            std::string::npos);
-  EXPECT_NE(wide.find(".shell-body--wide .settings-detail--profile .settings-desktop-only"), std::string::npos);
+// The stylesheets' rules the replay above assumes (that a marked part stays hidden whatever else it carries is
+// DevicesStyleTest's).
+TEST(SettingsLayoutParityTest, TheStylesheetsHideMarkedPartsAndHeadingsAsAssumed) {
   const std::string components = ReadAsset("themes/components.rcss");
+  EXPECT_NE(components.find("#shell-columns.column--narrow .only-wide,\n#shell-columns.column--wide .only-narrow {\n"
+                            "  display: none;"),
+            std::string::npos);
+  EXPECT_NE(components.find("#shell-columns.input--touch .only-pointer,\n#shell-columns.input--pointer .only-touch {\n"
+                            "  display: none;"),
+            std::string::npos);
   EXPECT_NE(components.find(".shell-layer-compact .settings-section--grouped .group-head {\n  display: none;"),
             std::string::npos);
-  EXPECT_NE(
-      components.find(".shell-layer-compact .settings-section--grouped .settings-desktop-only {\n  display: none;"),
-      std::string::npos);
+  EXPECT_NE(ReadAsset("themes/rail.rcss")
+                .find(".shell-body--rail .settings-section--grouped .group-head {\n  display: none;"),
+            std::string::npos);
+  for (const char* gone : {"settings-phone-only", "settings-desktop-only", "settings-wide-too"}) {
+    EXPECT_EQ(components.find(gone), std::string::npos) << gone;
+    EXPECT_EQ(ReadAsset("themes/rail.rcss").find(gone), std::string::npos) << gone;
+  }
 }
 
 // The desktop alignment must not touch the phone: its sequence of rows is the one recorded from origin/main.
@@ -315,6 +323,7 @@ TEST(SettingsLayoutParityTest, HighRiskHandlersAreBoundOnBothLayouts) {
       {"remove_my_relay(relay_index)", {1, 1}},
       {"make_relay_preferred(relay_index)", {1, 1}},
       {"toggle_biometric()", {1, 1}},
+      {"toggle_screen_protection()", {1, 1}},
       {"on_choose_unlock_grace()", {1, 1}},
       {"register_profile()", {2, 2}},
   };
@@ -334,15 +343,16 @@ TEST(SettingsLayoutParityTest, HighRiskHandlersAreBoundOnBothLayouts) {
   }
 }
 
-// The pages a row pushes are one markup, included by the phone's page stack and by the wide pane, and by nothing else.
-TEST(SettingsLayoutParityTest, TheTwoHostsIncludeTheSamePushedPagesOnce) {
+// The pages a row pushes are one markup, included once by the one page view (settings_page.rml, pushed stacked and in a
+// split), and by nothing else.
+TEST(SettingsLayoutParityTest, TheOneHostIncludesThePushedPagesOnce) {
   const std::string include = "{{include:settings_subpages}}";
-  for (const char* host : {"settings", "settings_detail"}) {
-    const std::string text = ReadAsset(std::string("views/") + host + ".rml");
-    const size_t at = text.find(include);
-    ASSERT_NE(at, std::string::npos) << host;
-    EXPECT_EQ(text.find(include, at + 1), std::string::npos) << host << " includes it twice";
-  }
+  const std::string host = ReadAsset("views/settings_page.rml");
+  const size_t at = host.find(include);
+  ASSERT_NE(at, std::string::npos);
+  EXPECT_EQ(host.find(include, at + 1), std::string::npos) << "included twice";
+  EXPECT_EQ(ReadAsset("views/settings.rml").find(include), std::string::npos) << "the home pushes the page";
+  EXPECT_EQ(ReadAsset("views/settings_section.rml").find(include), std::string::npos) << "pushed over the section";
   for (const char* page : {"settings_section_security", "settings_section_devices", "settings_section_advanced"}) {
     EXPECT_EQ(ReadAsset(std::string("views/") + page + ".rml").find("{{include:settings_security_"), std::string::npos)
         << page << ": a pushed page is not also shown inline";

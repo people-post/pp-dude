@@ -10,6 +10,8 @@
 
 namespace pp::dude::config {
 
+inline constexpr bool kScreenProtectionDefault = true;
+
 struct SafeAreaInsets {
   int top = 0;
   int bottom = 0;
@@ -72,6 +74,8 @@ struct ProfilePreferences {
   std::optional<int> pin_digits;
   /** The user has opened their recovery phrase on Me → Security once (Home's Security widget; device-only). */
   bool recovery_phrase_seen = false;
+  /** P012 — keep secret pages out of OS captures; recovery phrases remain protected when this is off. */
+  bool screen_protection = kScreenProtectionDefault;
   /** The Chats page's "save your recovery phrase" card: how often it was put off (0-2; it comes back once after 7 days) and when last. Device-only. */
   int recovery_reminder_dismissals = 0;
   int64_t recovery_reminder_dismissed_ms = 0;
@@ -126,6 +130,8 @@ struct ProfilePreferences {
   bool onboarding_completed = false;
   /** The ask-AI panel's one-time privacy card was dismissed ("Got it"; DEV/PLAN-ui-batch5-ask-ai.md 5a). */
   bool ai_panel_intro_seen = false;
+  /** "Open in another app" on a file read in the app has said once what it means (projects/in-app-reader IR002). */
+  bool open_elsewhere_note_seen = false;
   /** Phone AI dot (DESIGN-pp-ui §8.14): Me → AI assistant → Show AI dot. */
   bool ai_dot_shown = true;
   /**

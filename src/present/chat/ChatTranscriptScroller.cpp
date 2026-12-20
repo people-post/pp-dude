@@ -442,11 +442,11 @@ void ChatTranscriptScroller::OnMessagesScroll() {
   if (!el) {
     return;
   }
-  // One class on the transcript, set on the first event of a scroll (not per event, not per row). Only the wide layout
-  // has a hover bar to hide; the phone's transcript is left as it was.
+  // One class on the transcript, set on the first event of a scroll (not per event, not per row). Only a pointer has a
+  // hover bar to hide; a touch transcript is left as it was.
   scrolling_until_ = std::chrono::steady_clock::now() + kScrollQuiet;
   if (!scrolling_marked_) {
-    if (el->InWideLayout()) {
+    if (el->HasHoverBar()) {
       scrolling_marked_ = true;
       el->SetScrolling(true);
     }

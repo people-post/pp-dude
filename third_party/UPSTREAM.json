@@ -184,6 +184,18 @@
     "source": "ICU's Han-Latin transform on macOS (scripts/ui/gen_pinyin_initials.swift)",
     "modified": "derived: the first pinyin letter of each ideograph U+4E00-U+9FFF"
   },
+  "unicode-equivalent-ideographs": {
+    "name": "Equivalent unified ideographs (Unicode Character Database)",
+    "version": "18.0.0",
+    "path": "src/present/document/EquivalentUnifiedIdeograph.inc",
+    "spdx": "Unicode-3.0",
+    "shipped": true,
+    "licence_files": [
+      "src/present/document/EquivalentUnifiedIdeograph-LICENSE.txt"
+    ],
+    "source": "https://www.unicode.org/Public/UCD/latest/ucd/EquivalentUnifiedIdeograph.txt (scripts/ui/gen_equivalent_ideographs.py)",
+    "modified": "derived: its ranges spelled out as a sorted C++ table"
+  },
   "llvm-libcxx": {
     "name": "LLVM libc++ (Android)",
     "version": "28.0.13004108",

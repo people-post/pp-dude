@@ -30,9 +30,8 @@ logging::Logger& StorageLog() {
   return log;
 }
 
-constexpr const char* kStepManage = "storage_manage";
-constexpr const char* kStepItems = "storage_items";
-constexpr const char* kStepSelect = "storage_select";
+constexpr const char* kManagePageKey = "storage_manage";
+constexpr const char* kItemsPageKey = "storage_items";
 /** Opening a stored copy this large takes a moment (it is decrypted first): say so, like the chat does. */
 constexpr uint64_t kSlowOpenBytes = 4ull * 1024 * 1024;
 
@@ -168,7 +167,6 @@ StorageManagerController::StorageManagerController(const SettingsCommands& comma
           .tap_file = [this](const int index) { TapFile(index); },
           .load_more = [this]() { LoadMore(); },
           .toggle_select = [this]() { ToggleSelect(); },
-          .back = [this]() { Back(); },
           .delete_selected = [this]() { DeleteSelected(); },
           .long_press = [this](const int index) { PickByLongPress(index); },
       }) {}
@@ -201,9 +199,8 @@ void StorageManagerController::Enter() {
 }
 
 void StorageManagerController::Reset() {
-  ClearBackStep(kStepSelect);
-  ClearBackStep(kStepItems);
-  ClearBackStep(kStepManage);
+  ClosePage(manage_page_id_); // and the items page over it
+  ClosePage(items_page_id_);
   LeaveItems();
   view().page = "main";
   gate_.Reset();
@@ -211,39 +208,15 @@ void StorageManagerController::Reset() {
   DirtyAll();
 }
 
-void StorageManagerController::RestoreBackStack() {
-  ClearBackStep(kStepSelect);
-  ClearBackStep(kStepItems);
-  ClearBackStep(kStepManage);
-  if (view().page == "main") {
-    return;
-  }
-  PushBackStep(kStepManage, [this]() {
-    view().page = "main";
-    DirtyAll();
-  });
-  if (view().page == "items") {
-    PushBackStep(kStepItems, [this]() {
-      LeaveItems();
-      view().page = "manage";
-      DirtyAll();
-    });
-    if (view().selecting) {
-      PushBackStep(kStepSelect, [this]() { ExitSelect(false); });
-    }
-  }
-}
-
 void StorageManagerController::OpenManage() {
   if (view().page != "main") {
     return;
   }
   view().page = "manage";
-  PushBackStep(kStepManage, [this]() {
-    view().page = "main";
-    DirtyAll();
-  });
   DirtyAll();
+  if (navigation_.push_page) {
+    manage_page_id_ = navigation_.push_page(PaneSpec{.key = kManagePageKey});
+  }
 }
 
 void StorageManagerController::OpenLarge() {
@@ -277,19 +250,45 @@ void StorageManagerController::EnterItems() {
   shown_ = kStoragePageSize;
   NewGeneration();
   BuildCells();
-  PushBackStep(kStepItems, [this]() {
+  DirtyAll();
+  if (navigation_.push_page) {
+    items_page_id_ = navigation_.push_page(PaneSpec{.key = kItemsPageKey});
+  }
+}
+
+void StorageManagerController::OnPagePopped(const std::string& key, const int page_id) {
+  if (key == kItemsPageKey && page_id == items_page_id_) {
+    items_page_id_ = -1;
     LeaveItems();
     view().page = "manage";
     DirtyAll();
-  });
-  DirtyAll();
+  } else if (key == kManagePageKey && page_id == manage_page_id_) {
+    manage_page_id_ = -1;
+    view().page = "main";
+    DirtyAll();
+  }
+}
+
+std::string StorageManagerController::PageTitle(const std::string& key) const {
+  if (key == kManagePageKey) {
+    return ViewText("settings.storage.manage.row");
+  }
+  if (key == kItemsPageKey) {
+    return view().items_title.c_str();
+  }
+  return {};
+}
+
+void StorageManagerController::ClosePage(int& page_id) {
+  // Forgotten first: its notice is not taken for a back, the caller puts the view back itself.
+  const int closing = std::exchange(page_id, -1);
+  if (closing >= 0 && navigation_.has_transient && navigation_.close_transient && navigation_.has_transient(closing)) {
+    navigation_.close_transient(closing);
+  }
 }
 
 void StorageManagerController::LeaveItems() {
   StopAudio(); // a sound file plays only while its page shows
-  if (view().selecting) {
-    ClearBackStep(kStepSelect);
-  }
   view().selecting = false;
   selected_.clear();
   releasable_.reset();
@@ -553,7 +552,7 @@ void StorageManagerController::ToggleSelect() {
     return;
   }
   if (view().selecting) {
-    ExitSelect(true);
+    ExitSelect();
   } else {
     EnterSelect();
   }
@@ -563,14 +562,10 @@ void StorageManagerController::EnterSelect() {
   view().selecting = true;
   selected_.clear();
   SelectionChanged();
-  PushBackStep(kStepSelect, [this]() { ExitSelect(false); });
   DirtyAll();
 }
 
-void StorageManagerController::ExitSelect(const bool clear_back_step) {
-  if (clear_back_step) {
-    ClearBackStep(kStepSelect);
-  }
+void StorageManagerController::ExitSelect() {
   view().selecting = false;
   selected_.clear();
   for (Cell& cell : view().cells) {
@@ -580,22 +575,6 @@ void StorageManagerController::ExitSelect(const bool clear_back_step) {
     file.picked = false;
   }
   SelectionChanged();
-  DirtyAll();
-}
-
-void StorageManagerController::Back() {
-  if (view().selecting) {
-    ExitSelect(true);
-    return;
-  }
-  if (view().page == "items") {
-    ClearBackStep(kStepItems);
-    LeaveItems();
-    view().page = "manage";
-  } else if (view().page == "manage") {
-    ClearBackStep(kStepManage);
-    view().page = "main";
-  }
   DirtyAll();
 }
 
@@ -817,7 +796,7 @@ void StorageManagerController::PerformDelete(std::vector<StoredAttachmentRef> re
   commands_.storage.delete_local(std::move(refs), lifetime_.Bind([this](const StoredAttachmentDeleteResult& /*r*/) {
     view().busy = false;
     if (view().selecting) {
-      ExitSelect(true);
+      ExitSelect();
     }
     StartRecompute(); // rebuilt from what is on the device now
     DirtyAll();
@@ -959,30 +938,6 @@ void StorageManagerController::BuildOverviewRows() {
     if (view().page == "items" && !items_large_ && chat.thread_id == items_thread_) {
       view().items_title = name.c_str();
     }
-  }
-}
-
-void StorageManagerController::PushBackStep(const char* id, std::function<void()> commit) {
-  if (!navigation_.push_local_back) {
-    return;
-  }
-  navigation_.push_local_back(id, lifetime_.Bind([this, commit = std::move(commit)]() {
-    commit();
-    // A swipe back slid the whole page away; the page above stays, so the shell puts it back in place (attaching
-    // the gesture again resets the slide) once this frame's DOM is updated.
-    if (navigation_.refresh_dismiss_gestures) {
-      AppRuntime::PostUI(lifetime_.Bind([this]() {
-        if (navigation_.refresh_dismiss_gestures) {
-          navigation_.refresh_dismiss_gestures();
-        }
-      }));
-    }
-  }));
-}
-
-void StorageManagerController::ClearBackStep(const char* id) {
-  if (navigation_.clear_local_back) {
-    navigation_.clear_local_back(id);
   }
 }
 

@@ -50,8 +50,9 @@ ShellHost& KeptHost() {
 
 ShellHost& PhoneHost(const NavTab tab = NavTab::Home) {
   ShellHost& host = KeptHost();
-  host.State().layout_mode = LayoutMode::Compact;
-  ShellLayout::SyncLayoutModeString(host.State());
+  host.State().column_layout = ColumnLayout::Stacked;
+  host.State().rail = false;
+  ShellLayout::SyncColumnLayoutString(host.State());
   host.SelectNavTab(tab);
   return host;
 }
@@ -99,8 +100,7 @@ TEST(AiDrawerTest, ResetsOnATabPick) {
 TEST(AiDrawerTest, ResetsWhenAChatOverlayOpens) {
   ShellHost& host = PhoneHostWithDrawerOpen();
   host.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
-  host.SetPrimaryPane("chat");
-  host.OpenCompactChat("chat-1");
+  host.OpenChatHere("chat-1");
   EXPECT_FALSE(host.State().ai_drawer_open);
   EXPECT_TRUE(ShellLayout::ChatOpen(host.State()));
 }
@@ -140,14 +140,15 @@ TEST(AiDrawerTest, ResetsWhenARingOrTheCallScreenRises) {
 TEST(AiDrawerTest, TheDesktopNeverHasIt) {
   ShellHost& desktop = KeptHost();
   desktop.SelectNavTab(NavTab::Home);
-  ASSERT_EQ(desktop.State().layout_mode, LayoutMode::Expanded);
+  ASSERT_EQ(desktop.State().column_layout, ColumnLayout::Split);
   desktop.OpenAiDrawer();
   EXPECT_FALSE(desktop.State().ai_drawer_open);
   desktop.OnNavTabClicked("home");
   EXPECT_FALSE(desktop.State().ai_drawer_open);
 
   ShellState state;
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
+  state.rail = true;
   state.nav_tab = NavTab::Home;
   state.ai_drawer_open = true; // even if set
   EXPECT_TRUE(ShellLayoutRml(state, false, "").AiDrawer().empty());
@@ -155,15 +156,16 @@ TEST(AiDrawerTest, TheDesktopNeverHasIt) {
 }
 
 TEST(AiDrawerTest, TheSystemBackClosesTheDrawerAndNothingElse) {
-  ShellHost& host = PhoneHostWithDrawerOpen();
-  bool other_back = false;
-  host.PushLocalBack("some_page", [&other_back]() { other_back = true; });
+  ShellHost& host = PhoneHost();
+  host.PushTransient({.key = "contact_detail"}); // a page under the drawer
+  host.OpenAiDrawer();
+  ASSERT_TRUE(host.State().ai_drawer_open);
   EXPECT_TRUE(host.HandleDismiss());
   EXPECT_FALSE(host.State().ai_drawer_open);
-  EXPECT_FALSE(other_back) << "only the drawer";
+  EXPECT_TRUE(ShellLayout::Stack(host.State()).HasPages()) << "only the drawer";
   EXPECT_EQ(host.State().nav_tab, NavTab::Home);
   EXPECT_TRUE(host.HandleDismiss());
-  EXPECT_TRUE(other_back) << "the next back goes on down the order";
+  EXPECT_FALSE(ShellLayout::Stack(host.State()).HasPages()) << "the next back goes on down the order";
   EXPECT_FALSE(host.HandleDismiss()) << "then the platform's (minimise)";
 }
 
@@ -175,17 +177,17 @@ TEST(AiDrawerTest, ItsCloseAndScrimSlideItOutFirst) {
   EXPECT_TRUE(host.State().ai_drawer_open) << "still there while it slides out";
   host.SelectNavTab(NavTab::Sessions);
   EXPECT_FALSE(host.State().ai_drawer_open) << "a tab closes it at once";
-  bool other_back = false;
-  host.PushLocalBack("some_page", [&other_back]() { other_back = true; });
+  host.PushTransient({.key = "contact_detail"});
   EXPECT_TRUE(host.HandleDismiss());
-  EXPECT_TRUE(other_back) << "the cut-short slide holds no back up";
+  EXPECT_FALSE(ShellLayout::Stack(host.State()).HasPages()) << "the cut-short slide holds no back up";
 }
 
 // --- markup ---------------------------------------------------------------------------------------------------
 
 TEST(AiDrawerTest, TheLayerIsAboveTheTabBarWithAScrimThatCloses) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.nav_tab = NavTab::Home;
   EXPECT_TRUE(ShellLayoutRml(state, false, "").AiDrawer().empty()) << "closed";
   state.ai_drawer_open = true;
@@ -202,13 +204,15 @@ TEST(AiDrawerTest, TheLayerIsAboveTheTabBarWithAScrimThatCloses) {
 // Its bar is the chat's in the stack bar (chat_bar.rml, projects/nav-stacks § 3); the shell's chrome is its material.
 TEST(AiDrawerTest, AnAiConversationsBarHasANewConversationButton) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.nav_tab = NavTab::Home;
   ShellLayout::Stack(state).OpenChat();
   EXPECT_EQ(ViewCatalog::BarKey(ShellLayout::StackBarView(state, ShellLayout::Stack(state).Top())), "chat_bar");
   EXPECT_FALSE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "new_chat()"));
   const std::string bar = ViewCatalog::LoadFile(std::string(PP_BROWSER_ASSETS_DIR) + "/views/chat_bar.rml");
-  EXPECT_TRUE(Has(bar, "<div class=\"stack-bar-items row\" data-if=\"thread_is_ai\">"));
+  EXPECT_TRUE(Has(bar, "<div class=\"stack-bar-items row only-narrow\" data-if=\"thread_is_ai\">"))
+      << "the stack bar's; a split has the AI list's own";
   EXPECT_TRUE(Has(bar, "data-model=\"shell\" data-event-click=\"new_chat()\""));
 }
 
@@ -393,7 +397,7 @@ TEST(AiDrawerTest, TheDragIsOfferedOnlyOnTheBareAiPage) {
   EXPECT_FALSE(open.HomeRootShown()) << "already open";
   ShellHost& chat = PhoneHost();
   chat.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
-  chat.OpenCompactChat("chat-1");
+  chat.OpenChatHere("chat-1");
   EXPECT_FALSE(chat.HomeRootShown()) << "a chat over the AI page";
   EXPECT_FALSE(PhoneHost(NavTab::Sessions).HomeRootShown()) << "not the AI page";
 }
@@ -426,7 +430,7 @@ div, p, button, span { display: block; }
 .shell-drawer { position: absolute; top: 0; left: 0; bottom: 0; width: 86%; }
 .shell-drawer-body { position: absolute; top: 0; left: 0; right: 0; bottom: 0; }
 .ai-drawer-head { height: 44px; }
-#ai-drawer-sessions { height: 600px; overflow-x: hidden; }
+#ai-list-sessions { height: 600px; overflow-x: hidden; }
 .sidebar-session { position: relative; height: 60px; }
 .session-swipe { display: none; }
 .sidebar-session.session-swipe-shown .session-swipe { display: flex; flex-direction: row; position: absolute; top: 0; bottom: 0; }
@@ -463,8 +467,7 @@ protected:
       // As ChatController: an AI conversation picked opens the chat overlay over the AI page.
       ctor.BindEventCallback("select_thread", DataEvent<std::string>([this](const std::string& id) {
                                selected_ = id;
-                               host_.SetPrimaryPane("chat");
-                               host_.OpenCompactChat("chat-1");
+                               host_.OpenChatHere("chat-1");
                                attached_after_pick_ = host_.AiDrawerRowSwipesAttached();
                              }));
       ctor.BindEventCallback("toggle_archived_ai", DataEvent([] {}));
@@ -477,8 +480,9 @@ protected:
     ASSERT_NE(document_, nullptr);
     document_->Show();
     host_.RegisterPane({.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true});
-    host_.State().layout_mode = LayoutMode::Compact;
-    ShellLayout::SyncLayoutModeString(host_.State());
+    host_.State().column_layout = ColumnLayout::Stacked;
+    host_.State().rail = false;
+    ShellLayout::SyncColumnLayoutString(host_.State());
     host_.SelectNavTab(NavTab::Home);
     host_.SyncLayout();
     Settle();
@@ -503,7 +507,7 @@ protected:
   ui::Element* ById(const char* id) const { return document_->GetElementById(id); }
 
   ui::Element* Row(const char* session_id) const {
-    ui::Element* list = ById("ai-drawer-sessions");
+    ui::Element* list = ById("ai-list-sessions");
     if (!list) {
       return nullptr;
     }
@@ -531,7 +535,7 @@ TEST_F(ShellDrawerTest, TheRealViewMountsAndItsRowsSwipe) {
   host_.OpenAiDrawer();
   Settle();
   ASSERT_NE(ById("shell-ai-drawer-mount"), nullptr);
-  ASSERT_NE(ById("ai-drawer-sessions"), nullptr) << "the ai_drawer view is mounted";
+  ASSERT_NE(ById("ai-list-sessions"), nullptr) << "the ai_drawer view is mounted";
   EXPECT_TRUE(host_.AiDrawerRowSwipesAttached());
   ui::Element* row = Row("ai1");
   ASSERT_NE(row, nullptr);
@@ -557,7 +561,7 @@ TEST_F(ShellDrawerTest, TheDrawerHasNoMeBlockAndTheListEndsIt) {
   host_.OpenAiDrawer();
   Settle();
   EXPECT_EQ(ById("ai-drawer-me"), nullptr);
-  ASSERT_NE(ById("ai-drawer-sessions"), nullptr);
+  ASSERT_NE(ById("ai-list-sessions"), nullptr);
   ui::Element* mount = ById("shell-ai-drawer-mount");
   ASSERT_NE(mount, nullptr);
   for (const char* cls :
@@ -566,11 +570,11 @@ TEST_F(ShellDrawerTest, TheDrawerHasNoMeBlockAndTheListEndsIt) {
     mount->GetElementsByClassName(found, cls);
     EXPECT_TRUE(found.empty()) << cls;
   }
-  const std::string rml = ReadAsset("views/ai_drawer.rml");
+  const std::string rml = ReadAsset("views/ai_list.rml");
   EXPECT_FALSE(Has(rml, "ai-drawer-me"));
   EXPECT_FALSE(Has(rml, "profile_nickname"));
   EXPECT_FALSE(Has(rml, "chats_link_"));
-  const size_t list = rml.find("id=\"ai-drawer-sessions\"");
+  const size_t list = rml.find("id=\"ai-list-sessions\"");
   const size_t spacer = rml.find("id=\"ai-drawer-list-end\"");
   ASSERT_NE(list, std::string::npos);
   ASSERT_NE(spacer, std::string::npos);
@@ -609,9 +613,9 @@ TEST(AiDrawerStripTest, TheCountLineIsTheWholeListsNotTheSearchsAndEmptyWhenTher
 }
 
 TEST(AiDrawerStripTest, TheStripIsAChildlessMaterialWithATextSiblingAndNothingTappable) {
-  const std::string rml = ReadAsset("views/ai_drawer.rml");
+  const std::string rml = ReadAsset("views/ai_list.rml");
   const size_t list_end = rml.find("id=\"ai-drawer-list-end\"");
-  const size_t strip = rml.find("<div class=\"ai-drawer-strip\" id=\"ai-drawer-strip\"></div>");
+  const size_t strip = rml.find("<div class=\"ai-drawer-strip only-narrow\" id=\"ai-drawer-strip\"></div>");
   const size_t count = rml.find("id=\"ai-drawer-count\"");
   ASSERT_NE(strip, std::string::npos) << "the material element has no children (the engine draws no blur otherwise)";
   ASSERT_NE(count, std::string::npos);
@@ -658,7 +662,7 @@ TEST_F(ShellDrawerTest, APickedConversationClosesTheDrawerAndOpensOverTheAiPage)
   EXPECT_FALSE(host_.State().ai_drawer_open);
   EXPECT_EQ(host_.State().nav_tab, NavTab::Home) << "an AI conversation stays on the AI page";
   Settle();
-  EXPECT_EQ(ById("ai-drawer-sessions"), nullptr) << "the drawer is gone";
+  EXPECT_EQ(ById("ai-list-sessions"), nullptr) << "the drawer is gone";
   EXPECT_NE(ById("shell-chat-overlay"), nullptr) << "the conversation is open";
   EXPECT_FALSE(host_.AiDrawerRowSwipesAttached());
 }
@@ -688,8 +692,7 @@ TEST_F(ShellDrawerTest, TheStackBarHoldsTheShownPagesItemsAndTheOnesUnderIt) {
   host_.CloseAiDrawer();
   Settle();
 
-  host_.SetPrimaryPane("chat");
-  host_.OpenCompactChat("chat-1");
+  host_.OpenChatHere("chat-1");
   Settle();
   top = ById("shell-stack-block");
   under = ById("shell-stack-block-under");
@@ -733,7 +736,7 @@ TEST_F(ShellDrawerTest, ADragAcrossTheAiPageOpensIt) {
   Drag(30, y, 130, y);
   EXPECT_TRUE(host_.State().ai_drawer_open);
   Settle();
-  EXPECT_NE(ById("ai-drawer-sessions"), nullptr);
+  EXPECT_NE(ById("ai-list-sessions"), nullptr);
 }
 
 // The phone's status-bar strip takes the colour of the page under it: one class per surface (colors.rcss.tmpl), so the
@@ -779,22 +782,23 @@ TEST_F(ShellDrawerTest, TheHomeIndicatorStripCoversTheInsetUnderGroupedPages) {
   host_.SyncLayout();
   EXPECT_EQ(height(), 34.f) << "Me: the page ends above the inset, the grouped strip covers it";
   EXPECT_TRUE(bottom->IsClassSet("shell-home-indicator-strip--me"));
-  // A settings detail page (安全, 网络…) is Me's inline detail with a local back, not a pushed page: still Me.
-  host_.PushLocalBack("settings_detail", [] {});
+  // A settings section (安全, 网络…) pushed over the home: still Me's look.
+  const int section = host_.ShowPage({.key = "settings_section"});
   host_.SyncLayout();
   EXPECT_TRUE(bottom->IsClassSet("shell-home-indicator-strip--me"));
   EXPECT_EQ(height(), 34.f);
   EXPECT_TRUE(ById("shell-statusbar-strip")->IsClassSet("shell-statusbar-strip--me"));
-  host_.ClearLocalBack("settings_detail");
+  host_.CloseTransient(section);
   host_.SelectNavTab(NavTab::Sessions);
   host_.SyncLayout();
   EXPECT_EQ(height(), 0.f) << "Chats: the tab bar";
   host_.PushTransient({.key = "new_chat"});
   host_.SyncLayout();
-  EXPECT_EQ(height(), 0.f) << "the tab bar over the pushed page";
-  host_.PushTransient({.key = "contacts", .hides_tab_bar = true});
+  EXPECT_EQ(height(), 34.f) << "no tab bar over a pushed page: the band covers the inset";
+  EXPECT_TRUE(bottom->IsClassSet("shell-home-indicator-strip--new_chat")) << "in New chat's colour";
+  host_.PushTransient({.key = "contacts"});
   host_.SyncLayout();
-  EXPECT_EQ(height(), 34.f) << "no tab bar over Contacts: the band covers the inset";
+  EXPECT_EQ(height(), 34.f);
   EXPECT_FALSE(bottom->IsClassSet("shell-home-indicator-strip--new_chat")) << "Contacts' colour, not New chat's";
 }
 
@@ -861,17 +865,20 @@ TEST_F(ShellDrawerTest, TheKeyboardLiftsTheShellInBothLayouts) {
   ASSERT_NE(root, nullptr);
   const auto bottom = [root]() { return root->GetProperty<float>("bottom"); };
   host_.SelectNavTab(NavTab::Sessions);
-  for (const LayoutMode mode : {LayoutMode::Compact, LayoutMode::Expanded}) {
-    host_.State().layout_mode = mode;
-    ShellLayout::SyncLayoutModeString(host_.State());
+  for (const ColumnLayout mode : {ColumnLayout::Stacked, ColumnLayout::Split}) {
+    host_.State().column_layout = mode;
+    host_.State().rail = host_.State().column_layout == ColumnLayout::Split;
+    ShellLayout::SyncColumnLayoutString(host_.State());
     host_.SetSafeAreaInsetsFromPrefs(0, 0);
     host_.RefreshSafeAreaInsets(context_);
     host_.SyncLayout();
     Settle();
     const float rest = bottom();
+    // The rail's status bar (24dp) goes under the keyboard: the shell lifts above the keyboard alone.
+    const float bar = host_.State().statusbar_visible ? ShellConfig{}.statusbar_height_dp : 0.f;
     host_.SetSafeAreaInsetsFromPrefs(0, 400); // a landscape iPad keyboard
     Settle();
-    EXPECT_EQ(bottom(), rest + 400.f) << ShellLayout::LayoutModeString(mode);
+    EXPECT_EQ(bottom(), rest - bar + 400.f) << ShellLayout::ColumnLayoutString(mode);
   }
 }
 
@@ -1014,8 +1021,7 @@ TEST_F(HomeKeyboardDockTest, AtDensityTwoTheLandingKeepsItsNaturalHeightAcrossKe
 }
 
 TEST_F(HomeKeyboardDockTest, AChatPageKeepsTheFullLift) {
-  host_.SetPrimaryPane("chat");
-  host_.OpenCompactChat("chat-1");
+  host_.OpenChatHere("chat-1");
   Settle();
   const float rest = root_->GetProperty<float>("bottom");
   KeyboardUp(300);
@@ -1029,10 +1035,10 @@ TEST_F(ShellDrawerTest, TheLayoutBecomingTheDesktopsClosesIt) {
   Settle();
   context_->SetDimensions({1200, 800});
   host_.Update(context_);
-  EXPECT_EQ(host_.State().layout_mode, LayoutMode::Expanded);
+  EXPECT_EQ(host_.State().column_layout, ColumnLayout::Split);
   EXPECT_FALSE(host_.State().ai_drawer_open);
   Settle();
-  EXPECT_EQ(ById("ai-drawer-sessions"), nullptr);
+  EXPECT_EQ(ById("shell-ai-drawer-mount"), nullptr) << "the drawer is gone; the split's list column has the AI list";
 }
 
 // The pill through the real host (TabPill): a new bar is drawn with the pill where it was, every switch; a tap on the
@@ -1061,6 +1067,39 @@ TEST_F(ShellDrawerTest, ThePillStartsWhereItWasAndATapOnTheChosenSegmentSwellsIt
   std::this_thread::sleep_for(std::chrono::milliseconds(30));
   Settle(); // the rebuild the tap asks for
   EXPECT_NE(ById("shell-nav-pill")->GetLocalProperty("transform"), nullptr) << "swollen, on the new pill too";
+}
+
+// The settings views through the real shell (this file's shell fixture): a section is a page picked in the list, so the
+// shell shows it the way it shows every pick (ShellHost::ShowPage), over the settings home stacked and in the detail
+// column in a split; either way the section's mount is in the document once, in its page.
+TEST_F(ShellDrawerTest, TheSettingsSectionIsAPageOverTheHomeStackedAndInTheDetailColumnInASplit) {
+  host_.RegisterPane({.key = "settings", .rml_path = "views/settings.rml", .role = PaneRole::Secondary});
+  host_.SelectNavTab(NavTab::Me);
+  host_.SyncLayout();
+  Settle();
+  const auto mounts = [this]() {
+    ui::ElementList found;
+    document_->QuerySelectorAll(found, "#settings-section-mount");
+    return found;
+  };
+  ASSERT_NE(ById("settings-home-view"), nullptr) << "the settings home";
+  EXPECT_TRUE(mounts().empty()) << "no section before one is picked";
+
+  host_.ShowPage({.key = "settings_section"});
+  host_.SyncLayout();
+  Settle();
+  ASSERT_EQ(mounts().size(), 1u);
+  EXPECT_NE(mounts()[0]->Closest("#pane-body-settings_section"), nullptr) << "stacked: in its page";
+  EXPECT_EQ(ShellLayout::Stack(host_.State()).TopPage()->spec.key, "settings_section");
+
+  context_->SetDimensions({1200, 800});
+  host_.Update(context_);
+  ASSERT_EQ(host_.State().column_layout, ColumnLayout::Split);
+  host_.SyncLayout();
+  Settle();
+  ASSERT_EQ(mounts().size(), 1u);
+  EXPECT_NE(mounts()[0]->Closest("#pane-body-settings_section"), nullptr) << "split: in its page";
+  EXPECT_EQ(ShellLayout::ColumnKey(host_.State()), "settings_section") << "the detail column shows it";
 }
 
 } // namespace

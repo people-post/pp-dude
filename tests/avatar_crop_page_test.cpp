@@ -4,6 +4,7 @@
 #include "present/avatar/AvatarCropController.h"
 #include "view/avatar/ElementAvatarCrop.h"
 #include "view/shell/DataModelHost.h"
+#include "view/touch/WheelZoom.h"
 #include "view/ViewCatalog.h"
 
 #include <ui/core/Core.h>
@@ -75,7 +76,6 @@ TEST(AvatarCropMarkupTest, OnlyThePhoneHidesRotateAndShowsTheRoundCloseAndTheBar
   const std::string above = css.substr(at, css.find('}', at) - at);
   EXPECT_NE(above.find("position: relative"), std::string::npos);
   EXPECT_NE(above.find("z-index: 1"), std::string::npos);
-  EXPECT_NE(rule(".avatar-view-stage").find("z-index: 1"), std::string::npos);
   const std::string rml = ReadView();
   EXPECT_NE(rml.find("class=\"avatar-crop-close shell-circle-btn\""), std::string::npos);
   // Pressed and disabled looks: a bound class (the button attribute alone showed nothing on the device), a pressed
@@ -108,15 +108,15 @@ TEST(AvatarCropRulesTest, TheViewportCirclePicksTheSmallestOfWidthHeightAndTheCa
   EXPECT_DOUBLE_EQ(AvatarCropViewportDiameter(10, 10), 1.0) << "not laid out yet";
 }
 
-TEST(AvatarCropRulesTest, TheWheelZoomsInWhenUpAndEachEventIsClamped) {
-  EXPECT_GT(AvatarCropWheelFactor(-1.0), 1.0);
-  EXPECT_LT(AvatarCropWheelFactor(1.0), 1.0);
-  EXPECT_DOUBLE_EQ(AvatarCropWheelFactor(-100.0), 1.1);
-  EXPECT_DOUBLE_EQ(AvatarCropWheelFactor(100.0), 0.9);
-  EXPECT_DOUBLE_EQ(AvatarCropWheelFactor(0.0), 1.0);
+TEST(WheelZoomTest, TheWheelZoomsInWhenUpAndEachEventIsClamped) {
+  EXPECT_GT(WheelZoomFactor(-1.0), 1.0);
+  EXPECT_LT(WheelZoomFactor(1.0), 1.0);
+  EXPECT_DOUBLE_EQ(WheelZoomFactor(-100.0), 1.1);
+  EXPECT_DOUBLE_EQ(WheelZoomFactor(100.0), 0.9);
+  EXPECT_DOUBLE_EQ(WheelZoomFactor(0.0), 1.0);
   // A trackpad's small values are a small change, not a jump to the limit.
-  EXPECT_NEAR(AvatarCropWheelFactor(-0.05), std::pow(1.0015, 4.0), 1e-9);
-  EXPECT_DOUBLE_EQ(AvatarCropWheelFactor(std::nan("")), 1.0);
+  EXPECT_NEAR(WheelZoomFactor(-0.05), std::pow(1.0015, 4.0), 1e-9);
+  EXPECT_DOUBLE_EQ(WheelZoomFactor(std::nan("")), 1.0);
 }
 
 TEST(AvatarCropRulesTest, DoneAndRotateNeedAPhotoAndNothingInFlightAndCancelOnlyWhenNotLocked) {
@@ -437,30 +437,6 @@ TEST_F(AvatarCropLayoutTest, OnTheDesktopRotateStaysAndThePhoneCloseIsNotThere) 
   ASSERT_NE(close, nullptr);
   EXPECT_TRUE(rotate->IsVisible(true));
   EXPECT_FALSE(close->IsVisible(true));
-  document->Close();
-  context->Update();
-}
-
-// The viewer has the same black layer behind it: the close button is below the top inset and the picture, centred in
-// the space under it, is what a tap reaches (not the black).
-TEST_F(AvatarCropLayoutTest, TheViewersCloseButtonAndPictureAreOnScreenAndReceiveTaps) {
-  ui::ElementDocument* document = Mount("avatar_view.rml", /*compact=*/true);
-  ASSERT_NE(document, nullptr);
-  ui::Element* close = First(document, "avatar-view-close");
-  ui::Element* image = First(document, "avatar-view-image");
-  ui::Element* stage = First(document, "avatar-view-stage");
-  ASSERT_NE(close, nullptr);
-  ASSERT_NE(image, nullptr);
-  ASSERT_NE(stage, nullptr);
-  EXPECT_GE(Top(close), kTop);
-  EXPECT_GE(H(close), 44.f);
-  EXPECT_TRUE(TapReaches(close));
-  EXPECT_FLOAT_EQ(W(image), 390.f);
-  EXPECT_FLOAT_EQ(H(image), 390.f);
-  EXPECT_GE(Top(image), Bottom(close) - 0.5f);
-  EXPECT_LE(Bottom(image), 844.f - kBottom);
-  EXPECT_NEAR(Top(image) + H(image) / 2, Top(stage) + H(stage) / 2, 0.5f) << "centred in the space under the button";
-  EXPECT_TRUE(TapReaches(image));
   document->Close();
   context->Update();
 }

@@ -62,9 +62,9 @@ bool UikitViewFillsWindow(SDL_Window* window);
 int WindowControlsTopInset(SDL_Window* window);
 
 /** The smallest window the iPad app is given, in UIKit points (= our dp on iOS: SDL's display scale is the screen's
- *  nativeScale, so dp = pixels / nativeScale = points). Width: no narrower than an iPhone (375); below 900 dp the app
- *  shows the phone layout (ShellLayout::kTabletExpandedBreakpointDp). Height: 500 keeps the phone layout usable (status
- *  bar, a chat with its composer, the tab bar) with room left when the on-screen keyboard is up. */
+ *  nativeScale, so dp = pixels / nativeScale = points). Width: no narrower than an iPhone (375); below 600 dp the app
+ *  shows the tab capsule (ShellLayout::kRailFromDp). Height: 500 keeps the phone layout usable (status bar, a chat with
+ *  its composer, the tab bar) with room left when the on-screen keyboard is up. */
 inline constexpr double kIpadMinWindowWidthPt = 375;
 inline constexpr double kIpadMinWindowHeightPt = 500;
 

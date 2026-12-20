@@ -307,9 +307,9 @@ bool AgentTurnController::AgentCloudReady() const {
     return false;
   }
   const AppConfig& config = host_.Store().Snapshot().config;
-  // Mock replies (no base_url) are always usable once the agent session exists.
+  // No model: no AI turn. Only the demo app answers then (its sample answers, made locally).
   if (config.llm.base_url.empty()) {
-    return true;
+    return kUiDemoBuild;
   }
   if (agent_ports_.snapshot) {
     if (!agent_ports_.snapshot().cloud_ready) {
@@ -1030,7 +1030,7 @@ TurnStart AgentTurnController::CanStart(const std::string& thread_id) const {
     return TurnStart::BusyHere;
   }
   if (!use_llm_ && busy_.Any()) {
-    return TurnStart::Full; // the mock assistant has one reply slot
+    return TurnStart::Full; // the demo app answers one at a time
   }
   return agent_ports_.can_start ? agent_ports_.can_start(thread_id) : TurnStart::Yes;
 }
@@ -1475,7 +1475,7 @@ void AgentTurnController::FinishAssistantReply(const std::string& entry_id, cons
   host_.SyncShellSessions();
   chat_.status = "";
   if (!use_llm_) {
-    MarkAgentIdle(thread_id); // the mock has no session to say it ended
+    MarkAgentIdle(thread_id); // the demo's local answer has no session to say it ended
     DrainQueue();
   } else {
     RefreshBusyForActiveThread(); // the session's LoadingChanged(false) ends "busy"
@@ -1599,9 +1599,8 @@ void AgentTurnController::RefreshLlmSetupBanner() {
   const std::string kBriefUnavailableTemp = ViewText("chat.hint.brief_unavailable_temp");
 
   if (!use_llm_) {
-    if (MockReplyBannerVisible(kUiDemoBuild)) {
-      UserFeedback::NeedsSetup(ViewText("chat.hint.mock_replies"), /*sticky=*/true);
-    }
+    // No model: the app gives no AI answers; point at where to set one up.
+    UserFeedback::NeedsSetup(ViewText("chat.hint.no_model"), /*sticky=*/true);
     return;
   }
   if (ResolvePreset(config) == "brief") {

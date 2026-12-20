@@ -52,7 +52,12 @@ SDL_Window* GetWindow();
 void RecoverAfterDeviceReset(ui::Context* context);
 #endif
 
-bool ProcessEvents(ui::Context* context, KeyDownCallback key_down_callback = nullptr, bool power_save = false);
+/**
+ * Takes the window's events. `power_save`: wait for one first (FrameWaitSec); `draws`: whether this turn's frame is
+ * drawn (ShouldDrawFrame): one that is not waits the longest whatever the screen asks for.
+ */
+bool ProcessEvents(ui::Context* context, KeyDownCallback key_down_callback = nullptr, bool power_save = false,
+                   bool draws = true);
 void RequestExit();
 /** Hide the product window immediately (close feel); SDL destroy still happens in Shutdown. */
 void HideWindow();
@@ -77,6 +82,7 @@ struct ProcessEventsCounts {
 ProcessEventsCounts TakeProcessEventsCounts();
 
 void BeginFrame();
-void PresentFrame();
+// True only when the window's swap succeeded; callers must keep capture protection on after a failed swap.
+bool PresentFrame();
 
 } // namespace Backend

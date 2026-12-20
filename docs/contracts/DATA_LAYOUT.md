@@ -450,6 +450,7 @@ Retired logging preferences are ignored: `collect_run_logs` and `collect_crash_l
 | `pin_digits` | `preferences.json` | optional int: absent unknown, 0 text PIN, 4–8 digit PIN; other values read as unknown |
 | `auto_renew_registration` | `preferences.json` | boolean, schema v4 (default true) |
 | `show_notifications` | `preferences.json` | boolean; alerts ≠ sync |
+| `screen_protection` | `preferences.json` | boolean, optional (no schema bump); default true for old and new profiles; the visible recovery phrase stays protected when false |
 | `reduce_transparency` | `preferences.json` | boolean, schema v8; opaque compact chrome |
 | `compact_chrome_frost` | `preferences.json` | boolean, schema v8; default true; dogfood off in JSON |
 | `reachability_nudge_acked_status` | `preferences.json` | string, schema v9; empty / `outbound_only` / `blocked` — the stored reachability ack (still written and cleared; no attention dot shows it any more) |

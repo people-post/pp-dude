@@ -2,6 +2,7 @@
 
 #include "common/Error.h"
 
+#include <cstdint>
 #include <optional>
 #include <string>
 
@@ -42,6 +43,12 @@ void MarkFailed(const std::string& profile_db_path, ChatStoreOpenFailure failure
 Roe<void> RequireOpen(const std::string& profile_db_path);
 /** The open failure of the chat store on `profile_db_path`, if it has one. */
 std::optional<ChatStoreOpenFailure> OpenFailure(const std::string& profile_db_path);
+/**
+ * Which opening of `profile_db_path` this is: a new number each time its ladder runs (MarkOpen: an unlock, a reset, a
+ * recovery that made the file again), 0 for a path no SqliteThreadDb manages. A store that makes its own tables does so
+ * once per number, not on every open.
+ */
+uint64_t OpenGeneration(const std::string& profile_db_path);
 
 } // namespace chat_store_gate
 

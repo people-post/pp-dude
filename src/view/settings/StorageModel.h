@@ -96,8 +96,6 @@ struct StorageActions {
   std::function<void()> load_more;
   /** "Select" / "Cancel". */
   std::function<void()> toggle_select;
-  /** The page's back button. */
-  std::function<void()> back;
   std::function<void()> delete_selected;
   /**
    * A long press on the items page: `index` counts the cells first, then the file rows. Called after the press is

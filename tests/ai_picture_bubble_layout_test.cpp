@@ -148,10 +148,10 @@ protected:
     const bool wide = GetParam();
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
         "<div class=\"" +
-        std::string(wide ? "shell-body shell-body--wide" : "shell-chat-overlay") +
+        std::string(wide ? "shell-body shell-body--rail" : "shell-chat-overlay") +
         "\" data-model=\"chat\" style=\"position: absolute; top: 0; left: 0; width: 700dp; height: 900dp;\">"
         "<div class=\"message-row message-row-user\" id=\"ai\">" +
         ai + "</div><div class=\"message-row message-row-user\" id=\"chat\">" + chat + "</div></div></body></rml>";

@@ -554,8 +554,9 @@ std::string TxCardRml(const TranscriptTxCard& card) {
 }
 
 std::string PictureCardRml(const TranscriptPictureCard& card) {
-  // A tap opens the full picture in the system viewer (zoomable). The bubble shows its preview (or the picture, when
-  // no longer than the preview) fitted inside the box, or a placeholder of that size until the preview is made.
+  // A tap opens the full picture in the app's picture viewer (projects/in-app-reader ir3; the system viewer until the
+  // app binds the page). The bubble shows its preview (or the picture, when no longer than the preview) fitted inside
+  // the box, or a placeholder of that size until the preview is made.
   std::string html = "<div class=\"chat-card chat-attachment-card chat-attachment-card--image\">";
   html += ChatPictureClipRml(card.message_id, card.hash_hex, card.picture);
   // The time is a row under the picture, inside the bubble, not over it; beside the clip, not in it (a preview that
@@ -595,7 +596,7 @@ std::string WaitingCardRml(const TranscriptWaitingCard& card) {
   } else {
     // The ring, the Download button or the failed line with Retry: one element a tap redraws on its own.
     html += DownloadStateCardRml(card.message_id, card.fetch, card.download_key, card.download_percent,
-                                 card.percent_in_disc);
+                                 card.percent_in_disc, card.failed_note_key, card.offer_ask);
   }
   html += AttachmentClockRml(card.time, "chat-attachment-clock"); // a card still waiting for its file
   html += "</div>";
@@ -729,7 +730,7 @@ bool AddReactionsToHost(std::string& content, const std::string& target_id,
 
 std::string DownloadStateCardInnerRml(const std::string& message_id, const AttachmentFetch fetch,
                                       const std::string& key, const int percent, const bool percent_in_disc,
-                                      const std::string& failed_note_key) {
+                                      const std::string& failed_note_key, const bool offer_ask) {
   if (fetch == AttachmentFetch::Downloading) {
     return DownloadRingRml(message_id, key, percent, percent_in_disc);
   }
@@ -737,17 +738,27 @@ std::string DownloadStateCardInnerRml(const std::string& message_id, const Attac
     return "<button class=\"chat-suggestion\" type=\"button\" data-event-click=\"download_attachment('" +
            JsArgInAttribute(message_id) + "')\">" + ViewText("chat.attachment.download") + "</button>";
   }
-  return "<p class=\"text muted\">" +
-         ViewText(failed_note_key.empty() ? "chat.attachment.download_failed" : failed_note_key) +
-         "</p><button class=\"chat-suggestion\" type=\"button\" data-event-click=\"retry_attachment('" +
-         JsArgInAttribute(message_id) + "')\">" + ViewText("chat.attachment.retry") + "</button>";
+  std::string rml = "<p class=\"text muted\">" +
+                    ViewText(failed_note_key.empty() ? "chat.attachment.download_failed" : failed_note_key) +
+                    "</p><button class=\"chat-suggestion\" type=\"button\" data-event-click=\"retry_attachment('" +
+                    JsArgInAttribute(message_id) + "')\">" + ViewText("chat.attachment.retry") + "</button>";
+  if (offer_ask) {
+    // Beside Retry, the same pill a little quieter: Retry tries again, this asks the sender to send it again.
+    rml +=
+        "<button class=\"chat-suggestion chat-suggestion-secondary\" type=\"button\" "
+        "data-event-click=\"ask_for_file('" +
+        JsArgInAttribute(message_id) + "')\">" + ViewText("chat.attachment.ask") + "</button>";
+  }
+  return rml;
 }
 
 std::string DownloadStateCardRml(const std::string& message_id, const AttachmentFetch fetch, const std::string& key,
-                                 const int percent, const bool percent_in_disc) {
+                                 const int percent, const bool percent_in_disc, const std::string& failed_note_key,
+                                 const bool offer_ask) {
   return "<div class=\"chat-download-state\" dl-card=\"" + EscapeRml(key) + "\" dl-msg=\"" + EscapeRml(message_id) +
          "\" dl-disc=\"" + (percent_in_disc ? "1" : "0") + "\">" +
-         DownloadStateCardInnerRml(message_id, fetch, key, percent, percent_in_disc) + "</div>";
+         DownloadStateCardInnerRml(message_id, fetch, key, percent, percent_in_disc, failed_note_key, offer_ask) +
+         "</div>";
 }
 
 std::string PendingRingDecorator(int percent) {

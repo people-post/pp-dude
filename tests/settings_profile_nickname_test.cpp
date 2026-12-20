@@ -250,7 +250,7 @@ TEST_F(SettingsProfileNicknameTest, WithoutThePromptPortTheRowDoesNothing) {
   EXPECT_EQ(ShownName(), "Old");
 }
 
-TEST_F(SettingsProfileNicknameTest, ThePhoneRowIsAWholeRowButtonAtLeast52dpAndTheDesktopKeepsItsInput) {
+TEST_F(SettingsProfileNicknameTest, TheRowIsAWholeRowButtonAtLeast52dpInEveryColumn) {
   const std::string rml = ReadAsset("views/settings_section_profile.rml");
   const size_t row = rml.find("data-event-click=\"edit_profile_nickname()\"");
   ASSERT_NE(row, std::string::npos);
@@ -260,7 +260,8 @@ TEST_F(SettingsProfileNicknameTest, ThePhoneRowIsAWholeRowButtonAtLeast52dpAndTh
   const size_t tap = css.find(".shell-layer-compact .settings-mock .group-row-tap {");
   ASSERT_NE(tap, std::string::npos);
   EXPECT_NE(css.find("min-height: 52dp", tap), std::string::npos);
-  EXPECT_NE(rml.find("data-event-blur=\"on_profile_nickname_commit()\""), std::string::npos);
+  EXPECT_EQ(rml.find("on_profile_nickname_commit()"), std::string::npos)
+      << "no input: one page (adaptive-layout AL005)";
   EXPECT_EQ(Tr("settings.profile.nickname_prompt"), "Friends will see this name");
   LocalizationService::Instance().SetPreferredLanguage("zh-Hans");
   EXPECT_EQ(Tr("settings.profile.nickname_prompt"), "朋友会看到这个名字");

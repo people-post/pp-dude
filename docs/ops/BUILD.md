@@ -264,6 +264,10 @@ Do **not** pass `-DPP_HEADLESS=ON` for the GUI app — that option is for **pp-n
 
 Requires `DISPLAY` (or Wayland session) and X11 dev packages on Linux.
 
+### Linux `.deb`
+
+`packaging/linux/build_deb.sh <stage-dir> <X.Y.Z> <out-dir>` packs a staged tree (`bin/pp-dude` and `share/pp-dude/assets`, the layout of [build.yml](../../.github/workflows/build.yml)'s `linux-package`) into `pp-dude_<X.Y.Z>_amd64.deb`. `Depends` comes from `dpkg-shlibdeps` on the binary, so `dpkg-dev` and the dev packages of the Prerequisites above (with `libva-dev`) must be on the build host. The app is installed under `/usr/lib/pp-dude` because the binary reads `../share/pp-dude/assets` relative to its resolved path; `/usr/bin/pp-dude` is a symlink to it. [release.yml](../../.github/workflows/release.yml) builds and attaches it to each candidate. See [RELEASE.md](RELEASE.md#linux).
+
 ## Lint
 
 Before a pull request, run every step of the `lint` job in [`.github/workflows/build.yml`](../../.github/workflows/build.yml), new files staged; the job is the list. The scripts are in `scripts/check/` and most need [ripgrep](https://github.com/BurntSushi/ripgrep) (`rg`; `sudo apt install ripgrep`). Among them:
@@ -329,6 +333,19 @@ LSAN_OPTIONS=suppressions=$PWD/cmake/lsan-suppressions.txt ctest --test-dir buil
 `PP_SANITIZE` takes any `-fsanitize=` list (GCC or Clang, not MSVC). It is set before the pins, so the libraries are instrumented too: a report may point into pp-cpp-* or third-party code, and then it goes to that library's owner. What is not checked until a library's fix is pinned is listed, with owner and pin, in [`cmake/sanitizer-ignorelist.txt`](../../cmake/sanitizer-ignorelist.txt) (Clang) and, for leaks, [`cmake/lsan-suppressions.txt`](../../cmake/lsan-suppressions.txt); pp-dude's own code gets no entry. UB stops the test that hit it. `thread` (TSan) cannot be combined with `address` and is not in CI. In its own build folder it is the check for a change to threads or shared state; say in the PR what it covered.
 
 To repeat one flaky suite until it fails: `./build-asan/tests/pp_dude_screens_test --gtest_filter='AskSideLayoutTest.*' --gtest_repeat=40`.
+
+### Fuzzing
+
+The readers of untrusted input (a received file read in the app: `DocumentTextOf`, the text, Markdown and PDF readers; [in-app-reader IR005](../../projects/in-app-reader/DECISIONS.md#ir005--readers-are-bounded-and-fuzzed)) have libFuzzer targets under `src/present/document/fuzz/`, built with `-DPP_FUZZ=ON` (Clang only; [`cmake/Fuzz.cmake`](../../cmake/Fuzz.cmake), `pp_add_fuzz_target`). Each compiles its reader's sources in, so libFuzzer follows their coverage. With tests on, each target's seeds (`corpus/<target>/`) run once as a ctest test (`fuzz.<target>`, label `fuzz`); `-DPP_FUZZ_SECONDS=<n>` adds an n-second run of each (`fuzz.<target>.run`, new inputs kept in the build folder's `fuzz/<target>.corpus/`). CI's `sanitizers` job builds them under ASan + UBSan and runs each for 60 seconds. Locally:
+
+```bash
+cmake -S . -B build-fuzz -DCMAKE_BUILD_TYPE=RelWithDebInfo -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+  -DPP_SANITIZE=address,undefined -DPP_FUZZ=ON
+cmake --build build-fuzz --target pdf_blocks_fuzz
+./build-fuzz/fuzz/pdf_blocks_fuzz -max_total_time=600 /tmp/pdf-corpus src/present/document/fuzz/corpus/pdf_blocks_fuzz
+```
+
+A crash leaves its input as `crash-<sha1>` (in the build folder's `fuzz/` when run by ctest; libFuzzer prints a small one in base64 too). Fix the reader, then add the input to the target's corpus folder, so `fuzz.<target>` keeps it fixed. The seeds are byte files (`-text` in `.gitattributes`).
 
 ## Android (local)
 

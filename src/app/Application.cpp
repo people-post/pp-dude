@@ -1,4 +1,5 @@
 #include "app/Application.h"
+#include "present/NodeUsers.h"
 #include "present/ErrorText.h"
 #include "platform/ui/PlatformNavigation.h"
 #include "platform/CallSystemUi.h"
@@ -22,6 +23,7 @@
 #include "platform/PlatformUserHints.h"
 #include "core/types/Localized.h"
 #include "core/net/BackendGuestLlmClient.h"
+#include "core/people/AccountKeyResolver.h"
 #include "core/net/HttpClient.h"
 #include "core/net/BackendLlmKeyRenewal.h"
 
@@ -125,9 +127,10 @@
 #include "app/PeoplePickerShellBridge.h"
 #include "present/contacts/ContactsController.h"
 #include "present/avatar/AvatarCropController.h"
-#include "view/avatar/AvatarViewController.h"
+#include "present/picture/PictureViewerController.h"
 #include "view/QrFullController.h"
 #include "view/avatar/ElementAvatarCrop.h"
+#include "view/picture/ElementPictureViewer.h"
 #include "view/ElementEmojiGrid.h"
 #include "present/scan/QrScanController.h"
 #include "view/scan/ElementScanPreview.h"
@@ -156,6 +159,7 @@
 #include "present/LinkDeviceText.h"
 #include "view/QrSvg.h"
 #include "present/contacts/PeoplePickerController.h"
+#include "present/document/DocumentPages.h"
 #include "present/ContactCardShare.h"
 #include "present/ChatPresenter.h" // FacadeContactCardPorts
 #include "view/NameIndex.h"
@@ -310,16 +314,17 @@ void RecordDebugCallTap() {
 
 void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, SettingsController& settings,
                                  ContactsController& contacts, PeoplePickerController& people_picker,
-                                 ChatController& chat, UiPerfTestController* ui_perf, QrFullController& qr_full) {
+                                 DocumentPages& documents, ChatController& chat, UiPerfTestController* ui_perf,
+                                 QrFullController& qr_full) {
   shell.SetOnNavTabChanged([badges, &shell, &settings, &contacts, &chat](NavTab tab) {
     static NavTab previous = NavTab::Home;
     chat.CancelVoice(); // a recording is not carried to another tab, and a clip stops
     if (previous == NavTab::Me && tab != NavTab::Me) {
       settings.OnMeSurfaceClosed();
     }
-    // A phone tab shown again with its chat on top (projects/nav-stacks NV002): the chat is what shows, so Home / Chats
-    // are not reset to their lists.
-    const bool back_to_open_chat = ShellLayout::ChatOpen(shell.State());
+    // A tab shown again with its chat on its stack (projects/nav-stacks NV002, adaptive-layout AL002): the chat is what
+    // shows, so Home / Chats are not reset to their lists.
+    const bool back_to_open_chat = ShellLayout::Stack(shell.State()).HasChat();
     if (tab == NavTab::Home && !back_to_open_chat) {
       chat.OnHomeTabActivated();
     }
@@ -347,11 +352,12 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
   shell.SetOnCallRowsChanged([&chat]() { chat.OnCallRowsChanged(); });
   shell.SetOnCallClockChanged([&chat]() { chat.OnCallClockChanged(); });
 
-  shell.SetOnLayoutModeChanged([&shell, &settings, &contacts, &chat](LayoutMode mode) {
-    contacts.OnLayoutModeChanged(); // the phone's Contacts page and the wide Contacts tab map onto each other
+  shell.SetOnLayoutChanged([&shell, &contacts, &chat](ColumnLayout mode) {
+    contacts.OnLayoutChanged();
     const ShellChromeSnapshot chrome = ProjectShellChromeSnapshot(shell.State());
-    settings.SyncLayoutMode();
-    if (mode == LayoutMode::Compact && chrome.nav_tab == NavTab::Home) {
+    // The phone's Home has its widgets: filled when it shows them (not while Home's chat is on top).
+    if (mode == ColumnLayout::Stacked && chrome.nav_tab == NavTab::Home &&
+        !ShellLayout::Stack(shell.State()).HasChat()) {
       chat.OnHomeTabActivated();
     }
   });
@@ -383,9 +389,12 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     }
   });
   shell.SetOnTransientPopped(
-      [&settings, &contacts, &people_picker, ui_perf](const std::string& key, const int page_id) {
+      [&settings, &contacts, &people_picker, &documents, ui_perf](const std::string& key, const int page_id) {
         if (ui_perf && key == "ui_perf_test") {
           ui_perf->OnClosed();
+        }
+        if (key == DocumentPages::kKey) {
+          documents.OnPagePopped(page_id);
         }
         if (key == "contact_detail") {
           contacts.OnDetailPagePopped(page_id);
@@ -409,15 +418,10 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
         if (key == "contacts") {
           contacts.OnContactsPagePopped(page_id);
         }
-        if (key == "settings_detail") {
-          settings.OnDetailDismissed();
-        }
+        settings.OnShellPagePopped(key, page_id); // a section, its page, a Storage step
       });
   // The stack bar's titles (projects/nav-stacks NV004): each entry's owner names it from what it keeps for it.
-  shell.SetEntryTitles([&settings, &contacts, &people_picker, &chat](const NavEntry& entry) -> std::string {
-    if (entry.kind == NavEntryKind::Section) {
-      return settings.SectionTitle(entry.section);
-    }
+  shell.SetEntryTitles([&settings, &contacts, &people_picker, &documents, &chat](const NavEntry& entry) -> std::string {
     if (entry.kind != NavEntryKind::Page) {
       return {}; // the chat's centre is its own header
     }
@@ -428,15 +432,27 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
     if (key == "group_info") {
       return chat.GroupInfoTitle(entry.page.id);
     }
+    if (key == DocumentPages::kKey) {
+      return documents.PageTitle(entry.page.id);
+    }
+    if (std::string title = settings.PageTitle(key); !title.empty()) {
+      return title;
+    }
     return contacts.PageTitle(key, entry.page.id);
   });
   // One view, one model: a page that is the top-most of its view again shows what it showed (projects/nav-stacks).
-  shell.SetOnPageShown([&contacts, &people_picker](const std::string& key, const int page_id) {
+  shell.SetOnPageShown([&contacts, &people_picker, &documents](const std::string& key, const int page_id) {
     if (key == "contact_detail") {
       contacts.OnDetailPageShown(page_id);
     }
     if (key == "people_picker") {
       people_picker.OnPageShown(page_id);
+    }
+    if (key == "contacts") {
+      contacts.OnContactsPageShown(page_id); // a layout change pushed the list (the phone has no Contacts tab)
+    }
+    if (key == DocumentPages::kKey) {
+      documents.OnPageShown(page_id);
     }
   });
 }
@@ -651,21 +667,15 @@ void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facad
     return with_relay(relay_id, [&](const RelayId& id) { return facade.DeclineRelayInvite(id); });
   };
   // first-loop FL003, FL011: the price friends pay, and what to pay on a friend's relay.
-  commands.node_relay_friends_offer = [&facade](const std::string& relay_id) -> Roe<std::optional<RelayOffer>> {
+  commands.node_relay_offers = [&facade](const std::string& relay_id) -> Roe<RelayOffersAnswer> {
     const std::optional<RelayId> id = RelayId::Parse(relay_id);
-    if (!id) {
-      return Error("relay_not_listed");
-    }
-    auto offers = facade.NodeRelayOffers(*id);
-    if (!offers) {
-      return offers.error();
-    }
-    return FriendsOffer(*offers);
+    return id ? facade.NodeRelayOffersAnswer(*id) : Roe<RelayOffersAnswer>(Error("relay_not_listed"));
   };
   commands.set_node_relay_offer = [&facade](const std::string& relay_id, const RelayOffer& terms,
-                                            const std::optional<RelayPayTo>& pay_to) -> Roe<RelayOfferSetOutcome> {
+                                            const std::optional<RelayPayTo>& pay_to) -> Roe<RelayOfferSetResult> {
     const std::optional<RelayId> id = RelayId::Parse(relay_id);
-    return id ? facade.SetNodeRelayOffer(*id, terms, pay_to) : Roe<RelayOfferSetOutcome>(Error("relay_not_listed"));
+    return id ? facade.SetNodeRelayOfferResult(*id, terms, pay_to)
+              : Roe<RelayOfferSetResult>(Error("relay_not_listed"));
   };
   commands.node_relay_pay = [&facade](const std::string& relay_id, const uint64_t periods) -> Roe<NodeRelayPayment> {
     const std::optional<RelayId> id = RelayId::Parse(relay_id);
@@ -737,13 +747,22 @@ void ReportIoLockInSdlWatch() {
 /**
  * Debug builds: each place a thread off the mesh's io lane still waits for its turn (#816, step 5), logged the first
  * time and then at each power of two, with its count. Setup and teardown calls are marked and not told; this lists
- * what is left. Runs before the lock is taken, on any thread: it takes no lock but its own.
+ * what is left. A call inside Amp names no site: its top frames do (where the platform has a backtrace). Runs before
+ * the lock is taken, on any thread: it takes no lock but its own.
  */
 void ReportOffLaneLock(const pp::amp::IoLaneMutex::CallSite where) {
   static std::mutex mu;
   static std::unordered_map<std::string, uint64_t> seen;
-  const std::string site =
-      where.file != nullptr ? std::string(where.file) + ":" + std::to_string(where.line) : "a call inside Amp";
+  std::string site;
+  if (where.file != nullptr) {
+    site = std::string(where.file) + ":" + std::to_string(where.line);
+  } else {
+    site = "a call inside Amp";
+    constexpr std::size_t kFrames = 8; // past the lock's own frames, to the caller that waits
+    for (const std::string& frame : os::CurrentThreadStack(/*skip=*/1, kFrames)) {
+      site += "\n    " + frame;
+    }
+  }
   uint64_t count = 0;
   {
     std::lock_guard lock(mu);
@@ -837,7 +856,7 @@ Application::Application() {
   contacts_ = std::make_unique<ContactsController>();
   qr_scan_ = std::make_unique<QrScanController>(MediaDeviceArbiter::Default());
   avatar_crop_ = std::make_unique<AvatarCropController>();
-  avatar_view_ = std::make_unique<AvatarViewController>();
+  picture_viewer_ = std::make_unique<PictureViewerController>();
   qr_full_ = std::make_unique<QrFullController>();
   ContactsController::InstallInstance(*contacts_);
   contacts_shell_bridge_ = std::make_unique<ContactsShellBridge>();
@@ -845,6 +864,7 @@ Application::Application() {
   people_picker_shell_bridge_ = std::make_unique<PeoplePickerShellBridge>();
   people_picker_ = std::make_unique<PeoplePickerController>();
   PeoplePickerController::InstallInstance(*people_picker_);
+  documents_ = std::make_unique<DocumentPages>();
   emoji_picker_ = std::make_unique<EmojiPicker>();
   EmojiPicker::InstallInstance(*emoji_picker_);
   if constexpr (kDevToolsBuild) {
@@ -1188,8 +1208,8 @@ Roe<void> Application::StopMessagingForReset(const bool with_secrets) {
   }
   qr_scan_->Close();
   avatar_crop_->Close();
-  avatar_view_->Close();
-  qr_full_->Close(); // a link code on screen is not kept across a profile reset or a sign-out
+  picture_viewer_->Close(); // a profile photo or a chat picture on screen
+  qr_full_->Close();        // a link code on screen is not kept across a profile reset or a sign-out
   if (product_) {
     product_->RequestShutdown(); // the session: messaging's flag, its participants unblocked, the mesh stopping
   }
@@ -1455,6 +1475,7 @@ bool Application::InitializeUiHost(const char* window_title, int window_width, i
   RegisterCallVideoTileElement();
   RegisterScanPreviewElement();
   RegisterAvatarCropElement();
+  RegisterPictureViewerElement();
   RegisterEmojiGridElement();
 
 #ifdef PP_ENABLE_DEBUGGER
@@ -1564,7 +1585,9 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
   settings_commands.open_avatar_crop = [this](std::shared_ptr<PickedFileLease> file, AvatarCropCommit commit) {
     avatar_crop_->Open(std::move(file), std::move(commit));
   };
-  settings_commands.open_avatar_viewer = [this](const std::string& image_src) { avatar_view_->Open(image_src); };
+  settings_commands.open_profile_photo = [this](const std::string& path, const std::string& name) {
+    picture_viewer_->OpenPhoto(path, name);
+  };
   settings_commands.upload_profile_icon_file = [&facade](const std::string& path,
                                                          std::optional<ProfileIconCrop> crop) -> Roe<void> {
     // The image is the app's to decode and size; the hub uploads what comes out.
@@ -1927,6 +1950,11 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
       contacts_->OpenBlockedPeople();
     }
   };
+  settings_commands.open_document = [this](Document document) {
+    if (documents_) {
+      documents_->Open(std::move(document));
+    }
+  };
   // The PP 客服 chat, found or made, not opened: the page under it stays (the settings "?" panel shows it there).
   // PP Support is a person at the relay: nothing is sent, no support thread is made, without an account. The card opens
   // (nothing waits); unknown state waits, as everywhere.
@@ -2012,14 +2040,8 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
       return WithSupportWords(opened.error());
     }
 
-    const ShellNavigationPorts nav = MakeShellNavigationPorts(*shell_);
-    if (nav.select_nav_tab_to_open) {
-      nav.select_nav_tab_to_open(NavTab::Sessions);
-    }
-    if (nav.set_primary_pane) {
-      nav.set_primary_pane("chat");
-    }
     if (chat_) {
+      chat_->RouteToHeldChat(*thread_id); // on Chats, in every layout
       chat_->FinalizeThreadDisplay();
       chat_->PrefillDraft(prefilled_text);
     }
@@ -2116,10 +2138,18 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
 
   contacts_->BindShellNavigation(shell_navigation);
   contacts_->BindShellFeedback(shared_feedback);
-  contacts_->BindAvatarViewer([this](const std::string& image_src) { avatar_view_->Open(image_src); });
+  // A profile photo (the user's own, a contact's) opens in the picture viewer, as a chat's pictures do.
+  contacts_->BindProfilePhotoViewer(
+      [this](const std::string& path, const std::string& name) { picture_viewer_->OpenPhoto(path, name); });
   qr_scan_->BindShellNavigation(shell_navigation);
   avatar_crop_->BindShellNavigation(shell_navigation);
-  avatar_view_->BindShellNavigation(shell_navigation);
+  picture_viewer_->BindShellNavigation(shell_navigation);
+  picture_viewer_->BindPhotoPorts(ProfilePhotoPorts{
+      .post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); },
+      .post_ui = [](std::function<void()> task) { AppRuntime::PostUI(std::move(task)); },
+      .read_file = ReadFileWithin,
+      .decode = DecodeViewerPicture,
+  });
   qr_full_->BindShellNavigation(shell_navigation);
   qr_scan_->BindShowMyQr([this]() { contacts_->OpenMyQr(); });
   contacts_->BindScanPorts(ScanPorts{
@@ -2177,6 +2207,19 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   chat_->BindMessagingUi(std::move(messaging_ui));
 
   contacts_->BindContactsPorts(MakeMessagingContactsPorts(messaging));
+  // The avatar mark of someone who receives on a node: from the cards this device keeps, read through the session (its
+  // resolver is there only while the profile is open). One memo per bring-up, so a profile switch starts afresh.
+  auto node_users = std::make_shared<NodeUsers>([this](const std::string& account_id) -> std::optional<PeerCardRecord> {
+    AccountKeyResolver* account_keys = product_ ? product_->Runtimes().account_keys.get() : nullptr;
+    if (account_keys == nullptr) {
+      return std::nullopt;
+    }
+    auto kept = account_keys->Kept(account_id);
+    return kept ? std::move(*kept) : std::nullopt;
+  });
+  const auto uses_node = [node_users](const std::string& account_id) { return node_users->UsesNode(account_id); };
+  contacts_->BindNodeUsers(uses_node);
+  chat_->BindNodeUsers(uses_node);
   // A failed message's "update their card" is the contact page's refresh (the same hub call).
   chat_->BindRefreshContact(MakeMessagingContactsPorts(messaging).refresh_contact);
   call_->BindCallPorts(MakeCallFunctionalPorts(*call_ui_, messaging, store_.IsInitialized() ? &store_ : nullptr));
@@ -2271,6 +2314,22 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   people_picker_->BindPickerPorts(std::move(picker_ports));
   people_picker_->BindShellNavigation(shell_navigation);
   people_picker_->BindShellFeedback(shared_feedback);
+  documents_->BindShellNavigation(shell_navigation);
+  // A chat's text, Markdown, HTML and PDF files are read on document pages and its pictures in the picture viewer
+  // (projects/in-app-reader): the chat opens them and drops them at the lock; "Open in another app" goes back to it.
+  documents_->BindOpenElsewhere([this](const DocumentSource& source) { chat_->OpenAttachmentElsewhere(source); });
+  chat_->BindReaderPages(ReaderPagePorts{
+      .open_document = [this](ReadDocument document) { documents_->OpenRead(std::move(document)); },
+      .open_picture =
+          [this](ReadPicture picture, PictureViewCallbacks callbacks) {
+            picture_viewer_->Open(std::move(picture), std::move(callbacks));
+          },
+      .close_all =
+          [this]() {
+            documents_->DropAttachmentPages();
+            picture_viewer_->Close();
+          },
+  });
   people_picker_shell_bridge_->BindApply(MakeShellChromeApplyPorts(shell, "people_picker_chrome"));
   people_picker_->BindSurfaceNotify(PeoplePickerSurfaceNotifyPorts{
       .push_surface = [this](const PeoplePickerSurfaceSnapshot& snap) { people_picker_shell_bridge_->OnSurface(snap); },
@@ -2407,6 +2466,7 @@ void Application::WireCalls() {
     call_actions.toggle_camera = [this]() { call_->ToggleCamera(); };
     call_actions.flip_camera = [this]() { call_->FlipCamera(); };
     call_actions.toggle_speaker = [this]() { call_->ToggleSpeaker(); };
+    call_actions.choose_output = [this](const std::string& kind) { call_->ChooseOutput(kind); };
     call_actions.open_mid_call_invite_picker = [this]() { call_->OpenMidCallInvitePicker(); };
     call_actions.make_group_from_call = [this]() { call_->OpenMakeGroup(); };
     call_actions.join_call_group_invite = [this]() { call_->JoinGroupInvite(); };
@@ -2978,7 +3038,7 @@ void Application::WireUnlockPinAndFlow() {
     chat_->BindFlowCoordinator(flow_ports);
     qr_scan_->BindFlowCoordinator(flow_ports);
     avatar_crop_->BindFlowCoordinator(flow_ports);
-    avatar_view_->BindFlowCoordinator(flow_ports);
+    picture_viewer_->BindFlowCoordinator(flow_ports);
     qr_full_->BindFlowCoordinator(flow_ports);
     emoji_picker_->BindFlowCoordinator(std::move(flow_ports));
   }
@@ -3170,16 +3230,21 @@ bool Application::MountPresenters(ui::Context* context) {
     return false;
   }
 
+  if (!picture_viewer_->RegisterModel(context)) {
+    log().error << "PictureViewerController RegisterModel failed";
+    return false;
+  }
+
   if (!qr_full_->RegisterModel(context)) {
     log().error << "QrFullController RegisterModel failed";
-  }
-  if (!avatar_view_->RegisterModel(context)) {
-    log().error << "AvatarViewController RegisterModel failed";
-    return false;
   }
 
   if (!people_picker_->RegisterModel(context)) {
     log().error << "PeoplePickerController RegisterModel failed";
+    return false;
+  }
+  if (!documents_->RegisterModel(context)) {
+    log().error << "DocumentPages RegisterModel failed";
     return false;
   }
 
@@ -3304,12 +3369,16 @@ bool Application::MountPresenters(ui::Context* context) {
       contacts_shell_bridge_->Clear();
     }
     contacts_->BindContactsPorts({});
+    contacts_->BindNodeUsers(nullptr);
+    chat_->BindNodeUsers(nullptr);
     chat_->BindRefreshContact({});
     contacts_->BindSessionStore(nullptr);
     settings_->BindShowMyQr({});
     settings_->BindOpenHomeEdit({});
     chat_->BindShellNavigation({});
     chat_->BindShellFeedback({});
+    chat_->BindReaderPages({});
+    documents_->BindOpenElsewhere({});
     chat_->BindSurfaceNotify({});
     if (chat_shell_bridge_) {
       chat_shell_bridge_->Clear();
@@ -3712,15 +3781,14 @@ void Application::WireCloseChoice() {
 void Application::WireHubLifecycle(ui::Context* context, const BootstrapResult& bootstrap) {
   ShellHost& shell = *shell_;
   ChatSessionPorts chat_ports;
-  chat_ports.finalize_thread_display = [this]() { chat_->FinalizeThreadDisplay(); };
   chat_ports.select_thread = [this](const std::string& id) { chat_->OnSelectThread(id); };
   chat_ports.open_new_group = [this]() { people_picker_->OpenFree(); };
   chat_ports.new_ai_chat = [this]() { chat_->StartNewAiChat(); };
   contacts_->BindChatPorts(chat_ports);
   people_picker_->BindChatPorts(std::move(chat_ports));
 
-  WireShellPresentationEvents(shell, badges_.get(), *settings_, *contacts_, *people_picker_, *chat_, ui_perf_.get(),
-                              *qr_full_);
+  WireShellPresentationEvents(shell, badges_.get(), *settings_, *contacts_, *people_picker_, *documents_, *chat_,
+                              ui_perf_.get(), *qr_full_);
   shell_->SetOnBottomChromeDismissed([this]() {
     if (emoji_picker_) {
       emoji_picker_->Close();
@@ -3830,6 +3898,7 @@ void Application::WireHubLifecycle(ui::Context* context, const BootstrapResult& 
   });
   shell_->SetSecretPage(
       [this]() { return shell_->State().nav_tab == NavTab::Me && settings_->ShowsSecuritySection(); });
+  shell_->SetScreenProtectionOn([this]() { return store_.Snapshot().profile_prefs.screen_protection; });
   // The chat open in the wide layout's main pane: the call's picture shows only in the call's own chat.
   shell_->SetOpenChatThread(
       [this]() { return messaging_facade_ ? messaging_facade_->ActiveThreadId() : std::string(); });
@@ -3933,7 +4002,8 @@ void Application::Run() {
       return;
     Backend::BeginFrame();
     ctx->Render();
-    Backend::PresentFrame();
+    const bool presented = Backend::PresentFrame();
+    shell_->NotifyFramePresented(presented, AppLifecycle::IsForeground());
   });
 #endif
   while (true) {
@@ -3942,7 +4012,11 @@ void Application::Run() {
     if (AppRuntime::HasPendingUITasks()) {
       Backend::RequestForceFrame();
     }
-    if (!Backend::ProcessEvents(context, ProcessKeyDown, true)) {
+    // Nothing drawn (a phone in the background, a hidden window): the loop waits for an event, a task or a wake, not for
+    // the screen's next update.
+    const bool draws_this_turn =
+        ShouldDrawFrame(Platform::IsMobile(), AppLifecycle::IsForeground(), DesktopWindowChrome::IsHidden());
+    if (!Backend::ProcessEvents(context, ProcessKeyDown, true, draws_this_turn)) {
       break;
     }
     UiCostCounters::Instance().AddLoop();
@@ -3974,6 +4048,7 @@ void Application::Run() {
     qr_scan_->Tick();
     pin_gate_->Tick(); // the link code's 15 minutes, the camera's 30 seconds
     avatar_crop_->Tick();
+    picture_viewer_->Tick();
     SdlAppEvents::TickDrop(); // the drop hint's one second
     {
       UiCostTimer timer(&UiCostCounters::AddChatUpdateUs);
@@ -3995,6 +4070,7 @@ void Application::Run() {
     shell_->NotifyFrameEnd(context);
     qr_scan_->NotifyFrameEnd();
     avatar_crop_->NotifyFrameEnd();
+    picture_viewer_->NotifyFrameEnd();
     // A phone in the background: events and posted tasks run above, nothing draws (B127).
     // A desktop window the close button hid (macOS) draws nothing either, and draws again on the first frame after it is shown.
     const bool draw_frame =
@@ -4006,7 +4082,8 @@ void Application::Run() {
       context->Render();
       // Our own work ends here. Present can block on vsync or an occluded window, which is not jank.
       const auto draw_done = std::chrono::steady_clock::now();
-      Backend::PresentFrame();
+      const bool presented = Backend::PresentFrame();
+      shell_->NotifyFramePresented(presented, AppLifecycle::IsForeground() && !DesktopWindowChrome::IsHidden());
       if (mascot_packs_) {
         mascot_packs_->OnFramePresented(); // the downloaded looks drawn got through a frame: the crash guard clears
       }
@@ -4126,15 +4203,15 @@ void Application::Shutdown() {
     qr_full_->BindShellNavigation({});
     qr_full_->BindFlowCoordinator({});
   }
-  if (avatar_view_) {
-    avatar_view_->Shutdown();
-    avatar_view_->BindShellNavigation({});
-    avatar_view_->BindFlowCoordinator({});
-  }
   if (avatar_crop_) {
     avatar_crop_->Shutdown();
     avatar_crop_->BindShellNavigation({});
     avatar_crop_->BindFlowCoordinator({});
+  }
+  if (picture_viewer_) {
+    picture_viewer_->Close();
+    picture_viewer_->BindShellNavigation({});
+    picture_viewer_->BindFlowCoordinator({});
   }
   if (qr_scan_) {
     qr_scan_->Shutdown();
@@ -4169,6 +4246,8 @@ void Application::Shutdown() {
     contacts_shell_bridge_->Clear();
   }
   contacts_->BindContactsPorts({});
+  contacts_->BindNodeUsers(nullptr);
+  chat_->BindNodeUsers(nullptr);
   chat_->BindShellNavigation({});
   chat_->BindShellFeedback({});
   chat_->BindSurfaceNotify({});

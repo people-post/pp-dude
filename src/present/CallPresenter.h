@@ -219,8 +219,8 @@ public:
   void Refresh();
   /**
    * MC002 3: `group_id`'s roster changed (a catch-up landed): the call on screen, when it is that group's, reads its
-   * people again, so an Unverified one reads as a Member or a Guest once this device's copy lists them (calls'
-   * CallMembershipOf reads the copy live; nothing is kept here). Another group's change: nothing. UI thread.
+   * people again, so an Unverified one reads as a Member or a Guest once this device's copy lists them (the standings
+   * FillGuests keeps for a second are dropped). Another group's change: nothing. Any thread: it runs on the UI thread.
    */
   void OnGroupRosterChanged(const std::string& group_id);
   /** The app was woken for a call: look for its ring now. */
@@ -378,6 +378,8 @@ public:
   /** Phones: front / rear camera while it is on. */
   void FlipCamera();
   void ToggleSpeaker();
+  /** The Audio menu's choice (a headset, Bluetooth, the loudspeaker…): routed as a speaker tap is. */
+  void ChooseOutput(AudioSession::AudioOutput output);
   /**
    * What the speaker button shows (CallSpeakerViewFor): the choice (a tap being applied, else the stored one) beside
    * where the call is heard (AudioSession::CurrentOutput), read afresh at each refresh of the call screen.
@@ -452,6 +454,9 @@ private:
    * do about a non-member, and Add people.
    */
   void FillGuests(CallScreen& s, CallUiBackend& backend, const std::string& group_id, const std::string& local);
+  /** `identity`'s standing in `group_id`, from the last second's reads (FillGuests). */
+  std::optional<CallGroupStanding> GuestStanding(CallUiBackend& backend, const std::string& group_id,
+                                                 const std::string& identity);
   /** V062 5: the ring on `s` brings this device in as a guest: how many it shows them to. */
   void FillGuestRing(CallScreen& s, CallUiBackend& backend, const PendingCallInvite& invite, const std::string& local);
   /** A ring over `active`: answering ends it (who with, for the ring's words and the call-back offer). */
@@ -489,6 +494,8 @@ private:
   std::set<std::string> missed_line_asked_;
   /** The last speaker tap handed to the media engine as a route change (CallSpeakerButtonOn). */
   std::optional<CallSpeakerTap> speaker_tap_;
+  /** The speaker toggle's and the Audio menu's route change: posted, or around the mic (Android with media up). */
+  void RouteTo(AudioSession::AudioOutput output, const char* why);
   /** When the speaker was last toggled (util::MonotonicNowMs; 0: never): the call's quality reads it (B231). */
   int64_t speaker_toggled_ms_ = 0;
   /** The speaker button's last logged state (SpeakerView: one log line per change). */
@@ -552,6 +559,13 @@ private:
   std::string active_call_id_;
   /** The group of the active call (empty: none). */
   std::string active_group_id_;
+  /**
+   * FillGuests' group standings (each a read of the group's roster store), kept for `standings_group_` and read again
+   * at most once a second: Refresh runs every frame in a call. A member not in it yet is read at once.
+   */
+  std::string standings_group_;
+  int64_t standings_read_ms_ = 0;
+  std::map<std::string, std::optional<CallGroupStanding>> standings_;
   /** V062 1: the guests announced in the call `announced_call_id_`. */
   std::string announced_call_id_;
   std::set<std::string> announced_guests_;

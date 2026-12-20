@@ -2,6 +2,7 @@
 #include "present/AttachmentRetryNote.h"
 
 #include <gtest/gtest.h>
+#include "i18n/LocalizationService.h"
 #include "present/types/Names.h"
 
 namespace pp::dude::present {
@@ -39,6 +40,39 @@ TEST(AttachmentRetryNoteTest, EveryNoteHasAKeyAndALogWord) {
   }
   EXPECT_EQ(RetryNoteKey(RetryNote::None), nullptr);
   EXPECT_STREQ(RetryNoteWord(RetryNote::None), "none");
+}
+
+// The file ask (pp-cpp-comms projects/file-delivery § The file ask): the sender's answer, else that we asked.
+TEST(AttachmentRetryNoteTest, FileAskSaysTheSendersAnswerBeforeThatWeAsked) {
+  TranscriptFileAsk ask;
+  EXPECT_EQ(DecideFileAskNote(ask).note_key, nullptr) << "never asked, no answer: the retry line stands";
+  EXPECT_FALSE(DecideFileAskNote(ask).offer_ask);
+  ask.can_ask = true;
+  EXPECT_TRUE(DecideFileAskNote(ask).offer_ask);
+  ask.asked_at = 1;
+  EXPECT_STREQ(DecideFileAskNote(ask).note_key, "chat.attachment.ask_asked");
+  ask.refusal = FileOfferResult::Busy;
+  EXPECT_STREQ(DecideFileAskNote(ask).note_key, "chat.attachment.ask_busy") << "the answer outranks the ask";
+  ask.refusal = FileOfferResult::Gone;
+  EXPECT_STREQ(DecideFileAskNote(ask).note_key, "chat.attachment.ask_gone");
+  ask.refusal = FileOfferResult::CannotPlace;
+  EXPECT_STREQ(DecideFileAskNote(ask).note_key, "chat.attachment.ask_cannot_place");
+  ask.refusal = FileOfferResult::Node;
+  EXPECT_STREQ(DecideFileAskNote(ask).note_key, "chat.attachment.ask_asked") << "a place is no refusal";
+}
+
+TEST(AttachmentRetryNoteTest, FileAskErrorsAreWordedByCode) {
+  ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+  LocalizationService::Instance().SetPreferredLanguage("en");
+  EXPECT_EQ(FileAskErrorText(static_cast<int32_t>(FileAskBlocked::SenderCannotAnswer)),
+            Tr("chat.attachment.ask_error.unavailable"));
+  EXPECT_EQ(FileAskErrorText(static_cast<int32_t>(FileAskBlocked::AskedToday)), Tr("chat.attachment.ask_error.today"));
+  EXPECT_EQ(FileAskErrorText(static_cast<int32_t>(FileAskBlocked::NotReceived)), Tr("chat.attachment.ask_error.other"));
+  EXPECT_EQ(FileAskErrorText(0), Tr("chat.attachment.ask_error.other")) << "any other code: the generic line";
+  for (const char* key : {"chat.attachment.ask_error.unavailable", "chat.attachment.ask_error.today",
+                          "chat.attachment.ask_error.other", "chat.attachment.ask_asked", "chat.attachment.ask"}) {
+    EXPECT_NE(Tr(key), key) << key;
+  }
 }
 
 } // namespace

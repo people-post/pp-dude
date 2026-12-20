@@ -5,19 +5,11 @@
 namespace pp::dude::present {
 namespace {
 
-ShellChromeSnapshot Desktop(NavTab tab, const std::string& pane) {
+/** What the shell says shows (ProjectShellChromeSnapshot): no layout is asked. */
+ShellChromeSnapshot Showing(NavTab tab, bool chat_shows) {
   ShellChromeSnapshot chrome;
-  chrome.layout_mode = LayoutMode::Expanded;
   chrome.nav_tab = tab;
-  chrome.primary_pane_key = pane;
-  return chrome;
-}
-
-ShellChromeSnapshot Phone(NavTab tab, bool chat_open) {
-  ShellChromeSnapshot chrome;
-  chrome.layout_mode = LayoutMode::Compact;
-  chrome.nav_tab = tab;
-  chrome.compact_chat_open = chat_open;
+  chrome.chat_shows = chat_shows;
   return chrome;
 }
 
@@ -36,37 +28,24 @@ TEST(ReadWhenLookingTest, EveryOtherCombinationLeavesItUnread) {
   }
 }
 
-TEST(ChatTranscriptOnScreenTest, DesktopHomeTabWithTheChatPaneShows) {
-  EXPECT_TRUE(ChatTranscriptOnScreen(Desktop(NavTab::Home, "chat"), "t1", "t1"));
-  EXPECT_FALSE(ChatPageShows(Desktop(NavTab::Home, "chat"), "t1", "t1")) << "why ChatPageShows is not used here";
+// An AI conversation on Home is on screen as much as a chat on Chats; ChatPageShows says no for Home, which is right for
+// its other users.
+TEST(ChatTranscriptOnScreenTest, TheOpenChatShowingOnEitherTabIsOnScreen) {
+  EXPECT_TRUE(ChatTranscriptOnScreen(Showing(NavTab::Home, true), "t1", "t1"));
+  EXPECT_FALSE(ChatPageShows(Showing(NavTab::Home, true), "t1", "t1")) << "why ChatPageShows is not used here";
+  EXPECT_TRUE(ChatTranscriptOnScreen(Showing(NavTab::Sessions, true), "t1", "t1"));
 }
 
-TEST(ChatTranscriptOnScreenTest, DesktopChatsTabWithTheChatPaneShows) {
-  EXPECT_TRUE(ChatTranscriptOnScreen(Desktop(NavTab::Sessions, "chat"), "t1", "t1"));
+// The list in front, another page in the column, or the call's picture filling the window: the shell says the chat
+// does not show, and nothing is read.
+TEST(ChatTranscriptOnScreenTest, AChatThatDoesNotShowIsNotOnScreen) {
+  EXPECT_FALSE(ChatTranscriptOnScreen(Showing(NavTab::Sessions, false), "t1", "t1"));
+  EXPECT_FALSE(ChatTranscriptOnScreen(Showing(NavTab::Home, false), "t1", "t1"));
 }
 
-TEST(ChatTranscriptOnScreenTest, DesktopWithAnotherPaneDoesNotShow) {
-  EXPECT_FALSE(ChatTranscriptOnScreen(Desktop(NavTab::Sessions, "list"), "t1", "t1"));
-  EXPECT_FALSE(ChatTranscriptOnScreen(Desktop(NavTab::Home, "home"), "t1", "t1"));
-}
-
-TEST(ChatTranscriptOnScreenTest, DesktopWithTheCallsPictureFillingTheWindowDoesNotShow) {
-  ShellChromeSnapshot chrome = Desktop(NavTab::Sessions, "chat");
-  chrome.call_picture_covers_chat = true;
-  EXPECT_FALSE(ChatTranscriptOnScreen(chrome, "t1", "t1")) << "the picture covers the chat: nothing is read";
-  chrome.call_picture_covers_chat = false;
-  EXPECT_TRUE(ChatTranscriptOnScreen(chrome, "t1", "t1")) << "restored: it shows again";
-}
-
-TEST(ChatTranscriptOnScreenTest, DesktopOtherThreadOrNoThreadDoesNotShow) {
-  EXPECT_FALSE(ChatTranscriptOnScreen(Desktop(NavTab::Sessions, "chat"), "t1", "t2"));
-  EXPECT_FALSE(ChatTranscriptOnScreen(Desktop(NavTab::Sessions, "chat"), "", ""));
-}
-
-TEST(ChatTranscriptOnScreenTest, PhoneNeedsTheChatPageOpenOnAListTab) {
-  EXPECT_TRUE(ChatTranscriptOnScreen(Phone(NavTab::Sessions, true), "t1", "t1"));
-  EXPECT_FALSE(ChatTranscriptOnScreen(Phone(NavTab::Sessions, false), "t1", "t1"));
-  EXPECT_FALSE(ChatTranscriptOnScreen(Phone(NavTab::Home, true), "t1", "t1"));
+TEST(ChatTranscriptOnScreenTest, AnotherThreadOrNoThreadIsNotOnScreen) {
+  EXPECT_FALSE(ChatTranscriptOnScreen(Showing(NavTab::Sessions, true), "t1", "t2"));
+  EXPECT_FALSE(ChatTranscriptOnScreen(Showing(NavTab::Sessions, true), "", ""));
 }
 
 TEST(TapPendingElsewhereTest, NoTapNoVeto) {

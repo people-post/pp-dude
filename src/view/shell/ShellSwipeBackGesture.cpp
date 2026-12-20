@@ -17,7 +17,6 @@ namespace pp::dude::view {
 namespace {
 
 constexpr float kDismissThresholdRatio = 0.30f;
-constexpr float kEdgeSwipeWidthDp = 28.f;
 constexpr int kDragDeadzonePx = 8;
 
 int EventMouseX(const ui::Event& event) {

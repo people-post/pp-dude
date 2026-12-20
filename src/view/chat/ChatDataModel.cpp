@@ -71,6 +71,7 @@ void BindChatScreenState(ui::DataModelConstructor& ctor, ChatScreenState& state)
   ctor.Bind("thread_avatar_tone", &state.thread_avatar_tone);
   ctor.Bind("thread_icon_src", &state.thread_icon_src);
   ctor.Bind("thread_has_icon", &state.thread_has_icon);
+  ctor.Bind("thread_uses_node", &state.thread_uses_node);
   ctor.Bind("compose_disabled", &state.compose_disabled);
   ctor.Bind("composer_input_disabled", &state.composer_input_disabled);
   ctor.Bind("attach_disabled", &state.attach_disabled);
@@ -185,6 +186,7 @@ void BindChatShellState(ui::DataModelConstructor& ctor, ChatShellState& state) {
     session_handle.RegisterMember("avatar_letter", &SessionDisplayRow::avatar_letter);
     session_handle.RegisterMember("avatar_tone", &SessionDisplayRow::avatar_tone);
     session_handle.RegisterMember("has_icon", &SessionDisplayRow::has_icon);
+    session_handle.RegisterMember("uses_node", &SessionDisplayRow::uses_node);
     session_handle.RegisterMember("icon_src", &SessionDisplayRow::icon_src);
     session_handle.RegisterMember("call_state", &SessionDisplayRow::call_state);
     session_handle.RegisterMember("call_text", &SessionDisplayRow::call_text);
@@ -304,6 +306,7 @@ void DirtyChatHeader() {
   DataModelHost::Instance().Dirty("chat", "thread_avatar_tone");
   DataModelHost::Instance().Dirty("chat", "thread_icon_src");
   DataModelHost::Instance().Dirty("chat", "thread_has_icon");
+  DataModelHost::Instance().Dirty("chat", "thread_uses_node");
   DataModelHost::Instance().Dirty("chat", "compose_disabled");
   DataModelHost::Instance().Dirty("chat", "composer_input_disabled");
   DataModelHost::Instance().Dirty("chat", "attach_disabled");

@@ -4,6 +4,7 @@
 #include "present/settings/LlmSettingsSection.h"
 #include "present/settings/NetworkSettingsSection.h"
 #include "present/settings/StorageSettingsSection.h"
+#include "present/settings/SecuritySettingsSection.h"
 
 #include "config/SessionStore.h"
 #include "i18n/LocalizationService.h"
@@ -88,6 +89,14 @@ TEST(SettingsSectionsTest, SyncAndPersistenceSignals) {
   EXPECT_EQ(state.tester_build_number.empty(), !pp::core::IsTesterBuild())
       << "a tester build names itself in About; a store build shows no such line (RC022)";
   EXPECT_TRUE(about_section.IsWritable()) << "About owns the Show advanced settings switch";
+}
+
+TEST(SettingsSectionsTest, ScreenProtectionIsHiddenOnlyWhereThePlatformCannotEnforceIt) {
+  EXPECT_FALSE(pp::dude::present::ScreenProtectionAvailableForOs("linux"));
+  EXPECT_TRUE(pp::dude::present::ScreenProtectionAvailableForOs("windows"));
+  EXPECT_TRUE(pp::dude::present::ScreenProtectionAvailableForOs("macos"));
+  EXPECT_TRUE(pp::dude::present::ScreenProtectionAvailableForOs("android"));
+  EXPECT_TRUE(pp::dude::present::ScreenProtectionAvailableForOs("ios"));
 }
 
 // Me → About → "Show advanced settings": off for everyone by default. The Integrations (MCP) section is listed

@@ -223,7 +223,8 @@ Notes:
   "kind-aligned (no dual advertise)", which the range rule replaces: a new wire version is a new id served beside the
   old one for the whole range. `/pp-mesh/media-relay-data/1.0.0` is not advertised.
 - **`bad_version`** is not in `mesh docs/ERRORS.md`. `MESH_DHT.md:190-205` describes sign bytes the code does not
-  write (`DhtRecordCodec.cpp:38-41`).
+  write (`DhtRecordCodec.cpp:38-41`). Closed 2026-12-19: those lines were v1's, in error; pp-cpp-mesh's `docs/DHT.md` § 4.5b, the contract since, matches
+  `BuildPeerRoutingSignBytes` byte for byte, and pp-specs `vectors/dht_record_vectors.json` pins the bytes.
 - pp-node's ledger protocols (`/pp-ledger/rpc/1.0.0`, `/pp-ledger/rpc-bulk/1.0.0`, pp-ledger `release/v1.8.1`) were
   not inventoried.
 
@@ -443,7 +444,7 @@ in his repo, O6 (the crash-report destination), X11 (deploy per tag with Lambda 
 | D2 | decided: after release 1 | N031 signed node records (p2p-mesh): additive, with heartbeats and rows kept for the node range and A2's floor closing them (RC017 item 4) |
 | D3 | decided | `pp_credit` is the protocol id for good; the display name stays free; the minor unit is one credit, a major unit later is display only; a checking reader in T18 (RC017 item 2) |
 | D4 | needed | Version-table rows DESIGN lacks: MSH handshake 1, session control byte 2, the carrier id, the PeerId derivation, every row of § 2 |
-| D5 | needed | Doc drift: `WIRE_SCHEMAS.md:61` and `COMPATIBILITY.md:68, 84` (history keys), `COMPATIBILITY.md:42` (JSON floors), `MESSAGE_ENCRYPTION.md:105` (group copy 2), `MESH_DHT.md:190-205` (sign bytes), `mesh ERRORS.md` (`bad_version`), `DATA_LAYOUT.md:147` and its missing stores, `SERVICE_ENDPOINTS.md:451` (revoke body) and its retired diagnostics endpoint, chat-storage `PHASES.md:307` ("unknown types rejected on ingest", the opposite of the rule) |
+| D5 | needed | Doc drift: `WIRE_SCHEMAS.md:61` and `COMPATIBILITY.md:68, 84` (history keys), `COMPATIBILITY.md:42` (JSON floors), `MESSAGE_ENCRYPTION.md:105` (group copy 2), ~~`MESH_DHT.md:190-205` (sign bytes)~~ (closed: pp-cpp-mesh `docs/DHT.md` § 4.5b matches the code), `mesh ERRORS.md` (`bad_version`), `DATA_LAYOUT.md:147` and its missing stores, `SERVICE_ENDPOINTS.md:451` (revoke body) and its retired diagnostics endpoint, chat-storage `PHASES.md:307` ("unknown types rejected on ingest", the opposite of the rule) |
 | D6 | needed | Other projects' docs: tick multi-relay R5, e2e-message-crypto c3++ / c4 and chat-storage `PHASES.md:306-320`, which are done in code; refresh the multi-relay, group-chat and chat-storage CURRENT_STATEs |
 
 ## 5. Breaking work in flight

@@ -10,7 +10,7 @@ ShellCallChromePorts MakeShellCallChromePorts(ShellHost& shell) {
   ports.apply_snapshot = [&shell](const CallChromeSnapshot& snapshot, CallChromeUpdate update) {
     shell.ApplyCallChromeSnapshot(snapshot, update);
   };
-  ports.phone_layout = [&shell]() { return shell.State().layout_mode == LayoutMode::Compact; };
+  ports.phone_layout = [&shell]() { return shell.State().column_layout == ColumnLayout::Stacked; };
   ports.call_page_height_dp = [&shell]() { return shell.CallPageHeightDp(); };
   ports.close_all_layers = [&shell]() {
     shell.CloseAllLayers();

@@ -1,4 +1,6 @@
-<!-- The pages a settings row pushes (security_page): the PIN page, Link a new device, the recovery phrase, the Advanced pages with free-text fields, a pick-one page. One markup for both layouts: the phone shows it as a page pushed over the section (settings.rml, with its bar), the wide layout in the right pane in place of the section (settings_detail.rml, with a back row). -->
+<!-- The pages a settings row pushes (security_page): the PIN page, Link a new device, the recovery phrase, the Advanced
+     pages with free-text fields, a pick-one page. In settings_page.rml, a page pushed over the section: stacked, under
+     the stack bar; in a split, in the detail column in place of the section, with the column's back. -->
     <div class="settings-detail-body nav-bar-scroll stack">
       <div class="settings-section settings-section--grouped settings-mock stack" data-if="security_page == 'pin'">
 {{include:settings_security_pin}}
@@ -7,7 +9,7 @@
 {{include:settings_security_transfer}}
       </div>
       <!-- Advanced: the pages that hold its free-text fields. Their inputs keep their own bindings and change events; the
-           wide layout shows the same page in its right pane. -->
+           split shows the same page in its detail column. -->
       <div class="settings-section settings-section--grouped settings-mock stack" data-if="security_page == 'ai_endpoint'">
 {{include:settings_section_advanced_endpoint}}
       </div>
@@ -20,12 +22,11 @@
       <div class="settings-section settings-section--grouped settings-mock stack" data-if="security_page == 'relays'">
 {{include:settings_section_advanced_relays}}
       </div>
-      <!-- Help → Open-source licences (SettingsLicences): the components the app ships, then one component's text in
-           place of the list (back returns to it). -->
+      <!-- Help → Open-source licences (SettingsLicences): the components the app ships; a row opens its text on a
+           document page of its own (views/document.rml), pushed like any page. -->
       <div class="settings-section settings-section--grouped stack" data-if="security_page == 'licences'">
-        <div id="licence-top"></div>
         <p class="text muted settings-help group-foot" data-if="licences_missing">{{i18n:settings.licences.missing}}</p>
-        <div class="group-card" data-if="!licence_open && !licences_missing">
+        <div class="group-card" data-if="!licences_missing">
           <button data-for="row, row_index : licence_rows" class="group-row" type="button"
                   data-event-click="open_licence(row_index)">
             <span class="group-row-body">
@@ -36,9 +37,6 @@
               <svg class="group-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
             </span>
           </button>
-        </div>
-        <div class="stack licence-text" data-if="licence_open">
-          <p data-for="paragraph : licence_paragraphs" class="text licence-paragraph">{{paragraph.text}}</p>
         </div>
       </div>
       <!-- Pick one value (theme, language, who can call...): one row each, the current one checked; a tap applies it

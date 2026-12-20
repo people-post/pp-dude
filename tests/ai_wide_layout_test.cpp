@@ -1,6 +1,6 @@
-// The AI section in the wide layout (design step 3, page C): ai_list_wide.rml (the phone's "Conversation history" drawer as
+// The AI section in the wide layout (design step 3, page C): ai_list.rml (the phone's "Conversation history" drawer as
 // the list column) over the real shell data model and stylesheets at 768 / 900 / 1280, the shell layout that gives AI its
-// list column while Chats keeps only people and groups, and the phone's AI home look (no heading) in the wide root.
+// list column while Chats keeps only people and groups, and the phone's AI home look (no heading) in the rail root.
 #include "i18n/LocalizationService.h"
 #include "view/chat/ChatDataModel.h"
 #include "view/chat/ChatScreenState.h"
@@ -98,19 +98,20 @@ protected:
 
   void Load(const int window_dp) {
     const int list = std::max(280, std::min(kList, window_dp - kRail - 420));
-    const std::string page = LocalizationService::Instance().LocalizeText(Asset("views/ai_list_wide.rml"));
+    const std::string page = LocalizationService::Instance().LocalizeText(Asset("views/ai_list.rml"));
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; width: " +
+        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: " +
         std::to_string(window_dp) +
-        "dp; height: 700dp;\"><div class=\"shell-layer shell-layer-base\">"
-        "<div id=\"list\" class=\"shell-pane shell-pane-secondary\" style=\"position: absolute; left: " +
+        "dp; height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div class=\"shell-layer "
+        "shell-layer-base\">"
+        "<div id=\"list\" class=\"shell-pane shell-pane-secondary column--list\" style=\"position: absolute; left: " +
         std::to_string(kRail) + "dp; width: " + std::to_string(list) +
         "dp; height: 700dp;\"><div class=\"shell-pane-body\">" + page +
         "</div></div>"
-        "<div id=\"home\" class=\"home-header\">PP</div></div></div></body></rml>";
+        "<div id=\"home\" class=\"home-header\">PP</div></div></div></div></body></rml>";
     document_ = context_->LoadDocumentFromMemory(rml);
     ASSERT_NE(document_, nullptr);
     document_->Show();
@@ -245,7 +246,7 @@ TEST_F(AiWideLayoutTest, TheDeviceRemovedNoticeIsTheCardAtTheTopOfTheList) {
   EXPECT_EQ(All(".sidebar-tip").size(), 0u);
 }
 
-// The phone's AI home has no "PP" heading above the mascot; in the wide root the older heading is hidden as well.
+// The phone's AI home has no "PP" heading above the mascot; in the rail root the older heading is hidden as well.
 TEST_F(AiWideLayoutTest, TheAiHomeHasNoHeadingInTheWideRoot) {
   Load(900);
   ui::Element* heading = document_->GetElementById("home");
@@ -256,7 +257,8 @@ TEST_F(AiWideLayoutTest, TheAiHomeHasNoHeadingInTheWideRoot) {
 // AI gets the list column in the wide layout; Chats' list is the people and groups one; the phone's AI tab has no list.
 TEST(AiWideShellTest, AiHasItsConversationListBesideItAndChatsKeepsThePeopleList) {
   ShellState state;
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
+  state.rail = true;
   state.nav_tab = NavTab::Home;
   const std::string ai = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(ai, "shell-nav-content-mount"));
@@ -266,13 +268,14 @@ TEST(AiWideShellTest, AiHasItsConversationListBesideItAndChatsKeepsThePeopleList
   const std::string chats = ShellLayoutRml(state, false, "").ShellRoot();
   EXPECT_TRUE(Has(chats, "id=\"pane-body-sidebar\""));
   EXPECT_FALSE(Has(chats, "ai_list"));
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.nav_tab = NavTab::Home;
   EXPECT_FALSE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "ai_list")) << "the phone's AI page has its drawer";
 
   // The two lists are fed by different rows: the people list binds `sessions`, the AI list `ai_sessions`, never both.
   const std::string sidebar = Asset("views/sidebar.rml");
-  const std::string ai_list = Asset("views/ai_list_wide.rml");
+  const std::string ai_list = Asset("views/ai_list.rml");
   EXPECT_TRUE(Has(sidebar, "session : sessions\""));
   EXPECT_FALSE(Has(sidebar, "ai_sessions"));
   EXPECT_TRUE(Has(ai_list, "session : ai_sessions\""));

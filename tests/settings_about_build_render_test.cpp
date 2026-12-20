@@ -186,7 +186,7 @@ TEST_F(SettingsAboutBuildRenderTest, TheBuildRowCarriesTheFormattedLabelAndNoDes
   const std::vector<std::string> values = Texts(".group-row-value");
   ASSERT_GE(values.size(), 2u);
   EXPECT_NE(values[1].find("internal/141 \xC2\xB7 a1b2c3d4-dirty"), std::string::npos) << values[1];
-  EXPECT_TRUE(Texts("p.settings-desktop-only").empty()) << "the About card is the same on both layouts";
+  EXPECT_TRUE(Texts("p.only-wide").empty()) << "the About card is the same on both layouts";
 }
 
 // Release-compatibility RC022: a tester build says so under the build, with its TestFlight build number, on the phone

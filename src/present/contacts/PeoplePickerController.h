@@ -154,7 +154,7 @@ private:
   void OpenForGroupAddMember();
   void RefreshGroupAddLimit();
   std::optional<Contact> ContactForMember(const GroupRosterMember& member) const;
-  void OnMemberTapped(const std::string& identity, MenuAnchor menu_position);
+  void OnMemberTapped(const std::string& identity);
   /** Phones: everyone goes to the profile; the owner's has the "Group admin" card (DecideGroupMemberTap). */
   void ShowMemberTap(const GroupMemberRow& row, const std::string& group_id, MemberRole viewer_role, bool is_self);
   /** The owner's card on the profile just opened for `row` (nothing when `tap` offers no admin action). */
@@ -172,7 +172,6 @@ private:
                                                  const std::function<bool(const GroupRosterMember&)>& matches) const;
   /** The member's profile pushed over the list (their contact page, or its member state). */
   void OpenMemberProfile(const GroupMemberRow& row);
-  bool CompactLayout() const;
   void ReinviteMember(const std::string& group_id, const GroupMemberRow& row);
   /** Asks first; `removed` runs once the person is out (the owner's person page then closes). */
   void RemoveMember(const std::string& group_id, const GroupMemberRow& row, std::function<void()> removed = {});
@@ -189,7 +188,6 @@ private:
   size_t RemovedByCount(const std::string& group_id, const std::string& account) const;
   /** After a change to `group_id`'s roster here: the chat list, and the member list when it shows that group. */
   void AfterGroupChange(const std::string& group_id);
-  void AddMemberAsContact(const GroupMemberRow& row);
   void OnInviteMembers();
   void OnInviteFinished(uint64_t batch, const std::string& group_id,
                         const std::unordered_map<std::string, std::string>& names,
@@ -205,7 +203,8 @@ private:
   void OnStartCall();
   void AdvanceToNameStep(const std::vector<std::string>& member_contact_ids);
   void GoBackToSelect();
-  void FinishOpenThread();
+  /** The direct message or the new group `thread_id` opens by its route; the picker and the sheets over each other go. */
+  void FinishOpenThread(const std::string& thread_id);
   void StartDirectMessage(const std::string& contact_id);
   void CreateGroupWithTitle(const std::vector<std::string>& member_contact_ids, std::string title);
   void ResetState();
@@ -287,9 +286,9 @@ private:
   /** The picker as the people_picker model shows it; the step and the ticks are read back from it. */
   PeoplePickerModel model_{PeoplePickerActions{
       .tap_row =
-          [this](const std::string& id, const MenuAnchor at) {
+          [this](const std::string& id, const MenuAnchor /*at*/) {
             if (mode_ == PeoplePickerMode::GroupMembers) {
-              OnMemberTapped(id, at);
+              OnMemberTapped(id);
               return;
             }
             OnToggleContact(id);

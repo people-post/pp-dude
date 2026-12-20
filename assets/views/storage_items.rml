@@ -1,0 +1,107 @@
+<!-- Me → Storage → Manage storage → a chat's (or the large files') pictures, videos and files
+     (StorageManagerController::EnterItems), a page pushed over Manage storage: on phones its title and Select / Cancel
+     are the stack bar's (storage_items_bar.rml), in a split column its own row's. -->
+<div class="settings-detail-panel stack" data-model="settings">
+  <div class="settings-detail-view stack">
+    <div class="settings-detail-body nav-bar-scroll stack">
+      <div>
+        <!-- One chat's (or the large files') photos / videos / files (③) -->
+        <div class="settings-section stack storage-section">
+          <div class="storage-nav row only-wide">
+            <p class="storage-nav-title settings-toggle-label">{{storage_items_title}}</p>
+            <button class="stack-bar-text-btn" type="button" data-if="!storage_selecting && !storage_list_empty"
+                    data-event-click="storage_toggle_select()">{{i18n:settings.storage.manage.select}}</button>
+            <button class="stack-bar-text-btn" type="button" data-if="storage_selecting"
+                    data-event-click="storage_toggle_select()">{{i18n:common.cancel}}</button>
+          </div>
+          <div class="storage-seg row">
+            <button class="storage-seg-tab" type="button"
+                    data-class-storage-seg-tab--on="storage_tab == 'all'"
+                    data-event-click="storage_set_tab('all')">{{storage_tab_all_label}}</button>
+            <button class="storage-seg-tab" type="button"
+                    data-class-storage-seg-tab--on="storage_tab == 'picture'"
+                    data-event-click="storage_set_tab('picture')">{{storage_tab_picture_label}}</button>
+            <button class="storage-seg-tab" type="button"
+                    data-class-storage-seg-tab--on="storage_tab == 'video'"
+                    data-event-click="storage_set_tab('video')">{{storage_tab_video_label}}</button>
+            <button class="storage-seg-tab" type="button"
+                    data-class-storage-seg-tab--on="storage_tab == 'file'"
+                    data-event-click="storage_set_tab('file')">{{storage_tab_file_label}}</button>
+          </div>
+          <p class="storage-group-foot settings-choice-value-text" data-if="storage_list_empty">{{i18n:settings.storage.manage.nothing}}</p>
+          <div class="storage-grid" data-if="storage_cells.size > 0 || (storage_tab == 'all' && storage_files.size > 0)"
+               data-class-storage-busy="storage_busy">
+            <button data-for="cell, cell_index : storage_cells" class="storage-tile" type="button"
+                    data-attr-storage-cell="cell_index"
+                    data-class-storage-tile--video="cell.video"
+                    data-class-storage-tile--picked="cell.picked"
+                    data-event-click="storage_tap_cell(cell_index)">
+              <div class="storage-tile-frame">
+                <img class="storage-tile-image" data-if="cell.thumb != ''" data-attr-src="cell.thumb"/>
+              </div>
+              <svg class="storage-tile-play" data-if="cell.video" src="../icons/play.svg" width="14" height="14"></svg>
+              <span class="storage-tile-size">{{cell.size}}</span>
+              <div class="storage-check storage-tile-check" data-if="storage_selecting"
+                   data-class-storage-check--on="cell.picked">
+                <svg class="storage-check-icon" data-if="cell.picked" src="../icons/check.svg" width="12" height="12"></svg>
+              </div>
+            </button>
+            <button data-for="file, file_index : storage_files" class="storage-tile storage-tile--file" type="button"
+                    data-if="storage_tab == 'all'"
+                    data-attr-storage-file="file_index"
+                    data-class-storage-tile--picked="file.picked"
+                    data-event-click="storage_tap_file(file_index)">
+              <div class="storage-tile-frame storage-file-frame">
+                <img class="storage-file-cover" data-if="file.cover != ''" data-attr-src="file.cover"/>
+                <svg class="storage-file-icon" data-if="file.kind == 'audio' && file.cover == ''" src="../icons/v2/music.svg" width="30" height="30"></svg>
+                <svg class="storage-file-icon" data-if="file.kind != 'audio'" src="../icons/v2/file.svg" width="30" height="30"></svg>
+                <span class="storage-file-ext" data-if="file.kind == 'pdf'">PDF</span>
+                <span class="storage-file-name">{{file.tile_name}}</span>
+              </div>
+              <span class="storage-tile-size">{{file.size}}</span>
+              <div class="storage-check storage-tile-check" data-if="storage_selecting"
+                   data-class-storage-check--on="file.picked">
+                <svg class="storage-check-icon" data-if="file.picked" src="../icons/check.svg" width="12" height="12"></svg>
+              </div>
+            </button>
+          </div>
+          <div class="settings-row storage-group stack" data-if="storage_files.size > 0 && storage_tab != 'all'"
+               data-class-storage-busy="storage_busy">
+            <button data-for="file, file_index : storage_files" class="settings-choice-row storage-row row" type="button"
+                    data-attr-storage-file="file_index"
+                    data-event-click="storage_tap_file(file_index)">
+              <div class="storage-file-type" data-class-storage-file-type--cover="file.cover != ''">
+                <!-- A sound file plays here: play / pause in the badge (over its cover when it has one), the time
+                     under the name, a bar. -->
+                <img class="storage-audio-cover" data-if="file.cover != ''" data-attr-src="file.cover"/>
+                <span class="storage-file-type-text" data-if="!file.audio">{{file.ext}}</span>
+                <svg class="storage-audio-icon" data-if="file.audio && !file.playing" src="../icons/play.svg" width="14" height="14"></svg>
+                <svg class="storage-audio-icon" data-if="file.audio && file.playing" src="../icons/pause.svg" width="14" height="14"></svg>
+              </div>
+              <div class="storage-row-label stack">
+                <p class="settings-toggle-label storage-row-title">{{file.name}}</p>
+                <p class="settings-choice-value-text storage-row-sub">{{file.detail}}</p>
+                <div class="storage-audio-bar" data-if="file.progress != ''">
+                  <div class="storage-audio-fill" data-style-width="file.progress"></div>
+                </div>
+              </div>
+              <span class="settings-choice-value-text">{{file.size}}</span>
+              <div class="storage-check" data-if="storage_selecting" data-class-storage-check--on="file.picked">
+                <svg class="storage-check-icon" data-if="file.picked" src="../icons/check.svg" width="12" height="12"></svg>
+              </div>
+            </button>
+          </div>
+          <button class="btn btn-secondary storage-more" type="button" data-if="storage_has_more"
+                  data-event-click="storage_load_more()">{{i18n:settings.storage.manage.show_more}}</button>
+          <div class="storage-select-spacer" data-if="storage_selecting"></div>
+          <div class="settings-row storage-select-bar storage-select-bar--pinned row" data-if="storage_selecting">
+            <span class="settings-toggle-label storage-row-label">{{storage_selection_label}}</span>
+            <button class="btn btn-danger-soft storage-select-delete" type="button"
+                    data-class-storage-disabled="!storage_has_selection || storage_busy"
+                    data-event-click="storage_delete()">{{i18n:settings.storage.manage.delete}}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

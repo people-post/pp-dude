@@ -1,6 +1,8 @@
-// Me → Storage → Manage storage pages (DEV/PLAN-storage-manager.md ②③) with fake ports: the back steps per page,
+// Me → Storage → Manage storage pages (DEV/PLAN-storage-manager.md ②③) with fake ports: the pages pushed per step,
 // select mode, thumbnails only for the cells on the page, the delete confirmation and lock, and coalesced counts.
 #include "present/settings/StorageManagerController.h"
+
+#include "FakePageStack.h"
 
 #include "i18n/LocalizationService.h"
 #include "messaging/voice/AudioFilePlayer.h"
@@ -79,14 +81,8 @@ protected:
       later_.push_back(std::move(task));
     };
 
-    navigation_.push_local_back = [this](const std::string& id, std::function<void()> commit) {
-      ClearStep(id);
-      back_stack_.emplace_back(id, std::move(commit));
-    };
-    navigation_.clear_local_back = [this](const std::string& id) { ClearStep(id); };
-    navigation_.has_local_back = [this](const std::string& id) {
-      return std::any_of(back_stack_.begin(), back_stack_.end(), [&id](const auto& step) { return step.first == id; });
-    };
+    pages_.Bind(navigation_);
+    pages_.on_popped = [this](const std::string& key, const int page_id) { controller_.OnPagePopped(key, page_id); };
 
     feedback_.show_confirm = [this](const std::string& title, const std::string& message,
                                     std::function<void(bool)> on_result, const std::string& ok_label) {
@@ -97,22 +93,8 @@ protected:
     };
   }
 
-  void ClearStep(const std::string& id) {
-    back_stack_.erase(
-        std::remove_if(back_stack_.begin(), back_stack_.end(), [&id](const auto& step) { return step.first == id; }),
-        back_stack_.end());
-  }
-
-  /** The phone's back (header button, swipe, system back): the shell pops the top step and runs it. */
-  bool SystemBack() {
-    if (back_stack_.empty()) {
-      return false;
-    }
-    auto step = std::move(back_stack_.back());
-    back_stack_.pop_back();
-    step.second();
-    return true;
-  }
+  /** The stack's back (its button, a swipe, the system back, Escape): the top page goes. */
+  bool SystemBack() { return pages_.Back(); }
 
   std::vector<pbr::StoredAttachmentItem> items_;
   int list_calls_ = 0;
@@ -126,7 +108,7 @@ protected:
   std::function<void(const std::string&, const std::vector<uint8_t>&)> on_thumbnail_ready_;
   std::map<std::string, std::string> thumbnails_; // "thread|first hash byte" → path
   std::vector<std::function<void()>> later_;
-  std::vector<std::pair<std::string, std::function<void()>>> back_stack_;
+  pbr::FakePageStack pages_;
   std::string confirm_title_;
   std::string confirm_message_;
   std::string confirm_ok_label_;
@@ -163,64 +145,57 @@ TEST_F(StorageManagerControllerTest, EnteringStorageGoesBackToTheFirstPageAndDro
   ASSERT_EQ(controller_.Page(), "items");
   ASSERT_TRUE(controller_.Selecting());
   ASSERT_EQ(controller_.SelectedCount(), 1u);
-  ASSERT_EQ(back_stack_.size(), 3u);
+  ASSERT_EQ(pages_.Keys(), (std::vector<std::string>{"storage_manage", "storage_items"}))
+      << "select mode is the items page's own, no page of its own";
 
   controller_.Enter();
   EXPECT_EQ(controller_.Page(), "main");
   EXPECT_FALSE(controller_.Selecting());
   EXPECT_EQ(controller_.SelectedCount(), 0u);
-  EXPECT_TRUE(back_stack_.empty());
+  EXPECT_TRUE(pages_.pages.empty());
   EXPECT_EQ(list_calls_, 2) << "counted again on entering";
 }
 
-TEST_F(StorageManagerControllerTest, BackWhileSelectingLeavesSelectModeFirst) {
+TEST_F(StorageManagerControllerTest, EachDeeperPageIsAPushedPageAndItsBackGoesUpOne) {
   items_ = {Item("a", 1, "image/jpeg", 2 * kMiB)};
   controller_.Enter();
   controller_.OpenManage();
+  EXPECT_EQ(pages_.TopKey(), "storage_manage");
+  EXPECT_EQ(controller_.PageTitle("storage_manage"), "管理存储空间") << "the stack bar's title";
   controller_.OpenChat(0);
+  EXPECT_EQ(pages_.TopKey(), "storage_items");
+  EXPECT_EQ(controller_.PageTitle("storage_items"), "张三") << "the chat's name";
+  EXPECT_EQ(controller_.PageTitle("settings_section"), "") << "not Storage's";
+
+  // Selecting is the page's own: Cancel ends it, and the page stays.
   controller_.PickByLongPress(0); // a long press starts selecting with that cell picked
   ASSERT_TRUE(controller_.Selecting());
-  ASSERT_EQ(controller_.SelectedCount(), 1u);
   EXPECT_TRUE(controller_.Cells()[0].picked);
-
-  // Phone: the system back goes one step at a time.
-  ASSERT_TRUE(SystemBack());
-  EXPECT_EQ(controller_.Page(), "items");
+  controller_.ToggleSelect();
   EXPECT_FALSE(controller_.Selecting());
   EXPECT_FALSE(controller_.Cells()[0].picked);
+  EXPECT_EQ(controller_.Page(), "items");
+
+  // The stack's back (button, swipe, system back, Escape) goes up one page, a selection or not.
+  controller_.ToggleSelect();
   ASSERT_TRUE(SystemBack());
   EXPECT_EQ(controller_.Page(), "manage");
+  EXPECT_FALSE(controller_.Selecting());
   ASSERT_TRUE(SystemBack());
   EXPECT_EQ(controller_.Page(), "main");
   EXPECT_FALSE(SystemBack());
-
-  // Desktop: the page's own back button, the same order, and the shell's steps go with it.
-  controller_.OpenManage();
-  controller_.OpenChat(0);
-  controller_.ToggleSelect();
-  controller_.Back();
-  EXPECT_EQ(controller_.Page(), "items");
-  EXPECT_FALSE(controller_.Selecting());
-  EXPECT_EQ(back_stack_.size(), 2u);
-  controller_.Back();
-  EXPECT_EQ(controller_.Page(), "manage");
-  controller_.Back();
-  EXPECT_EQ(controller_.Page(), "main");
-  EXPECT_TRUE(back_stack_.empty());
 }
 
-TEST_F(StorageManagerControllerTest, LayoutSwitchKeepsThePageAndPutsItsBackStepsBack) {
+TEST_F(StorageManagerControllerTest, ResetClosesItsPagesWithoutTakingThemForABack) {
   items_ = {Item("a", 1, "image/jpeg", 2 * kMiB)};
   controller_.Enter();
   controller_.OpenManage();
   controller_.OpenChat(0);
-  controller_.ToggleSelect();
-  back_stack_.clear(); // the shell dropped its stack when the layout changed
-  controller_.RestoreBackStack();
-  EXPECT_EQ(controller_.Page(), "items");
-  ASSERT_EQ(back_stack_.size(), 3u);
-  EXPECT_EQ(back_stack_[0].first, "storage_manage");
-  EXPECT_EQ(back_stack_[2].first, "storage_select");
+  controller_.Reset();
+  EXPECT_TRUE(pages_.pages.empty());
+  EXPECT_EQ(controller_.Page(), "main");
+  controller_.OpenManage();
+  EXPECT_EQ(pages_.Keys(), (std::vector<std::string>{"storage_manage"})) << "open again from the first page";
 }
 
 TEST_F(StorageManagerControllerTest, ThumbnailsOnlyForTheCellsOnThePage) {
@@ -248,7 +223,7 @@ TEST_F(StorageManagerControllerTest, ThumbnailsOnlyForTheCellsOnThePage) {
   const uint64_t video_generation = thumbnail_requests_.back();
   EXPECT_NE(video_generation, generation);
 
-  controller_.Back();
+  ASSERT_TRUE(SystemBack());
   EXPECT_NE(std::find(cancelled_.begin(), cancelled_.end(), video_generation), cancelled_.end())
       << "leaving the page drops its jobs";
 }

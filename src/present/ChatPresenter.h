@@ -81,6 +81,8 @@ struct ChatSessionRow {
   int avatar_tone = 0;
   /** Local file of the person's cached profile photo (direct chats with a saved contact); empty: show the letter. */
   std::string icon_path;
+  /** A direct chat with someone who receives on a node, their own or a friend's: a small mark on the avatar. */
+  bool uses_node = false;
   /** The saved contact a direct chat is with; empty for anyone else, groups and the AI. */
   std::string contact_id;
 
@@ -399,6 +401,8 @@ public:
      * CR007). None = the text as stored.
      */
     std::function<std::string(const std::string& text)> prose;
+    /** Whether a person (by Account ID) receives on a node (NodeUsers); none: no mark. */
+    std::function<bool(const std::string& account_id)> uses_node;
   };
 
   ChatPresenter();

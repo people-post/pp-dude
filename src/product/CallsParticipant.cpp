@@ -1,5 +1,6 @@
 #include "product/CallsParticipant.h"
 
+#include "core/people/AccountKeyResolver.h"
 #include "core/types/Localized.h"
 
 #include "storage/ProfileStorage.h"
@@ -12,11 +13,16 @@
 #include "product/ProductStack.h"
 #include "common/runtime/AppRuntime.h"
 
+#include <algorithm>
 #include <memory>
 #include <utility>
 #include "product/types/Names.h"
 
 namespace pp::dude::product {
+
+bool OwnAccountDeviceOrUnknown(const std::optional<std::vector<std::string>>& devices, const std::string& peer_id) {
+  return !devices || std::ranges::find(*devices, peer_id) != devices->end();
+}
 
 namespace {
 
@@ -36,6 +42,20 @@ CallStackDeps MakeCallStackDeps(ConversationsHub& hub, ProductStack& session, Pr
   deps.account = profile.identity.get();
   deps.initiation_billing = profile.initiation_billing.get();
   deps.live_device = &session.Live(); // the device's live side, the session's (LS006)
+  // V070 4: the account's device list as kept (no lookup; the address disclosure's read, SessionMesh), read at each
+  // leg on the calls' owner. Read through the session: its resolver is there only while the profile is open.
+  deps.own_account_device = [&session, &profile](const std::string& peer_id) {
+    std::optional<std::vector<std::string>> devices;
+    AccountKeyResolver* account_keys = session.Runtimes().account_keys.get();
+    if (account_keys != nullptr && profile.identity) {
+      if (auto identity = profile.identity->Get(); identity && !identity->account_id.empty()) {
+        if (auto kept = account_keys->Kept(identity->account_id); kept && *kept) {
+          devices = (*kept)->devices;
+        }
+      }
+    }
+    return OwnAccountDeviceOrUnknown(devices, peer_id);
+  };
   if (hub.MeshMessagingOrNull()) {
     deps.delivery.send_control = [&hub](const std::string& peer_identity, const ThreadMessage& control,
                                         const bool urgent) -> Roe<void> {

@@ -511,6 +511,7 @@ Object ProfilePrefsToObject(const ProfilePreferences& prefs) {
     object.set("pin_digits", static_cast<int64_t>(*prefs.pin_digits));
   }
   object.set("recovery_phrase_seen", prefs.recovery_phrase_seen);
+  object.set("screen_protection", prefs.screen_protection);
   object.set("recovery_reminder_dismissals", static_cast<int64_t>(prefs.recovery_reminder_dismissals));
   object.set("recovery_reminder_dismissed_ms", prefs.recovery_reminder_dismissed_ms);
   object.set("composer_voice_mode_last", prefs.composer_voice_mode_last);
@@ -530,6 +531,7 @@ Object ProfilePrefsToObject(const ProfilePreferences& prefs) {
   object.set("show_advanced_settings", prefs.show_advanced_settings);
   object.set("onboarding_completed", prefs.onboarding_completed);
   object.set("ai_panel_intro_seen", prefs.ai_panel_intro_seen);
+  object.set("open_elsewhere_note_seen", prefs.open_elsewhere_note_seen);
   object.set("ai_dot_shown", prefs.ai_dot_shown);
   object.set("ai_dot_look", prefs.ai_dot_look);
   object.set("ai_dot_size", prefs.ai_dot_size);
@@ -588,6 +590,7 @@ void ProfilePrefsFromObject(const Object& object, ProfilePreferences& prefs) {
                          ? std::optional<int>(static_cast<int>(*pin_digits))
                          : std::nullopt;
   prefs.recovery_phrase_seen = object.getIf<bool>("recovery_phrase_seen").value_or(false);
+  prefs.screen_protection = object.getIf<bool>("screen_protection").value_or(kScreenProtectionDefault);
   prefs.recovery_reminder_dismissals =
       static_cast<int>(std::clamp<int64_t>(ReadI64(object, "recovery_reminder_dismissals").value_or(0), 0, 2));
   prefs.recovery_reminder_dismissed_ms =
@@ -634,6 +637,7 @@ void ProfilePrefsFromObject(const Object& object, ProfilePreferences& prefs) {
   prefs.show_advanced_settings = object.getIf<bool>("show_advanced_settings").value_or(false);
   prefs.onboarding_completed = object.getIf<bool>("onboarding_completed").value_or(false);
   prefs.ai_panel_intro_seen = object.getIf<bool>("ai_panel_intro_seen").value_or(false);
+  prefs.open_elsewhere_note_seen = object.getIf<bool>("open_elsewhere_note_seen").value_or(false);
   prefs.ai_dot_shown = object.getIf<bool>("ai_dot_shown").value_or(true);
   if (auto look = object.getString("ai_dot_look")) {
     prefs.ai_dot_look = *look;

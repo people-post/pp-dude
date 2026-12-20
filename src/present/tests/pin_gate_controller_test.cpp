@@ -20,6 +20,7 @@
 #include <cstdint>
 
 #include <optional>
+#include <random>
 #include <string>
 #include <tuple>
 #include "common/PbrCompat.h"
@@ -1631,7 +1632,7 @@ namespace {
 std::filesystem::path UniqueDir(const std::string& stem) {
   return std::filesystem::temp_directory_path() /
          (stem + "_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "_" +
-          std::to_string(reinterpret_cast<std::uintptr_t>(&stem)));
+          std::to_string(reinterpret_cast<std::uintptr_t>(&stem)) + "_" + std::to_string(std::random_device{}()));
 }
 } // namespace
 

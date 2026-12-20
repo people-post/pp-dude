@@ -1,16 +1,19 @@
 // Which finger events the avatar crop page takes before the UI library sees them (PLAN-avatar-edit items 9 and 12),
 // driven through SdlAppEvents::PreProcess with fake SDL events.
 #include "platform/ui/SdlAppEvents.h"
-#include "present/avatar/AvatarCropSdlTouch.h"
+#include "present/touch/SurfaceTouchSdl.h"
+#include "view/avatar/AvatarCropFrame.h"
 
 #include <gtest/gtest.h>
+
+#include <optional>
 
 namespace pbr {
 namespace {
 
 // A 1000 x 2000 px window at 2 px per dp: 500 x 1000 dp. The crop element is x 0..500, y 100..800 dp.
-CropTouchSpace Space() {
-  CropTouchSpace s;
+TouchSpace Space() {
+  TouchSpace s;
   s.window_w_px = 1000.0f;
   s.window_h_px = 2000.0f;
   s.px_per_dp = 2.0f;
@@ -32,11 +35,21 @@ SDL_Event Finger(const Uint32 type, const uint64_t id, const float x_dp, const f
   return e;
 }
 
+// What the crop page does once per frame: take the summed movement, apply it.
+bool Apply(SurfaceTouch& touch, AvatarCropFrame& frame) {
+  const std::optional<FingerGestureDelta> moved = touch.Take();
+  if (!moved) {
+    return false;
+  }
+  frame.ApplyGesture(*moved);
+  return true;
+}
+
 class CropTouchRoutingTest : public ::testing::Test {
 protected:
   void SetUp() override {
     SdlAppEvents::SetFingerHandler(
-        [this](ui::Context*, const SDL_Event& e) { return FeedAvatarCropTouch(touch, e, Space()); });
+        [this](ui::Context*, const SDL_Event& e) { return FeedSurfaceTouch(touch, e, Space()); });
   }
   void TearDown() override { SdlAppEvents::SetFingerHandler({}); }
 
@@ -45,7 +58,7 @@ protected:
     bool propagate = true;
     return SdlAppEvents::PreProcess(nullptr, e, propagate);
   }
-  AvatarCropTouch touch;
+  SurfaceTouch touch;
 };
 
 TEST_F(CropTouchRoutingTest, ADownInsideTheElementIsOwnedAndItsMotionAndUpAreSwallowed) {
@@ -85,7 +98,7 @@ TEST_F(CropTouchRoutingTest, CanceledAndTheWindowLosingFocusForgetEveryFinger) {
   SDL_zero(lost);
   lost.type = SDL_EVENT_WINDOW_FOCUS_LOST;
   // Straight to the touch (through PreProcess these events also move the app's global foreground / focus state).
-  EXPECT_FALSE(FeedAvatarCropTouch(touch, lost, Space())); // the event itself still goes on
+  EXPECT_FALSE(FeedSurfaceTouch(touch, lost, Space())); // the event itself still goes on
   EXPECT_FALSE(touch.Tracking());
   // The finger that was down is unknown now: its motion passes, nothing jumps.
   EXPECT_FALSE(Swallowed(Finger(SDL_EVENT_FINGER_MOTION, 1, 300, 420)));
@@ -94,7 +107,7 @@ TEST_F(CropTouchRoutingTest, CanceledAndTheWindowLosingFocusForgetEveryFinger) {
   SDL_Event background;
   SDL_zero(background);
   background.type = SDL_EVENT_WILL_ENTER_BACKGROUND;
-  EXPECT_FALSE(FeedAvatarCropTouch(touch, background, Space()));
+  EXPECT_FALSE(FeedSurfaceTouch(touch, background, Space()));
   EXPECT_FALSE(touch.Tracking());
 }
 
@@ -122,9 +135,9 @@ TEST_F(CropTouchRoutingTest, OneFingerDragPansOnceWhenAppliedAndTwoFingersSumToO
   ASSERT_TRUE(Swallowed(Finger(SDL_EVENT_FINGER_DOWN, 1, 250, 450)));
   Swallowed(Finger(SDL_EVENT_FINGER_MOTION, 1, 260, 450));
   Swallowed(Finger(SDL_EVENT_FINGER_MOTION, 1, 270, 450));
-  EXPECT_TRUE(touch.Apply(frame));
+  EXPECT_TRUE(Apply(touch, frame));
   EXPECT_NE(frame.centre().x, before.x);
-  EXPECT_FALSE(touch.Apply(frame)) << "what was summed is applied once";
+  EXPECT_FALSE(Apply(touch, frame)) << "what was summed is applied once";
 }
 
 TEST_F(CropTouchRoutingTest, ATwoFingerTwistAtScaleOneLeavesTheScaleAlone) {
@@ -136,7 +149,7 @@ TEST_F(CropTouchRoutingTest, ATwoFingerTwistAtScaleOneLeavesTheScaleAlone) {
   const float s = 0.5f * 50.0f;
   Swallowed(Finger(SDL_EVENT_FINGER_MOTION, 1, 250 - c, 450 - s));
   Swallowed(Finger(SDL_EVENT_FINGER_MOTION, 2, 250 + c, 450 + s));
-  EXPECT_TRUE(touch.Apply(frame));
+  EXPECT_TRUE(Apply(touch, frame));
   EXPECT_NEAR(frame.scale(), 1.0, 1e-4);
   EXPECT_NEAR(frame.theta(), 0.5235988, 1e-3);
 }
@@ -152,11 +165,11 @@ TEST_F(CropTouchRoutingTest, ApplyingBeforePausingKeepsTheLastMovementAndPausing
     Swallowed(Finger(SDL_EVENT_FINGER_DOWN, 1, 250, 450));
     Swallowed(Finger(SDL_EVENT_FINGER_MOTION, 1, 270, 450));
     if (apply_first) {
-      touch.Apply(frame);
+      Apply(touch, frame);
       touch.SetPaused(true);
     } else {
       touch.SetPaused(true);
-      touch.Apply(frame);
+      Apply(touch, frame);
     }
     return before;
   };

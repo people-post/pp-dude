@@ -66,13 +66,9 @@ constexpr float kButtonSwell = 1.12f;
 constexpr float kFieldSwell = 1.03f;
 
 constexpr Pressable kPressables[] = {
-    {"round button", "back", "face", kButtonSwell},
-    {"Send", "send", "send", kButtonSwell},
-    {"microphone", "mic", "mic", kButtonSwell},
-    {"message box", "pill", "pill", kFieldSwell},
-    {"search bar", "search", "search", kFieldSwell},
-    {"picker search", "picker-search", "picker-search", kFieldSwell},
-    {"contacts search", "contacts-search", "contacts-search", kFieldSwell},
+    {"round button", "back", "face", kButtonSwell},  {"Send", "send", "send", kButtonSwell},
+    {"microphone", "mic", "mic", kButtonSwell},      {"message box", "pill", "pill", kFieldSwell},
+    {"search bar", "search", "search", kFieldSwell}, {"picker search", "picker-search", "picker-search", kFieldSwell},
 };
 
 class PressFixture : public testing::Test {
@@ -106,11 +102,10 @@ protected:
         "</div></div>"
         "<div class=\"prompt-composer prompt-composer--disabled\"><div class=\"prompt-composer-pill\" "
         "id=\"pill-off\"></div></div></div>"
-        // The search bars: Chats / Contacts / New chat (a bar holding the icon and the input), the people picker's
-        // and the desktop-style contacts field.
+        // The search bars: Chats / Contacts / New chat (a bar holding the icon and the input) and the people
+        // picker's field.
         "<div class=\"chat-search\" id=\"search\"><input class=\"chat-search-input\" type=\"text\"/></div>"
         "<input class=\"field people-picker-search-field\" type=\"text\" id=\"picker-search\"/>"
-        "<input class=\"field contacts-search-field\" type=\"text\" id=\"contacts-search\"/>"
         "</div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);
     ASSERT_NE(document, nullptr);

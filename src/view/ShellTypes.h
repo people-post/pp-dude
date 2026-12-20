@@ -20,7 +20,9 @@ enum class ChatsLink { Unknown, Offline, Connecting, Online };
 
 enum class PaneRole { Primary, Secondary, Auxiliary, Transient };
 
-enum class LayoutMode { Compact, Expanded };
+/** How a tab's column shows its stack (projects/adaptive-layout AL003): split from 700dp (the first page beside the top
+ *  one), stacked under it (one page at a time). */
+enum class ColumnLayout { Stacked, Split };
 
 enum class NavTab { Home, Sessions, Contacts, Me };
 inline constexpr std::size_t kNavTabCount = 4;
@@ -70,8 +72,6 @@ struct CompactChromeFrost {
 enum class ToastDuration { Short, Long };
 
 struct ShellConfig {
-  float compact_breakpoint_dp = 768.f;
-  float nav_rail_width_dp = 72.f;
   float secondary_width_dp = 240.f;
   float auxiliary_width_dp = 320.f;
   float toolbar_height_dp = 48.f;
@@ -170,11 +170,6 @@ struct PaneSpec {
    */
   bool full_screen = false;
   /**
-   * PushTransient on phones: the tab bar does not show over this page nor over anything pushed on it (projects/nav-stacks
-   * NV008; a chat hides it too). Other pushed pages have the tab bar drawn over them, and end above it.
-   */
-  bool hides_tab_bar = false;
-  /**
    * PushLayer on phones, a page sheet whose view draws its own bar with a Cancel at the left (a sheet with steps,
    * projects/nav-stacks § 4): the shell leaves out its close button. Desktop is unchanged.
    */
@@ -199,6 +194,8 @@ struct BottomChromeSpec {
 struct PaneState {
   PaneSpec spec;
   int id = 0;
+  /** Shown for a pick in a list (ShellHost::ShowPage): beside the list, it needs no back of its own. */
+  bool picked = false;
 };
 
 /** What a tab's stack holds over the tab's own page (projects/nav-stacks DESIGN § 2). */
@@ -208,9 +205,6 @@ enum class NavEntryKind {
   Chat,
   /** A page pushed over the tab (ShellHost::PushTransient). */
   Page,
-  /** A settings section, or a page opened inside one, drawn by the view under it (settings.rml); popping it puts
-   *  that view back (ShellHost::PushLocalBack). */
-  Section,
 };
 
 struct NavEntry {
@@ -220,9 +214,6 @@ struct NavEntry {
   /** Page: the pushed page. Its id is the route's key: the page's owner keeps what the page shows under it and shows it
    *  again when told (ShellHost::SetOnPageShown). */
   PaneState page;
-  /** Section: its id (settings_detail, settings_subpage, …) and what puts the view under it back. */
-  std::string section;
-  std::function<void()> pop_section;
 };
 
 /**
@@ -241,9 +232,6 @@ public:
   /** The page the top page covers; null when the chat or the tab's page is under it. */
   const PaneState* PageUnderTopPage() const;
   bool HasPage(int id) const;
-  bool HasSection(std::string_view id) const;
-  /** The top entry when it is a section. */
-  const NavEntry* TopSection() const;
 
   /** The chat's thread ("" with no chat). */
   std::string ChatThread() const;
@@ -252,15 +240,12 @@ public:
   bool OpenChat(std::string thread_id = {});
   bool CloseChat();
   void PushPage(PaneState page);
-  /** Takes the top page off, with the sections opened inside it (they belong to its view). */
+  /** Takes entries `from` to the top off, bottom first (a layout change moves them to another tab's stack). */
+  std::vector<NavEntry> Split(std::size_t from);
+  /** Puts `entries` on top, bottom first. */
+  void Append(std::vector<NavEntry> entries);
+  /** Takes the top page off. */
   std::optional<PaneState> PopPage();
-  /** Pushes a section on top; one with this id already on the stack moves there. */
-  void PushSection(std::string id, std::function<void()> pop);
-  bool RemoveSection(std::string_view id);
-  /** Takes the top entry off when it is a section. */
-  std::optional<NavEntry> PopSection();
-  /** Drops the sections, leaving the chat and the pages. */
-  void DropSections();
 
 private:
   std::vector<NavEntry> entries_;
@@ -589,6 +574,19 @@ enum class CallPicture {
   FillWindow = 3,
 };
 
+/**
+ * The call's audio output control: none (the device has one output), the speaker toggle (the built-in earpiece and
+ * loudspeaker only), or the Audio menu (a headset, Bluetooth or another output is there too).
+ */
+enum class CallOutputControl { None, Toggle, Menu };
+
+/** One output in the Audio menu: its kind (earpiece, speaker, wired, bluetooth, other) and whether the call is heard there. */
+struct CallOutputEntry {
+  std::string kind;
+  bool current = false;
+  bool operator==(const CallOutputEntry&) const = default;
+};
+
 /** Active in-call chrome. */
 struct CallInProgressState {
   bool active = false;
@@ -643,8 +641,11 @@ struct CallInProgressState {
   bool show_retry = false;
   /** An outgoing call still ringing: the phone shows a labelled Cancel (ShowsCancelCall). */
   bool calling = false;
-  /** Phone-like devices: earpiece / speakerphone toggle. */
-  bool show_speaker = false;
+  /** Which output control shows (CallOutputControlFor); `outputs` lists the Audio menu's entries, the OS's order. */
+  CallOutputControl output_control = CallOutputControl::None;
+  std::vector<CallOutputEntry> outputs;
+  /** The call's mic has picked up no sound for a while, unmuted and not on hold (CallMediaDecision::mic_silent). */
+  bool mic_silent = false;
   /** Hide Camera when video disallowed, encoder missing, or hop A↑ too small for video_lo. */
   bool show_camera = true;
   /** Phones with the camera on: switch front / rear camera. */
@@ -806,13 +807,13 @@ struct ShellState {
   /** The new device's link page on a desktop computer: the window is wide enough for the code beside the steps
    *  (QrDisplay.h LinkComputerLayoutFor; ShellHost refreshes it when the window is resized). */
   bool link_two_columns = false;
-  LayoutMode layout_mode = LayoutMode::Expanded;
-  ui::String layout_mode_str = "expanded";
+  /** The window has the tab rail; the capsule without (ShellLayout::ApplyWindowWidth, AL001). */
+  bool rail = true;
+  /** The column's presentation (AL003). */
+  ColumnLayout column_layout = ColumnLayout::Split;
+  ui::String column_layout_str = "split";
   NavTab nav_tab = NavTab::Home;
   ui::String nav_tab_str = "home";
-  /** Phone Settings: a secret page is pushed over a section (Security > Move to a new device). It keeps the tab bar
-   *  off (SettingsController sets it through the navigation ports). */
-  bool secret_page_open = false;
   std::vector<PaneState> panes;
   /**
    * Each tab's stack, indexed by NavTab (ShellLayout::Stack): the phone's chat, the pages pushed over the tab and the
@@ -857,8 +858,6 @@ struct ShellState {
   bool chats_receiving = false;
   /** Expanded layout only: auxiliary pane width (dp, clamped by ShellLayout). */
   int auxiliary_width_dp = 320;
-
-  ui::String primary_pane_key;
 
   ui::String banner_message;
   /** Files are being dragged over the chat: the overlay on the chat pane says what dropping would do (ShellHost::SetDropHint). */
@@ -955,6 +954,8 @@ struct ShellState {
   NavBadgeState nav_badges;
 
   float shell_width_dp = 1280.f;
+  /** The column's width: the window beside the rail (ShellLayout::ApplyWindowWidth). */
+  float column_width_dp = 1280.f - 64.f;
   /**
    * #166: the dropped call chip's last top, the place it was for, and the layer / chip heights in dp (ShellHost, from
    * ShellCallChromeGesture and the laid-out elements; each kept until a newer one is known). The chip's markup puts a

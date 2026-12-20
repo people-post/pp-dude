@@ -688,6 +688,16 @@ bool IsShown(ui::Element* element) {
   return element->GetBox().GetSize(ui::BoxArea::Border).x > 0.f;
 }
 
+ui::Element* ShownOrFirst(ui::ElementDocument* document, const char* selector) {
+  ui::ElementList found;
+  document->QuerySelectorAll(found, selector);
+  const auto shown = std::find_if(found.begin(), found.end(), IsShown);
+  if (shown != found.end()) {
+    return *shown;
+  }
+  return found.empty() ? nullptr : found.front();
+}
+
 struct Edges {
   float left, top, right, bottom;
 };
@@ -717,12 +727,14 @@ protected:
     const std::string body = LocalizationService::Instance().LocalizeText(ViewCatalog::LoadBody("picture_send"));
     ASSERT_FALSE(body.empty());
     ASSERT_EQ(body.find("{{include:"), std::string::npos);
-    const std::string rml = "<rml><head><style>" + ReadAll(AssetPath("themes/components.rcss")) +
-                            ReadAll(AssetPath("themes/colors-light.rcss")) +
-                            "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-                            "<div style=\"position: absolute; top: 0; left: 0; width: " +
-                            std::to_string(width()) + "dp; height: " + std::to_string(kHeight) +
-                            "dp; padding: 47dp 0 34dp 0; box-sizing: border-box;\">" + body + "</div></body></rml>";
+    const std::string rml =
+        "<rml><head><style>" + ReadAll(AssetPath("themes/components.rcss")) +
+        ReadAll(AssetPath("themes/colors-light.rcss")) +
+        "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
+        "<div id=\"shell-columns\" class=\"shell-columns column--narrow\"><div style=\"position: absolute; top: 0; "
+        "left: 0; width: " +
+        std::to_string(width()) + "dp; height: " + std::to_string(kHeight) +
+        "dp; padding: 47dp 0 34dp 0; box-sizing: border-box;\">" + body + "</div></div></body></rml>";
     document_ = context_->LoadDocumentFromMemory(rml);
     ASSERT_NE(document_, nullptr);
     document_->Show();
@@ -746,11 +758,8 @@ protected:
       context_->Update();
     }
   }
-  ui::Element* One(const char* selector) {
-    ui::ElementList found;
-    document_->QuerySelectorAll(found, selector);
-    return found.empty() ? nullptr : found.front();
-  }
+  /** The shown one (a part the view writes twice has one copy hidden by the column's class), else the first. */
+  ui::Element* One(const char* selector) { return ShownOrFirst(document_, selector); }
   /** The elements of the page that are shown (a data-if / data-for template that is hidden has no box). */
   size_t Count(const char* selector) {
     ui::ElementList found;
@@ -1074,6 +1083,9 @@ TEST_P(PictureSendPageTest, TheOriginalControlIsOnThePageForAChatAndNotForTheAss
   Frames();
   EXPECT_EQ(Count(".ps-original"), 1U);
   EXPECT_EQ(Count(".ps-send"), 1U);
+  EXPECT_EQ(Count(".ps-send-round"), 0U) << "a phone's stacked page has the full-width Send, not the round one";
+  EXPECT_EQ(Count(".ps-cancel"), 0U) << "nor a split column's Cancel";
+  EXPECT_EQ(Count(".ps-x"), 0U);
   queue_ = std::make_unique<PictureSendQueue>("ai-origin", AttachmentLimits{}, QueuePorts(fakes_));
   controller_.CloseForExit();
   fakes_.allow_original = false;
@@ -1156,7 +1168,9 @@ TEST_P(PictureSendPageTest, TappingASmallPictureShowsItAndTheBackAndSendButtonsA
 // ---- how the chat screen wires the page (the screen cannot be built in a unit test: source pins) --------------
 
 std::string ControllerSource() {
-  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
+  return ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp") +
+         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/AttachmentSends.cpp") +
+         ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/PictureSends.cpp");
 }
 
 std::string BodyOf(const std::string& source, const std::string& signature) {
@@ -1168,7 +1182,7 @@ std::string BodyOf(const std::string& source, const std::string& signature) {
   return source.substr(start, end == std::string::npos ? std::string::npos : end - start);
 }
 
-// The wide window (views/picture_send_wide.rml): a tray rising from the composer's place at the bottom of the
+// A split column (views/picture_send.rml under .column--wide): a tray rising from the composer's place at the bottom of the
 // conversation column. The real page, the real stylesheets, in the shell's frame at computer-window sizes. The harness
 // has what the shell has around it: a conversation column (`#chat-pane`) to the right of the rail and the list, and the
 // frame placed over exactly that column (ShellHost::ApplySafeAreaLayout sets its left and right).
@@ -1177,13 +1191,16 @@ constexpr int kRailAndListDp = 320;
 std::string WideTrayPage(const std::string& body, const int width, const int height, const bool frost) {
   const std::string size = "width: " + std::to_string(width) + "dp; height: " + std::to_string(height) + "dp;";
   const std::string left = std::to_string(kRailAndListDp) + "dp";
-  return "<div class=\"shell-body shell-body--wide\" style=\"position: absolute; top: 0; left: 0; " + size +
-         "\"><div id=\"chat-pane\" style=\"position: absolute; top: 0; bottom: 0; right: 0; left: " + left +
+  return "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; " + size +
+         "\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div id=\"chat-pane\" style=\"position: "
+         "absolute; top: 0; "
+         "bottom: 0; right: 0; left: " +
+         left +
          ";\"></div><div class=\"shell-layer shell-layer-overlay\"><div class=\"shell-scrim "
          "shell-scrim--picture_send\">"
          "</div><div class=\"shell-frame shell-frame--picture_send" +
          std::string(frost ? " shell-frame--frost" : "") + "\" style=\"left: " + left +
-         "; right: 0dp;\"><div class=\"shell-overlay-body\">" + body + "</div></div></div></div>";
+         "; right: 0dp;\"><div class=\"shell-overlay-body\">" + body + "</div></div></div></div></div>";
 }
 
 class PictureSendWidePageTest : public PictureSendControllerTest,
@@ -1203,13 +1220,11 @@ protected:
     context_ = ui::CreateContext("picture-send-wide-test", {width(), height()});
     ASSERT_NE(context_, nullptr);
     ASSERT_TRUE(controller_.RegisterModel(context_));
-    ASSERT_NE(ViewCatalog::KeyForLayout("picture_send", true), "picture_send") << "the wide page is registered";
-    const std::string body = LocalizationService::Instance().LocalizeText(
-        ViewCatalog::LoadBody(ViewCatalog::KeyForLayout("picture_send", true)));
+    const std::string body = LocalizationService::Instance().LocalizeText(ViewCatalog::LoadBody("picture_send"));
     ASSERT_FALSE(body.empty());
     ASSERT_EQ(body.find("{{include:"), std::string::npos);
     const std::string rml = "<rml><head><style>" + ReadAll(AssetPath("themes/components.rcss")) +
-                            ReadAll(AssetPath("themes/wide.rcss")) + ReadAll(AssetPath("themes/colors-light.rcss")) +
+                            ReadAll(AssetPath("themes/rail.rcss")) + ReadAll(AssetPath("themes/colors-light.rcss")) +
                             "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">" +
                             WideTrayPage(body, width(), height(), /*frost=*/true) + "</body></rml>";
     document_ = context_->LoadDocumentFromMemory(rml);
@@ -1235,11 +1250,8 @@ protected:
       context_->Update();
     }
   }
-  ui::Element* One(const char* selector) {
-    ui::ElementList found;
-    document_->QuerySelectorAll(found, selector);
-    return found.empty() ? nullptr : found.front();
-  }
+  /** The shown one (a part the view writes twice has one copy hidden by the column's class), else the first. */
+  ui::Element* One(const char* selector) { return ShownOrFirst(document_, selector); }
   void Fill(const int count) {
     for (int i = 0; i < count; ++i) {
       Arrive("p" + std::to_string(i) + ".jpg", 2 * kMb);
@@ -1457,16 +1469,17 @@ protected:
     context_ = ui::CreateContext("picture-send-desktop-test", {width(), height()});
     ASSERT_NE(context_, nullptr);
     ASSERT_TRUE(controller_.RegisterModel(context_));
-    const std::string key = GetParam().wide ? ViewCatalog::KeyForLayout("picture_send", true) : "picture_send";
-    const std::string body = LocalizationService::Instance().LocalizeText(ViewCatalog::LoadBody(key));
+    const std::string body = LocalizationService::Instance().LocalizeText(ViewCatalog::LoadBody("picture_send"));
     ASSERT_FALSE(body.empty());
     ASSERT_EQ(body.find("{{include:"), std::string::npos);
-    const std::string sheets = ReadAll(AssetPath("themes/components.rcss")) + ReadAll(AssetPath("themes/wide.rcss")) +
+    const std::string sheets = ReadAll(AssetPath("themes/components.rcss")) + ReadAll(AssetPath("themes/rail.rcss")) +
                                ReadAll(AssetPath("themes/colors-light.rcss"));
     const std::string size = "width: " + std::to_string(width()) + "dp; height: " + std::to_string(height()) + "dp;";
-    const std::string page = GetParam().wide ? WideTrayPage(body, width(), height(), /*frost=*/false)
-                                             : "<div style=\"position: absolute; top: 0; left: 0; " + size +
-                                                   " box-sizing: border-box;\">" + body + "</div>";
+    const std::string page =
+        GetParam().wide ? WideTrayPage(body, width(), height(), /*frost=*/false)
+                        : "<div id=\"shell-columns\" class=\"shell-columns column--narrow\"><div style=\"position: "
+                          "absolute; top: 0; left: 0; " +
+                              size + " box-sizing: border-box;\">" + body + "</div></div>";
     document_ = context_->LoadDocumentFromMemory(
         "<rml><head><style>" + sheets +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">" + page + "</body></rml>");
@@ -1492,11 +1505,8 @@ protected:
       context_->Update();
     }
   }
-  ui::Element* One(const char* selector) {
-    ui::ElementList found;
-    document_->QuerySelectorAll(found, selector);
-    return found.empty() ? nullptr : found.front();
-  }
+  /** The shown one (a part the view writes twice has one copy hidden by the column's class), else the first. */
+  ui::Element* One(const char* selector) { return ShownOrFirst(document_, selector); }
   size_t Count(const char* selector) {
     ui::ElementList found;
     document_->QuerySelectorAll(found, selector);
@@ -1670,24 +1680,22 @@ TEST(PictureSendWiringPinTest, EveryExitClosesThePageBeforeTheQueueLeaves) {
   // Lock (Update), chat deleted, sign-out and teardown: the page's own close first, so it is not a Back that would put
   // the text back; then the queue's exit.
   const std::string update = BodyOf(source, "void ChatController::Update(");
-  const size_t locked = update.find("picture_queue_->Locked();");
+  const size_t locked = update.find("pictures_.OnLocked();");
   ASSERT_NE(locked, std::string::npos);
-  const size_t close_on_lock = update.find("picture_send_.CloseForExit();");
+  const size_t close_on_lock = update.find("pictures_.Page().CloseForExit();");
   ASSERT_NE(close_on_lock, std::string::npos);
   EXPECT_LT(close_on_lock, locked);
-  EXPECT_NE(update.find("picture_send_.Update();"), std::string::npos) << "the picture is fitted again each frame";
-  size_t at = 0;
-  int exits = 0;
-  while ((at = source.find("picture_queue_->SignedOut();", at)) != std::string::npos) {
-    EXPECT_NE(source.substr(at > 200 ? at - 200 : 0, 200).find("picture_send_.CloseForExit();"), std::string::npos);
-    ++exits;
-    at += 10;
-  }
-  EXPECT_EQ(exits, 2) << "the profile reset and the teardown";
-  const size_t deleted = source.find("picture_queue_->ChatDeleted();");
-  ASSERT_NE(deleted, std::string::npos);
-  EXPECT_NE(source.substr(deleted > 250 ? deleted - 250 : 0, 250).find("picture_send_.CloseForExit();"),
+  EXPECT_NE(update.find("pictures_.Page().Update();"), std::string::npos) << "the picture is fitted again each frame";
+  // The profile reset and the teardown both leave through ForgetAll: the page first, then the queue.
+  EXPECT_NE(BodyOf(source, "void ChatController::OnProfileDataReset(").find("pictures_.ForgetAll();"),
             std::string::npos);
+  EXPECT_NE(BodyOf(source, "void ChatController::Shutdown(").find("pictures_.ForgetAll();"), std::string::npos);
+  const std::string forget = BodyOf(source, "void PictureSends::ForgetAll(");
+  ASSERT_NE(forget.find("queue_->SignedOut();"), std::string::npos);
+  EXPECT_LT(forget.find("page_.CloseForExit();"), forget.find("queue_->SignedOut();"));
+  const std::string deleted = BodyOf(source, "void PictureSends::OnChatDeleted(");
+  ASSERT_NE(deleted.find("queue_->ChatDeleted();"), std::string::npos);
+  EXPECT_LT(deleted.find("page_.CloseForExit();"), deleted.find("queue_->ChatDeleted();"));
 }
 
 TEST(PictureSendWiringPinTest, PendingRowsAreAddressedByIdDuringABatch) {
@@ -1716,12 +1724,12 @@ TEST(PictureSendWiringPinTest, PendingRowsAreAddressedByIdDuringABatch) {
 }
 
 TEST(PictureSendWiringPinTest, EveryPictureOfAPickIsCheckedWhenItArrives) {
-  const std::string arrive = BodyOf(ControllerSource(), "void ChatController::OnPhotoBatchItem(");
+  const std::string arrive = BodyOf(ControllerSource(), "void PictureSends::OnPhotoBatchItem(");
   ASSERT_FALSE(arrive.empty());
-  EXPECT_NE(arrive.find("!MessagingReady()"), std::string::npos) << "the live lock check";
-  EXPECT_NE(arrive.find("batch.session != messaging_session_"), std::string::npos);
-  EXPECT_NE(arrive.find("!picks_.IsCurrent(pick_serial)"), std::string::npos);
-  EXPECT_NE(arrive.find("batch.thread_id != ActiveThreadId()"), std::string::npos) << "the chat it was picked in";
+  EXPECT_NE(arrive.find("!host_.MessagingReady()"), std::string::npos) << "the live lock check";
+  EXPECT_NE(arrive.find("batch.session != host_.MessagingSession()"), std::string::npos);
+  EXPECT_NE(arrive.find("!sends_.PickCurrent(pick_serial)"), std::string::npos);
+  EXPECT_NE(arrive.find("batch.thread_id != host_.ActiveThreadId()"), std::string::npos) << "the chat it was picked in";
   EXPECT_NE(arrive.find("drop(path)"), std::string::npos) << "a refused picture's copy is released";
   EXPECT_EQ(arrive.find("picked_picture"), std::string::npos) << "the batch never goes through the single-pick path";
 }

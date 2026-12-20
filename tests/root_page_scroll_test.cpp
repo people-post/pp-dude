@@ -1,5 +1,6 @@
-// The phone's root pages (Home's minimal page, Chats, Me: the `root-scroll` scroller) move under a finger and spring back even when
-// everything on them fits, as Me does on a phone where its list is a little taller than the screen. Real stylesheets
+// The phone's root pages (Home's minimal page, Chats, Me: the `root-scroll` scroller), a chat's transcript and the
+// pushed pages (the `nav-bar-scroll` scroller: a file read in the app, a settings page) move under a finger and spring
+// back even when everything on them fits, as Me does on a phone where its list is a little taller than the screen. Real stylesheets
 // and the pages' own markup at a phone's size, a finger driven through the context; a wheel never moves a page that
 // fits, and the desktop keeps plain overflow.
 #include "view/shell/ShellDrawerOpenGesture.h"
@@ -97,6 +98,20 @@ std::vector<RootPage> Pages(const std::string& filler = "") {
        "<div class=\"settings-panel stack\">" +
            Part("settings.rml", "<div class=\"settings-list-view root-scroll\"", "<div class=\"group-card\">") +
            "</div>" + filler + "<div class=\"tab-bar-clear\"></div></div></div>"},
+      // A chat pushed over Chats: its transcript in the phone's chat overlay (ShellLayoutRml), a few messages or many.
+      {"Chat", "messages",
+       "<div class=\"shell-chat-overlay\"><div class=\"shell-pane-body\"><div class=\"chat-panel stack\">"
+       "<div class=\"chat-messages-wrap\"><div id=\"chat-messages\" class=\"messages\">"
+       "<div class=\"message-row\"><p>Words</p></div>" +
+           filler + "</div></div></div></div></div>"},
+      // Pushed pages: a file read in the app (one line of text, or a long file) and a settings page.
+      {"Document", "document-page",
+       "<div class=\"document-page nav-bar-scroll\"><p class=\"document-block\">Words</p>" + filler + "</div>"},
+      {"Settings page", "settings-detail-body",
+       "<div style=\"display: flex; flex-direction: column; height: 100%;\">"
+       "<div class=\"settings-detail-body nav-bar-scroll stack\">"
+       "<div class=\"settings-section stack\"><p>Words</p></div>" +
+           filler + "</div></div>"},
   };
 }
 
@@ -126,9 +141,9 @@ protected:
       return nullptr;
     }
     context->ActivateTheme("light", true);
-    const std::string layer = compact ? "shell-layer-compact" : "shell-body--wide";
+    const std::string layer = compact ? "shell-layer-compact" : "shell-body--rail";
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-                            Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
+                            Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
                             "</style></head><body style=\"padding: 0;\"><div class=\"" + layer +
                             "\" style=\"position: absolute; top: 0; left: 0; width: " + std::to_string(kWidth) +
                             "dp; height: " + std::to_string(kHeight) + "dp;\">" + page.rml + "</div></body></rml>";

@@ -109,7 +109,12 @@ protected:
     tab = at;
     // The bindings the phone branch reads (ShellHost's window model has them all).
     ASSERT_TRUE(DataModelHost::Instance().Register(context, "window", [this](ui::DataModelConstructor& ctor) {
-      ctor.Bind("layout_mode", &layout_mode);
+      ctor.Bind("column_layout", &column_layout);
+      ctor.Bind("rail", &rail);
+      ctor.Bind("sidebar_collapsed", &sidebar_collapsed);
+      ctor.Bind("nav_sessions_call", &sessions_call);
+      ctor.Bind("nav_contacts_unread", &contacts_unread);
+      ctor.Bind("nav_contacts_unread_display", &unread_display);
       ctor.Bind("nav_tab", &tab);
       ctor.Bind("fonts_ready", &fonts_ready);
       ctor.Bind("nav_sessions_unread", &unread);
@@ -119,11 +124,7 @@ protected:
       });
     }));
 
-    const std::string rail = Asset("views/nav_rail.rml");
-    const size_t begin = rail.find("<div class=\"shell-nav-rail-inner\" data-if=\"layout_mode == 'compact'\">");
-    const size_t end = rail.find("<div class=\"shell-nav-rail-inner\" data-if=\"layout_mode != 'compact'\">");
-    ASSERT_NE(begin, std::string::npos);
-    ASSERT_NE(end, std::string::npos);
+    const std::string tabs = Asset("views/nav_rail.rml");
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
         Asset("themes/colors-light.rcss") +
@@ -138,7 +139,7 @@ protected:
     ASSERT_NE(document, nullptr);
     document->Show();
     Step(0.0);
-    bar = Translated(rail.substr(begin, end - begin));
+    bar = Translated(tabs);
     tab_pill = pp::dude::view::TabPill(Now()); // a new window: no bar drawn before
     if (!from.empty()) {
       Mount(from);
@@ -209,6 +210,16 @@ protected:
     document->GetElementsByClassName(found, cls);
     return found;
   }
+  /** The segments the capsule shows: the one list of tabs keeps the rail's own hidden in it (nav_rail.rml). */
+  ui::ElementList Segments() {
+    ui::ElementList shown;
+    for (ui::Element* tab : All("shell-nav-tab")) {
+      if (tab->IsVisible()) {
+        shown.push_back(tab);
+      }
+    }
+    return shown;
+  }
   static ui::Vector2f At(ui::Element* e) { return e->GetAbsoluteOffset(ui::BoxArea::Border); }
   static ui::Vector2f SizeOf(ui::Element* e) { return e->GetBox().GetSize(ui::BoxArea::Border); }
   static ui::Vector2f Centre(ui::Element* e) { return At(e) + SizeOf(e) * 0.5f; }
@@ -218,7 +229,11 @@ protected:
   bool initialized = false;
   ui::Context* context = nullptr;
   ui::ElementDocument* document = nullptr;
-  ui::String layout_mode = "compact";
+  ui::String column_layout = "stacked";
+  bool rail = false;
+  bool sidebar_collapsed = false;
+  bool sessions_call = false;
+  int contacts_unread = 0;
   ui::String tab;
   bool fonts_ready = true;
   int unread = 3;
@@ -257,7 +272,7 @@ TEST_F(TabCapsuleLayoutTest, TheSegmentsSitInACapsuleInsideTheBand) {
     EXPECT_EQ(SizeOf(material), SizeOf(capsule)) << "the material covers the capsule";
     EXPECT_TRUE(material->GetComputedValues().has_backdrop_filter()) << "frosted: the blur is on the material";
 
-    const ui::ElementList segments = All("shell-nav-tab");
+    const ui::ElementList segments = Segments();
     ASSERT_EQ(segments.size(), 3u);
     for (ui::Element* segment : segments) {
       EXPECT_NEAR(SizeOf(segment).x, (SizeOf(capsule).x - 8.f) / 3.f, 0.5f) << "an equal share";
@@ -327,7 +342,7 @@ TEST_F(TabCapsuleLayoutTest, ANewPillStartsAtTheLastSegmentAndSlides) {
       Load(390, tabs[to], tabs[from]);
       ui::Element* pill = One("shell-nav-pill");
       ASSERT_NE(pill, nullptr);
-      const ui::ElementList words = All("shell-nav-tab");
+      const ui::ElementList words = Segments();
       ASSERT_EQ(words.size(), 3u);
       const float start = At(words[from]).x;
       const float end = At(words[to]).x;
@@ -350,8 +365,8 @@ TEST_F(TabCapsuleLayoutTest, ANewPillStartsAtTheLastSegmentAndSlides) {
 TEST_F(TabCapsuleLayoutTest, TheBarRebuiltMidSlideGoesOnFromWhereThePillIs) {
   Load(390, "sessions", "me"); // Me → Chats
   const auto pill_x = [this]() { return At(One("shell-nav-pill")).x; };
-  const float start = At(All("shell-nav-tab")[2]).x;
-  const float end = At(All("shell-nav-tab")[1]).x;
+  const float start = At(Segments()[2]).x;
+  const float end = At(Segments()[1]).x;
   Frames(6);
   DrawNow();
   const float before = pill_x();
@@ -373,7 +388,7 @@ TEST_F(TabCapsuleLayoutTest, TheBarRebuiltMidSlideGoesOnFromWhereThePillIs) {
   Frames(6);
   EXPECT_GT(pill_x(), midway + 1.f) << "now towards Me";
   Frames(20);
-  EXPECT_NEAR(pill_x(), At(All("shell-nav-tab")[2]).x, 0.5f);
+  EXPECT_NEAR(pill_x(), At(Segments()[2]).x, 0.5f);
 }
 
 TEST_F(TabCapsuleLayoutTest, ATapOnTheChosenSegmentSwellsThePillAndItSettles) {
@@ -407,7 +422,7 @@ TEST_F(TabCapsuleLayoutTest, ATapOnTheChosenSegmentSwellsThePillAndItSettles) {
 
 TEST_F(TabCapsuleLayoutTest, ATapOnAWordReachesItThroughTheCapsule) {
   Load(390, "home");
-  const ui::ElementList words = All("shell-nav-tab");
+  const ui::ElementList words = Segments();
   ASSERT_EQ(words.size(), 3u);
   const char* names[] = {"home", "sessions", "me"};
   for (size_t i = 0; i < words.size(); ++i) {
@@ -435,6 +450,44 @@ TEST_F(TabCapsuleLayoutTest, TheChatsCountStaysInTheBand) {
   ASSERT_NE(icon, nullptr);
   EXPECT_GT(At(count).x + SizeOf(count).x, At(icon).x + SizeOf(icon).x) << "at the Chats icon's top right";
   EXPECT_LT(At(count).y, At(icon).y + SizeOf(icon).y / 2.f);
+}
+
+// The rail beside a stacked column (adaptive-layout AL003, a 600-763dp window): a push slides the page under it to the
+// left, past the column's edge, and the rail stays over it (Hongwei 2026-12-18: the page was drawn over the rail). The
+// page carries a layer's z-index, as the stack's pages do.
+TEST(RailBesideStackTest, APageSlidingLeftGoesUnderTheRail) {
+  NullRender renderer;
+  TestClock clock;
+  ui::SetRenderInterface(&renderer);
+  ui::SetSystemInterface(&clock);
+  ASSERT_TRUE(ui::Initialise());
+  ui::Context* context = ui::CreateContext("rail-beside-stack-test", {700, 500});
+  ASSERT_NE(context, nullptr);
+  ui::ElementDocument* document = context->LoadDocumentFromMemory(
+      "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
+      "</style></head><body style=\"padding: 0; width: 700px; height: 500px;\">"
+      "<div id=\"shell-columns\" class=\"shell-columns column--narrow input--touch\" style=\"position: absolute; "
+      "top: 0; left: 0; width: 700px; height: 500px;\">"
+      "<div id=\"rail\" class=\"shell-nav-rail shell-nav-rail--beside-stack\"></div>"
+      "<div class=\"shell-stacked-column\"><div id=\"page\" style=\"position: absolute; top: 0; bottom: 0; "
+      "left: -120px; width: 500px; z-index: 5;\"></div></div></div></body></rml>");
+  ASSERT_NE(document, nullptr);
+  document->Show();
+  context->Update();
+  const auto hit = [&](float x) {
+    for (ui::Element* at = context->GetElementAtPoint({x, 250.f}); at; at = at->GetParentNode()) {
+      if (at->GetId() == "rail" || at->GetId() == "page") {
+        return at->GetId();
+      }
+    }
+    return ui::String();
+  };
+  EXPECT_EQ(hit(30.f), "rail") << "the page's slid-out part is under the rail";
+  EXPECT_EQ(hit(300.f), "page");
+  ui::RemoveContext("rail-beside-stack-test");
+  ui::Shutdown();
+  ui::SetRenderInterface(nullptr);
+  ui::SetSystemInterface(nullptr);
 }
 
 } // namespace

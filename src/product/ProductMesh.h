@@ -24,6 +24,7 @@
 #include "mesh/types/IDirectoryClient.h"
 
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -260,6 +261,9 @@ public:
   void RefreshDirectory();
   /** Refresh when it is due (the session's 1 s tick). */
   void MaybeRefreshDirectory();
+  /** After a failed directory fetch: the usual pause, and the shorter one while the cache has no node. */
+  static constexpr std::chrono::seconds kDirectoryRetry{60};
+  static constexpr std::chrono::seconds kDirectoryRetryWithoutNodes{15};
   /** Drops the cache (the profile closes). Idempotent. */
   void StopDirectoryCache();
   /**
@@ -279,7 +283,8 @@ public:
    * runs on connectivity's lane, and once this returns the previous one never runs again. Empty: none.
    */
   void SetOnRelayChosen(std::function<void(const std::string& relay_peer_id)> hook);
-  /** K015: the relays that last carried this device's circuits, most recent first (any thread). */
+  /** K015: the relays that last carried this device's circuits or held its reservation, most recent first (any
+   *  thread). */
   std::vector<std::string> LastGoodRelays() const;
   /** What the mesh objects read: contacts, directory and DHT nodes, the mesh, LAN notes, where endpoints go. */
   void SetMeshInputs(const MeshConnectivityWiringInputs& inputs);
@@ -309,6 +314,10 @@ private:
   void LoadLastGoodRelays(const std::string& profile_data_dir);
   /** Circuit reach chose `relay_peer_id` (connectivity's lane): remember it, saved on a worker; tell the hook. */
   void OnRelayChosen(const std::string& relay_peer_id);
+  /** A relay worked for this device (chosen for a circuit, or a new reservation parked on it; connectivity's lane):
+   *  it leads the last good relays, saved on a worker. */
+  void NoteGoodRelay(const std::string& relay_peer_id);
+  void NoteGoodRelayLocked(const std::string& relay_peer_id); // relay_memory_mu_ held
 
   // What the mesh learned across runs, and who hears about it: read by connectivity's and the hop feed's
   // callbacks, so declared before both (they go first).
@@ -375,6 +384,8 @@ private:
                               [this]() { StopLanMdns(); }}};
   /** The directory's mesh nodes, for the profile's lifetime (across mesh restarts). */
   std::unique_ptr<mesh::MeshDirectoryCache> directory_cache_;
+  /** The cache started with no node: failed fetches retry after kDirectoryRetryWithoutNodes until nodes arrive. */
+  bool directory_retry_fast_ = false;
   /** N032: this profile's verdicts on mesh nodes; replaced with the directory cache (a profile switch). */
   mutable std::mutex reputation_mu_;
   std::shared_ptr<MeshNodeReputation> node_reputation_ = std::make_shared<MeshNodeReputation>();

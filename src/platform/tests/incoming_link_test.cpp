@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <fstream>
 
+#include <random>
 #include <string>
 #include <vector>
 
@@ -41,7 +42,8 @@ TEST(IncomingLinkTest, LinksBeforeTheHandlerWaitForIt) {
 TEST(IncomingLinkTest, ACardFileIsDeliveredOnlyWhenItCouldBeOne) {
   const std::filesystem::path dir =
       std::filesystem::temp_directory_path() /
-      ("pp-incoming-card-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+      ("pp-incoming-card-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "_" +
+       std::to_string(std::random_device{}()));
   std::filesystem::create_directories(dir);
   std::ofstream(dir / "alice.ppcard") << R"({"format":"pp-card"})";
   std::ofstream(dir / "big.ppcard") << std::string(128 * 1024 + 1, 'x');

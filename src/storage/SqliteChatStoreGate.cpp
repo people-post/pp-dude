@@ -13,6 +13,7 @@ namespace {
 struct Entry {
   int holders = 0;
   bool open = false;
+  uint64_t generation = 0; // which MarkOpen (OpenGeneration)
   std::optional<ChatStoreOpenFailure> failure;
 };
 
@@ -24,6 +25,12 @@ std::mutex& Mutex() {
 std::unordered_map<std::string, Entry>& Entries() {
   static std::unordered_map<std::string, Entry> entries;
   return entries;
+}
+
+/** Process-wide, under Mutex(): an entry is erased and made again, its numbers never repeat. */
+uint64_t& LastGeneration() {
+  static uint64_t last = 0;
+  return last;
 }
 
 } // namespace
@@ -49,6 +56,7 @@ void MarkOpen(const std::string& profile_db_path) {
   if (it != Entries().end()) {
     it->second.open = true;
     it->second.failure.reset();
+    it->second.generation = ++LastGeneration();
   }
 }
 
@@ -80,6 +88,12 @@ std::optional<ChatStoreOpenFailure> OpenFailure(const std::string& profile_db_pa
     return std::nullopt;
   }
   return it->second.failure;
+}
+
+uint64_t OpenGeneration(const std::string& profile_db_path) {
+  std::lock_guard lock(Mutex());
+  auto it = Entries().find(profile_db_path);
+  return it == Entries().end() ? 0 : it->second.generation;
 }
 
 } // namespace pp::dude::storage::chat_store_gate

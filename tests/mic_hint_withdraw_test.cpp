@@ -26,7 +26,8 @@ TEST(MicHintWithdrawTest, OnlyTheToastWithTheMessageIsTakenDown) {
 
 TEST(MicHintWithdrawTest, OnAPhoneAPillThatReplacedOursStays) {
   ShellState state{};
-  state.layout_mode = LayoutMode::Compact; // one pill at a time: the new one replaces the old
+  state.rail = false; // the capsule: one pill at a time, the new one replaces the old
+  state.column_layout = ColumnLayout::Stacked;
   ShellFeedback::ShowToast(state, "They may not hear you.", ToastDuration::Long, 1000.f);
   ShellFeedback::ShowToast(state, "Message sent", ToastDuration::Short, 1500.f);
   ASSERT_EQ(state.toasts.size(), 1U);

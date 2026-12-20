@@ -57,7 +57,7 @@ int DrawCards(ui::Element* root, const std::string& key, const DownloadRings::Ca
     const std::string message_id = card->GetAttribute<ui::String>("dl-msg", "");
     const bool in_disc = card->GetAttribute<ui::String>("dl-disc", "0") == "1";
     const std::string rml =
-        DownloadStateCardInnerRml(message_id, face.fetch, key, face.percent, in_disc, face.note_key);
+        DownloadStateCardInnerRml(message_id, face.fetch, key, face.percent, in_disc, face.note_key, face.offer_ask);
     std::string now;
     card->GetInnerRML(now);
     if (now != rml) {

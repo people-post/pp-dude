@@ -36,7 +36,7 @@ public:
    * call bar covers nothing) and the call page full screen (the same test that mounts it: CallInProgressRml).
    */
   static bool ShouldHide(const ShellState& state) {
-    return state.layout_mode == LayoutMode::Compact && state.call_in_progress.active &&
+    return state.column_layout == ColumnLayout::Stacked && state.call_in_progress.active &&
            state.call_in_progress.mode != CallChromeMode::Minimized;
   }
 

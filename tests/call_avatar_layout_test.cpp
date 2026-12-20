@@ -210,7 +210,8 @@ public: // the glyph helpers below measure through it
 
 ShellState PhonePage(const bool roster) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.call_in_progress.active = true;
   state.call_in_progress.peer_has_avatar = true;
   state.call_in_progress.peer_avatar_src = "photo.png";
@@ -222,7 +223,8 @@ ShellState PhonePage(const bool roster) {
 /** The wide layout's picture in the call's chat: the desktop's roster cards are there. */
 std::string DesktopPicture(const bool roster) {
   ShellState state = PhonePage(roster);
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
+  state.rail = true;
   state.call_in_progress.thread_id = "t1";
   state.call_in_progress.stage_visible = true;
   return CallLiveSlotRml(state, /*in_call_chat=*/true);
@@ -230,7 +232,8 @@ std::string DesktopPicture(const bool roster) {
 
 TEST_F(CallAvatarLayoutTest, TheRingPairPhotosAreRoundFramesAtThePairSize) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.call_ring.active = true;
   const std::string rml = CallRingRml(state);
   const std::string me = Frame(rml, "call_ring_self_has_avatar");
@@ -280,7 +283,8 @@ TEST_F(CallAvatarLayoutTest, ADesktopRosterPhotoIsARoundFrameInTheGridTheSpotlig
 // else their letter on their colour.
 TEST_F(CallAvatarLayoutTest, TheDesktopCardAndPictureShowThePeersPhotoInARoundFrame) {
   ShellState state = PhonePage(false);
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
+  state.rail = true;
   state.call_in_progress.peer_avatar_letter = "B";
   const std::string card = CallLiveSlotRml(state, false);
   const std::string frame = Frame(card, "call-live-avatar--photo call-live-avatar--card");
@@ -354,7 +358,8 @@ TEST_F(CallAvatarLayoutTest, APhoneTileShowsExactlyOneOfSilhouetteLetterAndPhoto
 
 TEST_F(CallAvatarLayoutTest, TheRingAvatarsAreAlternativesToo) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.call_ring.active = true;
   const std::string rml = CallRingRml(state);
   const std::string self_photo = Condition(rml, "call-phone-avatar--photo call-phone-avatar--pair");
@@ -481,7 +486,8 @@ std::string WithRealIcons(const std::string& rml) {
 
 ShellState WideState() {
   ShellState state;
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
+  state.rail = true;
   state.nav_tab = NavTab::Sessions;
   state.call_in_progress.active = true;
   state.call_in_progress.call_id = "c1";
@@ -569,7 +575,8 @@ TEST_F(CallAvatarLayoutTest, ThePhonesHangUpGlyphIsCentredInItsCircleOnTheCallPa
   EXPECT_NEAR(in_call.x, 0.f, 1.f) << "in-call hang-up, horizontally";
   EXPECT_NEAR(in_call.y, 0.f, 1.f) << "in-call hang-up, vertically";
   ShellState ring;
-  ring.layout_mode = LayoutMode::Compact;
+  ring.column_layout = ColumnLayout::Stacked;
+  ring.rail = false;
   ring.call_ring.active = true;
   const auto declines = Buttons(CallRingRml(ring), "call_decline()");
   ASSERT_EQ(declines.size(), 1u);

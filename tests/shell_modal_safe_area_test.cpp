@@ -1,6 +1,6 @@
 // A modal desktop panel (the forward-progress card, the news reader) dims the whole window: through the real
 // ShellHost::ApplySafeAreaLayout its scrim and stage reach out of #shell-root over the title bar's strip and the
-// status bar (wide.rcss promises both). The layout fixtures of the forward and news tests copy that step; this one
+// status bar (rail.rcss promises both). The layout fixtures of the forward and news tests copy that step; this one
 // runs the host's own.
 #include "common/runtime/AppRuntime.h"
 #include "platform/IAssetLocator.h"
@@ -92,8 +92,9 @@ protected:
 
 TEST_F(ShellModalSafeAreaTest, AModalLayerOnTheWideWindowReachesOverTheTitleBarAndTheStatusBar) {
   const ShellConfig config{};
-  host_.State().layout_mode = LayoutMode::Expanded;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  host_.State().column_layout = ColumnLayout::Split;
+  host_.State().rail = true;
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.State().titlebar_visible = true;
   host_.State().statusbar_visible = true;
   OverlayEntry layer;
@@ -113,8 +114,9 @@ TEST_F(ShellModalSafeAreaTest, AModalLayerOnTheWideWindowReachesOverTheTitleBarA
 }
 
 TEST_F(ShellModalSafeAreaTest, ALayerThatIsNotModalLeavesTheScrimAlone) {
-  host_.State().layout_mode = LayoutMode::Expanded;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  host_.State().column_layout = ColumnLayout::Split;
+  host_.State().rail = true;
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.State().titlebar_visible = true;
   host_.State().statusbar_visible = true;
   OverlayEntry layer;

@@ -51,9 +51,12 @@ protected:
     ShellNavigationPorts nav;
     nav.snapshot = [this]() {
       ShellChromeSnapshot chrome;
-      chrome.layout_mode = layout_;
+      chrome.column_layout = layout_;
+      chrome.touch_platform = layout_ == ColumnLayout::Stacked;
+      chrome.contacts_tab = layout_ != ColumnLayout::Stacked;
       chrome.nav_tab = shown_tab_;
       chrome.top_page_key = pages_.empty() ? "" : pages_.back();
+      chrome.primary_pane_key = pane_;
       return chrome;
     };
     nav.push_transient = [this](const PaneSpec& spec) {
@@ -65,13 +68,32 @@ protected:
         pages_.pop_back();
       }
     };
+    nav.push_page = nav.push_transient;
+    nav.show_page = [this](const PaneSpec& spec) { // ShellHost::ShowPage: beside the list on wide, else pushed
+      if (layout_ == ColumnLayout::Stacked) {
+        pages_.push_back(spec.key);
+        return static_cast<int>(pages_.size());
+      }
+      pane_ = spec.key;
+      return 100;
+    };
+    nav.open_contacts = [this]() { // ShellHost::OpenContacts: the tab on wide, the list's page on a phone
+      if (layout_ != ColumnLayout::Stacked) {
+        tab_ = NavTab::Contacts;
+        return 0;
+      }
+      if (!pages_.empty() && pages_.back() == "contacts") {
+        return 0;
+      }
+      pages_.push_back("contacts");
+      return static_cast<int>(pages_.size());
+    };
     nav.close_transient = [this](const int page_id) { // that page and the ones over it (ids are 1-based positions)
       if (page_id >= 1 && static_cast<size_t>(page_id) <= pages_.size()) {
         pages_.resize(static_cast<size_t>(page_id - 1));
       }
     };
     nav.select_nav_tab = [this](NavTab tab) { tab_ = tab; };
-    nav.set_primary_pane = [this](const std::string& key) { pane_ = key; };
     controller_.BindShellNavigation(nav);
 
     MessagingContactsPorts ports;
@@ -88,7 +110,14 @@ protected:
     controller_.BindContactsPorts(ports);
 
     ChatSessionPorts chat;
-    chat.select_thread = [this](const std::string& thread_id) { opened_.push_back(thread_id); };
+    // The chat controller's OnSelectThread: the chat opens by its route on Chats (ShellHost::OpenChat), which takes the
+    // pages over that tab's list with it.
+    chat.select_thread = [this](const std::string& thread_id) {
+      opened_.push_back(thread_id);
+      tab_ = NavTab::Sessions;
+      pages_.clear();
+      pane_ = "chat";
+    };
     controller_.BindChatPorts(chat);
     controller_.OnNavTabActivated();
   }
@@ -109,7 +138,7 @@ protected:
   NavTab tab_ = NavTab::Sessions;
   std::string pane_;
   NavTab shown_tab_ = NavTab::Sessions; // the tab the shell shows (the snapshot's)
-  LayoutMode layout_ = LayoutMode::Compact;
+  ColumnLayout layout_ = ColumnLayout::Stacked;
   int group_reads_ = 0; // list_groups calls: each reads every group from the store
 };
 
@@ -156,27 +185,22 @@ TEST_F(GroupListPageTest, ThePagesHaveTheirNamesInTheStackBar) {
   EXPECT_EQ(controller_.PageTitle("people_picker", 6), "") << "not this controller's";
 }
 
-// Phones have no Contacts tab (projects/nav-stacks NV006): a window narrowed on it shows Chats with Contacts pushed,
-// and widened on that page shows the tab again.
-TEST_F(GroupListPageTest, TheContactsPageAndTheWideTabFollowTheLayout) {
-  layout_ = LayoutMode::Expanded;
-  controller_.OnLayoutModeChanged();
-  EXPECT_TRUE(pages_.empty()) << "wide on Chats: nothing to do";
-  EXPECT_EQ(tab_, NavTab::Sessions);
-
+// Phones have no Contacts tab (projects/nav-stacks NV006): the shell maps the tab and the pushed contacts page onto
+// each other on a layout change (ShellHostPhoneTabsTest.TheContactsTabAndThePhonesContactsPageMapOntoEachOther). The
+// controller pushes and switches nothing itself; it learns of a contacts page the shell pushed and of its pop.
+TEST_F(GroupListPageTest, TheShellMapsTheContactsPageAndTheControllerKnowsIt) {
   shown_tab_ = NavTab::Contacts;
-  layout_ = LayoutMode::Compact;
-  controller_.OnLayoutModeChanged();
-  EXPECT_EQ(tab_, NavTab::Sessions);
-  EXPECT_EQ(pages_, (std::vector<std::string>{"contacts"}));
-  EXPECT_TRUE(controller_.ContactsPageOpen());
-
-  shown_tab_ = NavTab::Sessions;
-  layout_ = LayoutMode::Expanded;
-  controller_.OnLayoutModeChanged();
-  EXPECT_TRUE(pages_.empty());
+  layout_ = ColumnLayout::Stacked;
+  controller_.OnLayoutChanged();
+  EXPECT_TRUE(pages_.empty()) << "the shell's mapping, not the controller's";
+  EXPECT_EQ(tab_, NavTab::Sessions) << "no tab switch from the controller";
   EXPECT_FALSE(controller_.ContactsPageOpen());
-  EXPECT_EQ(tab_, NavTab::Contacts);
+
+  controller_.OnContactsPageShown(7); // the page the shell pushed for the list
+  EXPECT_TRUE(controller_.ContactsPageOpen());
+  controller_.OnContactsPageShown(7);
+  controller_.OnContactsPagePopped(7);
+  EXPECT_FALSE(controller_.ContactsPageOpen()) << "known once, gone with its pop";
 }
 
 // A contacts refresh runs at every incoming message: with neither the Groups page, New chat nor the Contacts page on

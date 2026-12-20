@@ -35,9 +35,10 @@ on:
         description: 'Run as the nightly: skip when main has not moved since the last nightly that passed, then report (issues only on main)'
         type: boolean
         default: false
-  # Every platform on main once a night (Hongwei 2026-11-28): a push to main builds Ubuntu only, the slow platforms
-  # (Windows, macOS, the phones, calls alone) run here — skipped when main has not moved since the last nightly that
-  # passed (the node editions are pp-node's CI). A failing nightly opens an issue (nightly-report, at the end).
+  # Every platform on main once a night (Hongwei 2026-11-28): a push to main builds Ubuntu and Windows (Windows for
+  # its ccache, which PRs read; 2026-12-18), the other platforms (macOS, the phones, calls alone) run here — skipped
+  # when main has not moved since the last nightly that passed (the node editions are pp-node's CI). A failing nightly
+  # opens an issue (nightly-report, at the end).
   schedule:
     - cron: '41 9 * * *' # 09:41 UTC, past 1 a.m. in California; the lab nightly is 07:17
 
@@ -48,9 +49,10 @@ permissions:
 
 # The nightly (schedule, or a dispatch with `nightly`) has a group of its own: in main's group it would wait behind a
 # push's build as the one pending run, and the next push to main would replace it — GitHub keeps one pending run per
-# group, cancel-in-progress or not — so a busy day would drop the night's build.
+# group, cancel-in-progress or not — so a busy day would drop the night's build. A push to main has a group per commit:
+# a merge never waits behind the last one's Windows build, and none is replaced unbuilt.
 concurrency:
-  group: ${{ github.workflow }}-${{ (github.event_name == 'schedule' || inputs.nightly) && 'nightly' || github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ (github.event_name == 'schedule' || inputs.nightly) && 'nightly' || github.event.pull_request.number || (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.sha) || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -79,8 +81,8 @@ jobs:
           fi
 
   # Which jobs a run needs (Kenneth 2026-10-20: every push ran all six jobs and queued behind each other).
-  # Drafts run nothing; marking "ready for review" runs the set below. A push to main builds Ubuntu (with lint and the
-  # Linux package); the nightly, dispatches, release branches' pushes and PRs to them run everything.
+  # Drafts run nothing; marking "ready for review" runs the set below. A push to main builds Ubuntu and Windows (with
+  # lint and the Linux package); the nightly, dispatches, release branches' pushes and PRs to them run everything.
   changes:
     needs: nightly
     runs-on: ubuntu-24.04
@@ -88,9 +90,11 @@ jobs:
       !cancelled() && ((github.event_name != 'schedule' && !inputs.nightly) || needs.nightly.outputs.run == 'true') &&
       (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     outputs:
-      # False on a push to main: Windows, macOS, iOS, Android and calls alone wait for the nightly.
+      # False on a push to main: macOS, iOS, Android and calls alone wait for the nightly.
       platforms: ${{ steps.plan.outputs.platforms }}
-      # The build job's matrix: Ubuntu alone on a push to main, else every desktop.
+      # The build job's matrix: Ubuntu and Windows on a push to main, else every desktop. Windows builds there so its
+      # ccache (saved by main only) is main's latest, not the night's: a PR's Windows build reads it (1 min right
+      # after the nightly, 25–42 min by the evening of a pin move, 2026-12-18).
       build_os: ${{ steps.plan.outputs.build_os }}
       # Anything but docs changed (the push trigger's paths-ignore list); false skips every job on a docs-only PR.
       code: ${{ steps.code.outputs.code }}
@@ -115,7 +119,7 @@ jobs:
         run: |
           if [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; then
             echo "platforms=false" >> "$GITHUB_OUTPUT"
-            echo 'build_os=["ubuntu-24.04"]' >> "$GITHUB_OUTPUT"
+            echo 'build_os=["ubuntu-24.04","windows-2022"]' >> "$GITHUB_OUTPUT"
           else
             echo "platforms=true" >> "$GITHUB_OUTPUT"
             echo 'build_os=["ubuntu-24.04","windows-2022","macos"]' >> "$GITHUB_OUTPUT"
@@ -560,7 +564,8 @@ jobs:
           path: ${{ env.CCACHE_DIR }}
           key: ${{ steps.ccache-restore.outputs.cache-primary-key }}
 
-  # The whole test suite under ASan + UBSan (Linux, Clang, -DPP_SANITIZE): memory and undefined-behaviour bugs a
+  # The whole test suite under ASan + UBSan (Linux, Clang, -DPP_SANITIZE), and the readers' fuzz targets a minute each
+  # (-DPP_FUZZ, cmake/Fuzz.cmake; projects/in-app-reader IR005): memory and undefined-behaviour bugs a
   # Release build hides until a platform's allocator trips on them (2026-12-13: a Windows-only TearDown crash was shell
   # listeners outliving their owner, #1023; the same run found pp-cpp-ui's scrollbar teardown use-after-free, v0.9.3).
   # Its own ccache (sanitized objects differ from Release ones).
@@ -606,7 +611,8 @@ jobs:
         run: |
           cmake -B build -S . -DCMAKE_BUILD_TYPE=RelWithDebInfo \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
-            -DPP_SANITIZE=address,undefined -DPP_COMPILER_CACHE=ON
+            -DPP_SANITIZE=address,undefined -DPP_COMPILER_CACHE=ON \
+            -DPP_FUZZ=ON -DPP_FUZZ_SECONDS=60
 
       - name: Build
         run: cmake --build build -j "$(cmake -P cmake/HostCores.cmake)"

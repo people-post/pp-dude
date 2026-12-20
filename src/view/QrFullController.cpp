@@ -46,7 +46,7 @@ bool QrFullController::RegisterModel(ui::Context* context) {
 bool QrFullController::FitsHere() const {
   if (navigation_.snapshot) {
     const ShellChromeSnapshot chrome = navigation_.snapshot();
-    if (chrome.layout_mode != LayoutMode::Compact || chrome.call_shown) {
+    if (chrome.column_layout != ColumnLayout::Stacked || chrome.call_shown) {
       return false;
     }
   }

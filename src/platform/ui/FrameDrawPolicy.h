@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cmath>
+
 #include "platform/types/Names.h"
 
 namespace pp::dude::platform {
@@ -15,6 +17,21 @@ namespace pp::dude::platform {
  */
 inline bool ShouldDrawFrame(bool is_mobile, bool is_foreground, bool window_hidden = false) {
   return (!is_mobile || is_foreground) && !window_hidden;
+}
+
+/**
+ * How long the loop waits for an event, a posted task or a wake (a call's video frame) before its next turn. A frame
+ * that is drawn waits until the screen's next update (`next_update_sec`: an animation, a timer, a changed model; 0:
+ * at once), at most `max_wait_sec`. A frame that is not drawn has nothing to update the screen for: it waits the
+ * longest, and an event, a task or a wake still ends the wait at once. Without that, a phone in the background in a
+ * call ran its loop flat out (a call's screen changes every frame, and nothing presented paces it) and the system
+ * stopped the app for its CPU.
+ */
+inline double FrameWaitSec(bool draws, double next_update_sec, double max_wait_sec) {
+  if (!draws || !std::isfinite(next_update_sec) || next_update_sec > max_wait_sec) {
+    return max_wait_sec;
+  }
+  return next_update_sec < 0.0 ? 0.0 : next_update_sec;
 }
 
 } // namespace pp::dude::platform

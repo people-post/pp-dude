@@ -61,12 +61,17 @@ void Fill(std::string& root, const std::string& id, const std::string& body) {
 
 ShellState Wide(const NavTab tab, const char* primary) {
   ShellState state;
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
+  state.rail = true;
   state.nav_tab = tab;
   if (primary[0] != '\0') {
     const bool chat = std::string(primary) == "chat";
     state.panes.push_back({.spec = {.key = primary, .rml_path = "views/chat.rml", .provides_composer = chat}, .id = 1});
-    state.primary_pane_key = primary;
+    if (chat) {
+      ShellLayout::Stack(state).OpenChat("t1");
+    } else {
+      ShellLayout::Stack(state).PushPage({.spec = state.panes.back().spec, .id = 2, .picked = true});
+    }
   }
   return state;
 }
@@ -127,24 +132,27 @@ protected:
       document_ = nullptr;
       context_->Update();
     }
-    const bool wide = state.layout_mode == LayoutMode::Expanded;
+    const bool wide = state.column_layout == ColumnLayout::Split;
     std::string root = ShellLayoutRml(state, false, "").ShellRoot();
-    Fill(root, "pane-body-chat", Asset(wide ? "views/chat_wide.rml" : "views/chat.rml"));
-    Fill(root, "pane-composer-chat", Asset("views/composer_wide.rml"));
+    Fill(root, "pane-body-chat", Asset("views/chat.rml"));
+    if (wide) {
+      Fill(root, "pane-bar-chat", Asset("views/chat_bar.rml"));
+    }
+    Fill(root, "pane-composer-chat", Asset("views/composer.rml"));
     Fill(root, "shell-composer-mount", Asset("views/composer.rml"));
     Fill(root, "pane-body-sidebar", Asset("views/sidebar.rml"));
-    Fill(root, "pane-body-ai_list", Asset("views/ai_list_wide.rml"));
+    Fill(root, "pane-body-ai_list", Asset("views/ai_list.rml"));
     Fill(root, "pane-body-home", Asset("views/home.rml"));
-    Fill(root, "pane-body-settings", Asset("views/settings_wide.rml"));
-    Fill(root, "pane-body-settings_detail", Asset("views/settings_detail.rml"));
-    Fill(root, "settings-section-mount-pane", Asset("views/settings_section_appearance.rml"));
+    Fill(root, "pane-body-settings", Asset("views/settings.rml"));
+    Fill(root, "pane-body-settings_section", Asset("views/settings_section.rml"));
+    Fill(root, "settings-section-mount", Asset("views/settings_section_appearance.rml"));
     const std::string width = wide ? std::to_string(window_w_) + "dp" : "390dp";
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") + Asset("themes/colors-dark.rcss") +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") + Asset("themes/colors-dark.rcss") +
         "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
         "<div class=\"shell-body " +
-        std::string(wide ? "shell-body--wide" : "shell-body--compact") +
+        std::string(wide ? "shell-body--rail" : "shell-body--capsule") +
         "\" style=\"position: absolute; top: 0; left: 0; width: " + width + "; height: " + std::to_string(window_h_) +
         "dp;\">" + LocalizationService::Instance().LocalizeText(root) + "</div></body></rml>";
     context_->ActivateTheme("light", std::string(theme) == "light");
@@ -237,7 +245,7 @@ TEST_F(WideFrostLayoutTest, TheChatPageFrostsTheHeaderAndComposerStripsAndTheTra
   Load(Wide(NavTab::Sessions, "chat"));
   const std::vector<ui::Element*> blurred = Blurred();
   ASSERT_EQ(blurred.size(), 2U) << "two blurred regions: the header strip and the composer strip";
-  ui::Element* header = First(".chat-header");
+  ui::Element* header = First(".chat-header-strip");
   ui::Element* bar = First(".shell-pane-composer-bar");
   ASSERT_TRUE(header && bar);
   EXPECT_EQ(blurred[0]->GetParentNode(), header);
@@ -268,7 +276,7 @@ TEST_F(WideFrostLayoutTest, TransparencyOffLeavesTheSameBarColourSolidAndNoBlurO
   state.reduce_transparency = true;
   Load(state);
   EXPECT_TRUE(Blurred().empty());
-  ui::Element* header_material = First(".chat-header > .bar-material");
+  ui::Element* header_material = First(".chat-header-strip > .bar-material");
   ui::Element* composer_material = First(".shell-pane-composer-bar > .bar-material");
   ASSERT_TRUE(header_material && composer_material);
   EXPECT_EQ(header_material->GetComputedValues().background_color().alpha, 255) << "solid";
@@ -347,7 +355,7 @@ TEST_F(WideFrostLayoutTest, TheComposerIsOneFloatingRoundedPanelInTheColumnsMarg
 
 // The engine draws no placeholder, so the "Enter to send" hint is a label over the empty field: shown while the draft is
 // empty, gone with any text and while recording, inside the input pill and clear of the camera key, one ellipsized line
-// at the narrowest window; the phone's markup does not get it.
+// at the narrowest window; the phone's chat does not draw it.
 TEST_F(WideFrostLayoutTest, TheWideComposerShowsItsHintOverTheEmptyFieldOnly) {
   const std::string hint = LocalizationService::Instance().LocalizeText("{{i18n:chat.composer.hint_wide}}");
   const auto drawn = [&](ui::Element* e) {
@@ -388,9 +396,15 @@ TEST_F(WideFrostLayoutTest, TheWideComposerShowsItsHintOverTheEmptyFieldOnly) {
     EXPECT_FALSE(drawn(First(".prompt-composer-label--wide"))) << "recording hides it";
     chat_.voice_recording = false;
   }
-  std::string phone = Asset("views/composer.rml");
-  EXPECT_EQ(phone.find("prompt-composer-label--wide"), std::string::npos);
-  EXPECT_EQ(phone.find("hint_wide"), std::string::npos);
+  // The same composer in the phone's chat (the narrow column) does not draw it.
+  ShellState phone = Wide(NavTab::Sessions, "chat");
+  phone.column_layout = ColumnLayout::Stacked;
+  phone.rail = false;
+  ShellLayout::Stack(phone).OpenChat();
+  Load(phone);
+  ui::Element* phone_label = First("#shell-composer-mount .prompt-composer-label--wide");
+  ASSERT_NE(phone_label, nullptr) << "one composer, the hint in its markup";
+  EXPECT_FALSE(drawn(phone_label));
 }
 
 // Every state of the composer stays inside the panel (the mount is the panel's padding): the reply / edit strip, the
@@ -467,7 +481,7 @@ TEST_F(WideFrostLayoutTest, EveryWidePageKeepsToTwoBlurredRegionsAtMost) {
   const std::vector<Page> pages = {
       {"chat", Wide(NavTab::Sessions, "chat"), 2U},
       {"chats list, nothing picked", Wide(NavTab::Sessions, ""), 0U},
-      {"settings, Appearance", Wide(NavTab::Me, "settings_detail"), 0U},
+      {"settings, Appearance", Wide(NavTab::Me, "settings_section"), 0U},
       {"AI", home, 0U},
       {"AI conversation", Wide(NavTab::Home, "chat"), 2U},
   };
@@ -488,7 +502,8 @@ TEST_F(WideFrostLayoutTest, ThePhoneAndWideChatHeadersHaveTheSameMaterialOnBothS
   for (const bool reduce : {false, true}) {
     for (const char* theme : {"light", "dark"}) {
       ShellState phone = Wide(NavTab::Sessions, "chat");
-      phone.layout_mode = LayoutMode::Compact;
+      phone.column_layout = ColumnLayout::Stacked;
+      phone.rail = false;
       ShellLayout::Stack(phone).OpenChat();
       phone.reduce_transparency = reduce;
       Load(phone, theme);
@@ -504,7 +519,7 @@ TEST_F(WideFrostLayoutTest, ThePhoneAndWideChatHeadersHaveTheSameMaterialOnBothS
       ShellState wide = Wide(NavTab::Sessions, "chat");
       wide.reduce_transparency = reduce;
       Load(wide, theme);
-      ui::Element* wide_material = First(".chat-header > .bar-material");
+      ui::Element* wide_material = First(".chat-header-strip > .bar-material");
       ASSERT_NE(wide_material, nullptr);
       EXPECT_EQ(wide_material->GetComputedValues().background_color(), phone_colour) << theme << " reduce=" << reduce;
       EXPECT_EQ(wide_material->GetComputedValues().has_backdrop_filter(), phone_blur) << theme << " reduce=" << reduce;
@@ -523,9 +538,9 @@ TEST_F(WideFrostLayoutTest, TheTransparencyRowIsOnTheWideAppearancePageInThePhon
   EXPECT_LT(theme, transparency); // release 1 hides the Language row between them
   EXPECT_EQ(Count(section, "toggle_transparency()"), 1U);
 
-  Load(Wide(NavTab::Me, "settings_detail"));
+  Load(Wide(NavTab::Me, "settings_section"));
   ui::ElementList switches;
-  document_->QuerySelectorAll(switches, "#settings-section-mount-pane .settings-switch");
+  document_->QuerySelectorAll(switches, "#settings-section-mount .settings-switch");
   ui::Element* row = nullptr;
   for (ui::Element* candidate : switches) {
     if (candidate->GetAttribute<ui::String>("data-event-click", "") == "toggle_transparency()") {

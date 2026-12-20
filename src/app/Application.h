@@ -51,6 +51,7 @@ class ContactsController;
 
 namespace pp::dude::present {
 class PeoplePickerController;
+class DocumentPages;
 } // namespace pp::dude::present
 
 namespace pp::dude::present {
@@ -83,6 +84,7 @@ class OnboardingController;
 
 namespace pp::dude::present {
 class AvatarCropController;
+class PictureViewerController;
 } // namespace pp::dude::present
 
 namespace pp::dude::present {
@@ -94,7 +96,6 @@ struct SettingsToolPorts;
 } // namespace pp::dude::present
 
 namespace pp::dude::view {
-class AvatarViewController;
 class BadgeAggregator;
 class FlowCoordinator;
 class InputCoordinator;
@@ -306,13 +307,16 @@ private:
   std::unique_ptr<ContactsController> contacts_;
   std::unique_ptr<QrScanController> qr_scan_;
   std::unique_ptr<AvatarCropController> avatar_crop_;
-  std::unique_ptr<AvatarViewController> avatar_view_;
+  /** A chat's picture read in the app (projects/in-app-reader ir3). */
+  std::unique_ptr<PictureViewerController> picture_viewer_;
   /** A link code full screen (the new device's offer, the main device's reply). */
   std::unique_ptr<QrFullController> qr_full_;
   std::unique_ptr<ContactsShellBridge> contacts_shell_bridge_;
   std::unique_ptr<ChatShellBridge> chat_shell_bridge_;
   std::unique_ptr<PeoplePickerShellBridge> people_picker_shell_bridge_;
   std::unique_ptr<PeoplePickerController> people_picker_;
+  /** A file on a page of its own (Help → Open-source licences opens each licence on one). */
+  std::unique_ptr<DocumentPages> documents_;
   std::unique_ptr<EmojiPicker> emoji_picker_;
   /** Developer builds only (kDevToolsBuild); null otherwise. */
   std::unique_ptr<UiPerfTestController> ui_perf_;

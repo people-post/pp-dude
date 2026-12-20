@@ -85,6 +85,8 @@ public:
    * seals the DEK with it, off the UI thread), then "Turned on"; off needs no PIN.
    */
   void ToggleBiometric();
+  /** P012: immediately saves only the screen-protection profile preference. */
+  void ToggleScreenProtection();
   /** Me → Storage → Reset my profile: its confirm (with the checkbox), then PerformResetProfile. */
   void ResetProfile();
 

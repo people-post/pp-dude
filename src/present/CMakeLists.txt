@@ -1,5 +1,8 @@
 include(PpBrowserFeature)
 
+# Document pages (document/): a file on a page of its own; settings' licences open in them.
+add_subdirectory(document)
+
 # The settings commands and models (settings/): what the settings pages show and what their rows do, GUI-free.
 add_subdirectory(settings)
 
@@ -14,10 +17,13 @@ pp_browser_add_feature_library(pp_dude_present
     AttachIntake.cpp
     AttachmentExit.cpp
     AttachmentPicks.cpp
+    AttachmentRead.cpp
     AttachmentRetryNote.cpp
     AvatarCropOutput.cpp
     avatar/AvatarCropController.cpp
-    avatar/AvatarCropSdlTouch.cpp
+    picture/PictureViewerController.cpp
+    picture/ProfilePhoto.cpp
+    touch/SurfaceTouchSdl.cpp
     BlobQuotaRecoveryFlow.cpp
     CallBackOffer.cpp
     CallCardLine.cpp
@@ -43,8 +49,18 @@ pp_browser_add_feature_library(pp_dude_present
     chat/ActionNoticeText.cpp
     chat/AgentTurnController.cpp
     chat/AskAiPanel.cpp
+    chat/AskAiSideSlot.cpp
+    chat/AskAiThreads.cpp
+    chat/AttachDropPaste.cpp
+    chat/AttachPickers.cpp
+    chat/AttachmentSends.cpp
+    chat/PictureSends.cpp
+    chat/AttachmentDownloads.cpp
+    chat/AttachmentOpener.cpp
     chat/ChatActionLabel.cpp
     chat/ChatController.cpp
+    chat/ChatListCards.cpp
+    chat/ChatSearch.cpp
     chat/ChatMentionPicker.cpp
     chat/ChatMenus.cpp
     chat/ChatPeerSheet.cpp
@@ -60,7 +76,11 @@ pp_browser_add_feature_library(pp_dude_present
     chat/GroupJoinPrompt.cpp
     chat/GroupLinkSheet.cpp
     chat/GroupLeaveSheet.cpp
+    chat/HomeFeed.cpp
+    chat/SessionRowDisplay.cpp
     chat/MessagingReadyTasks.cpp
+    chat/MessagingUpkeep.cpp
+    chat/NewsReaderSheet.cpp
     chat/OutgoingAttachmentPrep.cpp
     chat/PendingUploadRows.cpp
     chat/PictureSendController.cpp
@@ -92,6 +112,7 @@ pp_browser_add_feature_library(pp_dude_present
     MessageResend.cpp
     NewsReader.cpp
     NewCallGuard.cpp
+    NodeUsers.cpp
     onboarding/OnboardingController.cpp
     PendingUpload.cpp
     PictureSendQueue.cpp
@@ -114,6 +135,7 @@ pp_browser_add_feature_library(pp_dude_present
     VoiceSendQueue.cpp
   PUBLIC_LIBS
     pp_dude_view
+    pp_dude_present_document
     pp_dude_scan
     pp_dude_platform
     pp_dude_ai_hub

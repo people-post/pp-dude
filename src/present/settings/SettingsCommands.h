@@ -12,6 +12,7 @@
 #include "core/net/ClientCompat.h"
 #include "messaging/hub/ConversationsFacade.h" // NodeRelayPayment, RelayOffer: a node relay's payment calls
 #include "common/Error.h"
+#include "present/document/Document.h"
 #include "present/settings/SettingsPortsViews.h"
 #include "present/settings/StorageManagerPorts.h"
 
@@ -40,8 +41,8 @@ struct SettingsCommands {
   std::function<ProfileIdentityView()> load_profile_identity;
   std::function<Roe<void>(const std::string& nickname)> save_profile_nickname;
   std::function<void(std::function<void(std::vector<std::string> paths)> on_picked)> pick_profile_icon_image;
-  /** Shows the profile photo (the file at `image_src`) large, full screen. */
-  std::function<void(const std::string& image_src)> open_avatar_viewer;
+  /** Shows the profile photo (the file at `path`) in the picture viewer, titled `name` (the nickname, or empty). */
+  std::function<void(const std::string& path, const std::string& name)> open_profile_photo;
   /** Prepares `path` (with the crop page's choice, or the centred square without) and uploads it. Worker thread. */
   std::function<Roe<void>(const std::string& path, std::optional<ProfileIconCrop> crop)> upload_profile_icon_file;
   /**
@@ -228,16 +229,18 @@ struct SettingsCommands {
   /** Lets the invite to `relay_id` go (nothing is added). A worker. */
   std::function<Roe<void>(const std::string& relay_id)> decline_relay_invite;
   /**
-   * Paying a node relay (pp-specs PAYMENT.md; first-loop FL003, FL011). The friends offer our relay `relay_id` serves,
-   * checked under our key (none: free). A worker.
+   * Paying a node relay (pp-specs PAYMENT.md; first-loop FL003, FL011). The offers relay `relay_id` serves (ours, a
+   * friend's, or one we are invited to), checked under its owner's key, with what the relay says of itself: the ledger
+   * networks it reads, its limits and its provider's end notice (NODE_RELAY_RECORDS.md). A worker.
    */
-  std::function<Roe<std::optional<RelayOffer>>(const std::string& relay_id)> node_relay_friends_offer;
+  std::function<Roe<RelayOffersAnswer>(const std::string& relay_id)> node_relay_offers;
   /**
    * Our relay's new offer to friends: `terms` (limits, price a month) with `pay_to` where a price is paid; the hub
-   * signs it as of now and sends it. The relay's refusal is the outcome. A worker.
+   * signs it as of now and sends it. The relay's refusal is the outcome, with why and, for limits above its own, its
+   * limits. A worker.
    */
-  std::function<Roe<RelayOfferSetOutcome>(const std::string& relay_id, const RelayOffer& terms,
-                                          const std::optional<RelayPayTo>& pay_to)>
+  std::function<Roe<RelayOfferSetResult>(const std::string& relay_id, const RelayOffer& terms,
+                                         const std::optional<RelayPayTo>& pay_to)>
       set_node_relay_offer;
   /**
    * On a friend's relay, or one we are invited to: a quote for `periods` (1 to 12) months, or with 0 the status of our
@@ -262,6 +265,8 @@ struct SettingsCommands {
   std::function<int()> blocked_count;
   /** Phones: the list of blocked people, pushed over Settings (each with Unblock). */
   std::function<void()> open_blocked_people;
+  /** A file on a page of its own, pushed over what shows (Help → Open-source licences: one component's text). */
+  std::function<void(Document document)> open_document;
   /** Me → Storage → Manage storage. */
   StorageManagerPorts storage;
 };

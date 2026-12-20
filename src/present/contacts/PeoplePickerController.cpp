@@ -287,17 +287,12 @@ void PeoplePickerController::EnterGroupMembers() {
 void PeoplePickerController::PresentGroupPage() {
   PaneSpec spec;
   spec.key = "people_picker";
-  if (CompactLayout() && shell_navigation_.push_transient) {
-    // A place of the group's (Add members continues it): pushed, its back returns to what it was pushed over. Its
-    // footer (the name step's back, Done) is at the bottom: no tab bar over it (projects/nav-stacks NV008).
-    spec.hides_tab_bar = true;
-    const int page_id = shell_navigation_.push_transient(spec);
+  // A place of the group's (Add members continues it), in every layout (adaptive-layout AL006): pushed, its back
+  // returns to what it was pushed over.
+  if (shell_navigation_.push_page) {
+    const int page_id = shell_navigation_.push_page(spec);
     page_ids_.push_back(page_id);
     group_pages_[page_id] = GroupPage{.mode = mode_, .group_id = group_id_, .thread_id = group_thread_id_};
-  } else {
-    spec.page_sheet = true;
-    layer_id_ = shell_navigation_.push_layer ? shell_navigation_.push_layer(spec) : -1;
-    RegisterFlow();
   }
   NotifySurfaceChanged();
 }
@@ -507,10 +502,9 @@ void PeoplePickerController::Open(PeoplePickerMode mode, std::unordered_set<std:
   DirtyAll();
 
   PaneSpec spec;
-  if (mode_ == PeoplePickerMode::ChooseTargets && ViewOnDesktop()) {
-    // Forward to, on a computer: a centred card (people_picker_wide) in the modal frame. The other pickers keep the
-    // phone's page, which a file path in rml_path keeps from being swapped for a `_wide` view.
-    spec.rml_path = "people_picker_wide";
+  if (mode_ == PeoplePickerMode::ChooseTargets) {
+    // Forward to: the rail layout shows it as the centred card in the modal frame (the view's card look is the
+    // frame's); the capsule's page sheet ignores `modal` (adaptive-layout DESIGN § 5).
     spec.modal = true;
   }
   PushSheet(std::move(spec));
@@ -518,7 +512,7 @@ void PeoplePickerController::Open(PeoplePickerMode mode, std::unordered_set<std:
 
 void PeoplePickerController::PushSheet(PaneSpec spec) {
   spec.key = "people_picker";
-  // On the phone every picker is an iOS page sheet (Kenneth 2026-11-04); desktop keeps the centred panel. One with steps
+  // With the capsule every picker is an iOS page sheet (Kenneth 2026-11-04); the rail keeps the panel. One with steps
   // has its own bar, with its Cancel, instead of the sheet's X (projects/nav-stacks § 4).
   spec.page_sheet = true;
   spec.own_bar = PeoplePickerHasSteps(mode_);
@@ -1566,75 +1560,15 @@ void PeoplePickerController::OnInviteFinished(const uint64_t batch, const std::s
   NotifySurfaceChanged();
 }
 
-void PeoplePickerController::OnMemberTapped(const std::string& identity, const MenuAnchor menu_position) {
+void PeoplePickerController::OnMemberTapped(const std::string& identity) {
   auto found = member_rows_.find(identity);
   if (found == member_rows_.end()) {
     return;
   }
+  // One decision in every layout (adaptive-layout DESIGN § 5): the member's profile, with the admin card for an admin.
   const GroupMemberRow row = found->second;
-  if (CompactLayout()) {
-    ShowMemberTap(row, group_id_, group_viewer_role_,
-                  row.identity == local_identity_ || row.identity == kLocalSelfContactId);
-    return;
-  }
-  if (row.identity == local_identity_) {
-    return;
-  }
-  // A member who taps a contact goes straight to the chat with them; an admin gets the menu (it may remove them).
-  const bool may_remove = MayRemoveGroupMember(row, group_viewer_role_, group_preset_);
-  const GroupMemberTap tap = DecideGroupMemberTap(row, false, group_viewer_role_, group_preset_);
-  const bool bulk = std::any_of(tap.admin_actions.begin(), tap.admin_actions.end(), [](GroupMemberAction a) {
-    return a == GroupMemberAction::RemoveEveryoneAdded || a == GroupMemberAction::ReinviteEveryoneRemoved;
-  });
-  if (!group_is_owner_ && !may_remove && !bulk && row.IsContact()) {
-    StartDirectMessage(row.contact_id);
-    return;
-  }
-  std::vector<ContextMenuAction> actions;
-  if (row.IsContact()) {
-    actions.push_back({"member_message", ViewText("people_picker.cta_message"), nullptr,
-                       [this, contact_id = row.contact_id]() { StartDirectMessage(contact_id); },
-                       "../icons/message.svg"});
-  } else {
-    actions.push_back({"member_add_contact", ViewText("people_picker.add_as_contact"), nullptr,
-                       [this, row]() { AddMemberAsContact(row); }, "../icons/contacts.svg"});
-  }
-  if (group_is_owner_) {
-    // A member already in the group needs no invite; resend only to someone still waiting or out of reach.
-    if (row.IsContact() && (row.invited || row.unreachable)) {
-      actions.push_back({"member_reinvite", ViewText("people_picker.reinvite"), nullptr,
-                         [this, group_id = group_id_, row]() { ReinviteMember(group_id, row); }, "../icons/group.svg"});
-    }
-    if (!row.invited && !row.is_owner) {
-      actions.push_back({row.is_admin ? "member_remove_admin" : "member_make_admin",
-                         ViewText(row.is_admin ? "people_picker.remove_admin" : "people_picker.make_admin"), nullptr,
-                         [this, group_id = group_id_, row]() { SetMemberAdmin(group_id, row, !row.is_admin); },
-                         "../icons/v2/shield.svg"});
-    }
-  }
-  if (may_remove) {
-    actions.push_back({"member_remove", ViewText("people_picker.remove_from_group"), nullptr,
-                       [this, group_id = group_id_, row]() { RemoveMember(group_id, row); }, "../icons/trash.svg",
-                       true});
-  }
-  // G020 6: the bulk remedies.
-  for (const GroupMemberAction action : tap.admin_actions) {
-    if (action == GroupMemberAction::ReinviteEveryoneRemoved) {
-      actions.push_back({"member_reinvite_removed",
-                         ViewText("people_picker.reinvite_everyone_removed", {{"name", row.title}}), nullptr,
-                         [this, group_id = group_id_, row]() { ReinviteEveryoneRemovedBy(group_id, row); },
-                         "../icons/group.svg"});
-    } else if (action == GroupMemberAction::RemoveEveryoneAdded) {
-      actions.push_back({"member_remove_added", ViewText("people_picker.remove_everyone_added", {{"name", row.title}}),
-                         nullptr, [this, group_id = group_id_, row]() { RemoveEveryoneAddedBy(group_id, row); },
-                         "../icons/trash.svg", true});
-    }
-  }
-  ShowMenuAt(menu_position, std::move(actions));
-}
-
-bool PeoplePickerController::CompactLayout() const {
-  return shell_navigation_.snapshot && shell_navigation_.snapshot().layout_mode == LayoutMode::Compact;
+  ShowMemberTap(row, group_id_, group_viewer_role_,
+                row.identity == local_identity_ || row.identity == kLocalSelfContactId);
 }
 
 std::optional<PeoplePickerController::MemberInGroup> PeoplePickerController::FindMemberInGroup(
@@ -1948,40 +1882,6 @@ void PeoplePickerController::AfterGroupChange(const std::string& group_id) {
   NotifySurfaceChanged();
 }
 
-void PeoplePickerController::AddMemberAsContact(const GroupMemberRow& row) {
-  if (!picker_ports_.dispatch_action_async) {
-    return;
-  }
-  // Keys come from the client's own directory lookup for this account id, never from the group.
-  Object payload;
-  payload.set("type", "add_contact");
-  payload.set("account_id", row.identity);
-  picker_ports_.dispatch_action_async(
-      DumpJson(payload), [this, name = row.title](Roe<std::optional<std::string>> added) {
-        if (!added) {
-          switch (ClassifyPeopleLookupError(added.error())) {
-            case PeopleLookupFailure::NotFound:
-              UserFeedback::Fail(ViewText("contacts.err.user_not_found"));
-              break;
-            case PeopleLookupFailure::DirectoryUnreachable:
-              UserFeedback::Fail(ViewText("contacts.err.directory_unreachable"));
-              break;
-            case PeopleLookupFailure::Other:
-              log().warning << "Add member as contact failed: " << AppError::Log(added.error());
-              UserFeedback::Fail(ViewText("contacts.err.add"));
-              break;
-          }
-          return;
-        }
-        ShowToast(ViewText("contacts.added", {{"name", name}}));
-        if (Shown() && mode_ == PeoplePickerMode::GroupMembers) {
-          SyncGroupMemberRows();
-          DirtyAll();
-        }
-        NotifySurfaceChanged();
-      });
-}
-
 void PeoplePickerController::AdvanceToNameStep(const std::vector<std::string>& member_contact_ids) {
   pending_member_ids_ = member_contact_ids;
   view().member_summary.clear();
@@ -2013,21 +1913,13 @@ void PeoplePickerController::OnCreateGroup() {
   CreateGroupWithTitle(pending_member_ids_, view().group_title.c_str());
 }
 
-void PeoplePickerController::FinishOpenThread() {
+void PeoplePickerController::FinishOpenThread(const std::string& thread_id) {
   Close();
   if (shell_navigation_.close_page_sheets) {
     shell_navigation_.close_page_sheets(); // a chat opened from sheets stacked over each other: all of them go
   }
-  if (shell_navigation_.select_nav_tab_to_open) {
-    shell_navigation_.select_nav_tab_to_open(NavTab::Sessions); // Chats' own chat is not shown again first
-  } else if (shell_navigation_.select_nav_tab) {
-    shell_navigation_.select_nav_tab(NavTab::Sessions);
-  }
-  if (shell_navigation_.set_primary_pane) {
-    shell_navigation_.set_primary_pane("chat");
-  }
-  if (chat_ports_.finalize_thread_display) {
-    chat_ports_.finalize_thread_display();
+  if (chat_ports_.select_thread) {
+    chat_ports_.select_thread(thread_id); // its route: on Chats over its list, in every layout
   }
   NotifySurfaceChanged();
 }
@@ -2050,7 +1942,7 @@ void PeoplePickerController::StartDirectMessage(const std::string& contact_id) {
   if (contacts_ports_.warm_peer_for_thread) {
     contacts_ports_.warm_peer_for_thread(thread->id);
   }
-  FinishOpenThread();
+  FinishOpenThread(thread->id);
 }
 
 void PeoplePickerController::CreateGroupWithTitle(const std::vector<std::string>& member_contact_ids,
@@ -2078,7 +1970,7 @@ void PeoplePickerController::CreateGroupWithTitle(const std::vector<std::string>
           NotifySurfaceChanged();
           return;
         }
-        FinishOpenThread();
+        FinishOpenThread(thread->id);
       });
 }
 

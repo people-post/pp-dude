@@ -19,6 +19,8 @@ struct CallChromeActions {
   std::function<void()> toggle_camera;
   std::function<void()> flip_camera;
   std::function<void()> toggle_speaker;
+  /** The Audio menu's choice: an output's kind (CallOutputEntry::kind). */
+  std::function<void(const std::string& kind)> choose_output;
   std::function<void()> open_mid_call_invite_picker;
   /** G022: "Make a group…"; the group banner's Join and Not now. */
   std::function<void()> make_group_from_call;

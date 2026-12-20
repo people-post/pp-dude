@@ -59,6 +59,8 @@ struct ChatScreenState {
   /** The person's own cached profile photo (local file), when there is one; else the letter avatar shows. */
   ui::String thread_icon_src;
   bool thread_has_icon = false;
+  /** A direct chat with someone who receives on a node, their own or a friend's: a small mark on the avatar. */
+  bool thread_uses_node = false;
   bool compose_disabled = false;
   bool composer_input_disabled = false;
   /** The plus, the camera and the microphone are off: the input is, or an attachment is in flight / failed here. */
@@ -151,7 +153,7 @@ struct ChatScreenState {
   bool show_thread_menu = false;
   /** The "⋯" menu offers "Search" (a chat is open and messaging is ready). */
   bool show_search = false;
-  /** Wide layout only (chat_wide.rml): the top bar's "Ask AI" button shows (a chat with people, messaging ready), and
+  /** A split only (chat_bar.rml's .only-wide key): the header's "Ask AI" button shows (a chat with people, messaging ready), and
    *  the side panel it toggles is open. */
   bool show_ask_ai_side = false;
   bool ask_ai_side_open = false;

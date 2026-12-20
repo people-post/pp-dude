@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=PP Dude
+Comment=Peer-to-peer messenger
+Exec=pp-dude
+Icon=pp-dude
+Terminal=false
+Categories=Network;InstantMessaging;
+StartupWMClass=pp-dude

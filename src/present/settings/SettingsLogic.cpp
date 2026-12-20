@@ -209,7 +209,7 @@ AppConfig ApplyNetworkSettingsDraft(const AppConfig& base, const SettingsUiState
   if (auto audience = mesh::DirectAudienceFromName(state.direct_connections)) {
     config.mesh.direct_connections = *audience;
   }
-  NormalizeMeshConfig(config.mesh);
+  NormalizeMeshConfig(config.mesh, ParseBackendEnv(config.backend.env)); // the backend picked, for the next start
   return config;
 }
 

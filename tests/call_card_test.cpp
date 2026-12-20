@@ -40,6 +40,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <utility>
 #include <vector>
 
 // The class befriends this name in its own namespace.
@@ -62,6 +63,16 @@ struct ShellHostRingCardAccess {
     }
     return labels;
   }
+  /** The Audio key's menu: each output's label and whether it is checked. */
+  static std::vector<std::pair<std::string, bool>> OutputItems(ShellHost& host) {
+    std::vector<std::pair<std::string, bool>> items;
+    for (const ContextMenuAction& action : host.CallOutputActions()) {
+      items.emplace_back(action.label, action.selected);
+    }
+    return items;
+  }
+  /** Taps the Audio menu's item `index`. */
+  static void ChooseOutput(ShellHost& host, const size_t index) { host.CallOutputActions().at(index).run(); }
 };
 
 } // namespace pp::dude::view
@@ -209,8 +220,9 @@ protected:
         context_, "shell", [this](ui::DataModelConstructor& ctor) { BindChatShellState(ctor, shell_); }));
     document_ = DocumentLoader::LoadFile(context_, Path("samples/window_shell.rml"));
     ASSERT_NE(document_, nullptr);
-    host_.State().layout_mode = LayoutMode::Expanded;
-    ShellLayout::SyncLayoutModeString(host_.State());
+    host_.State().column_layout = ColumnLayout::Split;
+    host_.State().rail = true;
+    ShellLayout::SyncColumnLayoutString(host_.State());
     host_.State().titlebar_visible = false;
     chat_.use_messages_layout = true;
     chat_.has_turns = true;
@@ -219,7 +231,7 @@ protected:
     host_.RegisterPane(
         {.key = "chat", .rml_path = "views/chat.rml", .role = PaneRole::Primary, .provides_composer = true});
     host_.RegisterPane({.key = "contact_detail", .rml_path = "views/contact_detail.rml"});
-    host_.RegisterPane({.key = "settings_detail", .rml_path = "views/settings_detail.rml"});
+    host_.RegisterPane({.key = "settings_section", .rml_path = "views/settings_section.rml"}); // as ChatController does
     host_.RegisterPane({.key = "home", .rml_path = "views/home.rml"});
     host_.SetOpenChatThread([this]() { return open_thread_; });
     host_.SettleStartupCoverArm(); // the app has been running: no start's logo over the page
@@ -260,6 +272,7 @@ protected:
     ports.spotlight_participant = [this](const std::string& stream) { spots_.push_back(stream); };
     ports.accept_incoming = [this]() { ++accepts_; };
     ports.decline_incoming = [this]() { ++declines_; };
+    ports.choose_output = [this](const std::string& kind) { outputs_chosen_.push_back(kind); };
     return ports;
   }
 
@@ -270,15 +283,26 @@ protected:
     }
   }
 
+  /** The wide column shows `key` on the shown tab: its stack holds just that (none: the tab's first page). */
+  void ShowInColumn(const std::string& key) {
+    while (ShellLayout::Stack(host_.State()).HasPages()) {
+      host_.PopTransient();
+    }
+    host_.CloseChat();
+    if (key == "chat") {
+      host_.OpenChatHere("t1");
+    } else if (key == "contact_detail" || key == "settings_section") {
+      (void)host_.ShowPage({.key = key});
+    } else if (!key.empty() && key != "home") {
+      (void)host_.PushTransient({.key = key});
+    }
+  }
+
   /** The wide window showing `key` as the main pane (or the nav tab's empty state for ""); `thread` is the open chat. */
   void Show(const std::string& key, const NavTab tab = NavTab::Sessions, const char* thread = "t1") {
     open_thread_ = key == "chat" ? thread : "";
     host_.SelectNavTab(tab);
-    if (key.empty()) {
-      host_.ClearPrimaryPane();
-    } else {
-      host_.SetPrimaryPane(key);
-    }
+    ShowInColumn(key);
     host_.SyncLayout();
     Settle();
   }
@@ -434,7 +458,17 @@ protected:
   std::vector<std::string> spots_;
   int accepts_ = 0;
   int declines_ = 0;
+  std::vector<std::string> outputs_chosen_;
 };
+
+/** The Audio key's case: the earpiece, the loudspeaker and Bluetooth, the call heard on `current`. */
+void WithOutputs(CallInProgressState& call, const std::string& current) {
+  call.output_control = CallOutputControl::Menu;
+  call.outputs.clear();
+  for (const char* kind : {"earpiece", "speaker", "bluetooth"}) {
+    call.outputs.push_back({.kind = kind, .current = kind == current});
+  }
+}
 
 // --- C-1: the card ---------------------------------------------------------------------------------------------------
 
@@ -483,7 +517,7 @@ TEST_F(CallCardTest, EveryOtherPageShowsTheSameCardAtItsTop) {
   for (const Case& c :
        {Case{"another chat", "chat", NavTab::Sessions, "t2", "chat"},
         Case{"contact", "contact_detail", NavTab::Contacts, "", "contact_detail"},
-        Case{"settings", "settings_detail", NavTab::Me, "", "settings_detail"},
+        Case{"settings", "settings_section", NavTab::Me, "", "settings_section"},
         Case{"ai", "home", NavTab::Home, "", "home"}, Case{"empty", "", NavTab::Sessions, "", "empty"}}) {
     SCOPED_TRACE(c.what);
     Show(c.key, c.tab, c.thread);
@@ -1068,8 +1102,9 @@ TEST_F(CallAnsweredEndGuardTest, ThePicturesEndAndThePhonesEndAreNotGuarded) {
   RingAndWait();
   Click(Id("call-ring-accept"));
   Answered();
-  host_.State().layout_mode = LayoutMode::Compact;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  host_.State().column_layout = ColumnLayout::Stacked;
+  host_.State().rail = false;
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SyncLayout();
   Apply(Call("t2", false, "c1"));
   ui::Element* phone_end = nullptr;
@@ -1149,6 +1184,63 @@ TEST_F(CallCardTest, InANarrowWindowTheKeysStayOnBothCards) {
   EXPECT_LE(BoxOf(Id("call-ring-accept")).right, ring.right);
   EXPECT_GE(BoxOf(Id("call-ring-decline")).left, ring.left);
   EXPECT_LE(ring.right, BoxOf(Id("pane-chat")).right) << "the ring card stays in its pane";
+}
+
+// A headset or Bluetooth is there: the card's Speaker key is the Audio key, lit while the call is heard off the earpiece;
+// its menu lists every output with the one heard checked, and a choice goes to the call. Only the earpiece and the
+// loudspeaker: the Speaker key; one output: neither.
+TEST_F(CallCardTest, TheAudioKeyListsTheOutputsAndAChoiceGoesToTheCall) {
+  Show("chat");
+  CallChromeSnapshot call = Call();
+  WithOutputs(call.in_progress, "bluetooth");
+  Apply(call);
+  ASSERT_NE(Id("call-live-audio"), nullptr);
+  EXPECT_EQ(Id("call-live-speaker"), nullptr);
+  EXPECT_TRUE(Id("call-live-audio")->IsClassSet("call-live-btn--on"));
+  EXPECT_LE(BoxOf(Id("call-live-audio")).right, BoxOf(Card()).right);
+  EXPECT_EQ(ShellHostRingCardAccess::OutputItems(host_),
+            (std::vector<std::pair<std::string, bool>>{{Tr("call.output.earpiece"), false},
+                                                       {Tr("call.output.speaker"), false},
+                                                       {Tr("call.output.bluetooth"), true}}));
+  ShellHostRingCardAccess::ChooseOutput(host_, 1);
+  EXPECT_EQ(outputs_chosen_, std::vector<std::string>{"speaker"});
+  WithOutputs(call.in_progress, "earpiece");
+  Apply(call);
+  EXPECT_FALSE(Id("call-live-audio")->IsClassSet("call-live-btn--on")) << "heard on the earpiece";
+  call.in_progress.output_control = CallOutputControl::Toggle;
+  Apply(call);
+  EXPECT_NE(Id("call-live-speaker"), nullptr);
+  EXPECT_EQ(Id("call-live-audio"), nullptr);
+  call.in_progress.output_control = CallOutputControl::None;
+  Apply(call);
+  EXPECT_EQ(Id("call-live-speaker"), nullptr);
+  EXPECT_EQ(Id("call-live-audio"), nullptr);
+}
+
+// Our mic picks up no sound: the card says so in its note's line, inside the card, and the card keeps its height.
+TEST_F(CallCardTest, ASilentMicSaysSoOnTheCardInItsNotesPlace) {
+  Show("chat");
+  CallChromeSnapshot call = Call();
+  Apply(call);
+  ASSERT_NE(Card(), nullptr);
+  const float height = BoxOf(Card()).H();
+  EXPECT_TRUE(ShownIn(Card(), "call-mic-silent-pill").empty());
+  EXPECT_EQ(ShownIn(Card(), "call-card-hint").size(), 1u);
+  CallChromeSnapshot silent = call;
+  silent.in_progress.mic_silent = true;
+  host_.ApplyCallChromeSnapshot(silent, CallChromeUpdate::PartsOnly);
+  Settle();
+  const std::vector<ui::Element*> pills = ShownIn(Card(), "call-mic-silent-pill");
+  ASSERT_EQ(pills.size(), 1u);
+  EXPECT_TRUE(ShownIn(Card(), "call-card-hint").empty()) << "the pill takes the note's line";
+  const Box card = BoxOf(Card());
+  const Box pill = BoxOf(pills[0]);
+  EXPECT_NEAR(card.H(), height, 0.5f);
+  EXPECT_LE(pill.bottom, card.bottom);
+  EXPECT_LE(pill.right, card.right);
+  host_.ApplyCallChromeSnapshot(call, CallChromeUpdate::PartsOnly);
+  Settle();
+  EXPECT_TRUE(ShownIn(Card(), "call-mic-silent-pill").empty()) << "sound came back";
 }
 
 // --- C-2: the picture ------------------------------------------------------------------------------------------------
@@ -1431,7 +1523,7 @@ TEST_F(CallCardTest, OnlyTheTilesInViewAreListedForFrames) {
   Click(Id("call-picture-hide"));
   EXPECT_FALSE(host_.CallPictureOnScreen());
   EXPECT_FALSE(host_.CallVisiblePeerStreams().has_value()) << "collapsed: no picture, no list (and the picture is off)";
-  Show("settings_detail", NavTab::Me);
+  Show("settings_section", NavTab::Me);
   EXPECT_FALSE(host_.CallVisiblePeerStreams().has_value()) << "another page";
 }
 
@@ -1543,7 +1635,7 @@ TEST_F(CallCardTest, ShowVideoIsRightAfterAChatToChatSwitchWithThePictureCollaps
 // hang-up key, floating at the window's top in the root mount.
 TEST_F(CallCardTest, WithNoCallSlotTheCardFloatsAtTheWindowsTopWithItsHangUpKey) {
   Show("chat");
-  host_.SetPrimaryPane("not_a_registered_pane");
+  ShowInColumn("not_a_registered_pane");
   host_.SyncLayout();
   Settle();
   ASSERT_TRUE(ShellLayoutRml::CallSlotKey(host_.State()).empty()) << "the premise: no slot here";
@@ -1570,12 +1662,12 @@ TEST_F(CallCardTest, APushedPageFloatsTheCardWithItsHangUpOverItAndPoppingPutsIt
       ASSERT_EQ(video ? Picture() != nullptr : Card() != nullptr, true) << "the premise: in the pane first";
       host_.PushTransient({.key = key, .rml_path = std::string("views/") + key + ".rml"});
       Settle();
-      ASSERT_NE(Id("shell-transient-layer"), nullptr);
+      ASSERT_NE(Id("shell-column-page"), nullptr);
       ASSERT_NE(Card(), nullptr) << "a pushed page never hides the call";
       EXPECT_TRUE(Within(Card(), Id("shell-call-in-progress-mount"))) << "in the root mount";
       EXPECT_EQ(Picture(), nullptr) << "nothing left under the page";
       EXPECT_FALSE(host_.CallPictureOnScreen()) << "no frames for a picture nobody can see";
-      EXPECT_EQ(Id("pane-call-live-chat")->GetNumChildren(), 0) << "the pane's slot is empty";
+      EXPECT_EQ(Id("pane-call-live-chat"), nullptr) << "the chat is under the page in its column: no slot shows";
       const Box card = BoxOf(Card());
       EXPECT_GE(card.left, 0.f);
       EXPECT_GE(card.top, 0.f);
@@ -1584,7 +1676,7 @@ TEST_F(CallCardTest, APushedPageFloatsTheCardWithItsHangUpOverItAndPoppingPutsIt
       EXPECT_LT(card.top, 40.f) << "at the top of the window";
       EXPECT_FLOAT_EQ(card.H(), static_cast<float>(kCallCardHeightDp)) << "the same card, its own height";
       EXPECT_GT(Id("shell-call-in-progress-mount")->GetProperty<float>("z-index"),
-                Id("shell-transient-layer")->GetProperty<float>("z-index"))
+                Id("shell-column-page")->GetProperty<float>("z-index"))
           << "above the page";
       ASSERT_NE(Id("call-live-end"), nullptr);
       EXPECT_TRUE(Reachable(Id("call-live-end")));
@@ -1594,7 +1686,7 @@ TEST_F(CallCardTest, APushedPageFloatsTheCardWithItsHangUpOverItAndPoppingPutsIt
 
       host_.PopTransient();
       Settle();
-      EXPECT_EQ(Id("shell-transient-layer"), nullptr);
+      EXPECT_EQ(Id("shell-column-page"), nullptr);
       EXPECT_EQ(Id("shell-call-in-progress-mount")->GetNumChildren(), 0) << "nothing floats any more";
       ui::Element* back = video ? Picture() : Card();
       ASSERT_NE(back, nullptr) << "back in the pane";
@@ -1758,7 +1850,7 @@ TEST_P(CallCardBothFloatTest, TheCallCardSitsUnderTheRingCardWithMuteAndEndReach
     host_.PushTransient({.key = "blocked_people", .rml_path = "views/blocked_people.rml"});
   } else {
     Show("chat");
-    host_.SetPrimaryPane("not_a_registered_pane");
+    ShowInColumn("not_a_registered_pane");
     host_.SyncLayout();
   }
   Settle();
@@ -1997,9 +2089,9 @@ TEST_F(CallCardTest, EscapeClosesAPushedPageBeforeTheSpotlightOrTheFilledPicture
   Apply(GroupCall("g1", "11"));
   host_.PushTransient({.key = "blocked_people", .rml_path = "views/blocked_people.rml"});
   Settle();
-  ASSERT_NE(Id("shell-transient-layer"), nullptr);
+  ASSERT_NE(Id("shell-column-page"), nullptr);
   Escape();
-  EXPECT_EQ(Id("shell-transient-layer"), nullptr) << "the page closes first";
+  EXPECT_EQ(Id("shell-column-page"), nullptr) << "the page closes first";
   EXPECT_EQ(grids_, 0) << "the spotlight stays";
   Escape();
   EXPECT_EQ(grids_, 1) << "then the spotlight";
@@ -2012,7 +2104,7 @@ TEST_F(CallCardTest, EscapeClosesAPushedPageBeforeTheSpotlightOrTheFilledPicture
   host_.PushTransient({.key = "blocked_people", .rml_path = "views/blocked_people.rml"});
   Settle();
   Escape();
-  EXPECT_EQ(Id("shell-transient-layer"), nullptr) << "the page closes first";
+  EXPECT_EQ(Id("shell-column-page"), nullptr) << "the page closes first";
   EXPECT_EQ(host_.State().call_picture, CallPicture::FillColumn) << "the picture as it was";
 }
 
@@ -2187,8 +2279,9 @@ TEST_F(CallCardTest, ARingDuringTheFullWindowFloatsOverIt) {
 
 // The phone layout's call page and chip are not touched by any of this.
 TEST_F(CallCardTest, OnThePhoneLayoutThereIsNoCardAndNoPicture) {
-  host_.State().layout_mode = LayoutMode::Compact;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  host_.State().column_layout = ColumnLayout::Stacked;
+  host_.State().rail = false;
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();
@@ -2251,8 +2344,9 @@ TEST_F(CallCardTest, TheChatsListIsToldWhenTheRingOrTheCallOrItsClockChangesAndO
 
 // The phone's Chats list has no call marks: its call's clock ticking walks no row and tells no one.
 TEST_F(CallCardTest, OnThePhoneTheCallsClockTellsTheChatsListNothing) {
-  host_.State().layout_mode = LayoutMode::Compact;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  host_.State().column_layout = ColumnLayout::Stacked;
+  host_.State().rail = false;
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();
@@ -2296,8 +2390,9 @@ TEST_F(CallCardTest, TheChatsListIsToldWhenTheLayoutCrossesBetweenPhoneAndDeskto
   Show("chat");
   Apply(Call("t1"));
   const int before = told;
-  host_.State().layout_mode = LayoutMode::Compact;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  host_.State().column_layout = ColumnLayout::Stacked;
+  host_.State().rail = false;
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.RefreshCallIndicators();
   EXPECT_EQ(told, before + 1) << "narrowed to the phone: the marks go";
   host_.RefreshCallIndicators();
@@ -2313,7 +2408,7 @@ TEST_F(CallCardTest, TheChatsIconWearsAGreenDotWhileARingOrACallIsUpAndAnotherTa
   EXPECT_EQ(Count("shell-nav-call-dot"), 1);
   Show("chat", NavTab::Sessions);
   EXPECT_FALSE(host_.State().nav_badges.sessions_call) << "on the Chats tab itself the dot is not needed";
-  Show("settings_detail", NavTab::Me);
+  Show("settings_section", NavTab::Me);
   EXPECT_TRUE(host_.State().nav_badges.sessions_call);
   Show("home", NavTab::Home);
   EXPECT_TRUE(host_.State().nav_badges.sessions_call) << "any other tab";
@@ -2323,7 +2418,7 @@ TEST_F(CallCardTest, TheChatsIconWearsAGreenDotWhileARingOrACallIsUpAndAnotherTa
   EXPECT_TRUE(host_.State().nav_badges.sessions_call) << "in a call, on the AI tab";
   Show("chat", NavTab::Sessions);
   EXPECT_FALSE(host_.State().nav_badges.sessions_call);
-  Show("settings_detail", NavTab::Me);
+  Show("settings_section", NavTab::Me);
   EXPECT_TRUE(host_.State().nav_badges.sessions_call);
   End();
   EXPECT_FALSE(host_.State().nav_badges.sessions_call);
@@ -2383,8 +2478,9 @@ TEST_F(CallCardTest, TheDotSitsOnTheChatsIconAndTheUnreadCountsAreStillSetByTheA
 }
 
 TEST_F(CallCardTest, ThePhoneHasNoCallDot) {
-  host_.State().layout_mode = LayoutMode::Compact;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  host_.State().column_layout = ColumnLayout::Stacked;
+  host_.State().rail = false;
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();
@@ -2700,7 +2796,7 @@ TEST_F(CallFullWindowTest, TheChatHeaderSubtitleIsNeverInAColumnNarrowerThanItsM
       Settle();
       ui::Element* pane = Id("pane-chat");
       ASSERT_NE(pane, nullptr);
-      EXPECT_GE(BoxOf(pane).W(), 420.f - 0.5f) << "the main pane keeps its floor (wide.rcss), covered or not";
+      EXPECT_GE(BoxOf(pane).W(), 420.f - 0.5f) << "the main pane keeps its floor (rail.rcss), covered or not";
       if (ui::Element* subtitle = First("chat-header-subtitle"); subtitle && subtitle->IsVisible(true)) {
         EXPECT_GE(BoxOf(subtitle).W(), 120.f) << "not one syllable per line";
       }
@@ -2945,8 +3041,9 @@ TEST_F(CallCardFlappingPathTest, AfterTheCameraGoesOffAFlappingPathRebuildsNoKey
 // instead of coming and going with the path's per-frame pressure: the same fix, intended for the phone too (a key that
 // vanishes under the finger is the bug). Pinned on the phone's call page.
 TEST_F(CallCardFlappingPathTest, OnThePhoneTooTheCameraKeyStaysWhileThePathFlaps) {
-  host_.State().layout_mode = LayoutMode::Compact;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  host_.State().column_layout = ColumnLayout::Stacked;
+  host_.State().rail = false;
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();
@@ -3050,8 +3147,9 @@ TEST_F(CallCardTest, OurVideoPausedByTheNetworkIsSaidOnThePictureAndTheCameraKey
 // video the user may turn the camera on and see the self-view with every frame held back. The phone's call page says
 // so too, in its hint line, as the desktop's card and picture do; it goes when the video goes out again.
 TEST_F(CallCardTest, OnThePhoneOurVideoHeldBackIsSaidOnTheCallPage) {
-  host_.State().layout_mode = LayoutMode::Compact;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  host_.State().column_layout = ColumnLayout::Stacked;
+  host_.State().rail = false;
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();
@@ -3142,8 +3240,9 @@ TEST_F(CallCardTest, TheFirstToggleChoosesTheOppositeOfWhatTheFrameShowsThenTogg
 
 // The phone's pages are not part of this: a phone tile keeps fill / fit as before.
 TEST_F(CallCardTest, ThePhonesTilesKeepFillOrFitAsBefore) {
-  host_.State().layout_mode = LayoutMode::Compact;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  host_.State().column_layout = ColumnLayout::Stacked;
+  host_.State().rail = false;
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();
@@ -3159,8 +3258,9 @@ TEST_F(CallCardTest, ThePhonesTilesKeepFillOrFitAsBefore) {
 // --- The phone's 1:1 video page: the connection pill on the timer's row (device screenshot 2026-12-02) -------------
 
 TEST_F(CallCardTest, OnThePhonesCallPagesTheConnectionPillSitsOnTheTimersRowRightAfterIt) {
-  host_.State().layout_mode = LayoutMode::Compact;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  host_.State().column_layout = ColumnLayout::Stacked;
+  host_.State().rail = false;
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SelectNavTab(NavTab::Home);
   host_.SyncLayout();
   Settle();
@@ -3196,7 +3296,7 @@ TEST_F(CallCardTest, OnThePhonesCallPagesTheConnectionPillSitsOnTheTimersRowRigh
 
 // --- The keys at every main-pane width ------------------------------------------------------------------
 // The main pane can be 420dp (the list at its widest in the narrowest wide window) and 240dp with the side panel open
-// (wide.rcss). Whatever the width, End and Mute (a call) and Decline and the answers (a ring) are wholly on the card,
+// (rail.rcss). Whatever the width, End and Mute (a call) and Decline and the answers (a ring) are wholly on the card,
 // inside the pane, and take a click. The cards follow the PANE's width, not the window's: ShellHost measures the pane
 // after each layout and sets a fit class on the slot's mounts (CallCardFitFor, with hysteresis): a class, never a
 // remount, and no flapping when the width sits on a boundary.
@@ -3581,6 +3681,20 @@ TEST_F(CallCardWidthTest, AFoldedCardsMoreHoldsTheFoldedKeys) {
             (std::vector<std::string>{Tr("call.card.show_video"), Tr("call.control.camera_off"),
                                       Tr("call.card.add_people"), Tr("call.make_group")}))
       << "what folded, in the keys' order, then More's own";
+}
+
+// A folded Audio key: its outputs are More's items in its place, the one heard checked.
+TEST_F(CallCardWidthTest, AFoldedAudioKeysOutputsAreMoresItems) {
+  Show("contact_detail", NavTab::Contacts);
+  CallChromeSnapshot call = Busiest();
+  WithOutputs(call.in_progress, "speaker");
+  Apply(call);
+  PaneWidth(240.f);
+  ASSERT_TRUE(Id("call-live-overflow")->IsVisible(true));
+  EXPECT_EQ(ShellHostRingCardAccess::MoreLabels(host_, Id("call-live-overflow")),
+            (std::vector<std::string>{Tr("call.card.show_video"), Tr("call.output.earpiece"), Tr("call.output.speaker"),
+                                      Tr("call.output.bluetooth"), Tr("call.control.camera_off"),
+                                      Tr("call.card.add_people"), Tr("call.make_group")}));
 }
 
 // The fold is remembered while the slot holds the card; a pushed page (the card floats) or the picture

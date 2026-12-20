@@ -115,7 +115,7 @@ protected:
         {.key = "chat", .rml_path = "views/chat.rml", .role = PaneRole::Primary, .provides_composer = true});
     host_->State().nav_tab = NavTab::Sessions;
     SetWindow(1280);
-    host_->SetPrimaryPane("chat");
+    host_->OpenChatHere("t1");
     Frames();
     // The window's own frame takes room from the pane row: none on macOS (the system draws the outline), a 1dp border
     // on each side on Windows / Linux. Measured once, so the boundary below follows the platform.
@@ -421,19 +421,19 @@ TEST_F(AskSideLayoutTest, ACloseTheUserDidNotStartDoesNotMoveFocusToTheChatCompo
   EXPECT_NE(FocusId(context_), "draft-input");
 }
 
-// D2: the panel belongs to the chat pane. With Home, Contacts or Settings in its place it closes (and its owner hears
-// it), so nothing treats it as on screen; showing a chat again does not bring it back.
+// D2: the panel belongs to the chat column. With a page pushed over the chat, or the chat closed, it closes (and its
+// owner hears it), so nothing treats it as on screen; showing the chat again does not bring it back.
 TEST_F(AskSideLayoutTest, LeavingTheChatPaneClosesThePanelAndTellsItsOwner) {
-  for (const char* other : {"home", "contact_detail", "settings_detail", ""}) {
-    SCOPED_TRACE(other);
+  for (const bool push : {true, false}) {
+    SCOPED_TRACE(push ? "a page over the chat" : "the chat closed");
     ASSERT_TRUE(host_->OpenAskSide());
     Frames();
     changes_.clear();
-    host_->SetPrimaryPane(other);
+    push ? (void)host_->PushTransient({.key = "contact_detail"}) : host_->CloseChat();
     Frames();
     EXPECT_FALSE(host_->AskSideOpen());
     EXPECT_EQ(changes_, (std::vector<bool>{false})) << "the owner hears it closed";
-    host_->SetPrimaryPane("chat");
+    push ? host_->PopTransient() : host_->OpenChatHere("t1");
     Frames();
     EXPECT_FALSE(host_->AskSideOpen()) << "a chat shown again does not bring it back";
     EXPECT_FALSE(Open());
@@ -455,7 +455,8 @@ TEST_F(AskSideLayoutTest, SwitchingChatsKeepsItOpenWithItsView) {
   ASSERT_TRUE(host_->OpenAskSide());
   Frames();
   ASSERT_GT(Find("shell-ask-side-mount")->GetNumChildren(), 0);
-  host_->SetPrimaryPane("chat"); // another chat opens in the same pane: the layout is built again
+  host_->OpenChatHere("t2"); // another chat opens in the same column: the layout is built again
+  host_->RequestSyncLayout();
   Frames();
   EXPECT_TRUE(host_->AskSideOpen());
   EXPECT_TRUE(Open());
@@ -474,7 +475,7 @@ TEST_F(AskSideLayoutTest, ThePhonesNarrowLayoutHasNoSidePanelAndTakesItAway) {
 }
 
 TEST_F(AskSideLayoutTest, NoChatOpenMeansNoPanel) {
-  host_->ClearPrimaryPane();
+  host_->CloseChat();
   Frames();
   EXPECT_EQ(Find("shell-ask-side"), nullptr);
   EXPECT_FALSE(host_->OpenAskSide());

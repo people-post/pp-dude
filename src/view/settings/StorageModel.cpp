@@ -109,7 +109,6 @@ void StorageModel::Bind(ui::DataModelConstructor& ctor) {
   ctor.BindEventCallback("storage_tap_file", call_int(actions_.tap_file));
   ctor.BindEventCallback("storage_load_more", call(actions_.load_more));
   ctor.BindEventCallback("storage_toggle_select", call(actions_.toggle_select));
-  ctor.BindEventCallback("storage_back", call(actions_.back));
   ctor.BindEventCallback("storage_delete", call(actions_.delete_selected));
 
   if (!provider_registered_) {

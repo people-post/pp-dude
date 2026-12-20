@@ -86,18 +86,12 @@ enum class QueuedSendOutcome {
 };
 
 /**
- * The user is looking at `thread_id`'s messages now: it is the open thread and its page is on screen (compact:
- * the chat page is open over the list; expanded: the Sessions tab with the chat pane).
+ * The user is looking at `thread_id`'s messages now: it is the open thread, its chat shows (`chat_shows`) and the tab
+ * is not Home (an AI conversation there is the AI page's, not a chat's).
  */
 inline bool ChatPageShows(const ShellChromeSnapshot& chrome, const std::string& active_thread,
                           const std::string& thread_id) {
-  if (thread_id.empty() || thread_id != active_thread || chrome.nav_tab == NavTab::Home) {
-    return false;
-  }
-  if (chrome.layout_mode == LayoutMode::Compact) {
-    return chrome.compact_chat_open;
-  }
-  return chrome.nav_tab == NavTab::Sessions && chrome.primary_pane_key == "chat";
+  return !thread_id.empty() && thread_id == active_thread && chrome.nav_tab != NavTab::Home && chrome.chat_shows;
 }
 
 /** One queued AI send. Shown as a dimmed "me" bubble at the end of its thread; stored and sent only when it runs. */

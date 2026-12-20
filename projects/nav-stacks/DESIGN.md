@@ -88,6 +88,8 @@ title, hides the tab bar (NV008), hides the bar on scroll, search / forward mode
 `ShellLayout::TabBarShown`: the bar shows over the shown stack unless an entry on it hides it, so nothing pushed over
 such a page brings it back (as UIKit's `hidesBottomBarWhenPushed`). Where it shows over a pushed page it is drawn above
 it and the page ends above it, on every tab (it was Settings' rule only).
+*Since (NV008 amended again, 2026-12-19):* the bar shows on each tab's first page only, so `hides_tab_bar` and the bar
+over a pushed page went; `TabBarShown` is "no rail and nothing on the shown stack".
 
 **Motion.** A push cross-fades the bar's centre and right items (outgoing out, incoming in) along the push slide's
 progress, and the chevron fades in on the first push; a pop runs it back; a swipe holds it at the finger's progress
@@ -130,7 +132,7 @@ Today's phone bars (survey of 2026-12-17) and where each item goes. "Bar" is the
 | Chats (Chats, first) | — | large `nav.sessions` with the link dot and text; small title when collapsed | scan → `open_scan_qr()` (window), compose → `open_new_session_menu()` (shell) | The bar passes touches through except its buttons, as now. |
 | Me / Settings home (Me, first) | back to a chat under it (`hidden_tab_back`, only with a chat) | `settings.title` | — | The back goes (NV007). Gets the large title of a first page (NV004). |
 | Settings section (Me) | `back_to_list()` | `{{selected_title}}` | — | Becomes an entry; back is the stack's. |
-| Settings page over a section (Me) | `close_security_page()` | `{{security_page_title}}` | help → `ask_setting_help(…)` (choice pages) | Becomes an entry; a licence's text over it too (today a third local back). |
+| Settings page over a section (Me) | `close_security_page()` | `{{security_page_title}}` | help → `ask_setting_help(…)` (choice pages) | Becomes an entry. A licence opens over it as a document page of its own (a Page entry, `DocumentPages`). |
 | Contacts (pushed, NV006) | `hidden_tab_back()` | `nav.contacts` | plus → `on_add_contact_menu()` (contacts) | No longer a root: back is the stack's. |
 | Chat (Chats or Home) | `compact_chat_back()` | custom centre: avatar, title (→ `open_peer_sheet()`), subtitle, path line | call / Join → `start_call()`, more → `open_thread_actions_menu()` (chat); AI chat: compose → `new_chat()` (shell) | Search mode and forward selection replace the centre and the right; the call bar sits under the bar; the bar hides on scroll except while searching. Today the shell's chrome and `chat.rml`'s header are joined by a negative margin: both become the bar (nv4b: `chat_bar.rml`). |
 | New chat, Add contact (pushed) | `transient_back()` | `new_chat.title`, `contacts.add` (their own `.nc-bar`) | — | Add contact is a sheet in the wide layout. |
@@ -147,6 +149,10 @@ Found on the way (fix with the step that touches them): the list of pushed pages
 hides on scroll.
 
 ## 7. The wide layout
+
+**Superseded** by [adaptive-layout](../adaptive-layout/) (AL002, 2026-12-18): every layout runs on these stacks; a
+split column shows the first page on the left and the top page beside it, and a layout change keeps every stack. The
+text below is what this project left as it was.
 
 Unchanged: panes, the sidebar, the pane headers. The stacks exist in phone layout only. A switch from phone to wide
 (a window widened, an iPad turned) maps the current tab's stack as today's switch does: its chat to the primary pane,

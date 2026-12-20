@@ -1,48 +1,17 @@
-<!-- Phones: an icon over a small word per segment, Home | Chats | Me, in a floating glass capsule. Every segment is the
-     same button and flexes to an equal share of the capsule; the pill under the chosen one slides between them
-     (view/shell/TabPill places it by the segments' `tab`), so another segment is one more button. The chosen one has
-     the pill, its icon filled, and icon and word in the accent blue; the others are grey outlines. Contacts has no
-     segment: an invite opens it, and its own back returns. -->
-<div class="shell-nav-rail-inner" data-if="layout_mode == 'compact'">
-    <div class="shell-nav-capsule-material"></div>
-    <div class="shell-nav-pill-track">
+<!-- The tabs, for the capsule and the rail alike (adaptive-layout AL007): an icon over a small word per tab.
+     The capsule (phones; `!rail`): Home | Chats | Me in a floating glass capsule. Every segment is the same button and
+     flexes to an equal share of the capsule; the pill under the chosen one slides between them (view/shell/TabPill
+     places it by the segments' `tab`), so another segment is one more button. The chosen one has the pill, its icon
+     filled, and icon and word in the accent blue; the others are grey outlines. Contacts has no segment (`capsule="no"`):
+     an invite opens it, and its own back returns.
+     The rail (`rail`): the four tabs in a column on the left, and in a split column the button that folds the list away
+     at its bottom. -->
+<div class="shell-nav-rail-inner">
+    <div class="shell-nav-capsule-material" data-if="!rail"></div>
+    <div class="shell-nav-pill-track" data-if="!rail">
       <div class="shell-nav-pill" id="shell-nav-pill"></div>
     </div>
     <button class="shell-nav-tab" type="button" tab="home"
-            data-class-shell-nav-tab--active="nav_tab == 'home'"
-            data-event-click="select_nav_tab('home')">
-      <div class="shell-nav-tab-icon-wrap">
-        <svg data-if="nav_tab != 'home'" src="../icons/v2/tab-home.svg" width="22" height="22"></svg>
-        <svg data-if="nav_tab == 'home'" src="../icons/v2/tab-home-fill.svg" width="22" height="22"></svg>
-      </div>
-      <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.home}}</p>
-      <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>
-    </button>
-    <button class="shell-nav-tab" type="button" tab="sessions"
-            data-class-shell-nav-tab--active="nav_tab == 'sessions'"
-            data-event-click="select_nav_tab('sessions')">
-      <div class="shell-nav-tab-icon-wrap">
-        <svg data-if="nav_tab != 'sessions'" src="../icons/v2/tab-chats.svg" width="22" height="22"></svg>
-        <svg data-if="nav_tab == 'sessions'" src="../icons/v2/tab-chats-fill.svg" width="22" height="22"></svg>
-        <span class="badge-count badge-count--nav"
-              data-if="nav_sessions_unread > 0">{{nav_sessions_unread_display}}</span>
-      </div>
-      <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.sessions}}</p>
-      <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>
-    </button>
-    <button class="shell-nav-tab" type="button" tab="me"
-            data-class-shell-nav-tab--active="nav_tab == 'me'"
-            data-event-click="select_nav_tab('me')">
-      <div class="shell-nav-tab-icon-wrap">
-        <svg data-if="nav_tab != 'me'" src="../icons/v2/tab-me.svg" width="22" height="22"></svg>
-        <svg data-if="nav_tab == 'me'" src="../icons/v2/tab-me-fill.svg" width="22" height="22"></svg>
-      </div>
-      <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.me}}</p>
-      <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>
-    </button>
-</div>
-<div class="shell-nav-rail-inner" data-if="layout_mode != 'compact'">
-    <button class="shell-nav-tab" type="button"
             data-class-shell-nav-tab--active="nav_tab == 'home'"
             data-event-click="select_nav_tab('home')">
       <div class="shell-nav-tab-icon-wrap">
@@ -52,7 +21,7 @@
       <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.home}}</p>
       <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>
     </button>
-    <button class="shell-nav-tab" type="button"
+    <button class="shell-nav-tab" type="button" tab="sessions"
             data-class-shell-nav-tab--active="nav_tab == 'sessions'"
             data-event-click="select_nav_tab('sessions')">
       <div class="shell-nav-tab-icon-wrap">
@@ -60,13 +29,13 @@
         <svg data-if="nav_tab == 'sessions'" src="../icons/v2/tab-chats-fill.svg" width="24" height="24"></svg>
         <span class="badge-count badge-count--nav"
               data-if="nav_sessions_unread > 0">{{nav_sessions_unread_display}}</span>
-        <!-- A ring or a call is up and another tab shows (ShellHost::RefreshCallIndicators); wide layout only. -->
+        <!-- A ring or a call is up and another tab shows (ShellHost::RefreshCallIndicators); split columns only. -->
         <span class="shell-nav-call-dot" data-if="nav_sessions_call"></span>
       </div>
       <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.sessions}}</p>
       <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>
     </button>
-    <button class="shell-nav-tab" type="button"
+    <button class="shell-nav-tab" type="button" tab="contacts" capsule="no" data-if="rail"
             data-class-shell-nav-tab--active="nav_tab == 'contacts'"
             data-event-click="select_nav_tab('contacts')">
       <div class="shell-nav-tab-icon-wrap">
@@ -78,23 +47,24 @@
       <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.contacts}}</p>
       <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>
     </button>
-    <button class="shell-nav-tab" type="button"
+    <button class="shell-nav-tab" type="button" tab="me"
             data-class-shell-nav-tab--active="nav_tab == 'me'"
             data-event-click="select_nav_tab('me')">
       <div class="shell-nav-tab-icon-wrap">
-        <svg src="../icons/v2/tab-me.svg" width="24" height="24"></svg>
+        <svg data-if="nav_tab != 'me'" src="../icons/v2/tab-me.svg" width="24" height="24"></svg>
+        <svg data-if="nav_tab == 'me'" src="../icons/v2/tab-me-fill.svg" width="24" height="24"></svg>
       </div>
       <p class="shell-nav-tab-label" data-if="fonts_ready">{{i18n:nav.me}}</p>
       <p class="shell-nav-tab-label muted" data-if="!fonts_ready">…</p>
     </button>
-    <div class="shell-nav-spacer" data-if="layout_mode == 'expanded'"></div>
+    <div class="shell-nav-spacer" data-if="column_layout == 'split'"></div>
     <button class="shell-nav-tab shell-nav-collapse" type="button"
-            data-if="layout_mode == 'expanded' && !sidebar_collapsed"
+            data-if="column_layout == 'split' && !sidebar_collapsed"
             data-event-click="toggle_sidebar()" title="{{i18n:shell.sidebar.collapse}}">
       <svg src="../icons/chevrons-left.svg" width="12" height="12" crop-to-content="true"></svg>
     </button>
     <button class="shell-nav-tab shell-nav-collapse" type="button"
-            data-if="layout_mode == 'expanded' && sidebar_collapsed"
+            data-if="column_layout == 'split' && sidebar_collapsed"
             data-event-click="toggle_sidebar()" title="{{i18n:shell.sidebar.expand}}">
       <svg src="../icons/chevrons-right.svg" width="12" height="12" crop-to-content="true"></svg>
     </button>

@@ -227,13 +227,16 @@ protected:
   static void SetUpTestSuite() { ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR)); }
 
   AskAiPanelTest() {
-    // An assistant that answers (no base_url: ready once the session exists).
+    // An assistant that answers: a model of the user's own, with no key needed.
     turn_host_.store.Initialize(BootstrapResult{});
-    turn_host_.store.Mutable().config.llm.base_url.clear();
+    turn_host_.store.Mutable().config.llm.base_url = "https://llm.example/v1";
+    turn_host_.store.Mutable().config.llm.preset = "custom";
+    turn_host_.store.Mutable().config.llm.require_api_key = false;
     turn_host_.panel = &panel_;
     agent_.SetUseLlm(true);
     AgentUiPorts ports;
     ports.has_session = [] { return true; };
+    ports.snapshot = [] { return AgentView{.configured = true, .cloud_ready = true}; };
     ports.can_start = [this](const std::string& thread_id) { return can_start_(thread_id); };
     ports.max_thread_turns = [this] { return max_turns_; };
     ports.cancel = [this](const std::string& thread_id) { cancels_.push_back(thread_id); };
@@ -972,7 +975,8 @@ TEST(AskAiInputRowSourceTest, TheRowIsTheChatComposersPillThenSend) {
   EXPECT_NE(tag_of(send).find("data-if=\"draft != '' || has_picture\""), std::string::npos);
   // The same icons as the chat's.
   const std::string composer = ReadSource("assets/views/composer.rml");
-  for (const char* icon : {"<svg class=\"prompt-icon-v2\" src=\"../icons/v2/emoji.svg\" width=\"20\" height=\"20\">",
+  for (const char* icon : {"<svg class=\"prompt-icon-home-emoji\" src=\"../icons/v2/emoji-round.svg\" width=\"24\" "
+                           "height=\"24\">",
                            "src=\"../icons/v2/plus-bold.svg\" width=\"24\" height=\"24\">",
                            "<span class=\"prompt-send-disc\"><svg src=\"../icons/send.svg\" width=\"14\" height=\"14\" "
                            "crop-to-content=\"true\">"}) {

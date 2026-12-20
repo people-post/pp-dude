@@ -10,6 +10,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <string>
 #include "platform/types/Names.h"
 
@@ -34,7 +35,7 @@ protected:
     static std::atomic<int> counter{0};
     root_ = fs::temp_directory_path() /
             ("pp_pasted_test_" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + "_" +
-             std::to_string(counter++));
+             std::to_string(counter++) + "_" + std::to_string(std::random_device{}()));
     fs::create_directories(root_);
     dir_ = root_ / "cache" / "pasted";
     outside_ = root_ / "elsewhere";

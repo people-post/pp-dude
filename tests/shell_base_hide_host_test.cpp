@@ -76,8 +76,9 @@ protected:
     document_ = context_->LoadDocumentFromMemory(kShellRml);
     ASSERT_NE(document_, nullptr);
     document_->Show();
-    host_.State().layout_mode = LayoutMode::Compact;
-    ShellLayout::SyncLayoutModeString(host_.State());
+    host_.State().column_layout = ColumnLayout::Stacked;
+    host_.State().rail = false;
+    ShellLayout::SyncColumnLayoutString(host_.State());
     host_.SelectNavTab(NavTab::Home);
     host_.SyncLayout();
     Settle();
@@ -188,8 +189,9 @@ TEST_F(ShellBaseHideHostTest, TheRingAndThePinPageOverTheCallStayVisible) {
 }
 
 TEST_F(ShellBaseHideHostTest, TheDesktopLayoutNeverHides) {
-  host_.State().layout_mode = LayoutMode::Expanded;
-  ShellLayout::SyncLayoutModeString(host_.State());
+  host_.State().column_layout = ColumnLayout::Split;
+  host_.State().rail = true;
+  ShellLayout::SyncColumnLayoutString(host_.State());
   host_.SyncLayout();
   Settle();
   host_.ApplyCallChromeSnapshot(InCall(CallChromeMode::Expanded), CallChromeUpdate::Remount);

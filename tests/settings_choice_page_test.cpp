@@ -98,7 +98,7 @@ TEST(SettingsChoicePageTest, ThePushedPageHasTheRowsTheCheckTheFootAndTheHelp) {
   EXPECT_NE(rml.find("data-event-click=\"pick_choice(option.id)\""), std::string::npos);
   EXPECT_NE(rml.find("class=\"settings-choice-check\" data-if=\"option.selected\""), std::string::npos);
   EXPECT_NE(rml.find("{{choice_foot}}"), std::string::npos);
-  EXPECT_NE(ReadAsset("views/settings_subpage_bar.rml").find("ask_setting_help(choice_help_topic)"), std::string::npos)
+  EXPECT_NE(ReadAsset("views/settings_page_bar.rml").find("ask_setting_help(choice_help_topic)"), std::string::npos)
       << "the help is the stack bar's (projects/nav-stacks § 3)";
   // Every row that picks one value still has its handler (the controller decides menu or page). Storage picks its
   // download policy with ticked rows in the page itself (choose_attachment_download_policy), not a choice page.

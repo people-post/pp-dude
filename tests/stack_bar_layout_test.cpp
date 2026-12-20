@@ -85,7 +85,8 @@ protected:
 
     // A blocked-people page pushed over Chats, as ShellHost builds the phone's root: the page, then the stack bar.
     ShellState state;
-    state.layout_mode = LayoutMode::Compact;
+    state.column_layout = ColumnLayout::Stacked;
+    state.rail = false;
     state.nav_tab = NavTab::Sessions;
     PaneState page;
     page.spec.key = "blocked_people";
@@ -94,7 +95,7 @@ protected:
     const ShellLayoutRml layout(state, false, "");
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
                             Asset("themes/colors-light.rcss") +
-                            "</style></head><body class=\"shell-body shell-body--compact\"><div class=\"shell-root\">" +
+                            "</style></head><body class=\"shell-body shell-body--capsule\"><div class=\"shell-root\">" +
                             layout.ShellRoot() + "</div></body></rml>";
     document_ = context_->LoadDocumentFromMemory(rml);
     ASSERT_NE(document_, nullptr);

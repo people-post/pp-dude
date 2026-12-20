@@ -1,20 +1,22 @@
-<div class="settings-panel stack" data-model="settings" data-class-settings-panel--subpage="show_detail && security_page != ''">
-  <!-- The Me page. Phones: it stays under a settings page pushed over it, 30% to the left and dimmed, and moves with
-       that page (Slide::Push, ShellHost::UnderPageFor). -->
-  <div class="settings-home-view stack" id="settings-home-view" data-class-settings-home-view--under="show_detail">
-    <!-- Phones: Settings is the third segment of the bottom bar, a root page with no back (projects/nav-stacks NV007);
-         its bar is the stack bar. -->
+<!-- The Me tab's first page, the settings home, in every column (adaptive-layout AL005): the card with the avatar, name
+     and Copy / Share / QR code, then three groups of rows. A row opens its section, a page of its own
+     (settings_section.rml): stacked, pushed over this page; in a split, in the detail column, and the row stays
+     marked. -->
+<div class="settings-panel stack" data-model="settings">
+  <div class="settings-home-view stack" id="settings-home-view">
+    <!-- A split column's list has its own title; stacked, the page's large title, which the stack bar's small one
+         takes over as it scrolls away (projects/nav-stacks NV004). Settings is a root page with no back (NV007). -->
+    <div class="sidebar-header settings-list-header row only-wide">
+      <p class="sidebar-header-title">{{i18n:settings.title}}</p>
+    </div>
     <div class="settings-list-view root-scroll">
-      <div class="settings-header row">
-        <h2 class="heading-2">{{i18n:settings.title}}</h2>
-      </div>
-      <!-- Phones: the large title, which the stack bar's small one takes over as it scrolls away (NV004). -->
       <p class="large-title">{{i18n:settings.title}}</p>
 
-      <div class="settings-phone-only me-home">
+      <div class="me-home">
         <div class="group-card group-card--top me-card">
           <div class="me-card-row">
-            <button class="me-card-main" type="button" data-event-click="select_section('profile')">
+            <button class="me-card-main" type="button" data-event-click="select_section('profile')"
+                    data-class-me-card-main--active="selected_id == 'profile'">
               <div class="me-card-avatar"
                    data-class-avatar-tone-0="!profile_has_icon && profile_avatar_tone == 0"
                    data-class-avatar-tone-1="!profile_has_icon && profile_avatar_tone == 1"
@@ -32,7 +34,8 @@
                 <p class="me-card-meta">{{i18n:settings.card.caption}}</p>
               </div>
             </button>
-            <!-- 我的名片: the same row, right side: three identical buttons (icon over a small word), 48x50dp tap areas. -->
+            <!-- 我的名片: the same row, right side (under the name in a split's narrower list): three identical buttons
+                 (icon over a small word), 48x50dp tap areas. -->
             <div class="me-card-acts row">
               <button class="me-card-act" type="button" data-event-click="copy_profile_id()">
                 <svg class="cd-icon" src="../icons/v2/copy.svg" width="22" height="22"></svg>
@@ -52,118 +55,51 @@
         <p class="group-foot" data-if="status != ''">{{status}}</p>
 
         <div class="group-card">
-            <button data-for="section : sections" data-if="section.group == 1"
-                    class="group-row" type="button"
-                    data-event-click="select_section(section.id)">
-              <span class="group-row-body">
-                <span class="group-row-label">
-                  <span class="group-row-text">{{section.title}}</span>
-                  <span class="group-row-sub" data-if="section.subtitle != ''">{{section.subtitle}}</span>
-                </span>
-                <svg class="group-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
+          <button data-for="section : sections" data-if="section.group == 1"
+                  class="group-row" type="button"
+                  data-class-group-row--active="section.id == selected_id && selected_id != ''"
+                  data-event-click="select_section(section.id)">
+            <span class="group-row-body">
+              <span class="group-row-label">
+                <span class="group-row-text">{{section.title}}</span>
+                <span class="group-row-sub" data-if="section.subtitle != ''">{{section.subtitle}}</span>
               </span>
-            </button>
+              <svg class="group-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
+            </span>
+          </button>
         </div>
 
         <div class="group-card">
-            <button data-for="section : sections" data-if="section.group == 2"
-                    class="group-row" type="button"
-                    data-event-click="select_section(section.id)">
-              <span class="group-row-body">
-                <span class="group-row-label">
-                  <span class="group-row-text">{{section.title}}</span>
-                  <span class="group-row-sub" data-if="section.subtitle != ''">{{section.subtitle}}</span>
-                </span>
-                <svg class="group-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
+          <button data-for="section : sections" data-if="section.group == 2"
+                  class="group-row" type="button"
+                  data-class-group-row--active="section.id == selected_id && selected_id != ''"
+                  data-event-click="select_section(section.id)">
+            <span class="group-row-body">
+              <span class="group-row-label">
+                <span class="group-row-text">{{section.title}}</span>
+                <span class="group-row-sub" data-if="section.subtitle != ''">{{section.subtitle}}</span>
               </span>
-            </button>
+              <svg class="group-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
+            </span>
+          </button>
         </div>
 
         <div class="group-card">
-            <button data-for="section : sections" data-if="section.group == 3"
-                    class="group-row" type="button"
-                    data-event-click="select_section(section.id)">
-              <span class="group-row-body">
-                <span class="group-row-label">
-                  <span class="group-row-text">{{section.title}}</span>
-                  <span class="group-row-sub" data-if="section.subtitle != ''">{{section.subtitle}}</span>
-                </span>
-                <svg class="group-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
+          <button data-for="section : sections" data-if="section.group == 3"
+                  class="group-row" type="button"
+                  data-class-group-row--active="section.id == selected_id && selected_id != ''"
+                  data-event-click="select_section(section.id)">
+            <span class="group-row-body">
+              <span class="group-row-label">
+                <span class="group-row-text">{{section.title}}</span>
+                <span class="group-row-sub" data-if="section.subtitle != ''">{{section.subtitle}}</span>
               </span>
-            </button>
-        </div>
-
-      </div>
-
-      <div class="me-profile-card me-identity-header row settings-desktop-only">
-        <div class="me-profile-avatar-frame me-profile-avatar-frame--compact"
-             data-event-click="select_section('profile')"
-             data-class-avatar-tone-0="!profile_has_icon && profile_avatar_tone == 0"
-             data-class-avatar-tone-1="!profile_has_icon && profile_avatar_tone == 1"
-             data-class-avatar-tone-2="!profile_has_icon && profile_avatar_tone == 2"
-             data-class-avatar-tone-3="!profile_has_icon && profile_avatar_tone == 3"
-             data-class-avatar-tone-4="!profile_has_icon && profile_avatar_tone == 4"
-             data-class-avatar-tone-5="!profile_has_icon && profile_avatar_tone == 5"
-             data-class-avatar-tone-6="!profile_has_icon && profile_avatar_tone == 6"
-             data-class-avatar-tone-7="!profile_has_icon && profile_avatar_tone == 7">
-          <img class="me-profile-avatar-image me-profile-avatar-image--compact"
-               data-if="profile_has_icon" data-attr-src="profile_icon_src"/>
-          <p class="avatar-letter" data-if="!profile_has_icon">{{profile_avatar_letter}}</p>
-        </div>
-        <button class="me-identity-main stack" type="button"
-                data-event-click="select_section('profile')">
-          <p class="me-identity-name">{{profile_nickname}}</p>
-          <p class="text muted me-profile-meta">
-            {{i18n:settings.registration.label}} <span>{{profile_registration_status}}</span>
-          </p>
-        </button>
-        <div class="me-identity-actions row">
-          <button class="btn btn-secondary me-identity-action" type="button"
-                  data-event-click="copy_profile_id()">
-            <svg src="../icons/copy.svg" width="14" height="14" crop-to-content="true"></svg>
-          </button>
-          <button class="btn btn-secondary me-identity-action" type="button"
-                  data-event-click="share_profile()">
-            <svg src="../icons/share.svg" width="14" height="14" crop-to-content="true"></svg>
+              <svg class="group-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
+            </span>
           </button>
         </div>
-      </div>
-      <p class="text muted me-identity-status settings-desktop-only" data-if="status != ''">{{status}}</p>
-
-      <p class="settings-section-title me-preferences-label settings-desktop-only">{{i18n:settings.preferences}}</p>
-      <div class="settings-list settings-desktop-only">
-        <button data-for="section : sections"
-                class="settings-row" type="button"
-                data-class-settings-row--active="section.id == selected_id && selected_id != ''"
-                data-event-click="select_section(section.id)">
-          <div class="settings-row-text stack">
-            <p class="settings-row-title">{{section.title}}</p>
-            <p class="settings-row-subtitle text muted" data-if="section.subtitle != ''">{{section.subtitle}}</p>
-          </div>
-          <svg class="settings-row-chevron" src="../icons/chevron-right.svg" width="14" height="14"></svg>
-        </button>
       </div>
       <div class="tab-bar-clear"></div>
     </div>
-    <div class="shell-under-dim" data-if="show_detail"></div>
-  </div>
-
-  <!-- Phones: a settings page; its bar is the stack bar (projects/nav-stacks NV001), which reads the scroller marked
-       nav-bar-scroll (ShellNavBarScroll: material once content is under it, hidden while scrolled away from the top). -->
-  <div data-if="show_detail" class="settings-detail-view stack" id="settings-detail-view"
-       data-class-settings-detail-view--under="security_page != ''">
-    <div class="settings-detail-body nav-bar-scroll stack">
-      <div id="settings-section-mount-sheet"></div>
-      <p class="text muted group-foot" data-if="status != ''">{{status}}</p>
-    </div>
-    <!-- Under a page pushed over it (below), dimmed like the Me page under it. -->
-    <div class="shell-under-dim" data-if="security_page != ''"></div>
-  </div>
-
-  <!-- Phones: a page pushed over a section (Security's Move to a new device; a pick-one-value page of any section);
-       the same stack bar (its "?" from settings_subpage_bar.rml), back and swipe-back. -->
-  <div data-if="show_detail && security_page != ''" class="settings-detail-view settings-subpage-view stack"
-       id="settings-subpage-view">
-{{include:settings_subpages}}
   </div>
 </div>

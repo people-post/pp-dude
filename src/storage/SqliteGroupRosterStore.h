@@ -1,5 +1,7 @@
 #pragma once
 
+#include <atomic>
+#include <cstdint>
 #include <functional>
 
 #include "conversation/types/IGroupRosterStore.h"
@@ -76,6 +78,8 @@ private:
 
   std::string profile_db_path_;
   std::function<void(const GroupRosterChange&)> on_changed_;
+  /** The file's opening whose tables OpenDb made (chat_store_gate::OpenGeneration); none yet at first. */
+  mutable std::atomic<uint64_t> schema_generation_{UINT64_MAX};
 };
 
 } // namespace pp::dude::storage

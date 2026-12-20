@@ -1,7 +1,8 @@
 // Forwarding on the desktop (DEV/PLAN-message-forward-text.md, step 5): choosing messages in the wide chat (the top bar
 // "N selected / Cancel" and the bottom Forward bar stay inside the conversation column) and the "Forward to" card
-// (people_picker_wide.rml) staying inside its window. The real views and stylesheets, the real shell markup; the
-// catalog is loaded in each language directly, not through the app's language choice.
+// (people_picker.rml in the modal frame) staying inside its window. The real views and stylesheets, the real shell
+// markup; the catalog is loaded in each language directly, not through the app's language choice.
+#include "view/ShellLayout.h"
 #include "present/ChatPresenter.h"
 #include "present/MessageForward.h"
 #include "i18n/LocalizationService.h"
@@ -53,6 +54,18 @@ std::string Asset(const std::string& relative) {
   std::string text = out.str();
   text.erase(std::remove(text.begin(), text.end(), '\r'), text.end());
   return text;
+}
+
+/** A view as the catalog gives it: its `{{include:key}}` parts in place (ViewCatalog::LoadBody). */
+std::string View(const std::string& key) {
+  std::string body = Asset("views/" + key + ".rml");
+  const std::string prefix = "{{include:";
+  for (size_t at = body.find(prefix); at != std::string::npos; at = body.find(prefix, at)) {
+    const size_t end = body.find("}}", at);
+    body.replace(at, end + 2 - at,
+                 Asset("views/" + body.substr(at + prefix.size(), end - at - prefix.size()) + ".rml"));
+  }
+  return body;
 }
 
 /** Puts `body` into the empty element `id` of `root`. */
@@ -138,8 +151,8 @@ protected:
     fill(root);
     const std::string rml =
         "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-        Asset("themes/wide.rcss") + Asset("themes/colors-light.rcss") +
-        "</style></head><body id=\"body\" class=\"shell-body shell-body--wide" +
+        Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
+        "</style></head><body id=\"body\" class=\"shell-body shell-body--rail" +
         std::string(state.overlay_stack.empty() ? "" : " shell-body--modal") +
         "\" style=\"padding: 0; font-family: Inter; font-size: 15dp; position: absolute; top: 0; left: 0; width: " +
         std::to_string(window.w) + "dp; height: " + std::to_string(window.h) +
@@ -167,8 +180,14 @@ protected:
     document_->GetElementsByClassName(found, cls);
     return found;
   }
+  /** The first one drawn (a part a view writes twice has one copy hidden), else the first. */
   ui::Element* First(const char* cls) {
     ui::ElementList found = All(cls);
+    for (ui::Element* element : found) {
+      if (Drawn(element)) {
+        return element;
+      }
+    }
     return found.empty() ? nullptr : found[0];
   }
 
@@ -213,14 +232,16 @@ TEST_F(ForwardWideTest, WideSelectionModeKeepsTheTopAndBottomBarsInsideTheChatCo
       ASSERT_TRUE(DataModelHost::Instance().Register(
           context_, "chat", [&chat](ui::DataModelConstructor& ctor) { BindChatScreenState(ctor, chat); }));
       ShellState state;
-      state.layout_mode = LayoutMode::Expanded;
+      state.column_layout = ColumnLayout::Split;
+      state.rail = true;
       state.nav_tab = NavTab::Sessions;
       state.panes.push_back(
           {.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-      state.primary_pane_key = "chat";
+      ShellLayout::Stack(state).OpenChat("t1");
       LoadShell(window, state, [](std::string& root) {
-        Fill(root, "pane-body-chat", Asset("views/chat_wide.rml"));
-        Fill(root, "pane-composer-chat", Asset("views/composer_wide.rml"));
+        Fill(root, "pane-body-chat", Asset("views/chat.rml"));
+        Fill(root, "pane-bar-chat", Asset("views/chat_bar.rml"));
+        Fill(root, "pane-composer-chat", Asset("views/composer.rml"));
       });
       ui::Element* column = document_->QuerySelector("#pane-chat");
       ASSERT_NE(column, nullptr) << where;
@@ -294,13 +315,15 @@ TEST_F(ForwardWideTest, WideForwardBarTakesItsOwnClicksAndKeepsTheLastRowClear) 
       ctor.BindEventCallback("messages_scroll", [](ui::DataModelHandle, ui::Event&, const ui::VariantList&) {});
     }));
     ShellState state;
-    state.layout_mode = LayoutMode::Expanded;
+    state.column_layout = ColumnLayout::Split;
+    state.rail = true;
     state.nav_tab = NavTab::Sessions;
     state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-    state.primary_pane_key = "chat";
+    ShellLayout::Stack(state).OpenChat("t1");
     LoadShell(window, state, [](std::string& root) {
-      Fill(root, "pane-body-chat", Asset("views/chat_wide.rml"));
-      Fill(root, "pane-composer-chat", Asset("views/composer_wide.rml"));
+      Fill(root, "pane-body-chat", Asset("views/chat.rml"));
+      Fill(root, "pane-bar-chat", Asset("views/chat_bar.rml"));
+      Fill(root, "pane-composer-chat", Asset("views/composer.rml"));
     });
     ui::Element* messages = document_->QuerySelector("#chat-messages");
     ASSERT_NE(messages, nullptr) << where;
@@ -455,15 +478,16 @@ TEST_F(ForwardWideTest, PeoplePickerWideKeepsEveryButtonAndRowInsideTheCard) {
       picker.OpenForResult(std::move(options), [](std::vector<ForwardTarget>) {});
       EXPECT_EQ(opened.key, "people_picker") << where;
       EXPECT_TRUE(opened.modal) << "the desktop shows it as a modal card: " << where;
-      EXPECT_EQ(opened.rml_path, "people_picker_wide") << where;
+      EXPECT_TRUE(opened.rml_path.empty()) << "one view, by its key: " << where;
 
       ShellState state;
-      state.layout_mode = LayoutMode::Expanded;
+      state.column_layout = ColumnLayout::Split;
+      state.rail = true;
       state.nav_tab = NavTab::Sessions;
       state.desktop_computer = true;
       state.panes.push_back(
           {.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-      state.primary_pane_key = "chat";
+      ShellLayout::Stack(state).OpenChat("t1");
       OverlayEntry layer;
       layer.id = 7;
       layer.key = opened.key;
@@ -471,8 +495,7 @@ TEST_F(ForwardWideTest, PeoplePickerWideKeepsEveryButtonAndRowInsideTheCard) {
       layer.page_sheet = opened.page_sheet;
       layer.modal = opened.modal;
       state.overlay_stack.push_back(layer);
-      LoadShell(window, state,
-                [](std::string& root) { Fill(root, "overlay-body-7", Asset("views/people_picker_wide.rml")); });
+      LoadShell(window, state, [](std::string& root) { Fill(root, "overlay-body-7", View("people_picker")); });
 
       ui::Element* frame = First("shell-frame--people_picker");
       ASSERT_NE(frame, nullptr) << where;
@@ -485,10 +508,10 @@ TEST_F(ForwardWideTest, PeoplePickerWideKeepsEveryButtonAndRowInsideTheCard) {
       EXPECT_GE(card.W(), 400.f) << where;
       EXPECT_NEAR((card.left + card.right) / 2, window.w / 2.f, 1.5f) << "centred: " << where;
 
-      ui::Element* picker_root = First("people-picker--wide");
+      ui::Element* picker_root = First("people-picker");
       ASSERT_NE(picker_root, nullptr) << where;
       for (const char* cls : {"people-picker-title", "people-picker-search-field", "people-picker-preview",
-                              "people-picker-wide-cancel", "people-picker-wide-send"}) {
+                              "people-picker-cancel", "people-picker-send"}) {
         ui::Element* element = First(cls);
         ASSERT_NE(element, nullptr) << cls << " " << where;
         ASSERT_TRUE(Drawn(element)) << cls << " " << where;
@@ -498,13 +521,13 @@ TEST_F(ForwardWideTest, PeoplePickerWideKeepsEveryButtonAndRowInsideTheCard) {
         EXPECT_GE(b.top, card.top + kMargin) << cls << " " << where;
         EXPECT_LE(b.bottom, card.bottom - kMargin) << cls << " " << where;
       }
-      EXPECT_LE(BoxOf(First("people-picker-wide-cancel")).right, BoxOf(First("people-picker-wide-send")).left) << where;
+      EXPECT_LE(BoxOf(First("people-picker-cancel")).right, BoxOf(First("people-picker-send")).left) << where;
       // The rows sit in the scrolling list, which sits between the strip and the buttons; each row is inside the card.
-      ui::Element* list = First("people-picker-wide-list");
+      ui::Element* list = First("people-picker-list");
       ASSERT_NE(list, nullptr) << where;
       const Box list_box = BoxOf(list);
       EXPECT_GT(list_box.H(), 90.f) << "the list keeps room at the smallest window: " << where;
-      EXPECT_LE(list_box.bottom, BoxOf(First("people-picker-wide-send")).top) << where;
+      EXPECT_LE(list_box.bottom, BoxOf(First("people-picker-send")).top) << where;
       EXPECT_GE(list_box.top, BoxOf(First("people-picker-preview")).bottom - 0.5f) << where;
       ui::ElementList rows; // the data-for keeps its template element, not shown
       for (ui::Element* row : All("people-picker-row")) {
@@ -616,13 +639,15 @@ TEST_F(ForwardWideTest, WideAttachmentRowsHaveCheckboxesInSelectionMode) {
     ASSERT_TRUE(DataModelHost::Instance().Register(
         context_, "chat", [&chat](ui::DataModelConstructor& ctor) { BindChatScreenState(ctor, chat); }));
     ShellState state;
-    state.layout_mode = LayoutMode::Expanded;
+    state.column_layout = ColumnLayout::Split;
+    state.rail = true;
     state.nav_tab = NavTab::Sessions;
     state.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-    state.primary_pane_key = "chat";
+    ShellLayout::Stack(state).OpenChat("t1");
     LoadShell(window, state, [](std::string& root) {
-      Fill(root, "pane-body-chat", Asset("views/chat_wide.rml"));
-      Fill(root, "pane-composer-chat", Asset("views/composer_wide.rml"));
+      Fill(root, "pane-body-chat", Asset("views/chat.rml"));
+      Fill(root, "pane-bar-chat", Asset("views/chat_bar.rml"));
+      Fill(root, "pane-composer-chat", Asset("views/composer.rml"));
     });
     const Box col = BoxOf(document_->QuerySelector("#pane-chat"));
     size_t checks = 0;
@@ -667,8 +692,8 @@ TEST_F(ForwardWideTest, TheDesktopMenusOfferNoCopyOnAnAttachment) {
   EXPECT_NE(menus.find("\"forward_message\"", for_request), std::string::npos);
   EXPECT_NE(menus.find("\"select_messages\"", for_request), std::string::npos);
   // The hover bar has no Copy button of its own and its "..." opens that list.
-  const std::string page = Asset("views/chat_wide.rml");
-  const size_t bar = page.find("class=\"msg-bar\"");
+  const std::string page = Asset("views/chat.rml");
+  const size_t bar = page.find("class=\"msg-bar only-pointer\"");
   ASSERT_NE(bar, std::string::npos);
   const std::string bar_markup = page.substr(bar, page.find("class=\"message-group\"", bar) - bar);
   EXPECT_EQ(bar_markup.find("copy"), std::string::npos);
@@ -706,8 +731,8 @@ TEST_F(ForwardWideTest, TheDesktopMenusOfferNoCopyOnAnAttachment) {
 // The "Forward to" card with attachments: the same three tiles as the phone (a picture's thumbnail, a video's icon, a
 // file's name and size, a voice message's length; grey where this device has nothing), "N messages", the note, and the
 // reason Send is off above the strip, with Send greyed; everything inside the card with room to spare, English and Chinese.
-TEST_F(ForwardWideTest, PeoplePickerWideShowsThePreviewTilesAndTheRefusalLine) {
-  const std::string markup = Asset("views/people_picker_wide.rml");
+TEST_F(ForwardWideTest, ThePeoplePickersCardShowsThePreviewTilesAndTheRefusalLine) {
+  const std::string markup = View("people_picker");
   for (const char* part :
        {"preview_items", "item.thumb", "item.label", "item.grey", "preview_note", "choose_refusal"}) {
     EXPECT_NE(markup.find(part), std::string::npos) << part;
@@ -754,15 +779,16 @@ TEST_F(ForwardWideTest, PeoplePickerWideShowsThePreviewTilesAndTheRefusalLine) {
       options.limit_message = "limit";
       options.list = []() { return Targets(); };
       picker.OpenForResult(std::move(options), [](std::vector<ForwardTarget>) {});
-      EXPECT_EQ(opened.rml_path, "people_picker_wide") << where;
+      EXPECT_TRUE(opened.rml_path.empty()) << "one view, by its key: " << where;
 
       ShellState state;
-      state.layout_mode = LayoutMode::Expanded;
+      state.column_layout = ColumnLayout::Split;
+      state.rail = true;
       state.nav_tab = NavTab::Sessions;
       state.desktop_computer = true;
       state.panes.push_back(
           {.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-      state.primary_pane_key = "chat";
+      ShellLayout::Stack(state).OpenChat("t1");
       OverlayEntry layer;
       layer.id = 7;
       layer.key = opened.key;
@@ -770,8 +796,7 @@ TEST_F(ForwardWideTest, PeoplePickerWideShowsThePreviewTilesAndTheRefusalLine) {
       layer.page_sheet = opened.page_sheet;
       layer.modal = opened.modal;
       state.overlay_stack.push_back(layer);
-      LoadShell(window, state,
-                [](std::string& root) { Fill(root, "overlay-body-7", Asset("views/people_picker_wide.rml")); });
+      LoadShell(window, state, [](std::string& root) { Fill(root, "overlay-body-7", View("people_picker")); });
 
       ui::Element* frame = First("shell-frame--people_picker");
       ASSERT_NE(frame, nullptr) << where;
@@ -782,8 +807,8 @@ TEST_F(ForwardWideTest, PeoplePickerWideShowsThePreviewTilesAndTheRefusalLine) {
       ui::Element* refusal = First("people-picker-refusal");
       ui::Element* strip = First("people-picker-preview");
       ui::Element* note = First("people-picker-preview-note");
-      ui::Element* list = First("people-picker-wide-list");
-      ui::Element* send = First("people-picker-wide-send");
+      ui::Element* list = First("people-picker-list");
+      ui::Element* send = First("people-picker-send");
       ASSERT_TRUE(refusal && strip && note && list && send) << where;
       for (ui::Element* element : {refusal, strip, note, send}) {
         ASSERT_TRUE(Drawn(element)) << where;
@@ -836,7 +861,7 @@ TEST_F(ForwardWideTest, PeoplePickerWideShowsThePreviewTilesAndTheRefusalLine) {
       EXPECT_TRUE(tiles[2]->IsClassSet("people-picker-preview-item--grey")) << "no bytes here: " << where;
       EXPECT_FALSE(tiles[0]->IsClassSet("people-picker-preview-item--grey")) << where;
       EXPECT_LT(tiles[2]->GetComputedValues().opacity(), 1.f) << where;
-      for (const char* cls : {"people-picker-wide-cancel", "people-picker-wide-send"}) {
+      for (const char* cls : {"people-picker-cancel", "people-picker-send"}) {
         EXPECT_TRUE(Drawn(First(cls))) << cls << " " << where;
       }
     }
@@ -847,9 +872,6 @@ TEST_F(ForwardWideTest, PeoplePickerWideShowsThePreviewTilesAndTheRefusalLine) {
 // window sizes and in each state the page has (a percent bar; a spinner with the elapsed seconds; the rate-limit wait;
 // finishing; Close after 15 s).
 TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
-  EXPECT_EQ(ViewCatalog::KeyForLayout("forward_progress", true), "forward_progress_wide")
-      << "the wide window mounts the card; the phone page is the compact layout's";
-  EXPECT_EQ(ViewCatalog::KeyForLayout("forward_progress", false), "forward_progress");
   struct Page {
     const char* name;
     ForwardProgressView view;
@@ -861,6 +883,7 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
       {"finishing", {"Forwarding 3/5", "Finishing — the current item will still go through…", -1, true, false}},
       {"close", {"Forwarding 3/5", "Finishing — the current item will still go through…", -1, true, true}},
   };
+  bool pointer = true; // a computer (the window model's `pointer`)
   for (const char* language : {"en", "zh-Hans"}) {
     LocalizationService::Instance().SetPreferredLanguage(language);
     LocalizationService& tr = LocalizationService::Instance();
@@ -873,6 +896,8 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
         NewContext(window);
         ForwardProgressController progress;
         ASSERT_TRUE(progress.RegisterModel(context_)) << where;
+        ASSERT_TRUE(DataModelHost::Instance().Register(
+            context_, "window", [&pointer](ui::DataModelConstructor& ctor) { ctor.Bind("pointer", &pointer); }));
         ForwardProgressView view = page.view;
         if (std::string(language) == "zh-Hans") {
           view.title = tr.Tr("chat.forward.progress_title", {{"done", "12"}, {"total", "30"}});
@@ -886,12 +911,13 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
         }
         progress.Show(view);
         ShellState state;
-        state.layout_mode = LayoutMode::Expanded;
+        state.column_layout = ColumnLayout::Split;
+        state.rail = true;
         state.nav_tab = NavTab::Sessions;
         state.desktop_computer = true;
         state.panes.push_back(
             {.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
-        state.primary_pane_key = "chat";
+        ShellLayout::Stack(state).OpenChat("t1");
         OverlayEntry layer;
         layer.id = 7;
         layer.key = "forward_progress";
@@ -900,9 +926,9 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
         layer.modal = true;
         state.overlay_stack.push_back(layer);
         LoadShell(window, state,
-                  [](std::string& root) { Fill(root, "overlay-body-7", Asset("views/forward_progress_wide.rml")); });
+                  [](std::string& root) { Fill(root, "overlay-body-7", Asset("views/forward_progress.rml")); });
 
-        ui::Element* card_element = First("forward-progress-card");
+        ui::Element* card_element = First("forward-progress-body");
         ASSERT_NE(card_element, nullptr) << where;
         ASSERT_TRUE(Drawn(card_element)) << where;
         const Box card = BoxOf(card_element);
@@ -952,7 +978,7 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
           parts.push_back("forward-progress-line"); // a figure's page has none: it is in the ring
         }
         if (!view.finishing) {
-          parts.push_back("forward-progress-stay");
+          parts.push_back("forward-progress-stay-box"); // the line the platform says
         }
         for (const char* cls : parts) {
           ui::Element* element = First(cls);
@@ -979,9 +1005,12 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
           buttons += Drawn(button) ? 1u : 0u;
         }
         EXPECT_EQ(buttons, view.finishing ? (view.can_close ? 1u : 0u) : (view.can_close ? 2u : 1u)) << where;
-        // The line under the title in a window's words, not the phone's.
-        const std::string words = card_element->GetInnerRML().c_str();
-        EXPECT_EQ(words.find(tr.Tr("chat.forward.progress_stay").c_str()), std::string::npos) << where;
+        // The line under the title in a computer's words, not the phone's.
+        for (ui::Element* line : All("forward-progress-stay")) {
+          if (Drawn(line)) {
+            EXPECT_EQ(std::string(line->GetInnerRML().c_str()), tr.Tr("chat.forward.progress_stay_desktop")) << where;
+          }
+        }
         // The ring (with the percentage in it) or the spinner, one of them, inside the card; never a bar.
         ui::Element* ring = First("forward-progress-ring");
         ui::Element* spinner = First("forward-progress-spinner");
@@ -1018,10 +1047,10 @@ TEST_F(ForwardWideTest, ForwardProgressWideKeepsEverythingInsideTheCard) {
 }
 
 // The wide progress card is frosted glass in both themes: a translucent surface (about 58%) over a backdrop blur on its
-// rule in wide.rcss, a lighter scrim of its own, and the ring's disc and white figure stay readable on that surface.
+// rule in rail.rcss, a lighter scrim of its own, and the ring's disc and white figure stay readable on that surface.
 TEST_F(ForwardWideTest, ForwardProgressCardSurfaceIsTranslucentInBothThemes) {
   const std::regex frame(
-      "\\.shell-body--wide \\.shell-frame--forward_progress \\{\\s*background-color: #[0-9a-f]{6}([0-9a-f]{2});");
+      "\\.shell-body--rail \\.shell-frame--forward_progress \\{\\s*background-color: #[0-9a-f]{6}([0-9a-f]{2});");
   const std::regex disc(
       "\\.forward-progress-ring,\\s*\\.forward-progress-spinner \\{\\s*background-color: "
       "#[0-9a-f]{6}([0-9a-f]{2});");
@@ -1039,9 +1068,9 @@ TEST_F(ForwardWideTest, ForwardProgressCardSurfaceIsTranslucentInBothThemes) {
     EXPECT_NE(css.find(".forward-progress-ring-text {\n  color: #ffffff;"), std::string::npos)
         << "a white figure on the dark core: " << theme;
   }
-  const std::string wide = Asset("themes/wide.rcss");
+  const std::string wide = Asset("themes/rail.rcss");
   const std::regex blur(
-      "\\.shell-body--wide \\.shell-modal-stage \\.shell-frame--forward_progress \\{\\s*backdrop-filter: "
+      "\\.shell-body--rail \\.shell-modal-stage \\.shell-frame--forward_progress \\{\\s*backdrop-filter: "
       "blur\\(([0-9]+)px\\);");
   std::smatch blurred;
   ASSERT_TRUE(std::regex_search(wide, blurred, blur)) << "the card rule carries the backdrop blur";
@@ -1062,15 +1091,17 @@ TEST_F(ForwardWideTest, ForwardProgressCardSurfaceIsTranslucentInBothThemes) {
   }
 }
 
-// Words and spelling of the desktop line, and that it is the one the wide page shows.
-TEST_F(ForwardWideTest, TheWideProgressPageSaysToKeepPPOpen) {
+// Words and spelling of the computer's line, and that a computer's page shows it.
+TEST_F(ForwardWideTest, AComputersProgressPageSaysToKeepPPOpen) {
   LocalizationService& tr = LocalizationService::Instance();
   LocalizationService::Instance().SetPreferredLanguage("en");
   EXPECT_EQ(tr.Tr("chat.forward.progress_stay_desktop"), "Keep PP open until this finishes.");
   LocalizationService::Instance().SetPreferredLanguage("zh-Hans");
   EXPECT_EQ(tr.Tr("chat.forward.progress_stay_desktop"), "发完之前请不要退出 PP。");
-  EXPECT_NE(Asset("views/forward_progress_wide.rml").find("chat.forward.progress_stay_desktop"), std::string::npos);
-  EXPECT_EQ(Asset("views/forward_progress_wide.rml").find("chat.forward.progress_stay}"), std::string::npos);
+  // The words follow the input, not the width (adaptive-layout DESIGN § 4): a computer's line, a phone's line.
+  const std::string page = Asset("views/forward_progress.rml");
+  EXPECT_NE(page.find("data-if=\"pointer\">{{i18n:chat.forward.progress_stay_desktop}}"), std::string::npos);
+  EXPECT_NE(page.find("data-if=\"!pointer\">{{i18n:chat.forward.progress_stay}}"), std::string::npos);
 }
 
 // A computer never gets the phone's "really in the background": the flow's stop is registered only on a phone, and no
@@ -1135,7 +1166,7 @@ TEST_F(ForwardWideTest, EscOnTheWideProgressPageCancels) {
   EXPECT_EQ(spec.key, "forward_progress");
   EXPECT_TRUE(spec.full_screen);
   EXPECT_TRUE(spec.modal) << "a card over a dimmed scrim that takes the clicks (the phone ignores it)";
-  EXPECT_EQ(ViewCatalog::KeyForLayout(spec.rml_path, true), "forward_progress_wide") << "a window gets the card";
+  EXPECT_EQ(spec.rml_path, "forward_progress") << "one view: a split column makes it a card";
   EXPECT_TRUE(coordinator.HandleDismiss()) << "Esc is taken";
   EXPECT_EQ(cancels, 1) << "as Cancel";
   EXPECT_EQ(closed_layers, 0) << "the page waits for the item under way";

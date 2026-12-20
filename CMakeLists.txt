@@ -100,6 +100,7 @@ endif()
 
 pp_finalize_compiler_cache()
 include(Sanitizers) # -DPP_SANITIZE=…: before the pins, so the libraries are instrumented too
+include(Fuzz) # -DPP_FUZZ=ON: the readers' libFuzzer targets (pp_add_fuzz_target)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
   set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)

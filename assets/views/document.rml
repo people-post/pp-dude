@@ -1,0 +1,30 @@
+<!-- A file on a page of its own (DocumentPages, model "document"): its blocks top to bottom, as DocumentBlocks reads
+     text, Markdown and PDF; a note in their place when there are none. Pushed like any page: its title is in the bar,
+     its back and swipe are the stack's. Very simple for now: one look per kind of block. A chat's attachment read here
+     offers "Open in another app" (projects/in-app-reader IR002): on phones in the stack bar (document_bar.rml), in a
+     split column in its own row. A long document is drawn a window of chunks at a time as the reader scrolls
+     (DocumentWindow): the space stands for the chunks left above. Plain text is bound as text; a block with bold,
+     italic or code in it, a table or a figure (an HTML file's inline SVG through its allowlist), is drawn from the
+     markup the model writes with all its text escaped (DocumentMarkup, projects/in-app-reader IR010); a wide table
+     scrolls sideways, a wide figure is drawn narrower. An attachment's HTML or PDF says above its blocks that it is a
+     simple view, kept in the app, and what another app costs (document_lead). -->
+<div class="document-page nav-bar-scroll" data-model="document" data-event-scroll="document_scroll()">
+  <div class="document-actions row only-wide" data-if="document_open_elsewhere">
+    <button class="stack-bar-text-btn" type="button"
+            data-event-click="document_open_elsewhere()">{{i18n:document.open_elsewhere}}</button>
+  </div>
+  <p class="document-lead" data-if="document_lead != ''">{{document_lead}}</p>
+  <p class="document-note" data-if="document_note != ''">{{document_note}}</p>
+  <div class="document-space" data-style-height="document_top_space"></div>
+  <p data-for="block : document_blocks" class="document-block"
+     data-class-document-block--h1="block.kind == 'h1'"
+     data-class-document-block--h2="block.kind == 'h2'"
+     data-class-document-block--h3="block.kind == 'h3'"
+     data-class-document-block--lines="block.kind == 'lines'"
+     data-class-document-block--item="block.kind == 'item'"
+     data-class-document-block--quote="block.kind == 'quote'"
+     data-class-document-block--code="block.kind == 'code'"
+     data-class-document-block--rule="block.kind == 'rule'"
+     data-class-document-block--table="block.kind == 'table'"
+     data-class-document-block--figure="block.kind == 'figure'"><span class="document-marker" data-if="block.marker != ''">{{block.marker}}</span><span data-if="block.body_rml == ''">{{block.text}}</span><div class="document-rich" data-if="block.body_rml != ''" data-rml="block.body_rml"></div></p>
+</div>

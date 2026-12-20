@@ -174,6 +174,9 @@ struct SettingsBindings {
   bool security_biometric_shown = false;
   bool security_biometric_on = false;
   std::string security_biometric_label;
+  bool security_screen_protection_shown = false;
+  bool security_screen_protection_on = true;
+  std::string security_screen_protection_hint;
   std::string group_invite_policy = "everyone";
   std::string group_invite_policy_label = "Everyone";
   std::string call_invite_policy = "everyone";
@@ -229,6 +232,8 @@ public:
   virtual void OnPickChoice(const std::string& id) = 0;
   virtual void OnResetSection(const std::string& section_id) = 0;
   virtual void OpenLicence(int index) = 0;
+  /** Help → Terms of Use ("terms") or Privacy Policy ("privacy"), on a document page. */
+  virtual void OpenLegalText(const std::string& name) = 0;
   virtual void OpenBlockedPeople() = 0;
   virtual void OnOpenSupportChat() = 0;
   virtual void OnAskSettingHelp(const std::string& label_key) = 0;
@@ -320,14 +325,12 @@ public:
   void Dirty(const char* key);
   /** The document laid out now (a page must be in the DOM before the shell plays its push). */
   void Update();
-  /** There is a mount for the open section (the sheet's with `sheet`, else the pane's; or the other one). */
-  bool HasSectionMount(bool sheet) const;
+  /** There is a mount for the open section (settings_section.rml's, its pushed page in every column). */
+  bool HasSectionMount() const;
   /** Puts `body` into the open section's mount ("" empties it). */
-  void MountSection(bool sheet, const std::string& body);
-  /** Phones: the open section's mount was emptied by a shell remount (a page pushed over it and popped). */
-  bool SheetMountEmpty() const;
-  /** An open licence's text starts at its top, wherever the list was scrolled. */
-  void ScrollLicenceToTop();
+  void MountSection(const std::string& body);
+  /** The open section's mount was emptied by a shell remount (a page pushed over it and popped). */
+  bool SectionMountEmpty() const;
   /** The link page's QR code side as CSS ("340dp") on this window, beside the settings list on a desktop. */
   std::string LinkQrSide(bool compact) const;
 

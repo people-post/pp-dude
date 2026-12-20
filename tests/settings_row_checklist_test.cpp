@@ -61,6 +61,9 @@ std::string SectionView(const std::string& id, bool with_pushed_page = false) {
     text += "\n" + ReadAsset("views/settings_security_pin.rml");
   } else if (with_pushed_page && id == "devices") {
     text += "\n" + ReadAsset("views/settings_security_transfer.rml");
+  } else if (with_pushed_page && id == "storage") {
+    // Manage storage and a chat's items are pages pushed over the section (StorageManagerController).
+    text += "\n" + ReadAsset("views/storage_manage.rml") + "\n" + ReadAsset("views/storage_items.rml");
   }
   const std::string marker = "{{include:";
   for (size_t at = text.find(marker); at != std::string::npos; at = text.find(marker)) {
@@ -97,8 +100,9 @@ std::string StripComments(const std::string& text) {
 
 struct Occurrence {
   std::string token;
-  std::string gates;   // enclosing data-if expressions, outermost first, joined by ";;"; "-" for none
-  std::string layouts; // where it can show, from the settings-phone-only / settings-desktop-only classes around it
+  std::string gates; // enclosing data-if expressions, outermost first, joined by ";;"; "-" for none
+  std::string
+      layouts; // where it can show, from the only-narrow/only-touch and only-wide/only-pointer classes around it
 };
 
 std::string JoinGates(const std::vector<std::string>& gates) {
@@ -114,8 +118,8 @@ std::string JoinGates(const std::vector<std::string>& gates) {
 
 struct Open {
   std::string data_if;
-  bool phone_only = false;   // class settings-phone-only: hidden on desktop
-  bool desktop_only = false; // class settings-desktop-only: hidden on phones
+  bool phone_only = false;   // only-narrow or only-touch: hidden on a desktop's wide column
+  bool desktop_only = false; // only-wide or only-pointer: hidden on a phone
 };
 
 std::string LayoutsOf(const std::vector<Open>& stack, const Open* self) {
@@ -202,9 +206,9 @@ std::vector<Occurrence> Scan(const std::string& raw) {
       if (!open.data_if.empty()) {
         gates.push_back(open.data_if);
       }
-      // settings-wide-too beside settings-phone-only: the wide layout shows it as well, so it is on both layouts.
-      open.phone_only = HasClass(tag, "settings-phone-only") && !HasClass(tag, "settings-wide-too");
-      open.desktop_only = HasClass(tag, "settings-desktop-only");
+      // A phone is narrow and touch, a desktop's settings wide and pointer (adaptive-layout DESIGN § 4).
+      open.phone_only = HasClass(tag, "only-narrow") || HasClass(tag, "only-touch");
+      open.desktop_only = HasClass(tag, "only-wide") || HasClass(tag, "only-pointer");
       add_tokens(tag, gates, LayoutsOf(stack, &open));
       if (tag.size() < 2 || tag.compare(tag.size() - 2, 2, "/>") != 0) {
         stack.push_back(open);

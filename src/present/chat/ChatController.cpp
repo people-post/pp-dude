@@ -184,16 +184,6 @@ static_assert(kSessionMutedForever == kThreadMutedForever,
 
 namespace {
 
-/** The desktop menu's Cancel row; the phone sheet leaves it out (its close disc, the scrim or a drag down cancel). */
-ContextMenuAction AttachCancelAction() {
-  ContextMenuAction cancel{"attach_cancel", ViewText("common.cancel"), nullptr, []() {}};
-  cancel.cancel = true;
-  return cancel;
-}
-
-/** Search inside a chat: typing settles this long before the query is applied (plan: 250 ms, 400 if IME jumps). */
-constexpr auto kSearchDebounce = std::chrono::milliseconds(250);
-
 /** Milliseconds of a monotonic clock, for the search index's rebuild spacing. */
 int64_t SteadyNowMs() {
   return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
@@ -215,122 +205,6 @@ std::string LocalActionFailureText(const Error& error) {
   }
   // Transport / HTTP detail goes to the log at the call sites, never to the user.
   return ViewText("contacts.err.add");
-}
-
-std::string MockAssistantRespond(const std::string& query) {
-  const std::string lower = util::ToLowerAscii(query);
-
-  if (lower.find("find someone") != std::string::npos || lower.find("search people") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "paragraph", "text": "Here are people on the network (mock directory):" },
-        { "type": "long_list", "title": "Search results", "items": [
-          { "title": "Alice Example", "subtitle": "@alice", "meta": "relay:alice123",
-            "actions": [
-              { "label": "Message", "message": "Start chat with Alice", "payload": "{\"type\":\"start_conversation\",\"account_id\":\"account:alice123\",\"hit_id\":\"hit_alice\",\"nickname\":\"alice\",\"display_name\":\"Alice Example\"}" },
-              { "label": "Add contact", "message": "Add Alice", "payload": "{\"type\":\"add_contact\",\"account_id\":\"account:alice123\",\"hit_id\":\"hit_alice\",\"nickname\":\"alice\",\"display_name\":\"Alice Example\"}" }
-            ]
-          }
-        ]}
-      ]
-    })JSON";
-  }
-
-  if (lower.find("contacts") != std::string::npos || lower.find("conversations") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "paragraph", "text": "Ask me to find someone on the network, or open a person thread from the sidebar." }
-      ]
-    })JSON";
-  }
-
-  if (lower.find("help") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "heading", "level": 2, "text": "Help" },
-        { "type": "paragraph", "text": "pp-browser renders structured JSON blocks with reactive widgets." },
-        { "type": "list", "ordered": false, "items": [
-          "Type a message and press Enter to send",
-          "Try help, list, code, button, form, calendar, card, or poll",
-          "Press Escape to quit"
-        ]}
-      ]
-    })JSON";
-  }
-
-  if (lower.find("list") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "paragraph", "text": "Here is an ordered list:" },
-        { "type": "list", "ordered": true, "items": ["First item", "Second item", "Third item"] }
-      ]
-    })JSON";
-  }
-
-  if (lower.find("code") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "paragraph", "text": "Example code block:" },
-        { "type": "code", "text": "auto result = StructuredTextParser::ParseBlocksJson(json);\nif (result.ok) { /* render */ }" }
-      ]
-    })JSON";
-  }
-
-  if (lower.find("form") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "paragraph", "text": "Fill out the booking form below and click Submit." },
-        { "type": "form", "id": "booking", "title": "Booking form (mock)", "submit_label": "Submit",
-          "submit_template": "Book for {{name}} on {{date}}",
-          "fields": [
-            { "id": "name", "label": "Name", "field_type": "text" },
-            { "id": "date", "label": "Date", "field_type": "date" }
-          ]
-        }
-      ]
-    })JSON";
-  }
-
-  if (lower.find("calendar") != std::string::npos) {
-    return MockCalendarReplyJson();
-  }
-
-  if (lower.find("card") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "card", "title": "Sample card", "subtitle": "Reactive templates", "variant": "highlight",
-          "body": "Static card blocks render inline inside the assistant bubble." }
-      ]
-    })JSON";
-  }
-
-  if (lower.find("poll") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "poll", "question": "Which topic next?", "options": [
-          { "label": "Calendar", "message": "Show me the calendar widget again." },
-          { "label": "Forms", "message": "Show me the booking form again." }
-        ]}
-      ]
-    })JSON";
-  }
-
-  if (lower.find("button") != std::string::npos) {
-    return R"JSON({
-      "blocks": [
-        { "type": "paragraph", "text": "Click a suggestion to send it as your next message:" },
-        { "type": "button", "label": "Explain more", "message": "Can you explain that in simpler terms?" },
-        { "type": "button", "label": "Give an example", "message": "Can you give a concrete example?" }
-      ]
-    })JSON";
-  }
-
-  return R"JSON({
-    "blocks": [
-      { "type": "paragraph", "text": "Thanks for your message. This is a mock assistant response." },
-      { "type": "paragraph", "text": "Try help, list, code, button, form, calendar, card, or poll." }
-    ]
-  })JSON";
 }
 
 } // namespace
@@ -386,6 +260,7 @@ ChatController::ChatController()
               .thread_avatar_tone = chat_.thread_avatar_tone,
               .thread_icon_src = chat_.thread_icon_src,
               .thread_has_icon = chat_.thread_has_icon,
+              .thread_uses_node = chat_.thread_uses_node,
               .compose_disabled = chat_.compose_disabled,
               .show_attach_button = chat_.show_attach_button,
               .show_thread_actions = chat_.show_thread_actions,
@@ -425,110 +300,10 @@ ChatController::ChatController()
                      .string()
                : std::string();
   };
-  voice_ports.keep_files = [this]() {
-    std::vector<std::string> files = voice_queue_ ? voice_queue_->FilesInUse() : std::vector<std::string>();
-    if (!failed_voice_path_.empty()) {
-      files.push_back(failed_voice_path_);
-    }
-    for (const PendingUpload& item : pending_uploads_.Queue().Items()) {
-      if (!item.voice_path.empty()) {
-        files.push_back(item.voice_path); // a failed voice message's own recording, behind its Retry
-      }
-    }
-    return files;
-  };
+  voice_ports.keep_files = [this]() { return sends_.VoiceFilesInUse(); };
   voice_ports.thread_id = [this]() { return ActiveThreadId(); };
-  // Recordings made while another send is on wait in voice_queue_ and go out in order: the bar is refused only while
-  // the open chat has kVoiceSendMaxPerChat of them out.
-  VoiceSendPorts voice_queue_ports;
-  voice_queue_ports.slot_free = [this]() {
-    return messaging_ready_ && facade_ && MessagingReady() && !AttachmentBusy();
-  };
-  voice_queue_ports.start = [this](const VoiceSendJob& job) {
-    // Always a later UI task: never inside the send's own callback, which goes on after it.
-    auto on_finished = [this, row_id = job.row_id,
-                        alive = std::weak_ptr<int>(send_mark_alive_)](const AttachmentSendOutcome outcome) {
-      AppRuntime::PostUI([this, row_id, alive, outcome]() {
-        if (alive.lock()) {
-          voice_queue_->OnFinished(row_id, outcome);
-        }
-      });
-    };
-    if (job.kind == VoiceJobKind::Fresh) {
-      StartAttachmentUpload(job.path, OutgoingPickSource::File, /*voice_file=*/true, job.thread_id,
-                            PendingUploadKind::Voice, /*pick_serial=*/0, std::move(on_finished),
-                            /*from_picture_queue=*/false, job.row_id);
-      return;
-    }
-    const PendingUpload* item = pending_uploads_.Queue().Find(job.row_id);
-    if (!item || item->record_id.empty()) {
-      on_finished(AttachmentSendOutcome::Cancelled); // its bubble is gone (lock, reset): nothing to resend
-      return;
-    }
-    StartAttachmentRetry(job.row_id, item->record_id, job.thread_id, VoiceRetryCompletion(std::move(on_finished)));
-  };
-  voice_queue_ports.remove_file = [](const std::string& path) {
-    std::error_code ec;
-    std::filesystem::remove(path, ec);
-  };
-  voice_queue_ports.now_ms = []() { return SteadyNowMs(); };
-  voice_queue_ports.report = [this](const VoiceSendJob& job, const AttachmentSendOutcome outcome,
-                                    const VoiceSendTiming& timing) {
-    // Content-free: sizes, lengths and times only (the first stage numbers are the send's own: direct_ms / relay_ms
-    // in the AttachmentClient line).
-    MetricsLine line("voice.send");
-    switch (outcome) {
-      case AttachmentSendOutcome::Sent:
-        line.Add("result", "sent");
-        break;
-      case AttachmentSendOutcome::Cancelled:
-        line.Add("result", "cancelled");
-        break;
-      case AttachmentSendOutcome::FailedStaged:
-        line.Add("result", "failed_staged");
-        break;
-      default:
-        line.Add("result", "failed");
-        break;
-    }
-    if (outcome == AttachmentSendOutcome::Sent) {
-      if (voice_send_won_ == "direct") {
-        line.Add("won", "direct");
-      } else if (voice_send_won_ == "server") {
-        line.Add("won", "server");
-      } else {
-        line.Add("won", "-");
-      }
-    }
-    voice_send_won_.clear();
-    line.Add("retry", job.kind == VoiceJobKind::Retry)
-        .Add("bytes", job.bytes)
-        .Add("duration_ms", job.duration_ms)
-        .Add("wait_ms", timing.wait_ms)
-        .Add("send_ms", timing.send_ms)
-        .Emit();
-  };
-  voice_queue_ports.schedule_tick = [this](const int64_t delay_ms) {
-    AppRuntime::ScheduleCoordinatorOneShot(std::chrono::milliseconds(std::max<int64_t>(delay_ms, 1)),
-                                           [this, alive = std::weak_ptr<int>(send_mark_alive_)]() {
-                                             AppRuntime::PostUI([this, alive]() {
-                                               if (alive.lock() && voice_queue_) {
-                                                 voice_queue_->Tick(); // the send pace may allow the next one now
-                                               }
-                                             });
-                                           });
-  };
-  voice_queue_ports.abandoned = [this](const VoiceSendJob& job) {
-    SettleLeftVoiceJob(job); // its bubble goes quietly (or, for a retry, shows Failed with its staged copy)
-  };
-  voice_queue_ports.changed = [this]() {
-    if (voice_) {
-      voice_->Refresh(); // a chat at kVoiceSendMaxPerChat greys its bar; one ending frees it at once
-    }
-  };
-  voice_queue_ = std::make_unique<VoiceSendQueue>(std::move(voice_queue_ports));
   voice_ports.send = [this](const std::string& thread_id, const std::string& path) {
-    EnqueueVoiceSend(path, thread_id);
+    sends_.EnqueueVoiceSend(path, thread_id);
   };
   voice_ports.eligible = [this]() {
     return messaging_ready_ && facade_ && chat_.show_attach_button && !InAiComposerContext() &&
@@ -542,9 +317,7 @@ ChatController::ChatController()
   voice_ports.say = [](const std::string& text) { UserFeedback::Fail(text); };
   // The call stack's own state (a call ringing here or going on), not who happens to hold a device.
   voice_ports.call_live = [this]() { return facade_ && facade_->AnySessionLive(); };
-  voice_ports.queue_full = [this](const std::string& thread_id) {
-    return voice_queue_ && voice_queue_->ChatFull(thread_id);
-  };
+  voice_ports.queue_full = [this](const std::string& thread_id) { return sends_.VoiceChatFull(thread_id); };
   // The touch fingers that are down on a touch screen (not a trackpad): the hold is the finger that pressed.
   voice_ports.fingers_down = []() { return ::pp::dude::platform::TouchScreenFingersDown(); };
   voice_ports.stop_playback_then = [this](std::function<void()> then) { voice_playback_->StopThen(std::move(then)); };
@@ -700,7 +473,7 @@ ChatController::ChatController()
   // composer unlocks and the voice queue goes on, as after any other attachment.
   presenter_.SetForwardUploadFreed([this]() {
     SyncComposerInputState();
-    RefreshPendingAttachmentChip(/*force=*/true);
+    sends_.RefreshPendingAttachmentChip(/*force=*/true);
   });
   ForwardProgressController::Handlers progress_handlers;
   progress_handlers.cancel = [this]() { forward_flow_->OnProgressCancel(); };
@@ -709,71 +482,18 @@ ChatController::ChatController()
   progress_handlers.closed = [this]() { forward_flow_->OnProgressLayerClosed(); };
   forward_progress_.SetHandlers(std::move(progress_handlers));
 
-  // Desktop "Save as" of a received attachment (DEV/PLAN-received-file-save-as.md): AttachmentSaveFlow decides, these
-  // are its ports. Only "saved / cancelled / failed" and the size go to the log, never a name or a path.
-  AttachmentSavePorts save_ports;
-  save_ports.choose_path = [](const std::string& suggested_name, std::function<void(SaveChoice)> done) {
-    ChooseSavePath(Backend::GetWindow(), suggested_name, DefaultSaveFolder(),
-                   [done = std::move(done)](const SavePathResult& result) {
-                     SaveChoice choice;
-                     choice.path = result.path;
-                     choice.kind = result.kind == SavePathResult::Kind::Chosen      ? SaveChoice::Kind::Chosen
-                                   : result.kind == SavePathResult::Kind::Cancelled ? SaveChoice::Kind::Cancelled
-                                                                                    : SaveChoice::Kind::Unavailable;
-                     done(std::move(choice));
-                   });
-  };
-  save_ports.post_ui = [](std::function<void()> task) { AppRuntime::PostUI(std::move(task)); };
-  save_ports.post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); };
-  save_ports.view_path = [this](const std::string& thread_id,
-                                const std::string& message_id) -> std::optional<std::string> {
-    return facade_ ? facade_->AttachmentOpenPathForMessage(thread_id, message_id) : std::nullopt;
-  };
-  save_ports.copy = [this](const std::string& from, const std::string& to) {
-    const auto copied = CopyFileInChunks(from, to);
-    if (copied) {
-      std::error_code ec;
-      log().info << "attachment save: copied " << std::filesystem::file_size(PathFromUtf8(to), ec) << " bytes";
-    }
-    return static_cast<bool>(copied);
-  };
-  save_ports.mark_downloaded = [this](const std::string& path) {
-    if (!os::MarkFileAsDownloaded(path)) {
-      log().warning << "attachment save: the downloaded mark was not set";
-    }
-  };
-  save_ports.folder_name = [](const std::string& folder) { return os::FolderDisplayName(folder); };
-  save_ports.ok = [](const std::string& text) { UserFeedback::Ok(text); };
-  save_ports.fail = [](const std::string& text) { UserFeedback::Fail(text); };
-  save_flow_ = std::make_unique<AttachmentSaveFlow>(std::move(save_ports));
-
-  // Phones' "Share…": the view handed to the system share sheet through share_file_ (deletes nothing).
-  share_file_ = [](const std::string& path, const std::string& mime, const ShareAnchor anchor) {
-    return PlatformShareFile(Backend::GetWindow(), path, mime, anchor);
-  };
-  AttachmentSharePorts share_ports;
-  share_ports.post_ui = [](std::function<void()> task) { AppRuntime::PostUI(std::move(task)); };
-  share_ports.post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); };
-  share_ports.view_path = [this](const std::string& thread_id,
-                                 const std::string& message_id) -> std::optional<std::string> {
-    return facade_ ? facade_->AttachmentOpenPathForMessage(thread_id, message_id) : std::nullopt;
-  };
-  share_ports.share = [this](const std::string& path, const std::string& mime, const int x, const int y) {
-    return share_file_ && share_file_(path, mime, ShareAnchor{static_cast<float>(x), static_cast<float>(y), 1.f, 1.f});
-  };
-  share_ports.fail = [](const std::string& text) { UserFeedback::Fail(text); };
-  share_flow_ = std::make_unique<AttachmentShareFlow>(std::move(share_ports));
-
   presenter_.BindCallbacks({
       .on_changed = [this]() { ApplySessionList(); },
       .prefs_failed = []() { UserFeedback::Fail(ViewText("sidebar.error.prefs_failed")); },
       .prose = [](const std::string& text) { return StructuredTextParser::PlainText(text); },
+      .uses_node = [this](const std::string& account_id) { return uses_node_ && uses_node_(account_id); },
   });
+  chrome_.SetUsesNode([this](const std::string& account_id) { return uses_node_ && uses_node_(account_id); });
   // Measurement (chat.window): a page of older rows loaded; read the memory a second later, once they are drawn.
   scroller_.SetOnOlderLoaded([this]() { ScheduleChatWindowMetric(std::chrono::seconds(1), /*exited=*/false); });
   scroller_.SetDirtyTurns([this]() {
     // Paging and jumps rebuild the rows: the picture being sent goes back at the end (when the rows reach it).
-    if (pending_uploads_.KeepAtTail(chat_.messages, ActiveThreadId(), !scroller_.LoadedMaxDisplayOrder())) {
+    if (sends_.Rows().KeepAtTail(chat_.messages, ActiveThreadId(), !scroller_.LoadedMaxDisplayOrder())) {
       chat_.has_turns = true;
     }
     DirtyChatTurns();
@@ -809,327 +529,28 @@ ChatController::ChatController()
   });
 }
 
-void ChatController::MakeReadyTasks() {
-  ready_tasks_.reset();
-  if (!facade_) {
-    return;
-  }
-  // The three network ports run on a worker: they touch only the facade (its identity store and clients lock
-  // themselves) and never this controller, the Store, preferences or UserFeedback. Everything else runs on the UI.
-  ConversationsFacade* const facade = facade_;
-  MessagingReadyTasks::Ports ports;
-  ports.run_worker_then_ui = [](std::function<void()> work, std::function<void()> on_ui) {
-    AppRuntime::PostWorkerAndReplyOnUI<int>(
-        WorkerLane::Normal,
-        [work = std::move(work)]() {
-          work();
-          return 0;
-        },
-        [on_ui = std::move(on_ui)](int) { on_ui(); });
-  };
-  ports.session = [this]() { return messaging_session_; };
-  ports.still_ready = [this](const uint64_t started) { return started == messaging_session_ && MessagingReady(); };
-  // Its result in the log (the controller's channel; this runs on a worker, so not through `this`): never the error's
-  // text, which may carry an address or a token (PushRegisterLogText).
-  ports.register_push = [facade]() {
-    static logging::Logger push_log = logging::getLogger("ChatController");
-    const Roe<void> result = facade->SyncPushDevices();
-    if (result) {
-      push_log.info << PushRegisterLogText(result);
-    } else {
-      push_log.warning << PushRegisterLogText(result);
-    }
-  };
-  ports.auto_renew = [this]() { return Store().Snapshot().profile_prefs.auto_renew_registration; };
-  ports.renew_network = [facade](const bool auto_renew) {
-    RenewResult out;
-    // The account this renewal runs for, read before the network: its result is stored only into that one.
-    const std::optional<LocalIdentity> identity = facade->GetIdentity();
-    if (!identity || identity->account_id.empty()) {
-      out.error = Error("Messaging is not ready");
-      return out;
-    }
-    out.account_id = identity->account_id;
-    auto renewed = facade->MaybeAutoRenewRegistrationNetworkOnly(auto_renew);
-    if (!renewed) {
-      out.error = renewed.error();
-    } else {
-      out.registration = std::move(*renewed);
-    }
-    return out;
-  };
-  ports.renew_persist = [this](const RegistrationResult& registration, const std::string& account_id) -> Roe<void> {
-    if (!facade_) {
-      return Error("Messaging is not ready");
-    }
-    if (auto saved = facade_->PersistRegistrationRenewal(registration, account_id); !saved) {
-      return saved.error();
-    }
-    return {};
-  };
-  ports.renew_hint = [this](const RenewResult& result, const bool auto_renew) {
-    OnRecoveryRenewal(result, auto_renew);
-    if (result.error) {
-      log().warning << "Auto-renew registration failed: " << result.error->message;
-    } else if (result.registration) {
-      log().info << "Network registration auto-renewed";
-    } else {
-      const std::optional<LocalIdentity> identity = facade_ ? facade_->GetIdentity() : std::nullopt;
-      // The reconnect row says it already when the relay does not know the account (B216).
-      if (identity && ShouldRenewRegistration(*identity, 0, facade_->RegistrationBackendUrl()) && !auto_renew &&
-          !recovery_.BannerVisible()) {
-        UserFeedback::NeedsSetup(ViewText("chat.hint.registration_expires"));
-      }
-    }
-  };
-  ports.brief_key_needed = [this]() {
-    if (!facade_ || !MessagingReady()) {
-      return false;
-    }
-    const std::optional<LocalIdentity> identity = facade_->GetIdentity();
-    return identity && identity->backend_llm_api_key.empty() && identity->backend_llm_guest_api_key.empty();
-  };
-  ports.mint_brief_key_network = [](const std::string& llm_base_url) -> Roe<SecretText> {
-    auto minted = MintBackendGuestLlmKey(llm_base_url);
-    if (!minted) {
-      return minted.error();
-    }
-    return std::move(minted->llm_api_key);
-  };
-  ports.account_id = [this]() {
-    const std::optional<LocalIdentity> identity = facade_ ? facade_->GetIdentity() : std::nullopt;
-    return identity ? identity->account_id : std::string();
-  };
-  ports.brief_key_persist = [this](const SecretText& key, const std::string& account_id) -> Roe<void> {
-    if (!facade_) {
-      return Error("Messaging is not ready");
-    }
-    // One modify of the guest key field only, into the account it was minted for; a key that came meanwhile (a
-    // renewal brought a registered one, a 401 renewal stored a guest one) is kept.
-    ConversationsFacade& facade = *facade_;
-    const BackendLlmKeyStore store{
-        .get = [&facade]() { return facade.GetIdentity(); },
-        .modify = [&facade](const std::function<bool(LocalIdentity&)>& change) -> Roe<void> {
-          if (auto changed = facade.ModifyLocalIdentity(change); !changed) {
-            return changed.error();
-          }
-          return {};
-        },
-    };
-    if (auto stored = StoreBackendGuestKeyIfNone(store, key, account_id); !stored) {
-      return stored.error();
-    }
-    return {};
-  };
-  ports.brief_key_done = [this](const BriefKeyMintEnd& end) { agent_.OnBriefKeyMintEnded(end); };
-  ports.after_identity_changed = [this]() {
-    recovery_phrase_present_.reset(); // a restore / link can bring a phrase
-    agent_.ReloadAgentConfig();       // runtime.llm.api_key takes the key now in the identity
-    agent_.RefreshLlmSetupBanner();
-  };
-  ready_tasks_ = std::make_unique<MessagingReadyTasks>(std::move(ports), agent_.BriefKeyRun());
-}
-
-void ChatController::RunWhenRegistrationIdle(std::function<void(std::function<void()> release)> run) {
-  if (!run) {
-    return;
-  }
-  if (!ready_tasks_) {
-    run([]() {});
-    return;
-  }
-  if (ready_tasks_->RenewInFlight()) {
-    log().info << "registration waits for the automatic renewal in flight";
-    UserFeedback::Note(ViewText("chat.reconnect.please_wait"));
-  }
-  ready_tasks_->HoldRenewal(std::move(run));
-}
-
 void ChatController::OnMessagingTornDownForRegistration() {
   forward_flow_->Stop(); // a forward still sending must not call into the messaging that was just torn down
   card_flow_->Stop();    // nor a contact-card send, nor its picker
-  if (ready_tasks_) {
-    ready_tasks_->OnMessagingTornDown();
-  }
+  upkeep_.OnMessagingTornDown();
 }
 
-void ChatController::OnRelayRegistrationSignal(const RelayRegistrationSignal signal) {
-  const bool call_live = facade_ && facade_->AnySessionLive();
-  switch (signal) {
-    case RelayRegistrationSignal::NotRegistered: {
-      const bool locked = !MessagingReady();
-      const bool auto_renew = Store().Snapshot().profile_prefs.auto_renew_registration;
-      const int64_t now_ms =
-          std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch())
-              .count();
-      HandleNotRegisteredSignal(recovery_, locked, auto_renew, call_live, now_ms, MakeRecoveryHooks());
-      break;
-    }
-    case RelayRegistrationSignal::PollOk: {
-      const bool recovering = recovery_.CurrentState() != RegistrationRecovery::State::Ok;
-      const RecoveryActions actions = recovery_.OnPollOk();
-      send_fix_.OnPollOk(); // the update a failed message asked for got through: it is sent again
-      if (recovering) {
-        log().info << "registration recovery: the relay answers again";
-        // The push binding sent at unlock went to a relay that did not know us: bind again, or the phone is not
-        // woken for messages and calls until the next start.
-        SyncPushDevices();
-      }
-      ApplyRecovery(actions);
-      break;
-    }
-  }
+void ChatController::UpkeepIdentityChanged() {
+  cards_.ForgetRecoveryPhrase(); // a restore / link can bring a phrase
+  agent_.ReloadAgentConfig();    // runtime.llm.api_key takes the key now in the identity
+  agent_.RefreshLlmSetupBanner();
 }
 
-void ChatController::OnRecoveryRenewal(const RenewResult& result, const bool auto_renew) {
-  if (recovery_.CurrentState() == RegistrationRecovery::State::Ok) {
-    // The routine renewal after unlock (also a backend switch, #602): not the recovery's, but it is an attempt.
-    if (result.registration) {
-      recovery_.OnRoutineRenewed(SteadyNowMs());
-    }
+void ChatController::UpkeepResend(const std::string& thread_id, const std::string& message_id) {
+  if (!messaging_ready_ || !facade_) {
     return;
   }
-  RenewalOutcome outcome = RenewalOutcome::NothingDue;
-  const char* result_name = "nothing_due";
-  if (result.error) {
-    const bool refused = IsRegistrationRefused(*result.error);
-    outcome = refused ? RenewalOutcome::Refused : RenewalOutcome::Transient;
-    result_name = refused ? "refused" : "transient";
-  } else if (result.registration) {
-    outcome = RenewalOutcome::Renewed;
-    result_name = "ok";
-  }
-  log().info << "registration recovery: renewal result=" << result_name;
-  switch (outcome) { // the metric takes words fixed at compile time only
-    case RenewalOutcome::Renewed:
-      MetricsLine("registration.reregister").Add("result", "ok").Emit();
-      break;
-    case RenewalOutcome::Refused:
-      MetricsLine("registration.reregister").Add("result", "refused").Emit();
-      break;
-    case RenewalOutcome::Transient:
-      MetricsLine("registration.reregister").Add("result", "transient").Emit();
-      break;
-    case RenewalOutcome::NothingDue:
-      break;
-  }
-  if (outcome == RenewalOutcome::Renewed && facade_) {
-    facade_->PublishAccountLockerSoon(); // as Me → Profile's register does: the locker keeps the relay binding
-  }
-  ApplyRecovery(recovery_.OnRenewal(outcome, auto_renew, facade_ && facade_->AnySessionLive()));
-}
-
-RecoveryHooks ChatController::MakeRecoveryHooks() {
-  RecoveryHooks hooks;
-  hooks.needs_user = [this]() {
-    log().info << "registration recovery: needs the user";
-    MetricsLine("registration.reregister").Add("result", "needs_user").Emit();
-  };
-  hooks.sync_banner = [this](const bool visible) {
-    if (shell_.show_reconnect_banner != visible) {
-      shell_.show_reconnect_banner = visible;
-      DataModelHost::Instance().Dirty("shell", "show_reconnect_banner");
-    }
-  };
-  hooks.mark_expired = [this]() {
-    if (!facade_ || !ready_tasks_) {
-      return false;
-    }
-    log().info << "registration recovery: the relay does not know this account; registering again";
-    // What a 403 from the key rotation does too: the renewal then finds the registration due and registers.
-    auto marked = facade_->ModifyLocalIdentity([](LocalIdentity& identity) {
-      MarkRegistrationExpired(identity);
-      return true;
-    });
-    if (!marked) {
-      log().warning << "registration recovery: could not mark the registration expired: " << marked.error().message;
-      return false;
-    }
-    return true;
-  };
-  hooks.run_renewal = [this]() { ready_tasks_->RenewRegistration(); };
-  hooks.show_alert = [this]() {
-    UserFeedback::Confirm(
-        ViewText("chat.reconnect.alert_title"), ViewText("chat.reconnect.alert_body"),
-        [this](const bool ok) {
-          if (ok) {
-            OnReconnectTapped();
-          }
-        },
-        ViewText("chat.reconnect.alert_ok"));
-  };
-  hooks.toast_reconnected = [this]() { ShowToast(ViewText("chat.reconnect.done")); };
-  return hooks;
-}
-
-void ChatController::ApplyRecovery(const RecoveryActions& actions) {
-  ApplyRecoveryActions(actions, recovery_, MakeRecoveryHooks());
-}
-
-void ChatController::OnReconnectTapped() {
-  if (!recovery_.OnUserTap()) {
-    return; // connected again meanwhile
-  }
-  log().info << "registration recovery: the user asked to reconnect";
-  if (reconnect_account_) {
-    reconnect_account_({});
-  }
-}
-
-void ChatController::ResetRecovery() {
-  send_fix_.Reset(); // a failed message's pending resends go with the session
-  recovery_.ResetSession();
-  if (shell_.show_reconnect_banner) {
-    shell_.show_reconnect_banner = false;
-    DataModelHost::Instance().Dirty("shell", "show_reconnect_banner");
-  }
-}
-
-void ChatController::SyncPushDevices() {
-  // Read here (UI thread): the binding run itself is off it. Default PIN: calls come by VoIP push (P020).
-  IPushDeviceRegistrar::SetVoipPushWanted(Store().Snapshot().profile_prefs.pin_is_default);
-  if (ready_tasks_) {
-    ready_tasks_->SyncPushDevices();
-  }
-}
-
-void ChatController::RetryBriefKeyMint() {
-  if (ready_tasks_) {
-    ready_tasks_->RetryBriefKeyMint();
-  }
-}
-
-void ChatController::MakeSendFixPorts() {
-  SendFailureFix::Ports ports;
-  ports.refresh_contact = [this](const std::string& contact_id, std::function<void(const ContactRefreshResult&)> done) {
-    return refresh_contact_ && refresh_contact_(contact_id, std::move(done));
-  };
-  ports.resend = [this](const std::string& thread_id, const std::string& message_id) {
-    if (!messaging_ready_ || !facade_) {
-      return;
-    }
-    ApplySendMarkTap(thread_id, message_id, presenter_.ResendAfterCardUpdate(thread_id, message_id));
-  };
-  ports.update_my_card = [this](std::function<void(bool ok)> done) {
-    if (!reconnect_account_) {
-      done(false);
-      return;
-    }
-    recovery_.OnUserTap(); // "Reconnected" is then said when the poll gets through, as for the row
-    reconnect_account_(std::move(done));
-  };
-  ports.poll_ok_pending = [this]() { return recovery_.CurrentState() != RegistrationRecovery::State::Ok; };
-  ports.now_ms = []() { return util::MonotonicNowMs(); };
-  ports.progress = [](const std::string& text) { UserFeedback::Note(text); };
-  ports.say = [this](const std::string& text) { ShowToast(text); };
-  send_fix_.SetPorts(std::move(ports));
+  ApplySendMarkTap(thread_id, message_id, presenter_.ResendAfterCardUpdate(thread_id, message_id));
 }
 
 void ChatController::BindConversationsFacade(ConversationsFacade* facade) {
   facade_ = facade;
-  send_fix_.Reset();
-  MakeSendFixPorts();
-  MakeReadyTasks();
+  upkeep_.OnFacadeBound();
   if (facade_) {
     // The server space is filling up: a plain line, said once per level (the hub counts).
     facade_->SetOnBlobSpaceWarning([this](const int percent) {
@@ -1137,13 +558,13 @@ void ChatController::BindConversationsFacade(ConversationsFacade* facade) {
     });
     // The relay does not know this account (B216): register again, or ask (RegistrationRecovery).
     facade_->SetOnRelayRegistrationSignal(
-        [this](const RelayRegistrationSignal signal) { OnRelayRegistrationSignal(signal); });
+        [this](const RelayRegistrationSignal signal) { upkeep_.OnRelaySignal(signal); });
     // A picture's preview came (or cannot come): only the rows showing its placeholder are redrawn (B203).
     // Download percents moved: only the rings of those downloads are redrawn (no rows built, no store read).
     facade_->SetOnAttachmentProgress(
         [this, alive = std::weak_ptr<int>(chat_window_alive_)](const std::map<std::string, int>& percents) {
           if (alive.lock()) {
-            DrawDownloadProgress(percents);
+            downloads_.DrawProgress(percents);
           }
         });
     facade_->SetOnChatPreviewDone([this, alive = std::weak_ptr<int>(chat_window_alive_)](
@@ -1273,11 +694,11 @@ void ChatController::BindUnlockEnsure(UnlockEnsurePorts ports) {
 void ChatController::BindShellNavigation(ShellNavigationPorts ports) {
   shell_navigation_ = std::move(ports);
   if (shell_navigation_.set_on_ask_side_changed) {
-    shell_navigation_.set_on_ask_side_changed([this](const bool open) { OnAskSideChanged(open); });
+    shell_navigation_.set_on_ask_side_changed([this](const bool open) { ask_side_.OnChanged(open); });
   }
   chrome_.BindShellNavigation(shell_navigation_);
   working_set_.BindShellNavigation(shell_navigation_);
-  picture_send_.BindShellNavigation(shell_navigation_);
+  pictures_.Page().BindShellNavigation(shell_navigation_);
   forward_progress_.BindShellNavigation(shell_navigation_);
 }
 
@@ -1391,21 +812,44 @@ void ChatController::ShellSelectNavTabToOpen(const NavTab tab) {
   }
 }
 
-void ChatController::ShellSetPrimaryPane(const std::string& key) {
-  if (shell_navigation_.set_primary_pane) {
-    shell_navigation_.set_primary_pane(key);
+std::optional<NavTab> ChatController::ChatTabOf(const std::string& thread_id) const {
+  if (!facade_ || thread_id.empty()) {
+    return std::nullopt;
   }
+  const auto thread = facade_->GetThread(thread_id);
+  if (!thread || !*thread) {
+    return std::nullopt;
+  }
+  return (*thread)->kind == ThreadKind::Ai ? NavTab::Home : NavTab::Sessions;
 }
 
-void ChatController::ShellOpenCompactChat() {
-  if (shell_navigation_.open_compact_chat) {
-    shell_navigation_.open_compact_chat(ActiveThreadId());
+bool ChatController::RouteToChat(const std::string& thread_id) {
+  const std::optional<NavTab> tab = ChatTabOf(thread_id);
+  if (!tab) {
+    return false;
   }
+  if (shell_navigation_.open_chat) {
+    shell_navigation_.open_chat(thread_id, *tab);
+  }
+  return true;
 }
 
-void ChatController::ShellCloseCompactChat() {
-  if (shell_navigation_.close_compact_chat) {
-    shell_navigation_.close_compact_chat();
+void ChatController::RouteToHeldChat(const std::string& thread_id) {
+  if (!RouteToChat(thread_id) || !facade_ || ActiveThreadId() == thread_id) {
+    return;
+  }
+  // The tab change reset the chat model (its owner showed the tab's list): the chat is taken again, with its own
+  // unsent text in the box.
+  if (auto opened = facade_->OpenThread(thread_id); !opened) {
+    log().warning << "Could not take the chat again after its tab showed: " << opened.error().message;
+    return;
+  }
+  SyncDraftOwner();
+}
+
+void ChatController::ShellCloseChat() {
+  if (shell_navigation_.close_chat) {
+    shell_navigation_.close_chat();
   }
 }
 
@@ -1484,7 +928,7 @@ void ChatController::RefreshAfterOutsideSend(const std::string& thread_id) {
     return;
   }
   RefreshFromMessaging();
-  RefreshPendingAttachmentChip(/*force=*/true); // a send that failed but was staged shows Retry
+  sends_.RefreshPendingAttachmentChip(/*force=*/true); // a send that failed but was staged shows Retry
 }
 
 void ChatController::FinalizeThreadDisplay() {
@@ -1504,13 +948,6 @@ void ChatController::FinalizeThreadDisplay() {
   RestoreWorkingSetsFromActiveThread();
   // Always land on latest when opening/showing a thread (incl. re-open same id).
   scroller_.RequestScrollToLatest();
-  // The phone's chat overlay opens over the Chats tab, and over the AI 助手 page (Home) for an AI conversation —
-  // so an AI chat opened/started there stays on that page and Back returns to it (not to the Chats list).
-  if (ChromeSnapshot().layout_mode == LayoutMode::Compact &&
-      (ChromeSnapshot().nav_tab == NavTab::Sessions ||
-       (ChromeSnapshot().nav_tab == NavTab::Home && InAiComposerContext()))) {
-    ShellOpenCompactChat();
-  }
 }
 
 void ChatController::OnHomeTabActivated() {
@@ -1519,12 +956,29 @@ void ChatController::OnHomeTabActivated() {
   }
   presenter_.ShowHome();
   working_set_.ClearAll();
-  ShellSetPrimaryPane("home");
   SyncDraftOwner();
   RefreshFromMessaging();
   ShellSyncLayout();
   NotifySurfaceChanged();
-  RefreshHomeBrief();
+  home_.RefreshBrief();
+}
+
+std::optional<float> ChatController::HomePageWidthDp() const {
+  if (!page_.HasDocument()) {
+    return std::nullopt;
+  }
+  return page_.WidthDp(0.f);
+}
+
+int ChatController::HomeOpenSheet(const PaneSpec& spec, std::function<void()> closed) {
+  if (!shell_navigation_.push_layer) {
+    return -1;
+  }
+  const int layer = shell_navigation_.push_layer(spec);
+  if (layer >= 0 && flow_coordinator_.begin_modal) {
+    flow_coordinator_.begin_modal(layer, {}, std::move(closed));
+  }
+  return layer;
 }
 
 void ChatController::OnSessionsTabActivated() {
@@ -1540,7 +994,7 @@ void ChatController::OnCompactChatShownAgain(const std::string& route_thread_id)
     if (auto opened = facade_->OpenThread(route_thread_id); !opened) {
       // Gone while another tab showed (deleted, left): the tab shows its list instead.
       log().warning << "Chat shown again: could not reopen its thread: " << opened.error().message;
-      ShellCloseCompactChat();
+      ShellCloseChat();
       ShellSyncLayout();
       NotifySurfaceChanged();
       return;
@@ -1666,20 +1120,14 @@ void ChatController::OnSelectThread(std::string thread_id) { // by value: the ta
   if (!messaging_ready_) {
     return;
   }
-  if (thread_id != search_thread_) {
-    CloseSearch(); // another chat: the search and its index belong to the one left
+  if (thread_id != search_.Thread()) {
+    search_.Close(); // another chat: the search and its index belong to the one left
   }
-  // A row of Home's "New messages" widget (a human chat) goes to Chats first, as a tap in the Chats list would, so
-  // the chat overlay opens there. An AI conversation tapped on the AI 助手 page stays on that page (the overlay
-  // opens over Home in FinalizeThreadDisplay), so Back returns to the AI list.
-  const bool selecting_ai = facade_ && [&] {
-    auto thread = facade_->GetThread(thread_id);
-    return thread && *thread && (*thread)->kind == ThreadKind::Ai;
-  }();
-  const NavTab shown_tab = ChromeSnapshot().nav_tab;
-  if (!(selecting_ai && shown_tab == NavTab::Home) &&
-      ShellLayout::OpenChatSwitchesToChats(ChromeSnapshot().layout_mode, shown_tab)) {
-    ShellSelectNavTabToOpen(NavTab::Sessions); // over the list: Chats' own chat is not shown again first
+  // The chat's route first (a tab change resets the tab's list): an AI conversation on the AI page (Home), so Back
+  // returns to the AI list; every other chat on Chats, a row of Home's "New messages" widget too. A chat not known
+  // opens nothing.
+  if (!RouteToChat(thread_id)) {
+    return;
   }
   if (forward_flow_->Selecting() && presenter_.ForwardSourceThread() != thread_id) {
     // Another chat opens: the choosing, and a picker over it, end with the chat they belonged to.
@@ -1687,7 +1135,6 @@ void ChatController::OnSelectThread(std::string thread_id) { // by value: the ta
   }
   OnForwardChanged(); // the bars follow what the flow is now, whatever the presenter dropped on the way
   if (presenter_.SelectThread(thread_id)) {
-    ShellSetPrimaryPane("chat");
     FinalizeThreadDisplay();
     forward_flow_->OnChatEntered(); // a forward that stopped part-way says so, once
     mentions_.OnChatOpened();
@@ -1711,24 +1158,11 @@ void ChatController::CloseChatWith(const std::string& thread_id, const std::func
   }
   (void)agent_.TakeQueued(thread_id); // a question queued for a closed chat has nowhere to go
   ForgetComposerExtras(thread_id);
-  if (picks_.State().serial != 0 && picks_.State().thread_id == thread_id) {
-    AbandonPick(); // a pick of the deleted chat: its late results are dropped and released
-  }
-  DropWaitingVoice(thread_id);          // voice messages of the deleted chat that have not started: gone with it
-  DropFailedVoiceRecordings(thread_id); // and its failed ones holding their recording: rows and files
-  if (picture_queue_ && picture_queue_->ThreadId() == thread_id) {
-    picture_send_.CloseForExit();  // the page goes first, so its close is not a "Back" that would revive the draft
-    picture_queue_->ChatDeleted(); // never revived in its draft
-    SettlePictureQueue();
-  }
-  if (news_reader_ && news_reader_->thread_id == thread_id) {
-    CloseNewsReader(); // its digest went with the chat
-  }
-  news_reading_url_.erase(thread_id);
-  news_reads_.erase(thread_id);
-  news_streams_.erase(thread_id);
+  sends_.OnChatDeleted(thread_id);    // its pick, its waiting voice messages and its failed recordings go with it
+  pictures_.OnChatDeleted(thread_id); // its queue and page go, never revived in its draft
+  news_.OnChatDeleted(thread_id);
   if (was_open) {
-    CloseSearch();
+    search_.Close();
     chat_.draft = "";
     chat_.status = "";
     pending_reply_.reset();
@@ -1739,7 +1173,7 @@ void ChatController::CloseChatWith(const std::string& thread_id, const std::func
   RefreshFromMessaging();
   if (shell_.sessions.empty()) {
     ShellSelectNavTab(NavTab::Home);
-    ShellCloseCompactChat();
+    ShellCloseChat();
   }
   ShellSyncLayout();
   NotifySurfaceChanged();
@@ -1938,10 +1372,7 @@ void ChatController::ClearHistoryOf(const std::string& thread_id) {
 
 void ChatController::AfterHistoryCleared(const std::string& thread_id) {
   ForgetComposerExtras(thread_id);
-  if (news_reader_ && news_reader_->thread_id == thread_id) {
-    CloseNewsReader(); // its digest was cleared with the chat
-  }
-  news_reads_.erase(thread_id);
+  news_.OnChatCleared(thread_id);
   // A thread cleared from the sessions list may not be the open one; only the open chat has state to reset.
   if (thread_id == ActiveThreadId()) {
     chat_.draft = "";
@@ -2027,35 +1458,44 @@ void ChatController::OnPeerIconsChanged() {
   NotifySurfaceChanged();
 }
 
+void ChatController::DropReadDocuments() {
+  opener_.ForgetReads();
+  if (reader_pages_.close_all) {
+    reader_pages_.close_all();
+  }
+}
+
+bool ChatController::OpenerElsewhereNoteSeen() const {
+  return session_store_ && session_store_->Snapshot().profile_prefs.open_elsewhere_note_seen;
+}
+
+void ChatController::OpenerMarkElsewhereNoteSeen() {
+  if (!session_store_) {
+    return;
+  }
+  ProfilePreferences prefs = session_store_->Snapshot().profile_prefs;
+  prefs.schema_version = ProfilePreferences::kSchemaVersion;
+  prefs.open_elsewhere_note_seen = true;
+  if (auto saved = session_store_->SaveProfilePrefs(prefs); !saved) {
+    log().warning << "attachment read: could not remember the open-elsewhere note: " << saved.error().message;
+  }
+}
+
 void ChatController::OnProfileDataReset() {
-  CloseSearch();                                       // nothing decrypted from the old profile stays in memory
+  search_.Close();                                     // nothing decrypted from the old profile stays in memory
   QueueTextureRelease(picture_textures_.UnmountAll()); // the old profile's pictures leave video memory
   vault_locked_seen_ = false;
   preview_batcher_.Clear();
   previews_probe_ = ChatPreviewsProbe{};
-  if (voice_queue_) {
-    voice_queue_->DropWaiting(); // waiting recordings are deleted (their rows go with the Drop below)
-  }
-  pending_uploads_.Drop(); // the lock check never sees this teardown: the plaintext thumbnail goes here
-  AbandonPick();
-  picture_send_.CloseForExit();
-  CloseNewsReader();
-  news_reading_url_.clear();
-  news_reads_.clear();
-  news_streams_.clear();
-  if (picture_queue_) {
-    picture_queue_->SignedOut(); // the rest released, the text dropped; an item in flight releases its own copy
-    picture_queue_.reset();
-  }
-  video_bubble_thread_.clear();
+  sends_.ForgetAll();    // waiting recordings, the bubbles (and their plaintext thumbnails), the pick
+  pictures_.ForgetAll(); // the page closes; the queue's rest is released, an item in flight releases its own copy
+  news_.ForgetAll();
+  DropReadDocuments(); // a file read in the app is plaintext in memory
   messaging_ready_ = false;
-  recovery_phrase_present_.reset();
+  cards_.ForgetRecoveryPhrase();
   device_removed_.Forget();
-  ++messaging_session_; // a task result of the old profile never reaches the new one
-  if (ready_tasks_) {
-    ready_tasks_->OnMessagingTornDown(); // the teardown dropped work still queued: free its runs
-  }
-  ResetRecovery();
+  ++messaging_session_;      // a task result of the old profile never reaches the new one
+  upkeep_.OnMessagingGone(); // the tasks free their runs; the recovery starts over
   mesh_ready_ = false;
   // profile.db is recreated: nothing read from the old one may be written back into the new one.
   forward_flow_->Stop(); // a forward stops, its picker closes, before the presenter forgets the profile
@@ -2104,39 +1544,9 @@ std::string LowerAscii(std::string s) {
 
 } // namespace
 
-// One chats-list row as the RML binds it. Both texts are bound as text ({{session.title}}), so names and message text
-// need no escaping here.
-SessionDisplayRow ToSessionDisplayRow(const ChatSessionRow& from) {
-  SessionDisplayRow row;
-  row.id = from.id.c_str();
-  row.title = from.title_is_default_ai ? ViewText("chat.new_chat").c_str() : from.title.c_str();
-  row.preview = from.preview.c_str();
-  row.preview_icon = from.preview_icon.c_str();
-  row.preview_empty = from.preview_empty;
-  row.avatar_letter = from.avatar_letter.c_str();
-  row.avatar_tone = from.avatar_tone;
-  row.has_icon = !from.icon_path.empty();
-  row.icon_src = from.icon_path.c_str();
-  row.kind = from.kind.c_str();
-  row.unread_count = from.unread_count;
-  row.unread_display = FormatBadgeCount(from.unread_count).c_str();
-  row.date_label = from.date_label.c_str();
-  row.active = from.active;
-  row.pinned = from.pinned;
-  row.muted = from.muted;
-  row.unread_dot = from.unread_dot;
-  row.mentioned = from.mentioned;
-  row.blocked = from.blocked;
-  if (from.blocked) {
-    row.preview = ViewText("sidebar.blocked_preview").c_str();
-    row.preview_icon = "";
-  }
-  return row;
-}
-
 namespace {
 SessionCallInputs CallRowInputs(const ShellChromeSnapshot& chrome) {
-  return {.wide = chrome.layout_mode != LayoutMode::Compact,
+  return {.wide = chrome.column_layout != ColumnLayout::Stacked,
           .ring_thread = chrome.call_ring_thread,
           .ring_video = chrome.call_ring_video,
           .call_thread = chrome.call_thread,
@@ -2218,270 +1628,14 @@ void ChatController::ApplySessionList() {
       shell_.ai_sessions.push_back(std::move(row));
     }
   }
-  ApplyHomeToday(list);
-}
-
-void ChatController::ApplyHomeToday(const ChatListScreen& list) {
-  std::tm now{};
-  if (pp::civil_time::LocalTime(static_cast<std::time_t>(util::NowUnixMs() / 1000), &now)) {
-    shell_.home_date_label = HomeDateLabel(now).c_str();
-  }
-  // The archived list replaces the rows while it shows: the Today widgets keep what the main list said.
-  if (list.showing_archived) {
-    return;
-  }
-  const HomeWidgetLayout layout = HomeLayout();
-  // The newest mention, read or not, keeps the Mentions widget while it is recent (only read when it is kept).
-  const std::optional<IThreadMentionsStore::Mention> latest_mention =
-      layout.Kept(kHomeWidgetMentions) && messaging_ready_ && facade_ ? facade_->LatestMention() : std::nullopt;
-  home_summary_ = SummarizeHomeToday(list.rows, layout, latest_mention, util::NowUnixMs());
-  shell_.home_recent.clear();
-  for (const ChatSessionRow& from : home_summary_.recent) {
-    shell_.home_recent.push_back(ToSessionDisplayRow(from));
-  }
-  shell_.home_mentions = home_summary_.mentions.count;
-  shell_.home_mentions_where = home_summary_.mentions.preview.empty()
-                                   ? home_summary_.mentions.title.c_str()
-                                   : (home_summary_.mentions.title + " · " + home_summary_.mentions.preview).c_str();
-  shell_.home_new_people = home_summary_.new_contacts;
-  shell_.home_security_ok = session_store_ && Store().Snapshot().profile_prefs.recovery_phrase_seen;
-  shell_.recovery_reminder = RecoveryReminderShows();
-  RefreshUpdateCard();
-  // The widgets page is off until it gets its own page: the stored preference is kept but never read here.
-  constexpr bool kWidgetsPageOnHome = false;
-  shell_.home_show_dynamic = kWidgetsPageOnHome && session_store_ && Store().Snapshot().profile_prefs.home_show_dynamic;
-  if (layout.Kept(kHomeWidgetFavorites)) {
-    ApplyHomeFavorites(list.rows);
-  } else {
-    home_favorites_.clear();
-    shell_.home_favorites.clear();
-  }
-  ApplyHomeWidgets();
-  RefreshHomeCalls(); // a missed call arrives as a chat change
-}
-
-void ChatController::ApplyHomeFavorites(const std::vector<ChatSessionRow>& rows) {
-  const std::vector<std::string> starred =
-      session_store_ ? Store().Snapshot().profile_prefs.starred_contacts : std::vector<std::string>{};
-  // A starred contact with no chat yet is looked up (the contacts store; a handful at most).
-  std::vector<HomeFavorite> without_chat;
-  if (facade_) {
-    for (const std::string& id : StarredWithoutChat(rows, starred)) {
-      auto contact = facade_->GetContact(id);
-      if (!contact || !*contact || (*contact)->trust == TrustLevel::Blocked) {
-        continue;
-      }
-      std::string title = ContactEffectiveTitle(**contact);
-      if (title.empty()) {
-        title = ViewText("people_picker.unnamed");
-      }
-      const AvatarGlyph glyph = MakeAvatarGlyph(title, ContactAvatarStableId(**contact));
-      without_chat.push_back({.contact_id = id,
-                              .thread_id = {},
-                              .title = title,
-                              .avatar_letter = glyph.letter,
-                              .avatar_tone = glyph.tone,
-                              .icon_path = facade_->ContactIconPath(id)});
-    }
-  }
-  home_favorites_ = HomeFavorites(rows, starred, without_chat);
-  SyncHomeFavoriteSize();
-  shell_.home_favorites.clear();
-  for (const HomeFavorite& favorite : home_favorites_) {
-    shell_.home_favorites.push_back({.contact_id = favorite.contact_id.c_str(),
-                                     .title = favorite.title.c_str(),
-                                     .avatar_letter = favorite.avatar_letter.c_str(),
-                                     .avatar_tone = favorite.avatar_tone,
-                                     .has_icon = !favorite.icon_path.empty(),
-                                     .icon_src = favorite.icon_path.c_str(),
-                                     .suggested = favorite.suggested});
-  }
-}
-
-void ChatController::SyncHomeFavoriteSize() {
-  if (!page_.HasDocument()) {
-    return;
-  }
-  const float width_dp = page_.WidthDp(0.f);
-  const int avatar = FavoritesRowModel::AvatarDp(width_dp);
-  const ui::String size = (std::to_string(avatar) + "dp").c_str();
-  if (size == shell_.home_fav_avatar) {
-    return;
-  }
-  shell_.home_fav_avatar = size;
-  shell_.home_fav_avatar_radius = (std::to_string((avatar + 1) / 2) + "dp").c_str();
-  DataModelHost::Instance().Dirty("shell", "home_fav_avatar");
-  DataModelHost::Instance().Dirty("shell", "home_fav_avatar_radius");
-}
-
-void ChatController::ApplyHomeWidgets() {
-  const int64_t now_ms = util::NowUnixMs();
-  const HomeWidgetLayout layout = HomeLayout();
-  const std::vector<HomeBriefItem> top =
-      layout.Kept(kHomeWidgetBrief) ? HomeBriefTop(home_brief_, HomeBriefFeed()) : std::vector<HomeBriefItem>{};
-  shell_.home_brief.clear();
-  for (const HomeBriefItem& item : top) {
-    shell_.home_brief.push_back({.title = item.title.c_str(), .meta = HomeBriefMeta(item, now_ms).c_str()});
-  }
-  const HomeCalls calls =
-      layout.Kept(kHomeWidgetCalls) ? SummarizeHomeCalls(home_calls_, LocalMidnightMs(now_ms), now_ms) : HomeCalls{};
-  shell_.home_missed_calls = calls.missed_today;
-  shell_.home_calls_latest = "";
-  if (calls.latest) {
-    // The chat's name as the Chats list shows it (the DM or the group); none when the chat is gone.
-    std::string name;
-    for (const SessionDisplayRow& row : shell_.sessions) {
-      if (row.id.c_str() == calls.latest->thread_id) {
-        name = row.title.c_str();
-        break;
-      }
-    }
-    std::string line = ViewText(calls.latest->video ? "home.calls.video" : "home.calls.voice");
-    if (!name.empty()) {
-      line = name + " · " + line;
-    }
-    line += " · " + SessionDateLabel(calls.latest->at_ms, now_ms);
-    shell_.home_calls_latest = ViewText("home.calls.latest", {{"call", line}}).c_str();
-  }
-  shell_.home_widgets.clear();
-  for (const std::string& id : ShownHomeWidgets(layout, HomeWidgetDataOf(home_summary_, calls, top.size()))) {
-    shell_.home_widgets.push_back({.id = id.c_str(), .wide = HomeWidgetWide(id)});
-  }
-  ApplyHomeEditRows(home_edit_drag_ ? *home_edit_drag_ : layout);
-}
-
-void ChatController::ApplyHomeEditRows(const HomeWidgetLayout& layout) {
-  shell_.home_edit_on.clear();
-  shell_.home_edit_off.clear();
-  for (const std::string& id : layout.order) {
-    HomeEditRow row{.id = id.c_str(),
-                    .name = ViewText("home.widget." + id).c_str(),
-                    .size = ViewText(HomeWidgetWide(id) ? "home_edit.wide" : "home_edit.small").c_str()};
-    (layout.Kept(id) ? shell_.home_edit_on : shell_.home_edit_off).push_back(std::move(row));
-  }
-  shell_.home_edit_dragging = home_edit_drag_ ? home_edit_drag_id_.c_str() : "";
-}
-
-void ChatController::OnHomeEditDragStart(const std::string& id) {
-  const HomeWidgetLayout layout = HomeLayout();
-  if (!layout.Kept(id)) {
-    return;
-  }
-  home_edit_drag_ = layout;
-  home_edit_drag_id_ = id;
-  ApplyHomeEditRows(*home_edit_drag_);
-  DirtyShell();
-}
-
-std::optional<size_t> ChatController::HomeEditHeldSlot() const {
-  if (!home_edit_drag_) {
-    return std::nullopt;
-  }
-  const std::vector<std::string> on_home = home_edit_drag_->OnHome();
-  const auto at = std::find(on_home.begin(), on_home.end(), home_edit_drag_id_);
-  if (at == on_home.end()) {
-    return std::nullopt;
-  }
-  return static_cast<size_t>(at - on_home.begin());
-}
-
-void ChatController::OnHomeEditMove(const size_t slot) {
-  if (!home_edit_drag_) {
-    return;
-  }
-  home_edit_drag_ = MoveHomeWidget(*home_edit_drag_, home_edit_drag_id_, slot);
-  ApplyHomeEditRows(*home_edit_drag_);
-  DirtyShell();
-}
-
-void ChatController::OnHomeEditDragEnd() {
-  if (!home_edit_drag_) {
-    return;
-  }
-  const HomeWidgetLayout dragged = *home_edit_drag_;
-  home_edit_drag_.reset();
-  home_edit_drag_id_.clear();
-  SaveHomeLayout(dragged);
-  ApplyHomeWidgets(); // the lifted row comes down even when the order did not change
-  DirtyShell();
-}
-
-void ChatController::RefreshHomeCalls() {
-  // The widgets exist only on phones and are read while Home shows; a removed Calls widget is not read.
-  if (home_calls_reading_) {
-    home_calls_again_ = true; // a call may have been stored after that read began
-    return;
-  }
-  if (ChromeSnapshot().layout_mode != LayoutMode::Compact || ChromeSnapshot().nav_tab != NavTab::Home ||
-      !HomeLayout().Kept(kHomeWidgetCalls) || !call_actions_.recent_calls_reader) {
-    return;
-  }
-  std::function<std::vector<call_queries::RecentCall>()> read = call_actions_.recent_calls_reader(kHomeCallsRead);
-  if (!read) {
-    return;
-  }
-  home_calls_reading_ = true;
-  AppRuntime::PostWorkerAndReplyOnUI<std::vector<call_queries::RecentCall>>(
-      WorkerLane::Background, [read = std::move(read)]() { return read(); },
-      [this](std::vector<call_queries::RecentCall> calls) {
-        home_calls_reading_ = false;
-        if (calls != home_calls_) {
-          home_calls_ = std::move(calls);
-          ApplyHomeWidgets();
-          DirtyShell();
-        }
-        if (std::exchange(home_calls_again_, false)) {
-          RefreshHomeCalls();
-        }
-      });
-}
-
-bool ChatController::RecoveryReminderShows() {
-  if (!session_store_) {
-    return false;
-  }
-  const ProfilePreferences& prefs = Store().Snapshot().profile_prefs;
-  RecoveryReminderInput in;
-  in.registered = account_registered_;
-  in.phrase_seen = prefs.recovery_phrase_seen;
-  in.dismissals = prefs.recovery_reminder_dismissals;
-  in.dismissed_ms = prefs.recovery_reminder_dismissed_ms;
-  in.now_ms = util::NowUnixMs();
-  // A linked (non-admin) device has no phrase to show; asked last because it reads the vault.
-  in.can_view_phrase = true;
-  if (!ShouldShowRecoveryReminder(in)) {
-    return false;
-  }
-  if (!recovery_phrase_present_.has_value() && facade_ != nullptr && messaging_ready_) {
-    recovery_phrase_present_ = facade_->HasRecoveryPhrase(); // one vault read per session, yes or no
-  }
-  return recovery_phrase_present_.value_or(false);
-}
-
-void ChatController::SetAccountRegistered(const bool registered) {
-  if (account_registered_ == registered) {
-    return;
-  }
-  account_registered_ = registered;
-  const bool shows = RecoveryReminderShows();
-  if (shell_.recovery_reminder != shows) {
-    shell_.recovery_reminder = shows;
-    DataModelHost::Instance().Dirty("shell", "recovery_reminder");
+  home_.ApplyToday(list);
+  if (!list.showing_archived) {
+    cards_.Refresh(); // the archived list replaces the rows while it shows: the cards keep what they said
   }
 }
 
 bool ChatController::HasUnsentWork() const {
   return !std::string(chat_.draft.c_str()).empty() || !drafts_.Empty() || agent_.HasPendingImage();
-}
-
-void ChatController::OnRecoveryReminderLater() {
-  if (!session_store_) {
-    return;
-  }
-  ProfilePreferences prefs = Store().Snapshot().profile_prefs;
-  prefs.recovery_reminder_dismissals = std::min(2, prefs.recovery_reminder_dismissals + 1);
-  prefs.recovery_reminder_dismissed_ms = util::NowUnixMs();
-  (void)Store().SaveProfilePrefs(prefs); // the prefs listener refreshes the card
 }
 
 void ChatController::BindDeviceRemovedNotice(DeviceRemovedNoticePorts ports) {
@@ -2494,113 +1648,6 @@ void ChatController::BindDeviceRemovedNotice(DeviceRemovedNoticePorts ports) {
 void ChatController::OnDeviceRemovedNoticeChanged() {
   shell_.device_removed_notice = device_removed_.Shows();
   DataModelHost::Instance().Dirty("shell", "device_removed_notice");
-}
-
-void ChatController::BindUpdateCard(UpdateCardPorts ports) {
-  update_card_ = std::move(ports);
-  update_card_state_for_.reset();
-  RefreshUpdateCard();
-}
-
-namespace {
-int64_t UpdateCardNowMs(const UpdateCardPorts& ports) {
-  return ports.now_ms ? ports.now_ms() : util::NowUnixMs();
-}
-} // namespace
-
-bool ChatController::UpdateCardShows() {
-  if (!session_store_ || !update_card_.advice || !update_card_.machine_dir) {
-    return false;
-  }
-  const std::optional<UpdateAdvice> advice = update_card_.advice();
-  // Everyone sees it, with an account or not (DEV/DESIGN-register-later.md § 5): an update must reach a new install.
-  if (!advice) {
-    return false;
-  }
-  if (advice->held) {
-    return true; // the org's relay refuses this app (T14): up until the app is updated, "Later" or not
-  }
-  if (update_card_state_for_ != advice->latest_version) {
-    update_card_state_ = UpdatePrefs::Read(update_card_.machine_dir()); // once per announced version
-    update_card_state_for_ = advice->latest_version;
-  }
-  return ShouldShowUpdateCard(advice->latest_version, update_card_state_, UpdateCardNowMs(update_card_));
-}
-
-void ChatController::RefreshUpdateCard() {
-  const bool shows = UpdateCardShows();
-  const bool link = shows && !update_card_.advice()->url.empty();
-  const std::string note = shows ? UpdateServerNote(update_card_.advice()->message) : std::string();
-  const bool held = shows && update_card_.advice()->held;
-  if (shell_.update_card == shows && shell_.update_card_link == link && shell_.update_card_note == note &&
-      shell_.update_card_held == held) {
-    return;
-  }
-  shell_.update_card = shows;
-  shell_.update_card_link = link;
-  shell_.update_card_note_shown = !note.empty();
-  shell_.update_card_note = note;
-  shell_.update_card_held = held;
-  DataModelHost::Instance().Dirty("shell", "update_card_held");
-  DataModelHost::Instance().Dirty("shell", "update_card");
-  DataModelHost::Instance().Dirty("shell", "update_card_link");
-  DataModelHost::Instance().Dirty("shell", "update_card_note_shown");
-  DataModelHost::Instance().Dirty("shell", "update_card_note");
-}
-
-void ChatController::OnUpdateCardOpen() {
-  const std::optional<UpdateAdvice> advice = update_card_.advice ? update_card_.advice() : std::nullopt;
-  if (advice && !advice->url.empty() && update_card_.open_url) {
-    update_card_.open_url(advice->url);
-  }
-}
-
-void ChatController::OnUpdateCardLater() {
-  const std::optional<UpdateAdvice> advice = update_card_.advice ? update_card_.advice() : std::nullopt;
-  if (!advice || advice->held || !update_card_.machine_dir) {
-    return; // a held card has no "Later" (T14)
-  }
-  const std::string dir = update_card_.machine_dir();
-  if (update_card_state_for_ != advice->latest_version) {
-    update_card_state_ = UpdatePrefs::Read(dir);
-    update_card_state_for_ = advice->latest_version;
-  }
-  update_card_state_ = UpdateCardAfterLater(advice->latest_version, update_card_state_, UpdateCardNowMs(update_card_));
-  if (!UpdatePrefs::Write(dir, update_card_state_)) {
-    // No error text and no path: both carry the user's folder names. Write fails when machine.json cannot be read
-    // (its other settings would be lost) as well as when it cannot be written; the card hides until the next start.
-    log().warning
-        << "update card: \"Later\" was not remembered (the device preferences file could not be read or written)";
-  }
-  RefreshUpdateCard();
-}
-
-void ChatController::OnHomePrefsChanged() {
-  ApplyHomeToday(presenter_.List());
-  DirtyShell();
-}
-
-HomeWidgetLayout ChatController::HomeLayout() const {
-  if (!session_store_) {
-    return HomeWidgetLayoutFrom({}, {});
-  }
-  const ProfilePreferences& prefs = Store().Snapshot().profile_prefs;
-  return HomeWidgetLayoutFrom(prefs.home_widgets_order, prefs.home_widgets_hidden);
-}
-
-void ChatController::OpenHomeEdit() {
-  if (home_edit_layer_ >= 0 || !shell_navigation_.push_layer) {
-    return;
-  }
-  ApplyHomeWidgets();
-  DirtyShell();
-  PaneSpec spec;
-  spec.key = "home_edit";
-  spec.page_sheet = true;
-  home_edit_layer_ = shell_navigation_.push_layer(spec);
-  if (home_edit_layer_ >= 0 && flow_coordinator_.begin_modal) {
-    flow_coordinator_.begin_modal(home_edit_layer_, {}, [this]() { home_edit_layer_ = -1; });
-  }
 }
 
 void ChatController::OpenReactors(const std::string& message_id) {
@@ -2637,162 +1684,6 @@ void ChatController::OpenReactors(const std::string& message_id) {
       chat_.reactor_rows.clear();
       DataModelHost::Instance().Dirty("chat", "reactor_rows");
     });
-  }
-}
-
-void ChatController::SaveHomeLayout(const HomeWidgetLayout& layout) {
-  if (!session_store_ || layout == HomeLayout()) {
-    return;
-  }
-  ProfilePreferences prefs = Store().Snapshot().profile_prefs;
-  prefs.schema_version = ProfilePreferences::kSchemaVersion;
-  prefs.home_widgets_hidden = HiddenHomeWidgets(layout);
-  prefs.home_widgets_order = layout.order;
-  if (auto saved = Store().SaveProfilePrefs(prefs); !saved) {
-    log().warning << "Edit Home: could not save the choice: " << saved.error().message;
-    ShowToast(FailWithError(saved.error()));
-    return;
-  }
-  // A widget put back is computed again; Calls and Today's briefs read / fetch when they need to.
-  ApplyHomeToday(presenter_.List());
-  DirtyShell();
-  RefreshHomeBrief();
-}
-
-std::string ChatController::HomeBriefFeed() {
-  return ArticleFeedName(LocalizationService::Instance().ResolvedLanguage());
-}
-
-void ChatController::RefreshHomeBrief() {
-  // The widgets exist only on phones; the desktop's Home is the centred composer.
-  if (!facade_ || ChromeSnapshot().layout_mode != LayoutMode::Compact) {
-    return;
-  }
-  const std::string profile_dir = facade_->ProfileDataDir();
-  if (profile_dir.empty()) {
-    return;
-  }
-  if (profile_dir != home_brief_dir_) {
-    home_brief_dir_ = profile_dir;
-    home_brief_ = LoadHomeBriefCache(profile_dir);
-    home_brief_failed_ms_ = 0;
-    ApplyHomeWidgets();
-    DirtyShell();
-  }
-  const std::string feed = HomeBriefFeed();
-  const int64_t now_ms = util::NowUnixMs();
-  // The demo app has no network: DemoDataSeeder's made-up headlines stand in for the feed.
-  if constexpr (kUiDemoBuild) {
-    if (home_brief_.feed != feed) {
-      // As the feed would send them, so the items go through the same reading as a real answer.
-      std::vector<Value> articles;
-      for (const DemoHeadline& line : DemoBriefHeadlines(feed == "cn")) {
-        Object article;
-        article.set("title", std::string(line.title));
-        article.set("link_to", std::string(line.url));
-        article.set("created_at", now_ms - int64_t{line.minutes_ago} * 60 * 1000);
-        articles.push_back(ObjectValue(std::move(article)));
-      }
-      Object doc;
-      doc.set("articles", ArrayValue(std::move(articles)));
-      home_brief_ = {.fetched_at_ms = now_ms,
-                     .feed = feed,
-                     .items = ParseHomeBriefArticles(DumpJson(doc)).value_or(std::vector<HomeBriefItem>{})};
-      ApplyHomeWidgets();
-      DirtyShell();
-    }
-    return;
-  }
-  // A widget the user removed is not fetched.
-  if (!ShouldFetchHomeBrief(HomeLayout().Kept(kHomeWidgetBrief), home_brief_fetching_, home_brief_failed_ms_,
-                            home_brief_, feed, now_ms, util::MonotonicNowMs())) {
-    return;
-  }
-  home_brief_fetching_ = true;
-  const AppConfig config = Store().Snapshot().config;
-  const Object arguments = ArticleFeedArguments(LocalizationService::Instance().ResolvedLanguage());
-  // The worker's answer: the new cache, or why there is none.
-  using Fetched = std::pair<std::optional<HomeBriefCache>, std::string>;
-  AppRuntime::PostWorkerAndReplyOnUI<Fetched>(
-      WorkerLane::Background,
-      [config, arguments, feed, profile_dir]() -> Fetched {
-        auto answer = FetchArticleFeed(config, arguments);
-        if (!answer) {
-          return {std::nullopt, answer.error().message};
-        }
-        auto items = ParseHomeBriefArticles(*answer);
-        if (!items) {
-          return {std::nullopt, "the feed answer is not an article list"};
-        }
-        HomeBriefCache cache;
-        cache.fetched_at_ms = util::NowUnixMs();
-        cache.feed = feed;
-        cache.items = std::move(*items);
-        std::string note;
-        if (auto saved = SaveHomeBriefCache(profile_dir, cache); !saved) {
-          note = "cache not saved: " + saved.error().message;
-        }
-        return {std::move(cache), std::move(note)};
-      },
-      [this, profile_dir](Fetched fetched) {
-        home_brief_fetching_ = false;
-        if (!fetched.second.empty()) {
-          log().info << "Home briefs: " << fetched.second;
-        }
-        if (profile_dir != home_brief_dir_) {
-          return; // another profile is open now
-        }
-        if (!fetched.first) {
-          home_brief_failed_ms_ = util::MonotonicNowMs();
-          return;
-        }
-        home_brief_failed_ms_ = 0;
-        home_brief_ = std::move(*fetched.first);
-        ApplyHomeWidgets();
-        DirtyShell();
-      });
-}
-
-void ChatController::OpenHomeBrief(const int index) {
-  const std::vector<HomeBriefItem> top = HomeBriefTop(home_brief_, HomeBriefFeed());
-  if (index < 0 || static_cast<size_t>(index) >= top.size()) {
-    return;
-  }
-  if (!top[static_cast<size_t>(index)].url.empty()) {
-    OpenTrustedUrl(top[static_cast<size_t>(index)].url); // our own brief feed
-    return;
-  }
-  SendSuggestionAction("articles");
-}
-
-void ChatController::OpenHomeNewPeople() {
-  if (!home_summary_.first_stranger_thread_id.empty()) {
-    OnSelectThread(home_summary_.first_stranger_thread_id);
-  }
-}
-
-void ChatController::OpenHomeFavorite(const int index) {
-  if (index < 0 || static_cast<size_t>(index) >= home_favorites_.size()) {
-    return;
-  }
-  const HomeFavorite& favorite = home_favorites_[static_cast<size_t>(index)];
-  if (!favorite.thread_id.empty()) {
-    OnSelectThread(favorite.thread_id);
-  } else if (contacts_notify_.message_contact) {
-    contacts_notify_.message_contact(favorite.contact_id);
-  }
-}
-
-void ChatController::OpenHomeCalls() {
-  const HomeCalls calls = SummarizeHomeCalls(home_calls_, LocalMidnightMs(util::NowUnixMs()), util::NowUnixMs());
-  if (calls.latest && !calls.latest->thread_id.empty()) {
-    OnSelectThread(calls.latest->thread_id);
-  }
-}
-
-void ChatController::OpenHomeMentions() {
-  if (!home_summary_.mentions.thread_id.empty()) {
-    OnSelectThread(home_summary_.mentions.thread_id); // opens at its oldest unread mention (G015)
   }
 }
 
@@ -2927,7 +1818,7 @@ void ChatController::UpdateThreadChrome() {
   chrome_.Update();
   SyncAskAiSide();
   RefreshBarEmojis();
-  RefreshPendingAttachmentChip(/*force=*/false);
+  sends_.RefreshPendingAttachmentChip(/*force=*/false);
   if (const std::string thread_id = ActiveThreadId(); thread_id != voice_thread_) {
     // Another chat is open: a recording in the one before can no longer be followed, and a clip is not its bubble's.
     voice_thread_ = thread_id;
@@ -2977,90 +1868,8 @@ void ChatController::ToggleVoiceMode() {
   DataModelHost::Instance().Dirty("chat", "voice_mode");
 }
 
-void ChatController::BeginAttachmentPreparing(const std::string& name) {
-  if (AttachmentBusy() || !preparing_.Begin(std::chrono::steady_clock::now())) {
-    return;
-  }
-  SyncAttachmentPreparing();
-  chat_.attachment_draft_name = name.c_str(); // empty when the platform did not say
-  DataModelHost::Instance().Dirty("chat", "attachment_draft_name");
-}
-
-void ChatController::EndAttachmentPreparing() {
-  preparing_.End();
-  SyncAttachmentPreparing();
-}
-
-void ChatController::SyncAttachmentPreparing() {
-  if (chat_.attachment_preparing == preparing_.Busy()) {
-    return;
-  }
-  chat_.attachment_preparing = preparing_.Busy();
-  // Background time for the copy, so a quick switch to another app does not stall it.
-  if (chat_.attachment_preparing) {
-    preparing_activity_ = std::make_unique<BackgroundActivity>("attachment-prepare");
-  } else {
-    preparing_activity_.reset();
-  }
-  if (chat_.attachment_preparing) {
-    attachment_thread_ = ActiveThreadId();
-    chat_.attachment_failed = false;
-    chat_.attachment_draft_name = "";
-    chat_.attachment_status = ViewText("chat.attachment.sending").c_str();
-  } else {
-    chat_.attachment_status = "";
-  }
-  SyncComposerInputState();
-  DirtyChatChrome();
-  DirtyChatHeader();
-}
-
-void ChatController::RefreshAttachmentHere() {
-  const bool here =
-      AttachmentChipHere(chat_.attachment_uploading || chat_.attachment_preparing || chat_.attachment_failed,
-                         attachment_thread_, ActiveThreadId());
-  if (chat_.attachment_here != here) {
-    chat_.attachment_here = here;
-    DataModelHost::Instance().Dirty("chat", "attachment_here");
-  }
-  RefreshAttachmentInTranscript();
-}
-
-void ChatController::RefreshAttachmentInTranscript() {
-  // A video's bubble is on its way (its poster is being read): the card stays hidden meanwhile too.
-  const bool shown = pending_uploads_.Queue().ShowsIn(ActiveThreadId()) ||
-                     (!video_bubble_thread_.empty() && video_bubble_thread_ == ActiveThreadId());
-  if (chat_.attachment_in_transcript != shown) {
-    chat_.attachment_in_transcript = shown;
-    DataModelHost::Instance().Dirty("chat", "attachment_in_transcript");
-  }
-}
-
-void ChatController::ApplyPendingUpload(PendingUploadStep step, const bool redraw) {
-  const std::string thread_id =
-      !step.next.thread_id.empty() ? step.next.thread_id : pending_uploads_.Upload().thread_id;
-  const bool changed = pending_uploads_.Apply(std::move(step));
-  SyncComposerInputState(); // the bubble decides whether the input stays typeable (attachment_in_transcript)
-  if (changed && redraw && messaging_ready_ && !thread_id.empty() && thread_id == ActiveThreadId()) {
-    SyncDisplayFromThread(); // the row drawn again (or gone) with the transcript's own rules
-    DirtyChatTurns();
-  }
-}
-
-void ChatController::ApplyPendingUploadTo(const std::string& row_id, const PendingUploadRows::Event& event,
-                                          const bool redraw) {
-  const PendingUpload* item = pending_uploads_.Queue().Find(row_id);
-  const std::string thread_id = item ? item->thread_id : std::string();
-  const bool changed = item && pending_uploads_.Apply(row_id, event);
-  SyncComposerInputState(); // the bubble decides whether the input stays typeable (attachment_in_transcript)
-  if (changed && redraw && messaging_ready_ && !thread_id.empty() && thread_id == ActiveThreadId()) {
-    SyncDisplayFromThread(); // the row drawn again (or gone) with the transcript's own rules
-    DirtyChatTurns();
-  }
-}
-
 void ChatController::SyncComposerInputState() {
-  RefreshAttachmentHere();
+  sends_.RefreshAttachmentHere();
   // The chip and the locked input belong to the chat the file is being sent in; the other chats stay typeable. With a
   // picture bubble in the transcript text stays typeable; only another attachment waits (ComposerLocksOf).
   const ComposerLocks locks =
@@ -3089,919 +1898,13 @@ void ChatController::SyncComposerInputState() {
     DataModelHost::Instance().Dirty("chat", "voice_entry_off");
   }
   RefreshShowCapture();
-  RefreshPickOverlay(); // the overlay belongs to the chat its pick started in
-  if (voice_queue_) {
-    voice_queue_->Pump(); // the slot may have come free: the next waiting voice message goes
-  }
-}
-
-uint64_t ChatController::ArmPick() {
-  const uint64_t serial = picks_.Arm(ActiveThreadId());
-  RefreshPickOverlay();
-  return serial;
-}
-
-void ChatController::ShowPick(const uint64_t serial) {
-  if (!picks_.IsCurrent(serial) || picks_.State().showing) {
-    return;
-  }
-  picks_.Show(serial, util::MonotonicNowMs());
-  RefreshPickOverlay();
-  // The second line after kPickSlowMs, only for this pick and only while its overlay still shows.
-  AppRuntime::ScheduleCoordinatorOneShot(std::chrono::milliseconds(kPickSlowMs),
-                                         [this, serial, alive = std::weak_ptr<int>(send_mark_alive_)]() {
-                                           AppRuntime::PostUI([this, serial, alive]() {
-                                             if (alive.lock() && picks_.IsCurrent(serial)) {
-                                               RefreshPickOverlay();
-                                             }
-                                           });
-                                         });
-}
-
-void ChatController::EndPick(const uint64_t serial) {
-  if (!picks_.IsCurrent(serial)) {
-    return;
-  }
-  picks_.End(serial);
-  RefreshPickOverlay();
-}
-
-std::optional<std::string> ChatController::TakePickResult(const uint64_t serial,
-                                                          const std::vector<std::string>& files) {
-  // Only to the chat the pick was armed in, and only while it is open (never ActiveThreadId() of later).
-  const bool left_chat = picks_.LeftChat(serial, ActiveThreadId());
-  std::optional<std::string> thread =
-      picks_.TakeResult(serial, ActiveThreadId(), files, [this](const std::string& path) { release_pick_(path); });
-  if (!thread && left_chat &&
-      std::any_of(files.begin(), files.end(), [](const std::string& f) { return !f.empty(); })) {
-    // Never dropped without a word. A camera shot is only our temp copy (iOS tmp/pp-picks, Android cache/capture):
-    // it was deleted with the rest, so no plaintext stays behind.
-    UserFeedback::Fail(ViewText("chat.attach.not_sent_left_chat"));
-  }
-  if (!thread && picks_.State().serial == 0) {
-    EndAttachmentPreparing(); // no pick is waiting any more: the entries come back
-    RefreshPickOverlay();
-  }
-  return thread;
-}
-
-void ChatController::AbandonPick() {
-  picks_.EndCurrent();
-  EndAttachmentPreparing();
-  RefreshPickOverlay();
-}
-
-void ChatController::RefreshPickOverlay() {
-  const PickOverlay overlay = PickOverlayOf(picks_.State(), ActiveThreadId(), /*choice_shown=*/picture_send_.IsOpen(),
-                                            /*bubble_built=*/false, util::MonotonicNowMs());
-  const bool busy = overlay != PickOverlay::Hidden;
-  const bool slow = overlay == PickOverlay::TwoLines;
-  if (chat_.picking_busy != busy || chat_.picking_busy_slow != slow) {
-    chat_.picking_busy = busy;
-    chat_.picking_busy_slow = slow;
-    DataModelHost::Instance().Dirty("chat", "picking_busy");
-    DataModelHost::Instance().Dirty("chat", "picking_busy_slow");
-  }
-}
-
-void ChatController::OnCancelPicking() {
-  if (picks_.State().serial == 0) {
-    return;
-  }
-  // A video waiting for its poster is a send already: it stops, and the screen is free at once (the worker's late
-  // poster and preparation are dropped: their send is no longer the current one).
-  if (!video_bubble_thread_.empty() && send_cancel_) {
-    send_cancel_->store(true);
-    send_cancel_.reset();
-    video_bubble_thread_.clear();
-    chat_.attachment_uploading = false;
-    ResetUploadCard(std::string());
-    chat_.attachment_draft_name = "";
-    chat_.attachment_status = "";
-    chat_.status = "";
-    DirtyChatChrome();
-    DirtyChatHeader();
-  }
-  AbandonPick(); // what the copy or the poster brings back later is dropped and released
-  SyncComposerInputState();
-}
-
-void ChatController::OnAttachFile(const MenuButton* button) {
-  if (!messaging_ready_ || !facade_) {
-    return;
-  }
-  // One attachment at a time; beside a failed bubble a new one may start (the bubble gives way, its staged copy stays
-  // for the chip; the bubble kept its own record id, so no Retry sends the wrong file).
-  if (chat_.composer_input_disabled || AttachmentBusy() || !chat_.show_attach_button || chat_.editing_message) {
-    return;
-  }
-  // B90: the menu opens at the attach button, not at a fixed corner (which was behind the keyboard on a phone).
-  if (button) {
-    attach_menu_x_ = button->above.x;
-    attach_menu_y_ = button->above.y;
-  }
-  if (InAiComposerContext()) {
-    // A phone's AI conversation (Kenneth 2026-11-07): the bold plus opens the Home composer's floating card above it.
-    if (button && ViewOnMobile() && ChromeSnapshot().layout_mode == LayoutMode::Compact) {
-      ShowCardOn(*button, agent_.HomeAttachMenu(), /*above=*/true);
-      return;
-    }
-    agent_.OnAttachAiImage();
-    return;
-  }
-  const std::string thread_id = ActiveThreadId();
-  if (thread_id.empty() || RefuseSendWhileHeld(thread_id)) {
-    return; // B236: a held chat opens no picker (the wide layout's +, the phone's attach); the pill says why
-  }
-
-  // Where the file came from decides what is done to a picture (see OutgoingPickSource). Each picker opening is a pick
-  // with its own serial (AttachmentPicks): a result of a pick cancelled or replaced meanwhile is dropped, its copy freed.
-  const auto picked = [this](const OutgoingPickSource source, const uint64_t serial) {
-    return [this, source, serial](std::vector<std::string> paths) {
-      AppRuntime::PostUI([this, source, serial, paths = std::move(paths)]() mutable {
-        const std::optional<std::string> thread = TakePickResult(serial, paths);
-        if (!thread) {
-          return;
-        }
-        EndAttachmentPreparing();
-        if (paths.empty()) {
-          EndPick(serial); // the picker was cancelled
-          return;
-        }
-        StartAttachmentUpload(
-            std::move(paths.front()), source, /*voice_file=*/false, *thread,
-            source == OutgoingPickSource::File ? std::optional(PendingUploadKind::File) : std::nullopt, serial);
-      });
-    };
-  };
-  // A computer's pickers (several at once) hand their files to the one intake. Each opening is a pick with its own
-  // serial: a result of a pick cancelled or replaced meanwhile, or of another chat, is dropped.
-  const auto picked_for_preview = [this](const uint64_t serial) {
-    return [this, serial](std::vector<std::string> paths) {
-      AppRuntime::PostUI([this, serial, paths = std::move(paths)]() mutable {
-        const std::optional<std::string> thread = TakePickResult(serial, paths);
-        if (!thread) {
-          return;
-        }
-        EndPick(serial); // the intake takes over from the pick's wait
-        if (paths.empty()) {
-          return; // cancelled
-        }
-        std::vector<AttachCandidate> candidates;
-        candidates.reserve(paths.size());
-        for (std::string& path : paths) {
-          candidates.push_back({std::move(path), /*owned=*/false});
-        }
-        OpenAttachPreview(std::move(candidates), AttachSource::Picker);
-      });
-    };
-  };
-  // A picture is asked about before it goes: sent smaller (the default) or as it is. A video from the phone's
-  // library has no such choice and goes straight on.
-  const auto picked_picture = [this](const uint64_t serial) {
-    return [this, serial](std::vector<std::string> paths) {
-      AppRuntime::PostUI([this, serial, paths = std::move(paths)]() mutable {
-        const std::optional<std::string> thread = TakePickResult(serial, paths);
-        if (!thread) {
-          return;
-        }
-        EndAttachmentPreparing();
-        if (paths.empty()) {
-          EndPick(serial);
-          return;
-        }
-        std::string path = std::move(paths.front());
-        if (AttachmentMimeFromFilename(path).rfind("video/", 0) == 0) {
-          StartAttachmentUpload(std::move(path), OutgoingPickSource::Photo, /*voice_file=*/false, *thread,
-                                PendingUploadKind::Video, serial);
-          return;
-        }
-        ShowPictureSendChoice(std::move(path), *thread);
-      });
-    };
-  };
-  // "Photo" on a phone: the library with pictures and videos.
-  const auto pick_photo_or_video = [this, picked_picture, thread_id]() {
-    return [this, picked_picture, thread_id]() {
-      const uint64_t serial = ArmPick();
-      if (CurrentViewPlatform() == ViewPlatform::IOS) {
-        // iPhone / iPad: up to nine, in the order tapped, one at a time into the preview page (the picture and the
-        // text go out as separate messages). The pictures arrive through on_item; the plain callback only says "done".
-        photo_batch_ = PhotoBatch{.pick_serial = serial, .thread_id = thread_id, .session = messaging_session_};
-        picture_picker_done_ms_ = 0;
-        ShowOpenPhotoLibraryDialog(
-            Backend::GetWindow(),
-            [this, serial](std::vector<std::string> /*never any: the items came through on_item*/) {
-              AppRuntime::PostUI([this, serial]() { OnPhotoBatchDone(serial); });
-            },
-            [this, serial](const std::string& /*name*/) {
-              AppRuntime::PostUI([this, serial]() {
-                if (!picks_.IsCurrent(serial)) {
-                  return;
-                }
-                picture_picker_done_ms_ = SteadyNowMs();
-                BeginAttachmentPreparing({});
-                ShowPick(serial); // the copy out of the library runs: "Preparing…" until the first picture is up
-              });
-            },
-            static_cast<int>(PictureSendQueue::kMaxItems),
-            [this, serial](const size_t index, const size_t total, const std::string& path) {
-              AppRuntime::PostUI(
-                  [this, serial, index, total, path]() { OnPhotoBatchItem(serial, index, total, path); });
-            });
-        return;
-      }
-      ShowOpenPhotoLibraryDialog(Backend::GetWindow(), picked_picture(serial), [this, serial](const std::string& name) {
-        AppRuntime::PostUI([this, serial, name]() {
-          if (!picks_.IsCurrent(serial)) {
-            return; // cancelled or replaced meanwhile: nothing is waited for
-          }
-          BeginAttachmentPreparing(name);
-          ShowPick(serial); // the copy out of the library runs: the overlay until the choice or the bubble
-        });
-      });
-    };
-  };
-  // "File": a computer picks up to nine at once into the send-preview page; a phone sends the one it picks.
-  const auto pick_file = [this, picked, picked_for_preview]() {
-    return [this, picked, picked_for_preview]() {
-      if (!ViewOnMobile()) {
-        ShowOpenFileDialog(Backend::GetWindow(), picked_for_preview(ArmPick()),
-                           static_cast<int>(PictureSendQueue::kMaxItems));
-        return;
-      }
-      ShowOpenFileDialog(Backend::GetWindow(), picked(OutgoingPickSource::File, ArmPick()));
-    };
-  };
-
-  // "Contact card": the picker of saved contacts; what is picked goes into this chat.
-  const auto open_card = [this, thread_id]() { OpenContactCardPicker(thread_id); };
-
-  // A phone's chat (Kenneth 2026-11-07): the bold plus opens the Home composer's floating card over it, Camera / Photos /
-  // File, each the chat's own path (the camera capture, the library with the send-smaller choice, the file picker).
-  if (button && ViewOnMobile() && ChromeSnapshot().layout_mode == LayoutMode::Compact) {
-    std::vector<ContextMenuAction> phone_actions =
-        AgentTurnController::HomeAttachActions([this]() { OnAttachCapture(); }, pick_photo_or_video(), pick_file());
-    phone_actions.push_back(ContactCardAttachAction(open_card));
-    ShowCardOn(*button, std::move(phone_actions), /*above=*/true);
-    return;
-  }
-  // A computer (Kenneth 2026-11-27 / 2026-11-29): the system dialog already picks pictures and files together, so
-  // "File" opens it: several files, up to nine, into the send-preview page. No menu asking "picture or file"; "+" is
-  // a small menu of File and Contact card.
-  if (!ViewOnMobile()) {
-    if (!button) {
-      pick_file()();
-      return;
-    }
-    ShowCardOn(*button, ComputerAttachActions(pick_file(), open_card), /*above=*/true);
-    return;
-  }
-  // The wide layout (an iPad window): the same "+" and the same choices as the phone's card, those that apply
-  // here: the camera only where the composer offers one (ShowCaptureEntry), Photos and videos, File.
-  if (button && ChromeSnapshot().layout_mode == LayoutMode::Expanded) {
-    std::vector<ContextMenuAction> wide_actions;
-    if (chat_.show_capture) {
-      wide_actions.push_back({"home_attach_camera", ViewText("home.attach.camera"), nullptr,
-                              [this]() { OnAttachCapture(); }, "../icons/v2/camera.svg"});
-    }
-    wide_actions.push_back(
-        {"home_attach_photo", ViewText("home.attach.photo"), nullptr, pick_photo_or_video(), "../icons/v2/photo.svg"});
-    wide_actions.push_back(
-        {"home_attach_file", ViewText("chat.attach.file"), nullptr, pick_file(), "../icons/v2/file.svg"});
-    wide_actions.push_back(ContactCardAttachAction(open_card));
-    ShowCardOn(*button, std::move(wide_actions), /*above=*/true);
-    return;
-  }
-  std::vector<ContextMenuAction> actions;
-  actions.push_back(
-      {"attach_photo", ViewText("chat.attach.photo"), nullptr, pick_photo_or_video(), "../icons/v2/photo.svg"});
-  actions.push_back({"attach_file", ViewText("chat.attach.file"), nullptr, pick_file(), "../icons/v2/file.svg"});
-  actions.push_back(ContactCardAttachAction(open_card));
-  actions.push_back(AttachCancelAction());
-  ContextMenuHost::Instance().ShowActionsAbove(ui::Vector2i(attach_menu_x_, attach_menu_y_), std::move(actions), {},
-                                               ViewText("chat.attach.title"));
-}
-
-void ChatController::ShowPictureSendChoice(std::string path, const std::string& thread_id) {
-  picks_.EndCurrent(); // the choice is up: the wait is over
-  RefreshPickOverlay();
-  // Only one of the three runs; Cancel releases the file (the two sends hand it to StartAttachmentUpload). A sheet
-  // closed without choosing (tap beside it, Escape) releases it too, so no private copy outlives the choice.
-  auto release = [this](const std::string& picture) { release_pick_(picture); };
-  auto actions = PictureChoiceActions(
-      path,
-      [this, thread_id](const std::string& picture, const bool original) {
-        if (thread_id.empty() || thread_id != ActiveThreadId()) {
-          release_pick_(picture); // its chat is no longer the open one: nothing is sent
-          UserFeedback::Fail(ViewText("chat.attach.not_sent_left_chat"));
-          return;
-        }
-        StartAttachmentUpload(picture, original ? OutgoingPickSource::Original : OutgoingPickSource::Photo,
-                              /*voice_file=*/false, thread_id, PendingUploadKind::Picture);
-      },
-      release, ViewText("chat.attach.send_compressed"), ViewText("chat.attach.send_original"),
-      ViewText("common.cancel"));
-  ContextMenuHost::Instance().ShowActionsAbove(
-      ui::Vector2i(attach_menu_x_, attach_menu_y_), std::move(actions),
-      [release, picture = std::move(path)]() { release(picture); }, ViewText("chat.attach.send_photo_title"));
-}
-
-void ChatController::OnAttachCapture(const MenuButton* button) {
-  if (!messaging_ready_ || !facade_ || !chat_.show_capture || chat_.composer_input_disabled || AttachmentBusy() ||
-      InAiComposerContext() || ActiveThreadId().empty() || chat_.editing_message) {
-    return;
-  }
-  if (RefuseSendWhileHeld(ActiveThreadId())) {
-    return; // B236: a held chat opens no camera; the pill says why
-  }
-  if (button) {
-    attach_menu_x_ = button->above.x;
-    attach_menu_y_ = button->above.y;
-  }
-  if (CurrentViewPlatform() != ViewPlatform::Android) {
-    OpenCameraCapture(CameraCaptureKind::PhotoOrVideo); // the iPhone camera switches photo / video itself
-    return;
-  }
-  // Android has one system camera intent per kind: ask which.
-  std::vector<ContextMenuAction> actions;
-  actions.push_back({"capture_photo", ViewText("chat.attach.capture_photo"), nullptr,
-                     [this]() { OpenCameraCapture(CameraCaptureKind::Photo); }, "../icons/v2/camera.svg"});
-  actions.push_back({"capture_video", ViewText("chat.attach.capture_video"), nullptr,
-                     [this]() { OpenCameraCapture(CameraCaptureKind::Video); }, "../icons/v2/video.svg"});
-  actions.push_back(AttachCancelAction());
-  ContextMenuHost::Instance().ShowActionsAbove(ui::Vector2i(attach_menu_x_, attach_menu_y_), std::move(actions), {},
-                                               ViewText("chat.attach.capture"));
-}
-
-void ChatController::OpenCameraCapture(const CameraCaptureKind kind) {
-  if (!facade_) {
-    return;
-  }
-  const AttachmentLimits limits = facade_->CurrentAttachmentLimits();
-  const uint64_t serial = ArmPick();
-  ShowCameraCapture(
-      Backend::GetWindow(), kind, limits.video_max_seconds, limits.max_video_bytes,
-      [this, serial](const CameraCaptureOutcome outcome, std::vector<std::string> paths) {
-        AppRuntime::PostUI([this, serial, outcome, paths = std::move(paths)]() mutable {
-          const std::optional<std::string> thread = TakePickResult(serial, paths);
-          if (!thread) {
-            return;
-          }
-          EndAttachmentPreparing();
-          HandleCaptureResult(MakeCaptureFlowPorts(serial, *thread), outcome, std::move(paths));
-          if (video_bubble_thread_.empty()) {
-            EndPick(serial); // no video waiting for its poster: the choice showed, or it failed / was cancelled
-          }
-        });
-      },
-      [this, serial](const std::string& name) {
-        AppRuntime::PostUI([this, serial, name]() {
-          if (!picks_.IsCurrent(serial)) {
-            return;
-          }
-          BeginAttachmentPreparing(name);
-          ShowPick(serial);
-        });
-      });
-}
-
-CaptureFlowPorts ChatController::MakeCaptureFlowPorts(const uint64_t pick_serial, const std::string& thread_id) {
-  CaptureFlowPorts ports;
-  ports.release = [this](const std::string& path) { release_pick_(path); };
-  // The system camera's "Use Photo" is the confirmation (Kenneth 2026-11-19): the picture goes straight on, sent smaller.
-  ports.ask_picture = [this, pick_serial, thread_id](std::string path) {
-    if (thread_id.empty() || thread_id != ActiveThreadId()) {
-      release_pick_(path); // its chat is no longer the open one: nothing is sent
-      UserFeedback::Fail(ViewText("chat.attach.not_sent_left_chat"));
-      return;
-    }
-    StartAttachmentUpload(path, OutgoingPickSource::Photo, /*voice_file=*/false, thread_id, PendingUploadKind::Picture,
-                          pick_serial);
-  };
-  ports.send_video = [this, pick_serial, thread_id](std::string path) {
-    StartAttachmentUpload(path, OutgoingPickSource::Photo, /*voice_file=*/false, thread_id, PendingUploadKind::Video,
-                          pick_serial);
-  };
-  ports.say = [this](const CaptureNotice notice) {
-    switch (notice) {
-      case CaptureNotice::CameraUnavailable:
-        UserFeedback::Fail(ViewText("chat.attach.camera_unavailable"));
-        break;
-      case CaptureNotice::VideoUnprocessable:
-        UserFeedback::Fail(ViewText("chat.attach.video_unprocessable"));
-        break;
-      case CaptureNotice::VideoTooLarge:
-        UserFeedback::Fail(
-            ViewText("chat.attachment.video_too_large",
-                     {{"limit", FormatAttachmentLimit(facade_->CurrentAttachmentLimits().max_video_bytes)}}));
-        break;
-    }
-  };
-  ports.file_size = [](const std::string& path) {
-    std::error_code ec;
-    const auto size = std::filesystem::file_size(path, ec);
-    return ec ? uint64_t{0} : static_cast<uint64_t>(size);
-  };
-  ports.limits = [this]() { return facade_ ? facade_->CurrentAttachmentLimits() : AttachmentLimits{}; };
-  return ports;
-}
-
-std::function<bool(uint64_t done, uint64_t total)> ChatController::MakeSendProgress(
-    std::shared_ptr<std::atomic<bool>> offline_stop) {
-  const uint64_t stay_hint_bytes = facade_ ? facade_->CurrentAttachmentLimits().stay_hint_bytes : 0;
-  auto last_percent = std::make_shared<std::atomic<int>>(-1);
-  ConversationsFacade* const facade = facade_;
-  struct Held {
-    std::mutex mutex;
-    OfflineHold hold;
-  };
-  auto held = std::make_shared<Held>();
-  return [this, last_percent, stay_hint_bytes, facade, held, offline_stop](const uint64_t done, const uint64_t total) {
-    // Offline for kOfflineStopMs without a break (no link under any tunnel): the transfer stops at its next tick
-    // instead of waiting out the network timeout (30 s on the iPhone); the staged copy stays, so the bubble turns to
-    // Retry. A short drop (a Wi-Fi / cellular handover) never stops it: the transfer's own retries carry on.
-    if (facade) {
-      bool stop = false;
-      {
-        const std::lock_guard<std::mutex> lock(held->mutex);
-        stop = held->hold.Update(facade->DeviceOffline(), SteadyNowMs());
-      }
-      if (stop) {
-        if (offline_stop) {
-          offline_stop->store(true); // the result says "no connection" (the HTTP layer calls it a cancel)
-        }
-        return false;
-      }
-    }
-    if (total == 0) {
-      return true;
-    }
-    const int percent = static_cast<int>(std::min<uint64_t>(100, done * 100 / total));
-    if (last_percent->exchange(percent) == percent) {
-      return true; // the line changes only when the number does
-    }
-    const bool large = total >= stay_hint_bytes;
-    AppRuntime::PostUI([this, percent, large]() {
-      if (!chat_.attachment_uploading) {
-        return;
-      }
-      chat_.attachment_status = ViewText(large ? "chat.attachment.uploading_stay" : "chat.attachment.uploading_percent",
-                                         {{"percent", std::to_string(percent)}})
-                                    .c_str();
-      chat_.attachment_progress_width = (std::to_string(percent) + "%").c_str();
-      chat_.attachment_ring_decor = PendingRingDecorator(percent).c_str();
-      DataModelHost::Instance().Dirty("chat", "attachment_status");
-      DataModelHost::Instance().Dirty("chat", "attachment_progress_width");
-      DataModelHost::Instance().Dirty("chat", "attachment_ring_decor");
-      // The picture bubble: only its ring and its percent line change (every 5%), the row is not drawn again.
-      if (const std::optional<std::string> id = pending_uploads_.Progress(percent);
-          id && pending_uploads_.Queue().Find(*id)->ShowsIn(ActiveThreadId()) && page_.HasDocument()) {
-        (void)DrawPendingProgress(page_.Document(), *id, pending_uploads_.Queue().Find(*id)->percent);
-      }
-    });
-    return true;
-  };
-}
-
-void ChatController::ShowFailedAttachment(const std::string& record_id, const std::string& name) {
-  failed_record_id_ = record_id;
-  chat_.attachment_failed = true;
-  chat_.attachment_uploading = false;
-  attachment_thread_ = ActiveThreadId(); // every caller shows the open chat's pending file
-  chat_.attachment_draft_name = name.c_str();
-  chat_.attachment_status = ViewText("chat.attachment.send_failed").c_str();
-  SyncComposerInputState();
-  DirtyChatChrome();
-  DirtyChatHeader();
-}
-
-void ChatController::RefreshPendingAttachmentChip(const bool force) {
-  if (!facade_ || !messaging_ready_ || AttachmentBusy()) {
-    return;
-  }
-  const std::string thread_id = ActiveThreadId();
-  if (!force && thread_id == pending_chip_thread_) {
-    return;
-  }
-  pending_chip_thread_ = thread_id;
-  failed_record_id_.clear();
-  if (!failed_voice_path_.empty() && thread_id == failed_voice_thread_) {
-    ShowFailedAttachment(std::string(), std::filesystem::path(failed_voice_path_).filename().string());
-    return; // a voice recording that was not staged: its own Retry / Discard
-  }
-  const bool had_chip = chat_.attachment_failed;
-  chat_.attachment_failed = false;
-  if (!thread_id.empty() && !InAiComposerContext()) {
-    const auto pending = facade_->PendingOutgoingAttachments(thread_id);
-    if (!pending.empty()) {
-      ShowFailedAttachment(pending.front().id, pending.front().fields.filename);
-      return;
-    }
-  }
-  if (had_chip) {
-    chat_.attachment_draft_name = "";
-    chat_.attachment_status = "";
-    SyncComposerInputState();
-    DirtyChatChrome();
-    DirtyChatHeader();
-  }
-}
-
-void ChatController::KeepVoiceForRetry(const std::string& path, const std::string& thread_id) {
-  if (!VoiceRecordingRetryable(path)) {
-    return; // gone (wiped at start and on lock) or empty: nothing a Retry could send
-  }
-  std::error_code ec;
-  if (!failed_voice_path_.empty() && failed_voice_path_ != path) {
-    std::filesystem::remove(failed_voice_path_, ec); // only one kept recording: the older one goes, not left behind
-  }
-  failed_voice_path_ = path;
-  failed_voice_thread_ = thread_id;
-  failed_record_id_.clear();
-  if (thread_id == ActiveThreadId()) {
-    ShowFailedAttachment(std::string(), std::filesystem::path(path).filename().string());
-  }
-}
-
-void ChatController::FailVoiceKeepingRecording(const std::string& row_id, const std::string& path,
-                                               const std::string& thread_id) {
-  if (row_id.empty()) {
-    KeepVoiceForRetry(path, thread_id); // no bubble of its own (an older caller): the chip's single Retry
-    return;
-  }
-  const PendingUpload* item = pending_uploads_.Queue().Find(row_id);
-  const bool keep = item && item->state == PendingUploadState::Uploading && VoiceRecordingRetryable(path);
-  if (!keep) {
-    std::error_code ec;
-    std::filesystem::remove(path, ec); // cancelled meanwhile, or empty / gone: nothing a Retry could send
-  }
-  ApplyPendingUploadTo(row_id, [keep, path](const PendingUpload& now) {
-    return keep ? OnVoiceFailedKeepingRecording(now, path)
-                : OnUploadSendFinished(now, UploadSendOutcome::FailedNotStaged);
-  });
-}
-
-void ChatController::EnqueueVoiceResend(const std::string& row_id, const std::string& thread_id,
-                                        const std::string& path) {
-  bubble_tap_guard_until_ = std::chrono::steady_clock::now() + kBubbleTapGuard;
-  ApplyPendingUploadTo(row_id, [](const PendingUpload& now) {
-    PendingUploadStep step = OnUploadRetryTapped(now); // uploading again from 0%, its disc cancels the wait
-    step.next.voice_path.clear();                      // the job holds the recording now
-    return step;
-  });
-  VoiceSendJob job;
-  job.row_id = row_id;
-  job.thread_id = thread_id;
-  job.path = path;
-  std::error_code ec;
-  job.bytes = std::filesystem::file_size(path, ec);
-  if (ec) {
-    job.bytes = 0;
-  }
-  job.duration_ms = ParseVoiceFileName(std::filesystem::path(path).filename().string()).value_or(0);
-  voice_queue_->Enqueue(std::move(job));
-}
-
-void ChatController::NoteVoiceSendWon(const ThreadMessage& sent) {
-  // The attachment's link: empty when the contact got it straight from this device, the server's link otherwise.
-  auto fields = ChatPayloadCodec::DecodeAttachmentJson(sent.payload_json);
-  voice_send_won_ = !fields ? std::string() : fields->url.empty() ? "direct" : "server";
-}
-
-void ChatController::EnqueueVoiceSend(const std::string& path, const std::string& thread_id) {
-  if (!facade_ || thread_id.empty()) {
-    if (!thread_id.empty()) {
-      KeepVoiceForRetry(path, thread_id); // a finished recording is never thrown away
-    }
-    return;
-  }
-  // The voice bubble at once (the finished one's size: its length is in the recording's name), also when it has to wait.
-  PendingUpload voice = StartPendingUpload(++pending_upload_serial_, thread_id, std::nullopt, PendingUploadKind::Voice);
-  voice.title = (std::filesystem::path(path).filename().string()).c_str();
-  VoiceSendJob job;
-  job.row_id = voice.row_id;
-  job.thread_id = thread_id;
-  job.path = path;
-  std::error_code ec;
-  job.bytes = std::filesystem::file_size(path, ec);
-  if (ec) {
-    job.bytes = 0;
-  }
-  job.duration_ms = ParseVoiceFileName(voice.title).value_or(0);
-  bubble_tap_guard_until_ = std::chrono::steady_clock::now() + kBubbleTapGuard;
-  ApplyPendingUpload({std::move(voice), {}});
-  scroller_.RequestScrollToLatest();
-  voice_queue_->Enqueue(std::move(job));
-}
-
-void ChatController::EnqueueVoiceRetry(const std::string& row_id, const std::string& thread_id) {
-  bubble_tap_guard_until_ = std::chrono::steady_clock::now() + kBubbleTapGuard;
-  ApplyPendingUploadTo(row_id, OnUploadRetryTapped); // uploading again from 0%, its disc cancels the wait
-  VoiceSendJob job;
-  job.kind = VoiceJobKind::Retry;
-  job.row_id = row_id;
-  job.thread_id = thread_id;
-  voice_queue_->Enqueue(std::move(job));
-}
-
-void ChatController::SettleLeftVoiceJob(const VoiceSendJob& job) {
-  if (job.kind == VoiceJobKind::Fresh) {
-    ApplyPendingUploadTo(
-        job.row_id, [](const PendingUpload& now) { return OnUploadSendFinished(now, UploadSendOutcome::Cancelled); });
-    return;
-  }
-  // A retry that never started: its staged copy is still there, the bubble is Failed again.
-  ApplyPendingUploadTo(job.row_id, [](const PendingUpload& now) { return OnUploadResumeFinished(now, false, true); });
-}
-
-void ChatController::DropFailedVoiceRecordings(const std::optional<std::string>& thread_id) {
-  for (const PendingUpload& item : FailedVoiceRecordings(pending_uploads_.Queue(), thread_id)) {
-    std::error_code ec;
-    std::filesystem::remove(item.voice_path, ec);
-    ApplyPendingUploadTo(item.row_id, OnUploadDiscardTapped);
-  }
-}
-
-void ChatController::DropWaitingVoice(const std::optional<std::string>& thread_id) {
-  if (!voice_queue_) {
-    return;
-  }
-  for (const VoiceSendJob& job : voice_queue_->DropWaiting(thread_id)) {
-    SettleLeftVoiceJob(job);
-  }
-}
-
-void ChatController::OnDiscardAttachmentSend(const std::string& item_id) {
-  if (!item_id.empty()) {
-    // A bubble's ✕ (its id): that failed item only; its staged copy goes, then the chip shows any other one.
-    const PendingUpload* item = pending_uploads_.Queue().Find(item_id);
-    if (!facade_ || !item || item->state != PendingUploadState::Failed || !item->ShowsIn(ActiveThreadId())) {
-      return;
-    }
-    if (!item->voice_path.empty()) {
-      std::error_code ec;
-      std::filesystem::remove(item->voice_path, ec); // a voice message's own recording (nothing was staged)
-    } else if (item->record_id.empty()) {
-      return; // a bubble acts only on its own staged copy
-    } else {
-      facade_->DiscardOutgoingAttachment(item->record_id);
-    }
-    pending_uploads_.Apply(item_id, OnUploadDiscardTapped);
-    RefreshAttachmentInTranscript();
-    SyncDisplayFromThread();
-    DirtyChatTurns();
-    RefreshPendingAttachmentChip(/*force=*/true);
-    return;
-  }
-  // No id: the chip above the composer (a send left over from before a restart, or a voice recording).
-  if (FailedVoiceTakesTheTap(!failed_voice_path_.empty(), failed_voice_thread_, ActiveThreadId(),
-                             pending_uploads_.Queue().ShowsIn(ActiveThreadId()))) {
-    std::error_code ec;
-    std::filesystem::remove(failed_voice_path_, ec);
-    failed_voice_path_.clear();
-    failed_voice_thread_.clear();
-    chat_.attachment_failed = false;
-    chat_.attachment_draft_name = "";
-    chat_.attachment_status = "";
-    pending_chip_thread_.clear();
-    RefreshPendingAttachmentChip(/*force=*/true);
-    SyncComposerInputState();
-    DirtyChatChrome();
-    DirtyChatHeader();
-    return;
-  }
-  if (!facade_ || failed_record_id_.empty()) {
-    return;
-  }
-  facade_->DiscardOutgoingAttachment(failed_record_id_);
-  RefreshPendingAttachmentChip(/*force=*/true);
-}
-
-void ChatController::OnCancelAttachmentSend(const std::string& item_id) {
-  // A bubble's disc carries its id (only the item in flight cancels); the upload card's ✕ none.
-  if (!item_id.empty()) {
-    const PendingUpload* item = pending_uploads_.Queue().Find(item_id);
-    if (!item || item->state != PendingUploadState::Uploading) {
-      return;
-    }
-    if (std::chrono::steady_clock::now() < bubble_tap_guard_until_) {
-      // The tap that started or retried this item, landing again on the cancel disc drawn in the same place.
-      return;
-    }
-    if (voice_queue_) {
-      if (const auto left = voice_queue_->CancelWaiting(item_id)) {
-        SettleLeftVoiceJob(*left); // a voice message still waiting for its turn: it leaves the line, nothing else stops
-        return;
-      }
-    }
-  }
-  if (!chat_.attachment_uploading || !send_cancel_ || send_cancel_->exchange(true)) {
-    return;
-  }
-  // The card goes when the send stops (the upload at its next step; a direct push when it answers). The bubble's
-  // disc only spins until then.
-  if (!item_id.empty()) {
-    pending_uploads_.Apply(item_id, OnUploadCancelTapped);
-    if (pending_uploads_.Queue().Find(item_id)->ShowsIn(ActiveThreadId())) {
-      SyncDisplayFromThread();
-      DirtyChatTurns();
-    }
-  }
-  chat_.attachment_status = ViewText("chat.attachment.cancelling").c_str();
-  chat_.attachment_cancelling = true;
-  DataModelHost::Instance().Dirty("chat", "attachment_status");
-  DataModelHost::Instance().Dirty("chat", "attachment_cancelling");
-}
-
-void ChatController::ResetUploadCard(const std::string& name) {
-  if (!chat_.attachment_thumb.empty()) {
-    std::error_code ec;
-    std::filesystem::remove(std::string(chat_.attachment_thumb.c_str()), ec); // a copy in "picked": ours to delete
-  }
-  chat_.attachment_thumb = "";
-  chat_.attachment_progress_width = "0%";
-  chat_.attachment_ring_decor = "none";
-  chat_.attachment_type_label = AttachmentTypeLabel(name, AttachmentMimeFromFilename(name)).c_str();
-  chat_.attachment_cancelling = false;
-}
-
-void ChatController::OnRetryAttachmentSend(const std::string& item_id) {
-  // A bubble's retry carries its id (that failed item, its own staged copy); the chip above the composer none.
-  const PendingUpload* item = item_id.empty() ? nullptr : pending_uploads_.Queue().Find(item_id);
-  if (!item_id.empty() && (!item || item->state != PendingUploadState::Failed || !item->ShowsIn(ActiveThreadId()))) {
-    return;
-  }
-  if (!item && FailedVoiceTakesTheTap(!failed_voice_path_.empty(), failed_voice_thread_, ActiveThreadId(),
-                                      pending_uploads_.Queue().ShowsIn(ActiveThreadId()))) {
-    if (facade_) {
-      // Goes behind whatever is being sent (never refused for that): the chip gives way to its bubble.
-      const std::string path = failed_voice_path_;
-      const std::string thread_id = failed_voice_thread_;
-      failed_voice_path_.clear();
-      failed_voice_thread_.clear();
-      EnqueueVoiceSend(path, thread_id);
-    }
-    return;
-  }
-  if (item && item->kind == PendingUploadKind::Voice && !item->voice_path.empty()) {
-    EnqueueVoiceResend(item_id, item->thread_id, item->voice_path); // its own recording, nothing was staged
-    return;
-  }
-  if (item && item->kind == PendingUploadKind::Voice) {
-    EnqueueVoiceRetry(item_id, item->thread_id); // behind the recordings already waiting; never refused for being busy
-    return;
-  }
-  // A bubble acts only on its own staged copy; the chip on the one it shows.
-  const std::string record_id = item ? item->record_id : failed_record_id_;
-  if (!facade_ || record_id.empty()) {
-    return;
-  }
-  if (AttachmentBusy() || chat_.voice_recording) {
-    UserFeedback::Fail(ViewText("chat.attach.previous_still_sending")); // a recording or another send first
-    return;
-  }
-  const std::string thread_id = ActiveThreadId();
-  if (thread_id.empty()) {
-    return;
-  }
-  StartAttachmentRetry(item_id, record_id, thread_id);
-}
-
-void ChatController::StartAttachmentRetry(const std::string& item_id, const std::string& record_id,
-                                          const std::string& thread_id, std::function<void(bool)> on_done) {
-  chat_.attachment_failed = false;
-  chat_.attachment_uploading = true;
-  attachment_thread_ = thread_id;
-  send_cancel_ = std::make_shared<std::atomic<bool>>(false);
-  const auto cancel = send_cancel_;
-  ResetUploadCard(chat_.attachment_draft_name.c_str());
-  chat_.attachment_status = ViewText("chat.attachment.uploading").c_str();
-  // A failed picture's bubble uploads again from 0% (the staged ciphertext is what goes; the thumbnail stays).
-  const bool picture = !item_id.empty();
-  if (picture) {
-    bubble_tap_guard_until_ = std::chrono::steady_clock::now() + kBubbleTapGuard;
-    pending_uploads_.Apply(item_id, OnUploadRetryTapped);
-    RefreshAttachmentInTranscript();
-    SyncDisplayFromThread();
-    DirtyChatTurns();
-  }
-  SyncComposerInputState();
-  DirtyChatChrome();
-  DirtyChatHeader();
-  // Same dialog as a first send when the space is full: free the oldest file, then send the staged ciphertext again.
-  auto offline_stop = std::make_shared<std::atomic<bool>>(false);
-  BlobQuotaRecoveryFlow::RunUploadAsync<ThreadMessage>(
-      [this, thread_id, record_id, cancel, offline_stop](std::function<void(Roe<ThreadMessage>)> done) {
-        facade_->ResumeAttachmentAsync(thread_id, record_id, std::move(done), MakeSendProgress(offline_stop), cancel);
-      },
-      [this, cancel, thread_id, record_id, picture, item_id, offline_stop,
-       on_done = std::move(on_done)](Roe<ThreadMessage> sent) {
-        if (sent) {
-          NoteVoiceSendWon(*sent);
-        }
-        if (on_done) {
-          on_done(static_cast<bool>(sent)); // the voice queue goes on (its own later UI task: after this one)
-        }
-        chat_.attachment_uploading = false;
-        ResetUploadCard(std::string());
-        chat_.attachment_status = "";
-        chat_.attachment_draft_name = "";
-        failed_record_id_.clear();
-        SyncComposerInputState();
-        const bool stale_chip =
-            !sent && sent.error().category == 0 && sent.error().code == OutgoingAttachmentStore::kWrongThread;
-        if (picture) {
-          // A resume never deletes the staged copy: while it is there the bubble stays Failed (also after a cancel of
-          // the retry), with the same record; only a copy that is really gone removes it.
-          bool staged = false;
-          if (!sent && !stale_chip) {
-            for (const auto& record : facade_->PendingOutgoingAttachments(thread_id)) {
-              staged = staged || record.id == record_id;
-            }
-          }
-          pending_uploads_.Apply(item_id, [sent = static_cast<bool>(sent), staged](const PendingUpload& now) {
-            return OnUploadResumeFinished(now, sent, staged);
-          });
-          RefreshAttachmentInTranscript();
-          if (!sent && thread_id == ActiveThreadId()) {
-            SyncDisplayFromThread(); // sent: the display sync below brings the real row in this same task
-            DirtyChatTurns();
-          }
-        }
-        if (!sent && !stale_chip && !cancel->load()) {
-          UserFeedback::Fail(
-              AttachmentFailureText(sent.error(), facade_ && facade_->DeviceOffline(), offline_stop->load()));
-        } else if (sent && cancel->load()) {
-          UserFeedback::Fail(ViewText("chat.attachment.already_sent")); // the cancel came after it reached the contact
-        }
-        RefreshPendingAttachmentChip(/*force=*/true); // still staged: Retry again; gone or sent: nothing shown
-        if (sent) {
-          SyncDisplayFromThread();
-          DirtyChatTurns();
-          scroller_.RequestScrollToLatest();
-          UpdateSidebarPreview(sent->text);
-        }
-        DirtyChatChrome();
-        DirtyChatHeader();
-      },
-      [this](const Error& quota_error) { return facade_->PlanRelayQuotaRecovery(quota_error); },
-      [this](const std::string& blob_id) { return facade_->DeleteRelayFileById(blob_id); });
+  sends_.RefreshPickOverlay(); // the overlay belongs to the chat its pick started in
+  sends_.PumpVoice();          // the slot may have come free: the next waiting voice message goes
 }
 
 bool ChatController::AttachmentBusy() const {
-  return chat_.attachment_uploading || chat_.attachment_preparing || (picture_queue_ && picture_queue_->Active()) ||
+  return chat_.attachment_uploading || chat_.attachment_preparing || pictures_.Active() ||
          presenter_.ForwardUploadBusy(); // a forward's upload is an attachment being sent too
-}
-
-PictureSendQueue* ChatController::BeginPictureQueue(const std::string& thread_id) {
-  if (picture_queue_ || !messaging_ready_ || !facade_ || thread_id.empty()) {
-    return nullptr;
-  }
-  const uint64_t serial = ++picture_queue_serial_;
-  PictureSendPorts ports = MakePictureSendPorts(serial);
-  // One decision, tested without the controller (RoutePictureQueue): the AI home and an AI thread send to the
-  // assistant, a chat uploads to its people, anything else is refused.
-  std::optional<ThreadKind> kind;
-  if (thread_id != ThreadDrafts::kHome) {
-    if (const auto thread = facade_->GetThread(thread_id); thread && *thread) {
-      kind = (*thread)->kind;
-    }
-  }
-  const auto make_ai_deps = [this, serial]() {
-    AiPictureSendDeps deps;
-    deps.send = [this](const std::string& thread, const std::string& path, const std::string& caption,
-                       std::function<void(bool)> done) {
-      agent_.SendAiPicture(thread, path, caption, std::move(done));
-    };
-    deps.caption = [this]() { return picture_queue_ ? picture_queue_->Text() : std::string(); };
-    deps.post_ui = [alive = std::weak_ptr<int>(send_mark_alive_)](std::function<void()> work) {
-      AppRuntime::PostUI([alive, work = std::move(work)]() {
-        if (alive.lock()) {
-          work();
-        }
-      });
-    };
-    deps.queue_current = [this, serial]() { return picture_queue_ && picture_queue_serial_ == serial; };
-    deps.finished = [this](const uint64_t id, const AttachmentSendOutcome outcome) {
-      picture_queue_->OnItemFinished(id, outcome);
-      SettlePictureQueue();
-    };
-    // Its queue is gone (sign-out, lock): the copy it held is released here, as the peer path does.
-    deps.release_gone = [this](const std::string& path, const bool owned) {
-      if (owned) {
-        ReleasePastedFile(path, PastedDir());
-      } else {
-        release_pick_(path);
-      }
-    };
-    return deps;
-  };
-  if (!ApplyPictureRoute(ports, thread_id, ThreadDrafts::kHome, kind, make_ai_deps)) {
-    return nullptr;
-  }
-  picture_queue_ = std::make_unique<PictureSendQueue>(thread_id, facade_->CurrentAttachmentLimits(), std::move(ports));
-  return picture_queue_.get();
 }
 
 std::string ChatController::AttachChatId() const {
@@ -4030,7 +1933,7 @@ bool ChatController::OpenAiPicturePreview(std::string path) {
   }
   std::vector<AttachCandidate> candidates;
   candidates.push_back(AttachCandidate{std::move(path), false});
-  OpenAttachPreview(std::move(candidates), AttachSource::Picker);
+  intake_.OpenPreview(std::move(candidates), AttachSource::Picker);
   return true;
 }
 
@@ -4038,282 +1941,6 @@ void ChatController::OpenPictureFile(const std::string& path) {
   if (!PlatformOpenFile(path)) {
     UserFeedback::Fail(ViewText("chat.attachment.open_failed"));
   }
-}
-
-PictureSendPorts ChatController::MakePictureSendPorts(const uint64_t serial) {
-  // Every answer that comes later (an item's end, a tick) checks it is still for queue `serial` on a live controller.
-  const auto current = [this, serial, alive = std::weak_ptr<int>(send_mark_alive_)]() {
-    return alive.lock() && picture_queue_ && picture_queue_serial_ == serial;
-  };
-  PictureSendPorts ports;
-  ports.send_item = [this, current](const PictureSendItem& item, const bool original) {
-    const uint64_t id = item.id;
-    const std::string path = item.path;
-    const bool owned = item.owned;
-    auto on_finished = [this, id, path, owned, current,
-                        alive = std::weak_ptr<int>(send_mark_alive_)](const AttachmentSendOutcome outcome) {
-      // Always a later UI task: never inside StartAttachmentUpload's own callback, which goes on after it.
-      AppRuntime::PostUI([this, id, path, owned, current, alive, outcome]() {
-        if (!alive.lock()) {
-          return;
-        }
-        if (!current()) {
-          // its queue is gone (sign-out, teardown): the copy it held is released here, once
-          if (owned) {
-            ReleasePastedFile(path, PastedDir());
-          } else {
-            release_pick_(path);
-          }
-          return;
-        }
-        picture_queue_->OnItemFinished(id, outcome);
-        SettlePictureQueue();
-      });
-    };
-    // A file goes the way a file picked with "attach file" goes (source File, a file bubble); a picture as it is or
-    // shrunk; a video as it is. One send path for all three.
-    const bool file = item.kind == PictureSendKind::File;
-    const bool video = item.kind == PictureSendKind::Video;
-    const OutgoingPickSource source =
-        file ? OutgoingPickSource::File
-             : (original && !video ? OutgoingPickSource::Original : OutgoingPickSource::Photo);
-    const PendingUploadKind bubble =
-        file ? PendingUploadKind::File : (video ? PendingUploadKind::Video : PendingUploadKind::Picture);
-    StartAttachmentUpload(path, source, /*voice_file=*/false, picture_queue_->ThreadId(), bubble, /*pick_serial=*/0,
-                          std::move(on_finished), /*from_picture_queue=*/true);
-  };
-  ports.send_text = [this](const std::string& thread_id, const std::string& text) {
-    if (!messaging_ready_ || !facade_) {
-      return false;
-    }
-    if (auto valid = ChatPresenter::ValidateDraft(text); !valid) {
-      ShowToast(ViewText(valid.error().message));
-      return false;
-    }
-    // A plain message in the chat the pictures went to (never the one open now), as if typed there.
-    if (auto routed = facade_->RouteMessage(thread_id, text, std::nullopt); !routed) {
-      log().warning << "picture queue: the text did not go: " << routed.error().message;
-      UserFeedback::Fail(PaymentErrorUserMessage(routed.error()));
-      return false;
-    }
-    if (thread_id == ActiveThreadId()) {
-      SyncDisplayFromThread();
-      DirtyChatTurns();
-      scroller_.RequestScrollToLatest();
-    }
-    SyncShellSessions();
-    return true;
-  };
-  ports.put_back_text = [this](const std::string& thread_id, const std::string& text) {
-    PutTextBack(thread_id, text, DraftPutBack::Append);
-  };
-  ports.release = [this](const std::string& path) { release_pick_(path); };
-  ports.release_owned = [dir = PastedDir()](const std::string& path) { ReleasePastedFile(path, dir); };
-  ports.remove_file = [](const std::string& path) {
-    std::error_code ec;
-    std::filesystem::remove(PathFromUtf8(path), ec);
-  };
-  ports.now_ms = []() { return SteadyNowMs(); };
-  ports.schedule_tick = [this, current](const int64_t delay_ms) {
-    AppRuntime::ScheduleCoordinatorOneShot(std::chrono::milliseconds(std::max<int64_t>(delay_ms, 1)),
-                                           [this, current]() {
-                                             AppRuntime::PostUI([this, current]() {
-                                               if (current()) {
-                                                 picture_queue_->Tick();
-                                                 SettlePictureQueue();
-                                               }
-                                             });
-                                           });
-  };
-  ports.offline = [this]() { return facade_ && facade_->DeviceOffline(); };
-  ports.done = [this](const PictureSendReport& report) { OnPictureQueueDone(report); };
-  return ports;
-}
-
-namespace {
-
-/**
- * The preview page's two pictures of a picked file, on a worker: the large one (long edge 1280) from the file, the
- * small one from the large one. The cancel flag is looked at before and after each write; what was written is deleted
- * when it says stop.
- */
-PictureSendPreviewFiles MakePicturePreviewFiles(const std::string& path, const PictureSendKind kind,
-                                                const std::string& dir, const uint64_t max_bytes,
-                                                const std::function<bool()>& cancelled) {
-  constexpr int kPreviewLongEdgePx = 1280;
-  constexpr int kThumbLongEdgePx = 144;
-  PictureSendPreviewFiles files;
-  if (cancelled()) {
-    return files;
-  }
-  const UploadThumbnail large = kind == PictureSendKind::Video
-                                    ? WriteVideoPosterThumbnail(path, dir, kPreviewLongEdgePx)
-                                    : WritePickedPictureThumbnail(path, dir, max_bytes, kPreviewLongEdgePx);
-  const auto drop = [](const std::string& file) {
-    if (!file.empty()) {
-      std::error_code ec;
-      std::filesystem::remove(PathFromUtf8(file), ec);
-    }
-  };
-  if (large.path.empty()) {
-    return files;
-  }
-  if (cancelled()) {
-    drop(large.path);
-    return files;
-  }
-  const UploadThumbnail small = WritePickedPictureThumbnail(large.path, dir, max_bytes, kThumbLongEdgePx);
-  if (cancelled()) {
-    drop(large.path);
-    drop(small.path);
-    return files;
-  }
-  files.preview_path = large.path;
-  files.thumb_path = small.path;
-  files.width = large.width;
-  files.height = large.height;
-  return files;
-}
-
-} // namespace
-
-PictureSendHost ChatController::MakePictureSendHost() {
-  PictureSendHost host;
-  host.queue = [this]() { return picture_queue_.get(); };
-  host.preview_root = [this]() {
-    return facade_ ? PathToUtf8(PathFromUtf8(facade_->ProfileDataDir()) / "picked" / "preview") : std::string();
-  };
-  host.make_preview = &MakePicturePreviewFiles;
-  // The computer page names who it goes to (the chat header's own title) and says how many items a batch with a file has.
-  host.is_desktop = []() { return !ViewOnMobile(); };
-  host.recipient = [this]() {
-    // The queue's own chat, not whichever chat is open now (the title there can have changed or the chat can be another).
-    return ViewText("picture_send.recipient",
-                    {{"name", ThreadTitleFor(picture_queue_ ? picture_queue_->ThreadId() : std::string())}});
-  };
-  host.recipient_words = [this]() {
-    const std::string name = ThreadTitleFor(picture_queue_ ? picture_queue_->ThreadId() : std::string());
-    return SplitAtNameMarker(ViewText("picture_send.recipient", {{"name", std::string(1, kNameMarker)}}), name);
-  };
-  host.items_title = [](const size_t items) {
-    return ViewText(PictureSendItemsTitleKey(items), {{"n", std::to_string(items)}});
-  };
-  host.play_video = [](const std::string& path) {
-    // The system player a chat video opens in (OpenAttachment): QuickLook on the iPhone, over the page.
-    if (!PlatformOpenFile(path)) {
-      UserFeedback::Fail(ViewText("chat.attachment.video_unplayable"));
-      return false;
-    }
-    return true;
-  };
-  host.release_textures = [this](std::vector<std::string> srcs) { QueueTextureRelease(std::move(srcs)); };
-  host.queue_changed = [this]() { SettlePictureQueue(); };
-  host.left = [this]() {
-    picture_picker_done_ms_ = 0;
-    AbandonPick(); // later pictures of the pick are released as they arrive
-  };
-  host.first_preview_shown = [this]() {
-    if (picture_picker_done_ms_ > 0) {
-      MetricsLine("picture.preview_open").Add("first_ms", SteadyNowMs() - picture_picker_done_ms_).Emit();
-      picture_picker_done_ms_ = 0;
-    }
-  };
-  // B236: the preview's Send in a held chat says why and leaves the page open (nothing is queued).
-  host.may_send = [this]() {
-    // The assistant's page: Send waits while the assistant answers (the picture is not queued), with its own pill.
-    if (picture_queue_ && IsAiThread(picture_queue_->ThreadId())) {
-      return agent_.MayStartAiPicture(picture_queue_->ThreadId());
-    }
-    return !RefuseSendWhileHeld(ActiveThreadId());
-  };
-  host.allow_original = [this]() { return !(picture_queue_ && IsAiThread(picture_queue_->ThreadId())); };
-  host.send_label = [](const size_t sendable) {
-    return sendable <= 1 ? ViewText("picture_send.send_one")
-                         : ViewText("picture_send.send_n", {{"n", std::to_string(sendable)}});
-  };
-  host.size_label = [](const uint64_t bytes) {
-    return ViewText("picture_send.size_total", {{"size", FormatPickedSize(bytes)}});
-  };
-  return host;
-}
-
-void ChatController::OnPhotoBatchItem(const uint64_t pick_serial, const size_t /*index*/, const size_t total,
-                                      std::string path) {
-  const auto drop = [this](const std::string& file) {
-    if (!file.empty()) {
-      release_pick_(file);
-    }
-  };
-  if (!photo_batch_ || photo_batch_->pick_serial != pick_serial) {
-    drop(path); // an older pick's late picture
-    return;
-  }
-  PhotoBatch& batch = *photo_batch_;
-  ++batch.seen;
-  const bool more = batch.seen < total;
-  PictureSendQueue* queue = batch.queue_serial != 0 && picture_queue_ && picture_queue_serial_ == batch.queue_serial
-                                ? picture_queue_.get()
-                                : nullptr;
-  if (path.empty()) {
-    // This one could not be copied: the rest carry on.
-    if (queue) {
-      queue->SetArriving(more);
-      if (!queue->Started()) {
-        picture_send_.SetArriving(more);
-      }
-    }
-    return;
-  }
-  // Every picture is checked as it arrives: the vault still unlocked, the same session, the pick not over (cancelled,
-  // replaced, or the page left), and its queue still there once there was one. Otherwise its copy is released here.
-  if (!messaging_ready_ || !MessagingReady() || batch.session != messaging_session_ || !picks_.IsCurrent(pick_serial) ||
-      (batch.queue_serial != 0 && !queue)) {
-    drop(path);
-    return;
-  }
-  const bool started = queue && queue->Started();
-  if (!started && batch.thread_id != ActiveThreadId()) {
-    drop(path); // its chat is no longer the open one: nothing is sent, and the rest of the pick is let go
-    AbandonPick();
-    UserFeedback::Fail(ViewText("chat.attach.not_sent_left_chat"));
-    return;
-  }
-  if (!queue) {
-    queue = BeginPictureQueue(batch.thread_id);
-    if (!queue) {
-      drop(path);
-      AbandonPick();
-      UserFeedback::Fail(ViewText("chat.attach.previous_still_sending"));
-      return;
-    }
-    batch.queue_serial = picture_queue_serial_;
-    EndAttachmentPreparing(); // the page replaces "Preparing…"
-  }
-  std::error_code ec;
-  const uint64_t bytes = static_cast<uint64_t>(std::filesystem::file_size(path, ec));
-  const PictureSendKind kind =
-      AttachmentMimeFromFilename(path).rfind("video/", 0) == 0 ? PictureSendKind::Video : PictureSendKind::Picture;
-  uint64_t pixels = 0;
-  if (kind == PictureSendKind::Picture) {
-    if (const auto header = ReadImageHeader(path)) {
-      pixels = static_cast<uint64_t>(header->width) * static_cast<uint64_t>(header->height);
-    }
-  }
-  const std::optional<uint64_t> id = queue->Add(path, kind, ec ? 0 : bytes, pixels); // a full queue releases it
-  queue->SetArriving(more);
-  if (!id) {
-    return;
-  }
-  if (!queue->Started()) {
-    if (!picture_send_.OnItemAdded(*id)) {
-      queue->Back(); // no page to show them on: nothing is sent, the copies are released
-      AbandonPick();
-    } else {
-      picture_send_.SetArriving(more);
-      RefreshPickOverlay();
-    }
-  }
-  SettlePictureQueue();
 }
 
 AttachState ChatController::CurrentAttachState() const {
@@ -4333,162 +1960,15 @@ AttachState ChatController::CurrentAttachState() const {
   state.editing_message = chat_.editing_message;
   state.input_disabled = chat_.composer_input_disabled;
   state.send_held = state.chat_open && presenter_.SendHeld(thread_id);
-  state.preview_open = picture_send_.IsOpen();
+  state.preview_open = pictures_.Page().IsOpen();
   state.layer_above = ChromeSnapshot().layer_over_chat;
-  state.paste_in_flight = paste_attach_ && paste_attach_->InFlight();
+  state.paste_in_flight = intake_.PasteInFlight();
   state.attachment_busy = AttachmentBusy();
   return state;
 }
 
-AttachIntakePorts ChatController::MakeAttachIntakePorts() {
-  AttachIntakePorts ports;
-  ports.state = [this]() { return CurrentAttachState(); };
-  ports.chat_id = [this]() { return AttachChatId(); };
-  ports.session = [this]() { return messaging_session_; };
-  ports.post_worker = [](std::function<void()> work) { AppRuntime::PostWorkerNormal(std::move(work)); };
-  ports.post_ui = [](std::function<void()> work) { AppRuntime::PostUI(std::move(work)); };
-  ports.say = [this](const char* key, const int n) { ShowToast(ViewText(key, {{"n", std::to_string(n)}})); };
-  // A pasted picture is the one file we write for an attachment: it is deleted when it is not used.
-  ports.release_owned = [dir = PastedDir()](const std::string& path) { ReleasePastedFile(path, dir); };
-  ports.open_page = [this](const std::string& thread_id, std::vector<AttachPlannedItem> items) {
-    return OpenAttachItems(thread_id, std::move(items));
-  };
-  return ports;
-}
-
-bool ChatController::ChatPaneContains(const DropUiPoint point) const {
-  return DropPaneContains(page_.Document(), ChromeSnapshot().layout_mode, point.x, point.y);
-}
-
-void ChatController::HideDropHint() {
-  drop_hint_shown_ = false;
-  if (set_drop_hint_) {
-    set_drop_hint_({}, std::nullopt);
-  }
-}
-
-void ChatController::OnDropHover(const std::optional<DropUiPoint> point) {
-  if (!point) {
-    HideDropHint();
-    return;
-  }
-  const AttachState attach = CurrentAttachState();
-  const char* key = DropHintKey(ChatPaneContains(*point), RefusalFor(attach));
-  if (!key) {
-    HideDropHint();
-    return;
-  }
-  const std::string name(chat_.thread_title.c_str());
-  const std::string text = ViewText(key, {{"name", name}});
-  // Dropping would send: the same sentence cut at the name, so the hint sets the name in bold wherever it falls.
-  std::optional<NameWords> words;
-  if (RefusalFor(attach) == AttachRefusal::None) {
-    words = SplitAtNameMarker(ViewText(key, {{"name", std::string(1, kNameMarker)}}), name);
-  }
-  drop_hint_shown_ = !text.empty();
-  drop_hint_preview_open_ = attach.preview_open;
-  if (set_drop_hint_) {
-    set_drop_hint_(text, words);
-  }
-}
-
-void ChatController::OnFilesDropped(std::vector<std::string> paths, const std::optional<DropUiPoint> position) {
-  HideDropHint();
-  const AttachState attach = CurrentAttachState();
-  const AttachRefusal refusal = RefusalFor(attach);
-  if (refusal == AttachRefusal::NotReady) {
-    return; // locked: the files are not taken and nothing is said
-  }
-  const bool inside = position && ChatPaneContains(*position);
-  switch (DecideDrop(position.has_value(), inside, refusal)) {
-    case DropVerdict::NoPosition:
-      ShowToast(ViewText("chat.drop.no_position"));
-      return;
-    case DropVerdict::Outside:
-      ShowToast(ViewText("chat.drop.outside"));
-      return;
-    case DropVerdict::Take:
-    case DropVerdict::Refuse: // OpenAttachPreview refuses with the same pill the hint showed
-      break;
-  }
-  std::vector<AttachCandidate> candidates;
-  candidates.reserve(paths.size());
-  for (std::string& path : paths) {
-    candidates.push_back(AttachCandidate{std::move(path), false});
-  }
-  OpenAttachPreview(std::move(candidates), AttachSource::Drop);
-}
-
-void ChatController::OpenAttachPreview(std::vector<AttachCandidate> candidates, const AttachSource source) {
-  if (!attach_intake_) {
-    attach_intake_ = std::make_unique<AttachIntake>(MakeAttachIntakePorts());
-  }
-  attach_intake_->Open(std::move(candidates), source);
-}
-
-std::filesystem::path ChatController::PastedRoot() const {
-  return PathFromUtf8(AppPaths::CacheDir()) / "pasted";
-}
-
-std::filesystem::path ChatController::PastedDir() const {
-  // The cache folder is shared by every running instance and profile on this machine: each process writes (and deletes)
-  // only inside its own random folder under the shared root.
-  static const std::string run_id = NewPastedRunId();
-  return PastedRoot() / run_id;
-}
-
-void ChatController::SweepPastedFilesOnce() {
-  if (pasted_swept_) {
-    return;
-  }
-  pasted_swept_ = true;
-  // Only other runs' stale folders under <cache>/pasted: a second instance's live files are not ours to delete.
-  SweepStalePastedRuns(PastedRoot(), PastedDir());
-}
-
-bool ChatController::TryPasteAttachment() {
-  if (ViewOnMobile() || !facade_) {
-    return false;
-  }
-  if (!paste_attach_) {
-    PastePorts ports;
-    ports.state = [this]() { return CurrentAttachState(); };
-    ports.peek = []() { return PeekClipboard(); };
-    ports.read_files = []() { return ReadClipboardFileList(); };
-    ports.has_text = []() { return ClipboardHasText(); };
-    ports.read_image = [this]() {
-      return ReadClipboardImage(static_cast<size_t>(facade_->CurrentAttachmentLimits().max_file_bytes));
-    };
-    ports.chat_id = [this]() { return ActiveThreadId(); };
-    ports.session = [this]() { return messaging_session_; };
-    ports.post_worker = [](std::function<void()> work) { AppRuntime::PostWorkerNormal(std::move(work)); };
-    ports.post_ui = [](std::function<void()> work) { AppRuntime::PostUI(std::move(work)); };
-    ports.write = [dir = PastedDir()](const std::string& bytes, const std::string& extension) {
-      return WritePastedFile(dir, bytes, extension);
-    };
-    ports.say = [this](const char* key, const int n) { ShowToast(ViewText(key, {{"n", std::to_string(n)}})); };
-    ports.release_owned = [dir = PastedDir()](const std::string& path) { ReleasePastedFile(path, dir); };
-    ports.open_preview = [this](std::vector<AttachCandidate> candidates) {
-      OpenAttachPreview(std::move(candidates), AttachSource::Paste);
-    };
-    paste_attach_ = std::make_unique<PasteAttach>(std::move(ports));
-  }
-  return paste_attach_->TryPaste();
-}
-
-void ChatController::InstallPasteTriggers() {
-  if (ViewOnMobile()) {
-    return; // no keyboard paste, no desktop menu
-  }
-  PasteTriggerPorts ports;
-  ports.in_chat_composer_context = [this]() {
-    return !InAiComposerContext() && !chat_.editing_message && !ActiveThreadId().empty();
-  };
-  ports.paste = [this]() { return TryPasteAttachment(); };
-  if (input_) {
-    input_->Register(PasteKeyBinding(ports, PasteKeyModifier()));
-  }
-  ContextMenuHost::Instance().SetPasteInterceptor(PasteMenuInterceptor(ports));
+bool ChatController::IntakeChatPaneContains(const DropUiPoint point) const {
+  return DropPaneContains(page_.Document(), ChromeSnapshot().column_layout, point.x, point.y);
 }
 
 std::string ChatController::ThreadTitleFor(const std::string& thread_id) {
@@ -4508,547 +1988,6 @@ std::string ChatController::ThreadTitleFor(const std::string& thread_id) {
   return thread_id == ActiveThreadId() ? std::string(chat_.thread_title.c_str()) : std::string();
 }
 
-bool ChatController::OpenAttachItems(const std::string& thread_id, std::vector<AttachPlannedItem> items) {
-  // Every item has exactly one owner from here: the queue once it took it (Add / Back release what it holds), this
-  // function for the ones it never handed over. AttachIntake releases nothing after this call (N1).
-  const auto release_from = [this, &items](const size_t from) {
-    for (size_t i = from; i < items.size(); ++i) {
-      if (items[i].owned) {
-        ReleasePastedFile(items[i].path, PastedDir());
-      }
-    }
-  };
-  PictureSendQueue* queue = BeginPictureQueue(thread_id);
-  if (!queue) {
-    ShowToast(ViewText("chat.attach.previous_still_sending"));
-    release_from(0);
-    return false;
-  }
-  picture_picker_done_ms_ = 0;
-  bool shown = false;
-  for (size_t index = 0; index < items.size(); ++index) {
-    AttachPlannedItem& item = items[index];
-    const std::optional<uint64_t> id = queue->Add(std::move(item.path), item.kind, item.bytes, item.pixels,
-                                                  std::move(item.display_name), item.owned); // a full queue releases it
-    if (!id) {
-      continue;
-    }
-    if (!picture_send_.OnItemAdded(*id)) {
-      queue->Back(); // no page to show them on: nothing is sent, the copies are released
-      SettlePictureQueue();
-      release_from(index + 1); // the ones after it never reached the queue
-      return false;
-    }
-    shown = true;
-  }
-  if (!shown) {
-    queue->Back();
-  }
-  SettlePictureQueue();
-  return shown;
-}
-
-void ChatController::OnPhotoBatchDone(const uint64_t pick_serial) {
-  if (!photo_batch_ || photo_batch_->pick_serial != pick_serial) {
-    return;
-  }
-  const bool had_queue = photo_batch_->queue_serial != 0;
-  PictureSendQueue* queue = had_queue && picture_queue_ && picture_queue_serial_ == photo_batch_->queue_serial
-                                ? picture_queue_.get()
-                                : nullptr;
-  photo_batch_.reset();
-  if (queue) {
-    queue->SetArriving(false); // a started queue that waited only for these goes on (or ends)
-    if (!queue->Started()) {
-      picture_send_.SetArriving(false);
-    }
-    SettlePictureQueue();
-  }
-  EndPick(pick_serial);
-  if (!had_queue) {
-    EndAttachmentPreparing(); // nothing came: cancelled, or every copy failed
-  }
-}
-
-void ChatController::ShowPictureProgress() {
-  if (!picture_queue_ || !picture_queue_->Active()) {
-    return;
-  }
-  const PictureSendProgress progress = picture_queue_->Progress();
-  const int64_t now = SteadyNowMs();
-  if (progress.paced && !picture_paced_) {
-    picture_paced_ = true;
-    picture_pace_since_ms_ = now;
-  } else if (!progress.paced && picture_paced_) {
-    picture_paced_ = false;
-    picture_wait_ms_ += now - picture_pace_since_ms_;
-  }
-  if (progress.of <= 1 && !progress.paced) {
-    return; // one picture: its own bubble shows the sending
-  }
-  const std::string text = progress.paced ? ViewText("picture_send.paced")
-                                          : ViewText("picture_send.progress", {{"i", std::to_string(progress.number)},
-                                                                               {"n", std::to_string(progress.of)}});
-  if (text != picture_progress_text_) {
-    picture_progress_text_ = text;
-    UserFeedback::Note(text);
-  }
-}
-
-void ChatController::OnPictureQueueDone(const PictureSendReport& report) {
-  log().info << "picture queue ended: exit=" << static_cast<int>(report.exit) << " sent=" << report.sent
-             << " not_sent=" << report.NotSent() << " text=" << static_cast<int>(report.text);
-  if (picture_paced_) {
-    picture_paced_ = false;
-    picture_wait_ms_ += SteadyNowMs() - picture_pace_since_ms_;
-  }
-  const bool went = report.exit == PictureSendExit::Finished || report.exit == PictureSendExit::Cancelled ||
-                    report.exit == PictureSendExit::Offline;
-  if (went) {
-    MetricsLine("picture.send_batch")
-        .Add("count", report.sent + report.NotSent() + report.in_flight)
-        .Add("original", picture_queue_ && picture_queue_->Original())
-        .Add("not_sent", report.NotSent())
-        .Add("wait_ms", picture_wait_ms_)
-        .Emit();
-  }
-  picture_wait_ms_ = 0;
-  const bool pill_shown = !picture_progress_text_.empty();
-  picture_progress_text_.clear();
-  if (report.exit == PictureSendExit::Offline) {
-    UserFeedback::Fail(ViewText("picture_send.offline_stop"));
-  } else if (went && report.NotSent() > 0) {
-    UserFeedback::Fail(ViewText("picture_send.not_sent", {{"n", std::to_string(report.NotSent())}}));
-  } else if (pill_shown) {
-    UserFeedback::DismissToast(); // the progress words end with the sending
-  }
-}
-
-void ChatController::SettlePictureQueue() {
-  ShowPictureProgress();
-  if (picture_queue_ && picture_queue_->Settled()) {
-    picture_queue_.reset();
-    RefreshPendingAttachmentChip(/*force=*/true); // the chip waited while the queue held the slot
-  }
-  SyncComposerInputState(); // the entries follow AttachmentBusy()
-}
-
-void ChatController::StartAttachmentUpload(const std::string& path, const OutgoingPickSource source,
-                                           const bool voice_file, const std::string& to_thread,
-                                           const std::optional<PendingUploadKind> bubble, const uint64_t pick_serial,
-                                           std::function<void(AttachmentSendOutcome)> on_finished,
-                                           const bool from_picture_queue, const std::string& reuse_row) {
-  // Every way out below reports once through this (a second report is ignored; a dropped callback reports at the end).
-  const AttachmentSendOnce finished(std::move(on_finished));
-  // A picture, a video, a file or a voice message shows as a bubble in the transcript while it is sent.
-  const bool with_bubble = bubble.has_value();
-  const bool picture = with_bubble && *bubble == PendingUploadKind::Picture;
-  const bool video = with_bubble && *bubble == PendingUploadKind::Video;
-  // Always the chat the caller names (a pick's armed chat, a recording's own): never the one open by the time this
-  // runs, so nothing can land in a chat it was not chosen for.
-  const std::string& thread_id = to_thread;
-  // A picture queue holds the slot between its items: anyone else waits, its own next item only for a running send.
-  const bool busy = from_picture_queue ? chat_.attachment_uploading || chat_.attachment_preparing : AttachmentBusy();
-  if (!from_picture_queue && !thread_id.empty() && RefuseSendWhileHeld(thread_id)) {
-    // B236: the chat sends nothing for now. A recording already made is kept behind Retry (never thrown away); a picked
-    // file is let go.
-    EndPick(pick_serial);
-    if (voice_file) {
-      FailVoiceKeepingRecording(reuse_row, path, thread_id);
-    } else {
-      release_pick_(path);
-    }
-    finished.Fire(ClassifyUploadOutcome(/*sent=*/false, /*cancelled=*/false, /*staged=*/false, false));
-    return;
-  }
-  if (!facade_ || thread_id.empty() || !picks_.Accept(pick_serial, busy)) {
-    EndPick(pick_serial);
-    if (voice_file && !thread_id.empty()) {
-      // A finished recording is never thrown away: it waits behind Retry (the queue's job: its own bubble's), and the
-      // pill says why.
-      FailVoiceKeepingRecording(reuse_row, path, thread_id);
-      UserFeedback::Fail(ViewText("chat.attach.previous_still_sending"));
-      finished.Fire(ClassifyUploadOutcome(/*sent=*/false, /*cancelled=*/false, /*staged=*/false, false));
-      return;
-    }
-    if (!from_picture_queue) {
-      release_pick_(path); // a queue's file stays the queue's: it releases each one once
-    }
-    if (busy) {
-      // The entries are greyed meanwhile, so this is the safety net: never drop a pick without a word.
-      UserFeedback::Fail(ViewText("chat.attach.previous_still_sending"));
-    }
-    RefreshPickOverlay();
-    finished.Fire(ClassifyUploadOutcome(/*sent=*/false, /*cancelled=*/false, /*staged=*/false, false));
-    return;
-  }
-  if (!reuse_row.empty() && !pending_uploads_.Queue().Find(reuse_row)) {
-    // The queue's job whose bubble is gone (a lock, a reset): nothing to show or send; the recording goes.
-    std::error_code ec;
-    std::filesystem::remove(path, ec);
-    finished.Fire(ClassifyUploadOutcome(/*sent=*/false, /*cancelled=*/true, /*staged=*/false, false));
-    return;
-  }
-  if (voice_file && failed_voice_path_ == path) {
-    failed_voice_path_.clear(); // this attempt is the retry
-    failed_voice_thread_.clear();
-  }
-  // A failed picture still shown in its chat gives way to this send (its staged copy stays, as the chip's did). Not
-  // to a picture queue's own item: its failed ones stay with Retry until the queue has ended (each send has its row).
-  for (const PendingUpload& item : std::vector<PendingUpload>(pending_uploads_.Queue().Items())) {
-    if (from_picture_queue || voice_file) {
-      break; // a voice message leaves every failed bubble as it is: each keeps its own Retry and ✕
-    }
-    if (pending_uploads_.Apply(item.row_id, OnOtherAttachmentStarted) && item.ShowsIn(ActiveThreadId()) &&
-        messaging_ready_) {
-      SyncDisplayFromThread();
-      DirtyChatTurns();
-    }
-  }
-  // What is staged in this chat already: a bubble's failure keeps the new record's id (its Retry / Discard act on that
-  // copy, never on an older one the chip shows later).
-  std::vector<std::string> staged_ids_before;
-  if (voice_file || with_bubble) {
-    for (const auto& record : facade_->PendingOutgoingAttachments(thread_id)) {
-      staged_ids_before.push_back(record.id);
-    }
-  }
-  const size_t staged_before = staged_ids_before.size();
-
-  chat_.attachment_uploading = true;
-  chat_.attachment_failed = false;
-  attachment_thread_ = thread_id;
-  failed_record_id_.clear();
-  send_cancel_ = std::make_shared<std::atomic<bool>>(false);
-  const auto cancel = send_cancel_;
-  const std::string shown_name = DisplayNameFromPickedPath(path); // a content:// URI is not a name
-  chat_.attachment_draft_name = (shown_name.empty() ? PathToUtf8(PathFromUtf8(path).filename()) : shown_name).c_str();
-  ResetUploadCard(chat_.attachment_draft_name.c_str());
-  chat_.status = ViewText("chat.attachment.uploading").c_str();
-  chat_.attachment_status = ViewText("chat.attachment.uploading").c_str();
-  // This send's own bubble (its id: every later event of this send goes to it, never to "the first row"); a video's is
-  // made when its poster is in.
-  const auto bubble_row = std::make_shared<std::string>();
-  if (picture) {
-    // The bubble at once, sized from the file's head (only the head is read here); a head that cannot be read here
-    // (an Android content:// pick) gives 4:3 until the worker has the real size.
-    std::optional<PicturePixels> upright;
-    if (const auto header = ReadImageHeader(path)) {
-      upright = UprightPixels(header->width, header->height, header->exif_orientation);
-    }
-    bubble_tap_guard_until_ = std::chrono::steady_clock::now() + kBubbleTapGuard;
-    PendingUpload item = StartPendingUpload(++pending_upload_serial_, thread_id, upright);
-    *bubble_row = item.row_id;
-    ApplyPendingUpload({std::move(item), {}});
-    scroller_.RequestScrollToLatest(); // as a text send does
-  } else if (with_bubble && *bubble == PendingUploadKind::File) {
-    // The file's bubble at once: its name now, its size once the preparation has read it.
-    PendingUpload file = StartPendingUpload(++pending_upload_serial_, thread_id, std::nullopt, PendingUploadKind::File);
-    file.title = chat_.attachment_draft_name.c_str();
-    *bubble_row = file.row_id;
-    bubble_tap_guard_until_ = std::chrono::steady_clock::now() + kBubbleTapGuard;
-    ApplyPendingUpload({std::move(file), {}});
-    scroller_.RequestScrollToLatest();
-  } else if (with_bubble && *bubble == PendingUploadKind::Voice && !reuse_row.empty()) {
-    *bubble_row = reuse_row; // made when the recording was finished (it waited for its turn); only its percent is new
-  } else if (with_bubble && *bubble == PendingUploadKind::Voice) {
-    // The voice bubble at once, the finished one's size: its length is in the recording's name.
-    PendingUpload voice =
-        StartPendingUpload(++pending_upload_serial_, thread_id, std::nullopt, PendingUploadKind::Voice);
-    voice.title = (std::filesystem::path(path).filename().string()).c_str();
-    *bubble_row = voice.row_id;
-    bubble_tap_guard_until_ = std::chrono::steady_clock::now() + kBubbleTapGuard;
-    ApplyPendingUpload({std::move(voice), {}});
-    scroller_.RequestScrollToLatest();
-  } else if (video) {
-    // A video's bubble waits for its poster (so its size never changes); no card meanwhile, the overlay instead.
-    video_bubble_thread_ = thread_id;
-    RefreshAttachmentInTranscript();
-    ShowPick(pick_serial);
-  }
-  if (!video) {
-    EndPick(pick_serial); // the file's bubble is up (a picture's choice ended its pick already)
-  }
-  SyncComposerInputState();
-  DirtyChatChrome();
-  DirtyChatHeader();
-
-  const auto finish_uploading = [this, pick_serial, cancel]() {
-    if (send_cancel_ != cancel) {
-      return; // the overlay's Cancel let this send go already (another may run now): its state is not ours
-    }
-    chat_.attachment_uploading = false;
-    video_bubble_thread_.clear();
-    EndPick(pick_serial); // a video that failed or was cancelled before its bubble: the overlay goes
-    ResetUploadCard(std::string());
-    chat_.attachment_draft_name = "";
-    chat_.attachment_status = "";
-    chat_.status = "";
-    SyncComposerInputState();
-    DirtyChatChrome();
-    DirtyChatHeader();
-  };
-
-  // Reading, decoding and shrinking a photo is blocking work: off the UI thread, reply on it.
-  const AttachmentLimits limits = facade_->CurrentAttachmentLimits();
-  const std::string scratch_dir = (std::filesystem::path(facade_->ProfileDataDir()) / "picked").string();
-  const std::string shown_title = chat_.attachment_draft_name.c_str();
-  AppRuntime::PostWorkerNormal([this, thread_id, path, source, limits, scratch_dir, finish_uploading, voice_file,
-                                staged_before, staged_ids_before, cancel, picture, video, with_bubble, bubble_row,
-                                shown_title, pick_serial, finished, from_picture_queue,
-                                session = messaging_session_]() {
-    if (video) {
-      // The poster first, then the bubble, once: its size is known before it is drawn.
-      const UploadThumbnail poster = WriteVideoPosterThumbnail(path, scratch_dir);
-      AppRuntime::PostUI([this, thread_id, cancel, poster, shown_title, pick_serial, session, bubble_row,
-                          from_picture_queue]() {
-        // Still the pick that started it (not ended by Cancel, the lock, a sign-out or the chat deleted; a queue's
-        // item has no pick), in the same messaging session, and this send not cancelled or replaced: only then is the
-        // bubble built.
-        const bool pick_current = from_picture_queue || picks_.IsCurrent(pick_serial);
-        EndPick(pick_serial); // the bubble (or nothing) replaces the overlay
-        const auto remove_poster = [&poster]() {
-          if (!poster.path.empty()) {
-            std::error_code ec;
-            std::filesystem::remove(poster.path, ec);
-          }
-        };
-        if (!pick_current || session != messaging_session_ || send_cancel_ != cancel || cancel->load()) {
-          remove_poster(); // no bubble, and the plaintext poster goes
-          if (send_cancel_ == cancel) {
-            cancel->store(true); // the pick is over: its video is not sent either
-            video_bubble_thread_.clear();
-            RefreshAttachmentInTranscript();
-          }
-          return;
-        }
-        video_bubble_thread_.clear();
-        std::optional<PicturePixels> size;
-        if (poster.width > 0 && poster.height > 0) {
-          size = PicturePixels{poster.width, poster.height};
-        }
-        PendingUpload item = StartPendingUpload(++pending_upload_serial_, thread_id, size, PendingUploadKind::Video);
-        item.title = shown_title;
-        if (messaging_ready_ && !MessagingReady()) {
-          remove_poster(); // locked meanwhile: the plaintext goes, the frame keeps its size
-        } else {
-          item.thumb_path = poster.path;
-        }
-        bubble_tap_guard_until_ = std::chrono::steady_clock::now() + kBubbleTapGuard;
-        *bubble_row = item.row_id;
-        ApplyPendingUpload({std::move(item), {}});
-        if (thread_id == ActiveThreadId()) {
-          scroller_.RequestScrollToLatest();
-        }
-      });
-    }
-    if (picture) {
-      // The bubble's thumbnail first, before the picture is prepared, so it replaces the grey placeholder early.
-      const UploadThumbnail bubble = WritePickedPictureThumbnail(path, scratch_dir, limits.max_original_image_bytes);
-      AppRuntime::PostUI([this, bubble_row, bubble]() {
-        const std::string row_id = *bubble_row; // read on the UI thread, where it was written
-        if (!pending_uploads_.Queue().Find(row_id)) {
-          if (!bubble.path.empty()) {
-            std::error_code ec;
-            std::filesystem::remove(bubble.path, ec); // its row is gone (given way, the lock, a reset)
-          }
-          return;
-        }
-        if (bubble.width > 0 && bubble.height > 0) {
-          ApplyPendingUploadTo(row_id, [size = PicturePixels{bubble.width, bubble.height}](const PendingUpload& now) {
-            return OnUploadSizeRead(now, size);
-          });
-        }
-        if (!bubble.path.empty()) {
-          // The app locked meanwhile: the plaintext goes at once and the placeholder stays.
-          const bool locked = messaging_ready_ && !MessagingReady();
-          ApplyPendingUploadTo(row_id, [&bubble, locked](const PendingUpload& now) {
-            return OnUploadThumbnail(now, bubble.path, locked);
-          });
-        }
-      });
-    }
-    auto prepared = PrepareOutgoingAttachment(path, limits, source, scratch_dir);
-    // The card's small picture: not for a picture, whose bubble is in the transcript.
-    std::string thumb = prepared && !voice_file && !with_bubble
-                            ? WriteUploadThumbnail(path, *prepared, scratch_dir).path
-                            : std::string();
-    if (!from_picture_queue) {
-      release_pick_(path); // read by now (and kept as a CAS copy once sent); a queue's file is the queue's
-    }
-    AppRuntime::PostUI([this, thread_id, path, finish_uploading, voice_file, staged_before, staged_ids_before, cancel,
-                        thumb, with_bubble, picture, bubble_row, finished, from_picture_queue,
-                        prepared = std::move(prepared)]() mutable {
-      if (send_cancel_ != cancel) {
-        // Let go by the overlay's Cancel (another send may run now): nothing of this one goes on.
-        if (!thumb.empty()) {
-          std::error_code ec;
-          std::filesystem::remove(thumb, ec);
-        }
-        finished.Fire(ClassifyUploadOutcome(/*sent=*/false, /*cancelled=*/true, /*staged=*/false, false));
-        return;
-      }
-      if (chat_.attachment_uploading && send_cancel_ == cancel && prepared) {
-        chat_.attachment_thumb = thumb.c_str(); // the card shows it; ResetUploadCard deletes it
-        chat_.attachment_type_label = AttachmentTypeLabel(prepared->filename, prepared->mime).c_str();
-        DataModelHost::Instance().Dirty("chat", "attachment_thumb");
-        DataModelHost::Instance().Dirty("chat", "attachment_type_label");
-      } else if (!thumb.empty()) {
-        std::error_code ec;
-        std::filesystem::remove(thumb, ec);
-      }
-      if (with_bubble && prepared && !picture && send_cancel_ == cancel) {
-        // A file / video bubble: the name it goes under and its size, now known.
-        ApplyPendingUploadTo(*bubble_row,
-                             [title = prepared->filename, size = FormatAttachmentByteSize(prepared->bytes.size())](
-                                 const PendingUpload& now) { return OnUploadDetails(now, title, size); });
-      }
-      if (!prepared) {
-        finish_uploading();
-        if (with_bubble && !voice_file) {
-          // Nothing was staged: the bubble goes; the pill says why unless the person had cancelled.
-          ApplyPendingUploadTo(*bubble_row, [](const PendingUpload& now) {
-            return OnUploadSendFinished(now, UploadSendOutcome::FailedNotStaged);
-          });
-        }
-        if (!(with_bubble && cancel->load())) {
-          UserFeedback::Fail(UserErrorText(prepared.error()));
-        }
-        if (voice_file) {
-          // Not read: the recording is the only copy. Its own bubble keeps it behind Retry (it goes when the file is
-          // empty or gone, or the person had cancelled).
-          FailVoiceKeepingRecording(*bubble_row, path, thread_id);
-          RefreshPendingAttachmentChip(/*force=*/true);
-        }
-        finished.Fire(ClassifyUploadOutcome(/*sent=*/false, cancel->load(), /*staged=*/false, false));
-        return;
-      }
-      // The bytes go to the hub once (moved: no second whole-file copy here). If the space is full the dialog's
-      // retry sends the staged ciphertext (resume), so nothing is kept here after the first attempt.
-      auto attachment = std::make_shared<OutgoingAttachment>(std::move(*prepared));
-      auto attempts = std::make_shared<int>(0);
-      auto offline_stop = std::make_shared<std::atomic<bool>>(false); // set when the progress stopped it for offline
-      BlobQuotaRecoveryFlow::RunUploadAsync<ThreadMessage>(
-          [this, thread_id, attachment, attempts, cancel, staged_ids_before,
-           offline_stop](std::function<void(Roe<ThreadMessage>)> done) {
-            if ((*attempts)++ == 0) {
-              facade_->SendAttachmentAsync(thread_id, std::move(*attachment), std::move(done),
-                                           MakeSendProgress(offline_stop), cancel);
-              return;
-            }
-            // This send's own staged copy (not one left by an earlier send in this chat).
-            std::string own;
-            for (const auto& record : facade_->PendingOutgoingAttachments(thread_id)) {
-              if (std::find(staged_ids_before.begin(), staged_ids_before.end(), record.id) == staged_ids_before.end()) {
-                own = record.id;
-              }
-            }
-            if (own.empty()) {
-              done(Error("The attachment is no longer staged").WithUser(ViewText("chat.attachment.pick_again")));
-              return;
-            }
-            facade_->ResumeAttachmentAsync(thread_id, own, std::move(done), MakeSendProgress(offline_stop), cancel);
-          },
-          [this, thread_id, path, finish_uploading, voice_file, staged_before, staged_ids_before, cancel, with_bubble,
-           offline_stop, bubble_row, finished, from_picture_queue](Roe<ThreadMessage> sent) {
-            if (send_cancel_ != cancel && !voice_file) {
-              finished.Fire(
-                  ClassifyUploadOutcome(static_cast<bool>(sent), /*cancelled=*/true, /*staged=*/false, false));
-              return; // let go by the overlay's Cancel: another send may own the screen now
-            }
-            finish_uploading();
-            const bool cancelled = !sent && cancel->load(); // nothing was sent and nothing is kept: no message
-            // This send's own staged copy, if it failed after staging (not one left by an earlier send in this chat).
-            std::string new_record;
-            if (!sent && !cancelled && (with_bubble || voice_file)) {
-              for (const auto& record : facade_->PendingOutgoingAttachments(thread_id)) {
-                if (std::find(staged_ids_before.begin(), staged_ids_before.end(), record.id) ==
-                    staged_ids_before.end()) {
-                  new_record = record.id;
-                }
-              }
-            }
-            const AttachmentSendOutcome ended =
-                ClassifyUploadOutcome(static_cast<bool>(sent), cancelled, !new_record.empty(),
-                                      !sent && IsAttachmentRateLimited(sent.error()));
-            if (voice_file && sent) {
-              NoteVoiceSendWon(*sent);
-            }
-            finished.Fire(ended);
-            // A voice message refused by the send pace goes again from the queue: its bubble keeps waiting, its file
-            // stays. Any other voice failure with nothing staged keeps its recording behind its own bubble's Retry.
-            const bool voice_waits = voice_file && ended == AttachmentSendOutcome::RateLimited;
-            const bool voice_keeps = voice_file && ended == AttachmentSendOutcome::FailedNotStaged;
-            if (with_bubble && !voice_waits && !voice_keeps) {
-              // Sent: the bubble goes here and the real row comes with the display sync below, in this same task.
-              const UploadSendOutcome outcome = sent                  ? UploadSendOutcome::Sent
-                                                : cancelled           ? UploadSendOutcome::Cancelled
-                                                : !new_record.empty() ? UploadSendOutcome::FailedStaged
-                                                                      : UploadSendOutcome::FailedNotStaged;
-              ApplyPendingUploadTo(
-                  *bubble_row,
-                  [outcome, new_record](const PendingUpload& now) {
-                    PendingUploadStep step = OnUploadSendFinished(now, outcome);
-                    step.next.record_id = new_record;
-                    return step;
-                  },
-                  /*redraw=*/!sent);
-            }
-            if (voice_file && cancelled) {
-              std::error_code ec;
-              std::filesystem::remove(path, ec);
-            } else if (voice_file) {
-              // The recording's file goes once the message is out or its encrypted copy is staged for a retry; a send
-              // refused before staging (the rate limit, for one) keeps it, with a Retry / Discard of its own.
-              const size_t staged_after = facade_->PendingOutgoingAttachments(thread_id).size();
-              switch (DecideVoiceSendSettle(ended, static_cast<bool>(sent), staged_before, staged_after)) {
-                case VoiceSendSettle::QueueKeeps:
-                  break;
-                case VoiceSendSettle::DeleteFileRemoveBubble:
-                  ApplyPendingUploadTo(*bubble_row, [](const PendingUpload& now) {
-                    return OnUploadSendFinished(now, UploadSendOutcome::FailedNotStaged);
-                  });
-                  [[fallthrough]];
-                case VoiceSendSettle::DeleteFile: {
-                  std::error_code ec;
-                  std::filesystem::remove(path, ec);
-                  break;
-                }
-                case VoiceSendSettle::KeepBehindRetry:
-                  FailVoiceKeepingRecording(*bubble_row, path, thread_id);
-                  break;
-              }
-            }
-            if (!sent) {
-              // A queue's item refused by the send pace says nothing: the queue sends it again shortly.
-              const bool queue_retries =
-                  (from_picture_queue || voice_file) && ended == AttachmentSendOutcome::RateLimited;
-              if (!cancelled && !queue_retries) {
-                UserFeedback::Fail(
-                    AttachmentFailureText(sent.error(), facade_ && facade_->DeviceOffline(), offline_stop->load()));
-              }
-              RefreshPendingAttachmentChip(/*force=*/true); // a kept ciphertext shows Retry
-              return;
-            }
-            if (cancel->load()) {
-              UserFeedback::Fail(
-                  ViewText("chat.attachment.already_sent")); // the cancel came after it reached the contact
-            }
-            SyncDisplayFromThread();
-            if (with_bubble) {
-              DirtyChatTurns();
-            }
-            if (thread_id == ActiveThreadId()) {
-              scroller_.RequestScrollToLatest();
-              UpdateSidebarPreview(sent->text);
-            }
-          },
-          [this](const Error& quota_error) { return facade_->PlanRelayQuotaRecovery(quota_error); },
-          [this](const std::string& blob_id) { return facade_->DeleteRelayFileById(blob_id); });
-    });
-  });
-}
-
 bool ChatController::InAiComposerContext() const {
   if (!facade_) {
     return false;
@@ -5057,17 +1996,6 @@ bool ChatController::InAiComposerContext() const {
     return thread->kind == ThreadKind::Ai;
   }
   return ChromeSnapshot().nav_tab == NavTab::Home;
-}
-
-void ChatController::ShowAttachChoice(std::function<void()> photo, std::function<void()> file) {
-  // A phone keeps photos and files apart: ask which (the desktop dialog shows both at once).
-  std::vector<ContextMenuAction> actions;
-  actions.push_back(
-      {"attach_photo", ViewText("chat.attach.photo"), nullptr, std::move(photo), "../icons/v2/photo.svg"});
-  actions.push_back({"attach_file", ViewText("chat.attach.file"), nullptr, std::move(file), "../icons/v2/file.svg"});
-  actions.push_back(AttachCancelAction());
-  ContextMenuHost::Instance().ShowActionsAbove(ui::Vector2i(attach_menu_x_, attach_menu_y_), std::move(actions), {},
-                                               ViewText("chat.attach.title"));
 }
 
 std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::string& thread_id,
@@ -5101,18 +2029,13 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
   facts.voice_state = [this](const std::string& message_id) { return voice_playback_->State(message_id); };
   facts.audio_files_play = voice_playback_->PlaysFiles();
   if (remember_drawn && thread_id == ActiveThreadId() && facts.attachment) {
-    // Each attachment row of the open chat is remembered as drawn: a tap or a menu decides with it (TapAttachment).
+    // Each attachment row of the open chat is remembered as drawn: a tap or a menu decides with it (AttachmentOpener::Tap).
     // The map is rebuilt from the rows built here, so a message no longer drawn leaves it.
-    const bool another_chat = drawn_attachments_thread_ != thread_id;
-    drawn_attachments_.clear();
-    drawn_attachments_thread_ = thread_id;
-    if (another_chat) {
-      save_flow_->ReleaseChoosing(); // a save dialog that never answered must not outlive the chat it was for
-    }
+    opener_.BeginDrawing(thread_id); // another chat drops a save dialog that never answered
     facts.attachment = [this, drawn = std::move(facts.attachment), voice_bubbles = facts.voice_supported,
                         voice_max_seconds = facts.voice_max_seconds](const ThreadMessage& message) {
       TranscriptAttachmentView view = drawn(message);
-      RememberDrawnAttachment(message, view, voice_bubbles, voice_max_seconds);
+      opener_.Remember(message, view, voice_bubbles, voice_max_seconds);
       return view;
     };
   }
@@ -5157,10 +2080,10 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
     }
   }
   std::vector<MessageDisplayRow> rows =
-      pending_uploads_.Render(std::move(transcript), facts, presenter_.MentionRosterOf(thread_id), thread_id,
-                              !newest_inclusive.has_value(), presenter_.ViaNodeLabels());
+      sends_.RenderRows(std::move(transcript), facts, presenter_.MentionRosterOf(thread_id), thread_id,
+                        !newest_inclusive.has_value(), presenter_.ViaNodeLabels());
   agent_.DecorateAiImageRows(rows, thread_id);
-  MarkReadNewsItems(rows, thread_id, news_texts);
+  news_.MarkReadItems(rows, thread_id, news_texts);
   ArmSendMarkRedraw(next_mark_change);
   TellResentTurnedRed(thread_id, red_ids);
   row_build_ns_ +=
@@ -5235,7 +2158,7 @@ void ChatController::ApplySendMarkTap(const std::string& thread_id, const std::s
            session = messaging_session_](const bool ok) {
             // The answer of a dialog from before a lock / unlock belongs to no session now.
             if (ok && messaging_ready_ && session == messaging_session_) {
-              send_fix_.UpdateTheirCard(thread_id, message_id, contact_id, resendable);
+              upkeep_.SendFix().UpdateTheirCard(thread_id, message_id, contact_id, resendable);
             }
           },
           dialog.ok_label);
@@ -5248,7 +2171,7 @@ void ChatController::ApplySendMarkTap(const std::string& thread_id, const std::s
           [this, thread_id, message_id, resendable = tap.resendable, session = messaging_session_](const bool ok) {
             if (ok && messaging_ready_ && session == messaging_session_) {
               // B216's action: it waits for an automatic renewal in flight (RunWhenRegistrationIdle) itself.
-              send_fix_.UpdateMyCard(thread_id, message_id, resendable);
+              upkeep_.SendFix().UpdateMyCard(thread_id, message_id, resendable);
             }
           },
           dialog.ok_label);
@@ -5363,288 +2286,22 @@ void ChatController::OpenContactCard(const std::string& message_id) {
   card_flow_->OpenCard(message_id);
 }
 
-void ChatController::OpenPicture(const std::string& message_id) {
-  if (!messaging_ready_ || !facade_ || message_id.empty() || opening_message_ids_.count(message_id) != 0) {
-    return;
-  }
-  // An AI question's picture: its stored copy opens in the same system viewer (the chat's picture path below finds a
-  // received or sent attachment, which an AI question is not).
-  if (InAiComposerContext() && agent_.OpenAiPicture(message_id)) {
-    return;
-  }
-  // A spinner in this frame (B203: no picture under it, the bubble only has the small preview); the system viewer
-  // opens over it with the full picture, which OpenAttachment finds from the message.
-  if (shell_feedback_.mount_photo_preview && photo_preview_.Begin(message_id)) {
-    shell_feedback_.mount_photo_preview(PhotoPreviewRml());
-  }
-  OpenAttachment(message_id);
+void ChatController::SendsScrollToLatest() {
+  scroller_.RequestScrollToLatest();
 }
 
-namespace {
-
-std::optional<DrawnAttachment> DescribeDrawnAttachment(const ThreadMessage& message,
-                                                       const TranscriptAttachmentView& view, const bool voice_bubbles,
-                                                       const int voice_max_seconds) {
-  auto fields = ChatPayloadCodec::DecodeAttachmentJson(message.payload_json);
-  if (!fields) {
-    return std::nullopt;
-  }
-  DrawnAttachment drawn;
-  drawn.kind = KindOfAttachment(fields->mime, fields->filename, fields->byte_length, voice_max_seconds, voice_bubbles);
-  drawn.ready = view.state == AttachmentDownloadState::Ready;
-  drawn.mime = fields->mime;
-  drawn.suggested_name = SuggestedSaveName(fields->filename, fields->mime);
-  return drawn;
-}
-
-} // namespace
-
-void ChatController::RememberDrawnAttachment(const ThreadMessage& message, const TranscriptAttachmentView& view,
-                                             const bool voice_bubbles, const int voice_max_seconds) {
-  if (auto drawn = DescribeDrawnAttachment(message, view, voice_bubbles, voice_max_seconds)) {
-    drawn_attachments_[message.id] = std::move(*drawn);
+void ChatController::SendsVoiceRefresh() {
+  if (voice_) {
+    voice_->Refresh();
   }
 }
 
-std::optional<DrawnAttachment> ChatController::LookUpAttachment(const std::string& message_id) {
-  if (!facade_) {
-    return std::nullopt;
-  }
-  const auto message = facade_->GetMessage(ActiveThreadId(), message_id);
-  const TranscriptFacts facts = facade_->TranscriptFactsFor();
-  if (!message || !*message || !facts.attachment) {
-    return std::nullopt;
-  }
-  return DescribeDrawnAttachment(**message, facts.attachment(**message), VoicePlaybackSupported(),
-                                 facade_->CurrentAttachmentLimits().voice_max_seconds);
+ui::Element* ChatController::SendsPageRoot() const {
+  return page_.HasDocument() ? static_cast<ui::Element*>(page_.Document()) : nullptr;
 }
 
-std::optional<DrawnAttachment> ChatController::DrawnAttachmentOf(const std::string& message_id) const {
-  if (drawn_attachments_thread_.empty() || drawn_attachments_thread_ != ActiveThreadId()) {
-    return std::nullopt;
-  }
-  const auto found = drawn_attachments_.find(message_id);
-  return found == drawn_attachments_.end() ? std::nullopt : std::optional<DrawnAttachment>(found->second);
-}
-
-void ChatController::TapAttachment(const std::string& message_id) {
-  if (!messaging_ready_ || !facade_ || message_id.empty()) {
-    return;
-  }
-  const std::optional<DrawnAttachment> drawn = DrawnAttachmentOf(message_id);
-  if (!drawn) {
-    OpenAttachment(message_id); // not drawn (chat just switched): nothing is known to decide with, as before
-    return;
-  }
-  switch (DecideAttachmentTap(CurrentAttachmentLayout(), drawn->kind, drawn->ready, voice_playback_->PlaysFiles(),
-                              save_flow_->Busy())) {
-    case AttachmentTap::Open:
-    case AttachmentTap::PlayInApp: // a sound card drawn as a file row: today's path, never a save dialog
-      OpenAttachment(message_id);
-      return;
-    case AttachmentTap::Save:
-      SaveAttachmentAs(message_id);
-      return;
-    case AttachmentTap::NotReady:
-      UserFeedback::Fail(ViewText("chat.attachment.not_ready"));
-      return;
-    case AttachmentTap::Ignore:
-      return;
-  }
-}
-
-void ChatController::SaveAttachmentAs(const std::string& message_id) {
-  if (!messaging_ready_ || !facade_ || message_id.empty()) {
-    return;
-  }
-  std::optional<DrawnAttachment> drawn = DrawnAttachmentOf(message_id);
-  if (!drawn) {
-    drawn = LookUpAttachment(message_id); // not drawn (chat just switched): look this one message up, assume nothing
-  }
-  if (!drawn) {
-    return; // no such attachment any more
-  }
-  (void)save_flow_->Begin(ActiveThreadId(), message_id, drawn->suggested_name, drawn->ready);
-}
-
-void ChatController::ShareAttachment(const std::string& message_id, const ui::Vector2i position) {
-  if (!messaging_ready_ || !facade_ || message_id.empty()) {
-    return;
-  }
-  std::optional<DrawnAttachment> drawn = DrawnAttachmentOf(message_id);
-  if (!drawn) {
-    drawn = LookUpAttachment(message_id); // not drawn (chat just switched): look this one message up, assume nothing
-  }
-  if (!drawn) {
-    return; // no such attachment any more
-  }
-  (void)share_flow_->Begin(ActiveThreadId(), message_id, drawn->mime, drawn->ready, position.x, position.y);
-}
-
-void ChatController::OpenAttachment(const std::string& message_id) {
-  if (!messaging_ready_ || !facade_ || message_id.empty()) {
-    return;
-  }
-  // Once: a second tap while the first is still making the file does nothing.
-  if (!opening_message_ids_.insert(message_id).second) {
-    return;
-  }
-  const std::string thread_id = ActiveThreadId();
-  const auto tapped = std::chrono::steady_clock::now();
-  // The lookup, the decrypt of a stored copy and the checks are blocking work: off the UI thread.
-  AppRuntime::PostWorkerNormal([this, thread_id, message_id, tapped]() {
-    const auto ms_since = [](const std::chrono::steady_clock::time_point from) {
-      return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - from).count();
-    };
-    const auto info = facade_->AttachmentInfoForMessage(thread_id, message_id);
-    const int64_t lookup_ms = ms_since(tapped);
-    const bool is_video = info && IsAttachmentVideoMime(info->mime);
-    if (info && OpenShowsOpeningToast(/*picture_preview=*/false, info->byte_length)) {
-      AppRuntime::PostUI([this, message_id]() {
-        if (opening_message_ids_.count(message_id) != 0 && !photo_preview_.Up()) {
-          UserFeedback::Ok(ViewText("chat.attachment.opening")); // decrypting a large file takes a moment
-        }
-      });
-    }
-    bool made_view = false;
-    auto path = facade_->AttachmentOpenPathForMessage(thread_id, message_id, &made_view);
-    const bool needs_confirm = path && facade_->AttachmentOpenNeedsConfirmForMessage(thread_id, message_id);
-    // The open path carries the sender's name, so its extension types a sound file sent as octet-stream too.
-    const bool is_sound = info && path && IsAudioFileAttachment(info->mime, *path);
-    const int64_t worker_ms = ms_since(tapped);
-    AppRuntime::PostUI([this, thread_id, message_id, is_video, is_sound, made_view, tapped, lookup_ms, worker_ms,
-                        path = std::move(path), needs_confirm]() {
-      opening_message_ids_.erase(message_id);
-      // Result in (ready or not): the preview goes, on the next frame so the viewer is already presenting.
-      const bool clear_preview = photo_preview_.Finish(message_id);
-      const auto dismiss_preview = [this, clear_preview]() {
-        if (clear_preview && shell_feedback_.mount_photo_preview) {
-          AppRuntime::PostUI([this]() { shell_feedback_.mount_photo_preview(std::string()); });
-        }
-      };
-      if (!path) {
-        dismiss_preview();
-        UserFeedback::Fail(ViewText("chat.attachment.not_ready"));
-        return;
-      }
-      if (made_view) {
-        SyncDisplayFromThread(); // the card now has its view (a large video, its poster)
-      }
-      const auto open_file = [path = *path, is_video, dismiss_preview, needs_confirm]() {
-        const bool opened = PlatformOpenFile(path);
-        if (!needs_confirm) {
-          dismiss_preview(); // a confirmed open already dismissed it before the question
-        }
-        if (!opened) {
-          // A video this device has no player for (an iPhone's HEVC .mov on an Android phone or a Windows PC,
-          // a codec the system lacks): say so plainly instead of a generic failure.
-          UserFeedback::Fail(ViewText(is_video ? "chat.attachment.video_unplayable" : "chat.attachment.open_failed"));
-        }
-      };
-      log().info
-          << "Attachment tap: lookup " << lookup_ms << " ms, worker " << worker_ms << " ms, to open call "
-          << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - tapped).count()
-          << " ms" << (made_view ? " (made view)" : "");
-      if (is_sound) {
-        // A sound file reaches the system preview only when its card was not drawn as the in-app player (#111).
-        log().info << "sound attachment tap: route=system-preview reason="
-                   << (voice_playback_->PlaysFiles() ? "card drawn as a file (not ready when drawn)"
-                                                     : "no in-app player on this platform");
-      }
-      if (needs_confirm) {
-        dismiss_preview();
-        ShowConfirm(ViewText("chat.attachment.open_confirm_title"), ViewText("chat.attachment.open_confirm_body"),
-                    [open_file](const bool ok) {
-                      if (ok) {
-                        open_file();
-                      }
-                    });
-        return;
-      }
-      open_file();
-    });
-  });
-}
-
-void ChatController::RetryAttachmentDownload(const std::string& message_id) {
-  if (!messaging_ready_ || !facade_ || message_id.empty()) {
-    return;
-  }
-  retried_downloads_.insert(message_id);
-  log().info << "attachment retry: tapped";
-  facade_->RetryAttachmentDownload(ActiveThreadId(), message_id);
-  ShowDownloadCard(message_id);
-}
-
-void ChatController::DownloadAttachment(const std::string& message_id) {
-  if (!messaging_ready_ || !facade_ || message_id.empty()) {
-    return;
-  }
-  facade_->RequestAttachmentDownload(ActiveThreadId(), message_id);
-  ShowDownloadCard(message_id);
-}
-
-void ChatController::CancelAttachmentDownload(const std::string& message_id) {
-  if (!messaging_ready_ || !facade_ || message_id.empty()) {
-    return;
-  }
-  facade_->CancelAttachmentDownload(ActiveThreadId(), message_id);
-  ShowDownloadCard(message_id);
-}
-
-std::optional<DownloadRings::CardState> ChatController::DownloadCardState(const std::string& message_id) {
-  if (!facade_) {
-    return std::nullopt;
-  }
-  auto message = facade_->GetMessage(ActiveThreadId(), message_id); // the one message, not the transcript
-  const TranscriptFacts facts = facade_->TranscriptFactsFor();
-  if (!message || !*message || !facts.attachment) {
-    return std::nullopt;
-  }
-  const TranscriptAttachmentView view = facts.attachment(**message);
-  const std::optional<AttachmentFetch> fetch = NotReadyCardFetch(view.state);
-  DownloadRings::CardState card{fetch.value_or(AttachmentFetch::Failed), view.download_percent};
-  if (view.state == AttachmentDownloadState::Ready) {
-    retried_downloads_.erase(message_id);
-  } else if (retried_downloads_.count(message_id) != 0) {
-    // After a Retry a failed card says why, so it never looks as it did before the tap.
-    RetryFacts retry;
-    retry.retried = true;
-    retry.failed = view.state == AttachmentDownloadState::Failed;
-    retry.device_offline = facade_->DeviceOffline();
-    const auto fields = ChatPayloadCodec::DecodeAttachmentJson((*message)->payload_json);
-    retry.has_server_copy = !fields || !fields->url.empty(); // undecodable: no claim about the sender
-    const RetryNote note = DecideRetryNote(retry);
-    if (const char* key = RetryNoteKey(note)) {
-      card.note_key = key;
-      log().info << "attachment retry: not downloaded, reason=" << RetryNoteWord(note);
-    }
-  }
-  if (!fetch) {
-    return std::nullopt; // no not-ready card shows this state
-  }
-  return card;
-}
-
-void ChatController::ShowDownloadCard(const std::string& message_id) {
-  // Called from a tap handler, i.e. inside the click's dispatch, and the tapped button lives in the markup the redraw
-  // replaces: drawing here frees the button's data-event controller while it still runs (a use-after-free). So only
-  // note the tap; the posted task runs in the same loop turn once ProcessEvents has returned (Application::Run:
-  // ProcessEvents, RunUITasks, then layout and the frame), so the card still changes before the next frame is drawn.
-  if (!download_rings_.NoteTapped(message_id)) {
-    return; // a draw is already posted for this dispatch
-  }
-  AppRuntime::PostUI([this, alive = std::weak_ptr<int>(chat_window_alive_)]() {
-    if (!alive.lock()) {
-      return; // the controller is gone
-    }
-    // Not showing (or no document): the notes are dropped, the rows are drawn from the true state when the chat is shown.
-    const bool showing = messaging_ready_ && ChatShowing() && page_.HasDocument();
-    // A tap shows its result on its own card(s) now, whatever the full sync does and whenever it comes (the state change
-    // still reaches it: it draws the rows from the true state and RedrawCards then makes sure of this card).
-    (void)download_rings_.ShowNoted(showing ? page_.Document() : nullptr,
-                                    [this](const std::string& id) { return DownloadCardState(id); });
-  });
+ui::Element* ChatController::ShownChatRoot() const {
+  return messaging_ready_ && ChatShowing() && page_.HasDocument() ? page_.Document() : nullptr;
 }
 
 void ChatController::UpdatePeerLinkChrome() {
@@ -5655,13 +2312,7 @@ void ChatController::UpdatePeerLinkChrome() {
 }
 
 void ChatController::ResetChatPanelState() {
-  attachment_thread_.clear();
-  chat_.attachment_uploading = false;
-  chat_.attachment_failed = false;
-  chat_.attachment_status = "";
-  failed_record_id_.clear();
-  pending_chip_thread_.clear();
-  chat_.attachment_draft_name = "";
+  sends_.ResetPanel();
   chrome_.ResetPanelState();
   SyncComposerInputState();
 }
@@ -5680,7 +2331,7 @@ void ChatController::SyncDisplayFromThread() {
   }
   Roe<Thread> active = facade_ ? facade_->GetActiveThread() : Roe<Thread>::error(Error("no chat port"));
   if (!active) {
-    CloseSearch(); // no chat open (Home, or the chat was closed)
+    search_.Close(); // no chat open (Home, or the chat was closed)
     chrome_.ResetPanelState();
     agent_.RefreshBusyForActiveThread();
     SyncDraftOwner();
@@ -5715,31 +2366,9 @@ void ChatController::SyncDisplayFromThread() {
   chat_.use_messages_layout = true;
 
   scroller_.EndDisplaySync(thread_changed, prev_tail_id, prev_count);
-  if (search_.view().open) {
-    if (thread_changed || thread_id != search_thread_) {
-      CloseSearch();
-    } else {
-      // Messages added or removed (not a redraw): in the rows shown, or at the chat's end when the rows shown are
-      // older history.
-      const std::string tail =
-          chat_.messages.empty() ? std::string() : std::string(chat_.messages.back().message_id.c_str());
-      bool changed = tail != prev_tail_id || chat_.messages.size() != prev_count;
-      if (changed) {
-        if (!scroller_.LoadedMaxDisplayOrder()) {
-          search_thread_tail_ = tail; // the rows shown end at the chat's end
-        }
-      } else if (auto newest = facade_->GetMessagesPage(thread_id, std::nullopt, 1); newest && !newest->empty()) {
-        // The rows shown did not change; they may be older history: has the chat's end moved?
-        changed = newest->back().id != search_thread_tail_;
-        search_thread_tail_ = newest->back().id;
-      }
-      if (changed) {
-        OnSearchMessagesChanged();
-      }
-    }
-  }
+  search_.OnRowsSynced(thread_changed, thread_id, prev_tail_id, prev_count, !scroller_.LoadedMaxDisplayOrder());
   // Last, after everything that counts rows or reads the tail: the picture being sent, at the end of its chat.
-  if (pending_uploads_.KeepAtTail(chat_.messages, thread_id, !scroller_.LoadedMaxDisplayOrder())) {
+  if (sends_.Rows().KeepAtTail(chat_.messages, thread_id, !scroller_.LoadedMaxDisplayOrder())) {
     chat_.has_turns = true;
   }
   agent_.RefreshBusyForActiveThread(); // "thinking", the stop key and a queued bubble follow the open thread
@@ -5761,8 +2390,8 @@ void ChatController::SyncDisplayFromThread() {
     // chat.previews: from the open (the sync started then) until the placeholders drawn now have their previews.
     previews_probe_.Start(PicturePlaceholderHashes(chat_.messages), sync_started, UiFrameStats::SlowFrames());
   }
-  SyncPictureTextures();          // rows gone (deleted, another chat, trimmed): their pictures' textures go
-  download_rings_.FullSyncDone(); // rings drawn directly since the last sync are drawn again after the layout
+  SyncPictureTextures();     // rows gone (deleted, another chat, trimmed): their pictures' textures go
+  downloads_.FullSyncDone(); // rings drawn directly since the last sync are drawn again after the layout
   if (sync_ms >= kSlowDisplaySyncMs) {
     ChatSyncSlowLine({.ms = static_cast<int64_t>(sync_ms),
                       .backfill_ms = backfill_ms,
@@ -5806,283 +2435,10 @@ void ChatController::OpenChatLinkIn(const std::string& thread_id, const std::str
     return;
   }
   if (link->news && news_reader) {
-    OpenNewsReader(thread_id, entry_id, *links, *link);
+    news_.Open(thread_id, entry_id, *links, *link);
     return;
   }
   OpenTrustedUrl(link->url); // chat_links_ holds the AI assistant's answers only (articles, sources)
-}
-
-void ChatController::OpenNewsReader(const std::string& thread_id, const std::string& entry_id,
-                                    const std::vector<MarkdownLink>& links, const MarkdownLink& tapped) {
-  if (!messaging_ready_ || !facade_ || !shell_navigation_.push_layer) {
-    return;
-  }
-  if (news_reader_layer_ < 0 && flow_coordinator_.is_modal_active && flow_coordinator_.is_modal_active()) {
-    return; // another modal panel holds the modal slot (Escape / Back): the reader waits for it to close
-  }
-  NewsReaderOpen reader;
-  reader.thread_id = thread_id;
-  for (const MarkdownLink& item : NewsItemsOf(links)) {
-    if (item.news_ordinal == tapped.news_ordinal) {
-      reader.index = reader.items.size();
-    }
-    reader.items.push_back({item.url, item.label});
-  }
-  if (reader.items.empty()) {
-    return;
-  }
-  if (reader.items.size() == 1) {
-    // A news pick: its link says "View details"; the title is the pick's own headline.
-    auto message = facade_->GetMessage(thread_id, entry_id);
-    reader.items[0].title = NewsPickTitle(message && *message ? (*message)->text : std::string(), reader.items[0].url);
-  }
-  const size_t index = reader.index;
-  news_reader_ = std::move(reader);
-  ShowNewsItem(index);
-  if (!news_reader_ || news_reader_layer_ >= 0) {
-    return; // "wait for this answer" (the sheet does not open), or the sheet is already up
-  }
-  PaneSpec spec;
-  spec.key = "news_reader";
-  spec.rml_path = "news_reader"; // a key, so the wide window mounts news_reader_wide
-  spec.page_sheet = true;
-  spec.modal = true; // the desktop panel blocks the whole window (phones: the page sheet above)
-  news_reader_layer_ = shell_navigation_.push_layer(spec);
-  if (news_reader_layer_ < 0) {
-    news_reader_.reset(); // no sheet: a read that started goes on and is stored, the reader state goes
-    ApplyNewsReader();
-    return;
-  }
-  if (flow_coordinator_.begin_modal) {
-    // Closed by a swipe, its X or a notification tap: the read goes on and is stored; only the sheet goes.
-    flow_coordinator_.begin_modal(news_reader_layer_, {}, [this]() {
-      news_reader_layer_ = -1;
-      news_reader_.reset();
-      ApplyNewsReader();
-    });
-  }
-}
-
-void ChatController::ShowNewsItem(const size_t index, const bool retry) {
-  if (!news_reader_ || index >= news_reader_->items.size()) {
-    return;
-  }
-  const std::string thread_id = news_reader_->thread_id;
-  const NewsItem item = news_reader_->items[index];
-  const auto reading = news_reading_url_.find(thread_id);
-  switch (DecideNewsTapFor(NewsReadsOf(thread_id), item.url,
-                           reading == news_reading_url_.end() ? std::string() : reading->second,
-                           agent_.NewsReadMustWait(thread_id))) {
-    case NewsTap::Wait:
-      ShowToast(ViewText("chat.news.wait")); // nothing is asked; an open sheet stays on the item it shows
-      if (news_reader_layer_ < 0) {
-        news_reader_.reset(); // never opened
-      }
-      return;
-    case NewsTap::StartRead:
-      if (agent_.StartNewsRead(thread_id,
-                               NewsReadRequestText(item.url, LocalizationService::Instance().ResolvedLanguage()),
-                               item.title, retry) != SubmitOutcome::Started) {
-        ShowToast(ViewText("chat.news.wait"));
-        if (news_reader_layer_ < 0) {
-          news_reader_.reset(); // never opened
-        }
-        return;
-      }
-      news_reading_url_[thread_id] = item.url;
-      break;
-    case NewsTap::ShowStored:
-    case NewsTap::ShowReading:
-      break;
-  }
-  news_reader_->index = index;
-  ApplyNewsReader();
-}
-
-void ChatController::StepNewsReader(const int step) {
-  if (!news_reader_ || !chat_.news_reader_has_nav) {
-    return;
-  }
-  if ((step < 0 && !chat_.news_reader_can_prev) || (step > 0 && !chat_.news_reader_can_next)) {
-    return;
-  }
-  ShowNewsItem(step < 0 ? news_reader_->index - 1 : news_reader_->index + 1);
-}
-
-void ChatController::RetryNewsItem() {
-  if (!news_reader_ || !chat_.news_reader_can_retry) {
-    return;
-  }
-  if (!NewsRetryTakesTap(news_failed_since_, std::chrono::steady_clock::now())) {
-    log().debug << "news retry tap ignored: the failure showed less than 1 s ago";
-    return;
-  }
-  // The decision a tap on an unread item takes: read it now, or the "wait" pill (nothing asked, the sheet stays).
-  ShowNewsItem(news_reader_->index, /*retry=*/true);
-}
-
-void ChatController::OpenNewsOriginal() {
-  if (!news_reader_ || news_reader_->index >= news_reader_->items.size()) {
-    return;
-  }
-  OpenTrustedUrl(news_reader_->items[news_reader_->index].url); // a news item of the AI assistant's own answer
-}
-
-void ChatController::CloseNewsReader() {
-  news_reader_.reset();
-  if (news_reader_layer_ >= 0) {
-    const int layer = news_reader_layer_;
-    news_reader_layer_ = -1;
-    if (flow_coordinator_.end_modal) {
-      flow_coordinator_.end_modal();
-    }
-    if (shell_navigation_.close_layer) {
-      shell_navigation_.close_layer(layer);
-    }
-  }
-  ApplyNewsReader();
-}
-
-void ChatController::ApplyNewsReader() {
-  const bool was_failed = chat_.news_reader_failed;
-  chat_.news_reader_title = "";
-  chat_.news_reader_translated = false;
-  chat_.news_reader_loading = false;
-  chat_.news_reader_failed = false;
-  chat_.news_reader_can_retry = false;
-  chat_.news_reader_body_rml = ""; // the digest is bound only while it shows (and never kept under a lock)
-  chat_.news_reader_has_nav = false;
-  chat_.news_reader_can_prev = false;
-  chat_.news_reader_can_next = false;
-  if (news_reader_ && news_reader_->index < news_reader_->items.size()) {
-    const NewsItem& item = news_reader_->items[news_reader_->index];
-    chat_.news_reader_title = item.title.c_str();
-    const auto reading = news_reading_url_.find(news_reader_->thread_id);
-    const auto stream = news_streams_.find(news_reader_->thread_id);
-    const NewsReaderShows shows =
-        NewsReaderShowsFor(NewsReadsOf(news_reader_->thread_id), item.url,
-                           reading == news_reading_url_.end() ? std::string() : reading->second,
-                           stream == news_streams_.end() ? std::string_view() : std::string_view(stream->second.text));
-    if (stream != news_streams_.end()) {
-      stream->second.Drawn(std::chrono::steady_clock::now()); // the sheet is up to date with this read
-    }
-    // The digest is untrusted web text: nothing in it is tappable ("Open original" is the way to the article). The
-    // text a read streams is shown the same way, and replaced by the stored digest (done's text) when the read ends.
-    if (shows.digest) {
-      chat_.news_reader_body_rml = MarkdownToRml(shows.digest->text, MarkdownOptions{.links = false}).rml.c_str();
-    } else if (!shows.partial.empty()) {
-      chat_.news_reader_body_rml = MarkdownToRml(shows.partial, MarkdownOptions{.links = false}).rml.c_str();
-    }
-    chat_.news_reader_translated = shows.translated;
-    chat_.news_reader_loading = shows.loading;
-    chat_.news_reader_failed = shows.failed;
-    chat_.news_reader_can_retry = shows.can_retry;
-    const NewsNav nav = NewsNavFor(news_reader_->index, news_reader_->items.size(), shows.reading);
-    chat_.news_reader_has_nav = nav.shown;
-    chat_.news_reader_can_prev = nav.can_prev;
-    chat_.news_reader_can_next = nav.can_next;
-  }
-  if (!chat_.news_reader_failed) {
-    news_failed_since_.reset();
-  } else if (!was_failed || !news_failed_since_) {
-    news_failed_since_ = std::chrono::steady_clock::now(); // "Try again" takes taps 1 s from now
-  }
-  for (const char* field : {"news_reader_title", "news_reader_translated", "news_reader_loading", "news_reader_failed",
-                            "news_reader_can_retry", "news_reader_body_rml", "news_reader_has_nav",
-                            "news_reader_can_prev", "news_reader_can_next"}) {
-    DataModelHost::Instance().Dirty("chat", field);
-  }
-}
-
-const NewsReads& ChatController::NewsReadsOf(const std::string& thread_id) {
-  static const NewsReads kNone;
-  auto found = news_reads_.find(thread_id);
-  if (found != news_reads_.end()) {
-    return found->second;
-  }
-  if (!messaging_ready_ || !facade_ || !MessagingReady() || thread_id.empty()) {
-    return kNone; // locked or not set up: nothing is read, and nothing is remembered as "none read"
-  }
-  // Once per chat (until it is locked, cleared or deleted): only its hidden news rows are read and decrypted.
-  auto rows = facade_->GetMessagesByGeneration(thread_id, {kNewsRequestGeneration, kNewsDigestGeneration,
-                                                           kNewsDigestTranslatedGeneration, kNewsFailedGeneration});
-  if (!rows) {
-    return kNone;
-  }
-  return news_reads_.emplace(thread_id, ScanNewsReads(*rows)).first->second;
-}
-
-void ChatController::MarkReadNewsItems(std::vector<MessageDisplayRow>& rows, const std::string& thread_id,
-                                       const std::map<std::string, std::string>& news_texts) {
-  if (thread_id.empty() || news_texts.empty()) {
-    return;
-  }
-  const NewsReads& reads = NewsReadsOf(thread_id);
-  if (reads.digests.empty()) {
-    return;
-  }
-  for (MessageDisplayRow& row : rows) {
-    const auto text = news_texts.find(row.message_id.c_str());
-    if (text == news_texts.end()) {
-      continue;
-    }
-    // The link table the click uses when it is known; else parsed from the stored text (a bubble drawn with news
-    // items was stored as one; only the class changes here, a click still goes through ChatLinksOf).
-    const auto cached = chat_links_.find(text->first);
-    const std::vector<MarkdownLink> parsed =
-        cached == chat_links_.end() ? RecoverChatLinks(text->second, /*news_links=*/true) : std::vector<MarkdownLink>{};
-    const std::vector<MarkdownLink>& links = cached == chat_links_.end() ? parsed : cached->second;
-    row.content_rml = MarkNewsLinksRead(std::string(row.content_rml.c_str()), links, [&reads](const std::string& url) {
-                        return reads.IsRead(url);
-                      }).c_str();
-  }
-}
-
-void ChatController::OnNewsReadText(const std::string& thread_id, const std::string& text_so_far) {
-  if (news_reading_url_.count(thread_id) == 0) {
-    return; // no read of this screen runs there (it ended, or the chat was deleted)
-  }
-  news_streams_[thread_id].Grow(text_so_far);
-  DrawNewsStream();
-}
-
-void ChatController::DrawNewsStream() {
-  if (!news_reader_) {
-    return; // the sheet is closed: the text gathers, and shows when it opens on that item again
-  }
-  const auto stream = news_streams_.find(news_reader_->thread_id);
-  if (stream != news_streams_.end() && stream->second.DrawDue(std::chrono::steady_clock::now())) {
-    ApplyNewsReader();
-  }
-}
-
-void ChatController::OnNewsReadEnded(const std::string& thread_id) {
-  const auto reading = news_reading_url_.find(thread_id);
-  if (reading == news_reading_url_.end()) {
-    return;
-  }
-  news_reading_url_.erase(reading);
-  // What was streamed is never kept: the stored answer (done's text, or none) is what the reader shows now.
-  news_streams_.erase(thread_id);
-  // What the read stored is among the newest rows (its request, then the answer): added to what the chat has read,
-  // with no rescan. A failed read adds nothing (the item stays unread).
-  if (const auto known = news_reads_.find(thread_id); known != news_reads_.end() && facade_ && MessagingReady()) {
-    constexpr size_t kTurnRows = 8;
-    if (auto newest = facade_->GetMessagesPage(thread_id, std::nullopt, kTurnRows)) {
-      for (auto& [url, digest] : ScanNewsReads(*newest).digests) {
-        known->second.digests.insert_or_assign(url, std::move(digest));
-      }
-    } else {
-      news_reads_.erase(known); // read again when next needed
-    }
-  }
-  if (news_reader_ && news_reader_->thread_id == thread_id) {
-    ApplyNewsReader(); // the digest, or the fixed "couldn't get the article text" line
-  }
-  if (thread_id == ActiveThreadId()) {
-    SyncDisplayFromThread(); // the item turns grey in its list ...
-    DirtyChatTurns();        // ... drawn now, also with the sheet closed (nothing else redraws the rows then)
-  }
 }
 
 bool ChatController::MessageFromAssistant(const std::string& thread_id, const std::string& entry_id) {
@@ -6231,11 +2587,7 @@ void ChatController::HandleLocalActionIn(const std::string& thread_id, const std
                       contacts_notify_.refresh();
                     }
                     if (!ActiveThreadId().empty()) {
-                      ShellSelectNavTabToOpen(NavTab::Sessions);
-                      ShellSetPrimaryPane("chat");
-                      if (ChromeSnapshot().layout_mode == LayoutMode::Compact) {
-                        ShellOpenCompactChat();
-                      }
+                      RouteToHeldChat(ActiveThreadId());
                     }
                     NotifySurfaceChanged();
                   });
@@ -6272,11 +2624,7 @@ void ChatController::HandleLocalActionIn(const std::string& thread_id, const std
         contacts_notify_.refresh();
       }
       if (!ActiveThreadId().empty()) {
-        ShellSelectNavTabToOpen(NavTab::Sessions);
-        ShellSetPrimaryPane("chat");
-        if (ChromeSnapshot().layout_mode == LayoutMode::Compact) {
-          ShellOpenCompactChat();
-        }
+        RouteToHeldChat(ActiveThreadId());
       }
     });
     return;
@@ -6379,7 +2727,7 @@ void ChatController::RegisterNewsReaderKeys() {
         .key = ui::Input::KI_TAB,
         .required_modifiers = backwards ? ui::Input::KM_SHIFT : 0,
         .forbidden_modifiers = backwards ? 0 : ui::Input::KM_SHIFT,
-        .when = [this](ui::Context*) { return news_reader_layer_ >= 0; },
+        .when = [this](ui::Context*) { return news_.IsUp(); },
         .action = [this, backwards]() { return !CycleNewsReaderFocus(backwards); },
         .priority = 80, // before the mention picker's Tab and the page's own tabbing
     });
@@ -6405,13 +2753,33 @@ void ChatController::RegisterMentionPickerKeys() {
   }
 }
 
+bool ChatController::NoAiModel() const {
+  return !kUiDemoBuild && !agent_.UseLlm();
+}
+
+bool ChatController::DemoAnswersLocally() const {
+  return kUiDemoBuild && !agent_.UseLlm();
+}
+
 bool ChatController::ComposerSendAllowed(const std::string& text) {
-  if (!messaging_ready_ || !facade_ || !facade_->HasRouter() ||
-      (ChromeSnapshot().nav_tab == NavTab::Home && !AiConversationOpenBesideList(ChromeSnapshot()))) {
+  if (!messaging_ready_ || !facade_ || !facade_->HasRouter()) {
+    return true; // SendUserText decides once messaging is up
+  }
+  // No AI model: a question for the AI stays in the composer and the hint says where to set one up.
+  const bool no_model = NoAiModel();
+  if (ChromeSnapshot().nav_tab == NavTab::Home && !AiConversationOpenBesideList(ChromeSnapshot())) {
+    if (no_model) {
+      agent_.RefreshLlmSetupBanner();
+      return false;
+    }
     return true; // a Home question opens its own thread; SendUserText decides there
   }
   const std::string thread_id = ActiveThreadId();
-  const bool is_ai_send = !agent_.UseLlm() || facade_->ExpectsAgentWork(thread_id, text, std::nullopt);
+  const bool is_ai_send = DemoAnswersLocally() || facade_->ExpectsAgentWork(thread_id, text, std::nullopt);
+  if (is_ai_send && no_model) {
+    agent_.RefreshLlmSetupBanner();
+    return false;
+  }
   switch (DecideSend(is_ai_send, agent_.CanStart(thread_id), agent_.Busy().BusyIn(thread_id),
                      agent_.HasQueued(thread_id))) {
     case SendDecision::BlockedHere:
@@ -6450,7 +2818,7 @@ void ChatController::OnNewChat() {
   // A turn running in another thread keeps running: its answer lands in its own thread (B112).
   working_set_.ClearAll();
   widgets_.ClearAll();
-  ShellSetPrimaryPane("chat");
+  RouteToHeldChat(new_thread);
   focus_draft_after_sync_ = true;
   FinalizeThreadDisplay();
   NotifySurfaceChanged();
@@ -6528,10 +2896,7 @@ void ChatController::DeleteMessageForMe(const std::string& message_id) {
     ShowToast(AppError::Display(deleted.error()));
     return;
   }
-  if (search_.DropHit(message_id)) {
-    (void)search_.TakeJump(); // the count follows at once; the view stays where the user is
-    ApplySearchView();
-  }
+  search_.OnMessageDeleted(message_id);
   SyncDisplayFromThread(); // the rows lost one: the index is rebuilt (throttled)
   DirtyChatTurns();
   NotifySurfaceChanged();
@@ -6887,8 +3252,8 @@ void ChatController::OnViewportResized() {
 void ChatController::OnShellLayoutSynced() {
   // SyncLayout remounts the shell DOM and resets scroll offsets — re-arm follow-tail.
   scroller_.OnShellRemounted();
-  SyncHomeFavoriteSize(); // a turn or a resize changes the width the row divides
-  SyncAskAiSide();        // the layout changed: the top bar's Ask AI button is there on the wide layout only
+  home_.SyncFavoriteSize(); // a turn or a resize changes the width the row divides
+  SyncAskAiSide();          // the layout changed: the top bar's Ask AI button is there on the wide layout only
   if (!focus_draft_after_sync_) {
     return;
   }
@@ -6929,12 +3294,8 @@ bool ChatController::EnsureHomeOutboundSession(const std::string& chip_message) 
     log().warning << "Home: could not create an AI thread: " << created.error().message;
     return false;
   }
-  // The AI conversation stays on the AI page (Home): on the phone the chat overlay opens over it and Back returns to the
-  // AI list; in the wide layout it opens in the right column beside the AI list. Neither goes to the Chats list.
-  if (ChromeSnapshot().layout_mode != LayoutMode::Compact && ChromeSnapshot().nav_tab != NavTab::Home) {
-    ShellSelectNavTab(NavTab::Home);
-  }
-  ShellSetPrimaryPane("chat");
+  // The AI conversation stays on the AI page (Home), over or beside the AI list, and Back returns to that list.
+  RouteToHeldChat(ActiveThreadId());
   FinalizeThreadDisplay();
   NotifySurfaceChanged();
   return true;
@@ -6967,6 +3328,13 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
     }
   }
 
+  // No AI model: the app gives no AI answers (the hint says where to set one up). Checked before Home opens a thread.
+  if (NoAiModel() && SendStartsHomeConversation(ChromeSnapshot())) {
+    log().info << "Send ignored: no AI model is set up";
+    agent_.RefreshLlmSetupBanner();
+    return;
+  }
+
   bool home_thread_was_empty = false;
   // The composer on the PP 助手 page (the list, no chat overlay) starts a NEW conversation each send. Once a
   // conversation is open (the overlay), the same Home tab keeps sending into that thread — continue, don't re-create.
@@ -6982,12 +3350,12 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
   widgets_.ExpireOpenForms();
   DirtyChatTurns();
 
-  const bool use_mock_reply = !agent_.UseLlm();
-  bool expect_agent_work = use_mock_reply;
-  if (!expect_agent_work && messaging_ready_ && facade_ && facade_->HasRouter()) {
-    expect_agent_work = facade_->ExpectsAgentWork(ActiveThreadId(), trimmed, user_payload);
-  } else if (!expect_agent_work) {
-    expect_agent_work = true;
+  const bool expect_agent_work = DemoAnswersLocally() || !facade_ || !facade_->HasRouter() ||
+                                 facade_->ExpectsAgentWork(ActiveThreadId(), trimmed, user_payload);
+  if (expect_agent_work && NoAiModel()) {
+    log().info << "Send ignored: no AI model is set up";
+    agent_.RefreshLlmSetupBanner();
+    return;
   }
 
   // As many turns as the sessions allow: past that an AI send waits in the queue; a plain message always goes (B112).
@@ -7007,7 +3375,7 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
       return;
   }
 
-  // Peer relay send only needs messaging_ready; AI / Brief / mock turns need agent_cloud_ready.
+  // Peer relay send only needs messaging_ready; AI / Brief turns need agent_cloud_ready.
   if (expect_agent_work && !agent_.AgentCloudReady()) {
     // Right after launch (and after unlock applies the Brief key) the agent is reconfiguring for about a
     // second: hold the send and show that it is connecting, instead of dropping the tap.
@@ -7034,7 +3402,7 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
   UpdateSidebarPreview(trimmed);
   DirtyChatChrome();
 
-  if (!agent_.UseLlm()) {
+  if (DemoAnswersLocally()) {
     const std::string thread_id = ActiveThreadId();
     ThreadMessage user_message;
     user_message.id = util::GenerateUuid();
@@ -7046,43 +3414,31 @@ void ChatController::SendUserText(const std::string& text, std::optional<std::st
     (void)facade_->AppendMessage(user_message);
     SyncDisplayFromThread();
     DirtyChatTurns();
-    if constexpr (kUiDemoBuild) {
-      // The demo app: my message stays on the right and the answer comes from the other side, on the left. (The
-      // mock reply below is keyed to my message's id, so it was written over my message, as if I had sent it.)
-      std::optional<Thread> thread;
-      if (auto found = facade_->GetThread(thread_id); found && *found) {
-        thread = **found;
-      }
-      if (thread && thread->kind != ThreadKind::Ai && !thread->participant_contact_ids.empty()) {
-        ThreadMessage reply;
-        reply.id = util::GenerateUuid();
-        reply.thread_id = thread_id;
-        reply.sender_contact_id = thread->participant_contact_ids.front();
-        reply.text = DemoPeerReply(trimmed);
-        reply.timestamp = user_message.timestamp + 1;
-        reply.transport = MessageTransport::Relay;
-        reply.delivery = MessageDelivery::Relayed;
-        (void)facade_->AppendMessage(reply);
-        (void)facade_->UpdatePreview(thread_id, reply.text);
-        SyncDisplayFromThread();
-        SyncShellSessions();
-        DirtyChatTurns();
-        return;
-      }
-      // An AI chat: the mock answer as a new message from the assistant.
-      agent_.MarkAgentBusy(thread_id);
-      pending_reply_ = PendingReply{.entry_id = std::string(),
-                                    .thread_id = thread_id,
-                                    .output = MockAssistantRespond(trimmed),
-                                    .from_llm = false};
+    // The demo app has no network and no AI: my message stays on the right and the answer comes from the other side.
+    std::optional<Thread> thread;
+    if (auto found = facade_->GetThread(thread_id); found && *found) {
+      thread = **found;
+    }
+    if (thread && thread->kind != ThreadKind::Ai && !thread->participant_contact_ids.empty()) {
+      ThreadMessage reply;
+      reply.id = util::GenerateUuid();
+      reply.thread_id = thread_id;
+      reply.sender_contact_id = thread->participant_contact_ids.front();
+      reply.text = DemoPeerReply(trimmed);
+      reply.timestamp = user_message.timestamp + 1;
+      reply.transport = MessageTransport::Relay;
+      reply.delivery = MessageDelivery::Relayed;
+      (void)facade_->AppendMessage(reply);
+      (void)facade_->UpdatePreview(thread_id, reply.text);
+      SyncDisplayFromThread();
+      SyncShellSessions();
+      DirtyChatTurns();
       return;
     }
-    log().debug << "Using mock assistant response";
+    // An AI chat: the demo's sample answer as a new message from the assistant.
     agent_.MarkAgentBusy(thread_id);
-    pending_reply_ = PendingReply{.entry_id = user_message.id,
-                                  .thread_id = thread_id,
-                                  .output = MockAssistantRespond(trimmed),
-                                  .from_llm = false};
+    pending_reply_ = PendingReply{
+        .entry_id = std::string(), .thread_id = thread_id, .output = DemoAskAiAnswer(trimmed), .from_llm = false};
     return;
   }
 
@@ -7342,7 +3698,7 @@ ChatController::ComposerEscape ChatController::OnComposerEscape() {
     return ComposerEscape::Handled; // Esc cancels a recording (the composer is not focused during one)
   }
   if (chat_.search_open) {
-    CloseSearch(/*refocus_composer=*/true); // the search box has the focus, not the composer
+    search_.Close(/*refocus_composer=*/true); // the search box has the focus, not the composer
     return ComposerEscape::Handled;
   }
   if (!draft_input_.Focused()) {
@@ -7410,8 +3766,8 @@ void ChatController::WireMessagingBindings() {
     return;
   }
   messaging_ready_ = true;
-  SweepPastedFilesOnce();
-  recovery_phrase_present_.reset();
+  intake_.SweepPastedFilesOnce();
+  cards_.ForgetRecoveryPhrase();
   device_removed_.Check(); // still on the account's device list? (also listens for the next change)
   // A new session: results of tasks the last one sent off are dropped when they come back. A run still out keeps its
   // slot (one at a time); what is triggered below runs once more after it.
@@ -7579,9 +3935,7 @@ void ChatController::WireMessagingBindings() {
   {
     // Off the UI thread; the result is stored back on it (MessagingReadyTasks), with the expiry hint.
     StartupPhase phase("ChatController::WireMessagingBindings/MaybeAutoRenewRegistration");
-    if (ready_tasks_) {
-      ready_tasks_->RenewRegistration();
-    }
+    upkeep_.RenewRegistration();
   }
   // Always reload so Brief key from identity is applied after unlock (not only on renew).
   {
@@ -7639,10 +3993,10 @@ ChatActions ChatController::MakeChatActions() {
   a.send_suggestion_action = [this](const std::string& id) { SendSuggestionAction(id); };
   a.open_chat_link = [this](const std::string& entry_id, int link) { OpenChatLink(entry_id, link); };
   a.stop_turn = [this] { agent_.OnStopTurn(); };
-  a.news_reader_prev = [this] { StepNewsReader(-1); };
-  a.news_reader_next = [this] { StepNewsReader(1); };
-  a.news_reader_open_original = [this] { OpenNewsOriginal(); };
-  a.news_reader_retry = [this] { RetryNewsItem(); };
+  a.news_reader_prev = [this] { news_.Step(-1); };
+  a.news_reader_next = [this] { news_.Step(1); };
+  a.news_reader_open_original = [this] { news_.OpenOriginal(); };
+  a.news_reader_retry = [this] { news_.Retry(); };
   a.cancel_queued = [this] { CancelQueuedHere(); };
   a.toggle_reaction = [this](const std::string& message_id, const std::string& emoji) {
     if (IsPendingUploadRowId(message_id)) {
@@ -7683,7 +4037,7 @@ ChatActions ChatController::MakeChatActions() {
     }
   };
   a.open_emoji_insert = [this](const ui::Vector2i at) { menus_.OpenEmojiInsert(at); };
-  a.attach_file = [this](const MenuButton& button) { OnAttachFile(&button); };
+  a.attach_file = [this](const MenuButton& button) { pickers_.OnAttachFile(&button); };
   a.home_attach_menu = [this]() -> std::vector<ContextMenuAction> {
     if (!messaging_ready_ || !facade_ || chat_.composer_input_disabled || AttachmentBusy() ||
         !chat_.show_attach_button) {
@@ -7696,7 +4050,7 @@ ChatActions ChatController::MakeChatActions() {
     }
     return agent_.HomeAttachMenu();
   };
-  a.attach_capture = [this](const MenuButton& button) { OnAttachCapture(&button); };
+  a.attach_capture = [this](const MenuButton& button) { pickers_.OnAttachCapture(&button); };
   a.voice_mode_toggle = [this] { ToggleVoiceMode(); };
   // B236: in a held chat nothing is recorded at all; the pill says why on each press.
   a.voice_may_record = [this]() { return !RefuseSendWhileHeld(ActiveThreadId()); };
@@ -7731,10 +4085,10 @@ ChatActions ChatController::MakeChatActions() {
     }
     OnSendMarkTapped(message_id);
   };
-  a.cancel_picking = [this] { OnCancelPicking(); };
-  a.retry_attachment_send = [this](const std::string& id) { OnRetryAttachmentSend(id); };
-  a.discard_attachment_send = [this](const std::string& id) { OnDiscardAttachmentSend(id); };
-  a.cancel_attachment_send = [this](const std::string& id) { OnCancelAttachmentSend(id); };
+  a.cancel_picking = [this] { sends_.OnCancelPicking(); };
+  a.retry_attachment_send = [this](const std::string& id) { sends_.OnRetryAttachmentSend(id); };
+  a.discard_attachment_send = [this](const std::string& id) { sends_.OnDiscardAttachmentSend(id); };
+  a.cancel_attachment_send = [this](const std::string& id) { sends_.OnCancelAttachmentSend(id); };
   a.remove_image = [this] { agent_.DiscardPendingAiImage(); };
   a.cancel_quote_reply = [this] {
     if (chat_.editing_message) {
@@ -7782,37 +4136,43 @@ ChatActions ChatController::MakeChatActions() {
     if (IsPendingUploadRowId(message_id)) {
       return;
     }
-    TapAttachment(message_id);
+    opener_.Tap(message_id);
   };
   a.open_picture = [this](const std::string& message_id) {
     if (IsPendingUploadRowId(message_id)) {
       return;
     }
-    OpenPicture(message_id);
+    opener_.OpenPicture(message_id);
   };
   a.download_attachment = [this](const std::string& message_id) {
     if (IsPendingUploadRowId(message_id)) {
       return;
     }
-    DownloadAttachment(message_id);
+    downloads_.Download(message_id);
   };
   a.cancel_attachment_download = [this](const std::string& message_id) {
     if (IsPendingUploadRowId(message_id)) {
       return;
     }
-    CancelAttachmentDownload(message_id);
+    downloads_.Cancel(message_id);
   };
   a.retry_attachment = [this](const std::string& message_id) {
     if (IsPendingUploadRowId(message_id)) {
       return;
     }
-    RetryAttachmentDownload(message_id);
+    downloads_.Retry(message_id);
+  };
+  a.ask_for_file = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    downloads_.AskForFile(message_id);
   };
   a.clear_history = [this] { OnClearHistory(); };
   a.forget_memory = [this] { OnForgetMemory(); };
   a.open_search = [this] { OnOpenSearch(); };
   a.toggle_ask_ai_side = [this] { ToggleAskAiSide(); };
-  a.close_search = [this] { CloseSearch(/*refocus_composer=*/true); };
+  a.close_search = [this] { search_.Close(/*refocus_composer=*/true); };
   a.forward_tap = [this](const std::string& message_id) {
     if (!IsPendingUploadRowId(message_id)) {
       forward_flow_->Tap(message_id);
@@ -7820,9 +4180,9 @@ ChatActions ChatController::MakeChatActions() {
   };
   a.forward_cancel = [this] { forward_flow_->Cancel(); };
   a.forward_next = [this] { forward_flow_->Next(); };
-  a.search_query_changed = [this] { OnSearchQueryChanged(); };
-  a.search_older = [this] { OnSearchOlder(); };
-  a.search_newer = [this] { OnSearchNewer(); };
+  a.search_query_changed = [this] { search_.OnQueryChanged(); };
+  a.search_older = [this] { search_.Older(); };
+  a.search_newer = [this] { search_.Newer(); };
   a.open_thread_actions_menu = [this](const ui::Vector2i at) { menus_.OpenThreadActions(at); };
   a.start_call = [this](const ui::Vector2i at) { menus_.StartCall(at); };
   a.msg_bar_reply = [this](const ContextMenuRequest& message) {
@@ -7864,7 +4224,7 @@ ChatShellActions ChatController::MakeChatShellActions() {
   a.sessions_search_changed = [this] { OnSessionsSearchChanged(); };
   a.ai_sessions_search = [this]() { OnAiSessionsSearch(); };
   a.toggle_archived = [this] { OnToggleArchived(); };
-  a.reconnect_account = [this] { OnReconnectTapped(); };
+  a.reconnect_account = [this] { upkeep_.OnReconnectTapped(); };
   a.toggle_archived_ai = [this] { OnToggleArchivedAi(); };
   a.sessions_scroll = [this] { OnSessionsScroll(); };
   a.ai_sessions_scroll = [this] { OnAiSessionsScroll(); };
@@ -7876,17 +4236,17 @@ ChatShellActions ChatController::MakeChatShellActions() {
     }
   };
   a.open_new_session_menu = [this](const ui::Vector2i at) {
-    // The phone goes straight to a full-screen page; the desktop keeps its small menu.
-    if (ChromeSnapshot().layout_mode == LayoutMode::Compact && contacts_notify_.open_new_chat) {
+    // A phone or a tablet goes straight to the New chat page; a computer keeps its small menu.
+    if (ChromeSnapshot().touch_platform && contacts_notify_.open_new_chat) {
       contacts_notify_.open_new_chat();
       return;
     }
     menus_.OpenNewSession(at);
   };
   a.select_thread = [this](const std::string& thread_id) { OnSelectThread(thread_id); };
-  a.home_open_brief = [this](const int index) { OpenHomeBrief(index); };
+  a.home_open_brief = [this](const int index) { home_.OpenBrief(index); };
   a.home_brief_all = [this] { SendSuggestionAction("articles"); };
-  a.home_open_new_people = [this] { OpenHomeNewPeople(); };
+  a.home_open_new_people = [this] { home_.OpenNewPeople(); };
   a.home_open_security = [this] {
     if (open_settings_section_) {
       open_settings_section_("security");
@@ -7897,22 +4257,22 @@ ChatShellActions ChatController::MakeChatShellActions() {
       open_settings_section_("security");
     }
   };
-  a.recovery_reminder_later = [this] { OnRecoveryReminderLater(); };
+  a.recovery_reminder_later = [this] { cards_.OnReminderLater(); };
   a.device_removed_relink = [this] { device_removed_.Relink(); };
   a.device_removed_ok = [this] { device_removed_.Ok(); };
-  a.update_card_open = [this] { OnUpdateCardOpen(); };
-  a.update_card_later = [this] { OnUpdateCardLater(); };
-  a.home_open_favorite = [this](const int index) { OpenHomeFavorite(index); };
-  a.home_open_calls = [this] { OpenHomeCalls(); };
+  a.update_card_open = [this] { cards_.OnUpdateOpen(); };
+  a.update_card_later = [this] { cards_.OnUpdateLater(); };
+  a.home_open_favorite = [this](const int index) { home_.OpenFavorite(index); };
+  a.home_open_calls = [this] { home_.OpenCalls(); };
   a.home_open_chats = [this] { ShellSelectNavTab(NavTab::Sessions); };
-  a.home_open_mentions = [this] { OpenHomeMentions(); };
-  a.home_edit_open = [this] { OpenHomeEdit(); };
-  a.home_widget_remove = [this](const std::string& id) { SaveHomeLayout(RemoveHomeWidget(HomeLayout(), id)); };
-  a.home_widget_add = [this](const std::string& id) { SaveHomeLayout(AddHomeWidget(HomeLayout(), id)); };
-  a.home_edit_drag_start = [this](const std::string& id) { OnHomeEditDragStart(id); };
-  a.home_edit_held_slot = [this]() { return HomeEditHeldSlot(); };
-  a.home_edit_move = [this](const size_t slot) { OnHomeEditMove(slot); };
-  a.home_edit_drag_end = [this] { OnHomeEditDragEnd(); };
+  a.home_open_mentions = [this] { home_.OpenMentions(); };
+  a.home_edit_open = [this] { home_.OpenEdit(); };
+  a.home_widget_remove = [this](const std::string& id) { home_.RemoveWidget(id); };
+  a.home_widget_add = [this](const std::string& id) { home_.AddWidget(id); };
+  a.home_edit_drag_start = [this](const std::string& id) { home_.OnEditDragStart(id); };
+  a.home_edit_held_slot = [this]() { return home_.EditHeldSlot(); };
+  a.home_edit_move = [this](const size_t slot) { home_.OnEditMove(slot); };
+  a.home_edit_drag_end = [this] { home_.OnEditDragEnd(); };
   return a;
 }
 
@@ -7981,19 +4341,17 @@ bool ChatController::Setup(ui::Context* context) {
         ComposerReturnBinding(key, composer_return_ports([](ui::Context* ctx) { return FocusIs(ctx, "draft-input"); },
                                                          [this]() { OnSendMessage(); })));
   }
-  InstallPasteTriggers();
-  // The send-preview page on the wide layout: Enter in its text sends the pictures with a hardware keyboard; the
-  // on-screen keyboard's Return and Shift+Enter are a new line (a phone's Enter key stays a new line there).
+  intake_.InstallPasteTriggers(input_);
+  // The send-preview page: Enter in its text sends the pictures with a hardware keyboard, as in the message box; the
+  // on-screen keyboard's Return and Shift+Enter are a new line.
   for (const ui::Input::KeyIdentifier key : {ui::Input::KI_RETURN, ui::Input::KI_NUMPADENTER}) {
     if (!input_) {
       break;
     }
-    input_->Register(ComposerReturnBinding(key, composer_return_ports(
-                                                    [this](ui::Context* ctx) {
-                                                      return FocusIs(ctx, "ps-text") && picture_send_.IsOpen() &&
-                                                             ChromeSnapshot().layout_mode == LayoutMode::Expanded;
-                                                    },
-                                                    [this]() { picture_send_.OnSend(); })));
+    input_->Register(ComposerReturnBinding(
+        key,
+        composer_return_ports([this](ui::Context* ctx) { return FocusIs(ctx, "ps-text") && pictures_.Page().IsOpen(); },
+                              [this]() { pictures_.Page().OnSend(); })));
   }
   RegisterMentionPickerKeys();
   RegisterNewsReaderKeys();
@@ -8007,7 +4365,7 @@ bool ChatController::Setup(ui::Context* context) {
         .when = [](ui::Context* ctx) { return FocusIs(ctx, "search-input"); },
         .action =
             [this]() {
-              OnSearchEnter();
+              search_.OnEnter();
               return false;
             },
         .priority = 50,
@@ -8030,8 +4388,7 @@ bool ChatController::Setup(ui::Context* context) {
   if (!group_link_->Register(context)) {
     return false;
   }
-  picture_send_.SetHost(MakePictureSendHost());
-  if (!picture_send_.RegisterModel(context)) {
+  if (!pictures_.RegisterModel(context)) {
     return false;
   }
   if (!forward_progress_.RegisterModel(context)) {
@@ -8041,7 +4398,7 @@ bool ChatController::Setup(ui::Context* context) {
     ask_ai_.SetFakeAnswers(DemoAskAiAnswer); // the demo app has no AI backend
   }
 
-  if (!RegisterChatShellModel(context, shell_, MakeChatShellActions(), MakeChatAnswerActions(), home_edit_)) {
+  if (!RegisterChatShellModel(context, shell_, MakeChatShellActions(), MakeChatAnswerActions(), home_.EditDrag())) {
     return false;
   }
 
@@ -8070,8 +4427,9 @@ bool ChatController::Setup(ui::Context* context) {
       {.key = "contact_detail", .rml_path = "views/contact_detail.rml", .role = PaneRole::Primary});
   shell_setup_.register_pane({.key = "new_chat", .rml_path = "views/new_chat.rml", .role = PaneRole::Primary});
   shell_setup_.register_pane({.key = "add_contact", .rml_path = "views/add_contact.rml", .role = PaneRole::Primary});
+  // A settings section, the list's pick: the wide column's own page, with the call's slot at its top.
   shell_setup_.register_pane(
-      {.key = "settings_detail", .rml_path = "views/settings_detail.rml", .role = PaneRole::Primary});
+      {.key = "settings_section", .rml_path = "views/settings_section.rml", .role = PaneRole::Primary});
   shell_setup_.register_pane({.key = "preview",
                               .rml_path = "views/preview.rml",
                               .role = PaneRole::Auxiliary,
@@ -8154,7 +4512,7 @@ void ChatController::CancelVoice() {
 }
 
 void ChatController::OnApplicationPause() {
-  CloseSearch(); // the decrypted index does not stay in memory while the app is in the background
+  search_.Close(); // the decrypted index does not stay in memory while the app is in the background
   agent_.Cancel();
   // Going to the background loses a held press (no release will come) and ends a clip: cancel, never send.
   voice_->Lost();
@@ -8162,14 +4520,8 @@ void ChatController::OnApplicationPause() {
 }
 
 void ChatController::Update() {
-  picture_send_.Update();
-  if (drop_hint_shown_) {
-    // Locked, or the preview page opened under it: the hint goes.
-    const AttachState attach = CurrentAttachState();
-    if (!attach.ready || (attach.preview_open && !drop_hint_preview_open_)) {
-      HideDropHint();
-    }
-  }
+  pictures_.Page().Update();
+  intake_.Update(); // the drop hint goes when locked or under the preview page
   // The "Forwarding" page: its numbers; and its leaving when a call starts (the call's controls sit under it).
   if (forward_flow_->ProgressOpen() && ChromeSnapshot().call_in_progress) {
     forward_flow_->OnCallStarted();
@@ -8217,69 +4569,41 @@ void ChatController::Update() {
 
   scroller_.TickScrolling(std::chrono::steady_clock::now()); // the hover bar is back 200 ms after the last scroll
   agent_.Tick();                                             // the streamed row, a held send, the agent's events
-  DrawNewsStream(); // a news read's text that came within the reader's last redraw interval
-  ask_ai_.Tick();   // the panel's streamed answer, a one-off waiting to start, focus and scroll
+  news_.DrawStream(); // a news read's text that came within the reader's last redraw interval
+  ask_ai_.Tick();     // the panel's streamed answer, a one-off waiting to start, focus and scroll
   group_info_.Tick(messaging_ready_ ? ActiveThreadId() : std::string(), std::chrono::steady_clock::now());
   group_leave_.Tick(std::chrono::steady_clock::now());
   join_prompt_->Tick(std::chrono::steady_clock::now());
 
-  if (search_.view().open) {
-    const auto search_now = std::chrono::steady_clock::now();
-    if (search_query_due_ && search_now >= *search_query_due_) {
-      search_query_due_.reset();
-      search_.SetQuery(chat_.search_query.c_str());
-      ApplySearchView();
-      JumpToSearchHit();
-    }
-    if (const std::optional<uint64_t> generation = search_.Tick(SteadyNowMs())) {
-      StartSearchIndex(*generation);
-    }
-  }
+  search_.Tick();
 
   // Voice: the hold's touch state, a call turning live, and the vault locking under a recording or a clip.
   const auto now = std::chrono::steady_clock::now();
   voice_->Tick(now);
-  if (preparing_.Expire(now)) {
-    log().warning << "attachment preparing timed out";
-    SyncAttachmentPreparing();
-  }
+  sends_.ExpirePreparing(now);
   if ((voice_->Active() || voice_playback_->Active()) && messaging_ready_ && !MessagingReady()) {
     CancelVoice();
   }
   // The vault locked under the picture being sent: its plaintext thumbnail goes now (the bubble keeps its place and
   // shows the grey placeholder once drawn again; a retry reads the staged ciphertext, not the thumbnail).
-  if (messaging_ready_ && !MessagingReady() && picks_.State().serial != 0) {
-    AbandonPick(); // locked: a pick's late results are dropped and released, the entries come back
+  if (messaging_ready_ && !MessagingReady() && sends_.PickWaiting()) {
+    sends_.AbandonPick(); // locked: a pick's late results are dropped and released, the entries come back
   }
   if (messaging_ready_ && !MessagingReady()) {
-    picture_send_.CloseForExit(); // an open preview page closes by itself (nothing else closes layers on a lock)
-    if (news_reader_layer_ >= 0 || news_reader_) {
-      CloseNewsReader(); // the digest on screen is plaintext: it goes with the lock
-    }
-    news_reads_.clear();
-    news_streams_.clear(); // so is a read's text streamed so far
+    pictures_.Page().CloseForExit(); // an open preview page closes by itself (nothing else closes layers on a lock)
+    news_.OnLocked(); // the digest on screen and what was read or streamed are plaintext: they go with the lock
   }
   if (messaging_ready_ && !MessagingReady()) {
-    DropWaitingVoice(); // recordings that have not started are plaintext under the lock: they go, as the lock wipes them
-    DropFailedVoiceRecordings(); // the same for failed ones holding their recording: the lock wiped those files
-  }
-  if (messaging_ready_ && !MessagingReady() && picture_queue_ && !picture_queue_->Ended()) {
-    picture_queue_->Locked(); // the rest is released, the text dropped; an item in flight still reports its end
-    SettlePictureQueue();
+    sends_
+        .DropWaitingVoice(); // recordings that have not started are plaintext under the lock: they go, as the lock wipes them
+    sends_.DropFailedVoiceRecordings(); // the same for failed ones holding their recording: the lock wiped those files
   }
   if (messaging_ready_ && !MessagingReady()) {
-    for (const PendingUpload& item : std::vector<PendingUpload>(pending_uploads_.Queue().Items())) {
-      if (item.thumb_path.empty()) {
-        continue;
-      }
-      pending_uploads_.Apply(item.row_id, OnAppLocked);
-      if (page_.HasDocument()) {
-        DropPendingThumbnail(page_.Document(), item.row_id); // not drawn again under the lock
-      }
-    }
-    if (pending_uploads_.RefreshTail(chat_.messages)) {
-      DirtyChatTurns(); // the placeholder in the row shown too, so no later drawing points at the deleted file
-    }
+    pictures_.OnLocked(); // the queue's rest is released, the text dropped; an item in flight still reports its end
+  }
+  if (messaging_ready_ && !MessagingReady()) {
+    sends_.DropThumbnailsOnLock(SendsPageRoot());
+    DropReadDocuments(); // a file read in the app is plaintext in memory: its pages go with the lock (IR008)
   }
   if (voice_playback_->Active() && now - last_voice_call_check_ >= std::chrono::milliseconds(250)) {
     last_voice_call_check_ = now;
@@ -8293,8 +4617,7 @@ bool ChatController::ChatShowing() const {
   if (!messaging_ready_ || ActiveThreadId().empty()) {
     return false;
   }
-  const ShellChromeSnapshot chrome = ChromeSnapshot();
-  return chrome.primary_pane_key == "chat" && (chrome.layout_mode != LayoutMode::Compact || chrome.compact_chat_open);
+  return ChromeSnapshot().chat_shows;
 }
 
 void ChatController::PollChatShowing() {
@@ -8431,13 +4754,6 @@ void ChatController::RedrawPreviews() {
   }
 }
 
-void ChatController::DrawDownloadProgress(const std::map<std::string, int>& percents) {
-  if (!messaging_ready_ || !ChatShowing() || !page_.HasDocument()) {
-    return; // not showing: the rows are drawn from the true state when the chat is shown
-  }
-  (void)download_rings_.Apply(page_.Document(), percents);
-}
-
 void ChatController::FinishPreviewsProbe() {
   if (!previews_probe_.Active()) {
     return;
@@ -8507,17 +4823,12 @@ void ChatController::OnSyncLayoutMeasured(const int64_t ms) {
 }
 
 void ChatController::AfterLayout() {
-  if (search_focus_ != SearchFocus::None && page_.HasDocument()) {
-    page_.Focus(search_focus_ == SearchFocus::Input ? "search-input" : "draft-input");
-    search_focus_ = SearchFocus::None;
+  if (const std::optional<std::string> focus = search_.FocusTarget(); focus && page_.HasDocument()) {
+    page_.Focus(focus->c_str());
+    search_.FocusMoved();
   }
-  if (download_rings_.RedrawDue() && facade_ && page_.HasDocument()) {
-    // The rows of the sync before this layout are on the screen: the rings drawn directly show the true value again.
-    download_rings_.Redraw(page_.Document(),
-                           [this](const std::string& key) { return facade_->AttachmentProgressForKey(key); });
-    download_rings_.RedrawCards(page_.Document(),
-                                [this](const std::string& message_id) { return DownloadCardState(message_id); });
-  }
+  // The rings and tapped cards drawn directly show the true state again.
+  downloads_.AfterLayout(page_.HasDocument() ? static_cast<ui::Element*>(page_.Document()) : nullptr);
   SyncComposerOverlay();
   scroller_.ApplyPolicy();
   MeasureVisiblePreviews();
@@ -8581,29 +4892,15 @@ void ChatController::Shutdown() {
     }
   }
   // Hub + ProfileSecrets lifetime is owned by Application::ShutdownMessaging.
-  if (voice_queue_) {
-    voice_queue_->DropWaiting(); // waiting recordings are deleted (their rows go with the Drop below)
-  }
-  pending_uploads_.Drop(); // the lock check never sees this teardown: the plaintext thumbnail goes here
-  AbandonPick();
-  picture_send_.CloseForExit();
-  CloseNewsReader();
-  news_reading_url_.clear();
-  news_reads_.clear();
-  news_streams_.clear();
-  if (picture_queue_) {
-    picture_queue_->SignedOut(); // the rest released, the text dropped; an item in flight releases its own copy
-    picture_queue_.reset();
-  }
-  video_bubble_thread_.clear();
+  sends_.ForgetAll();    // waiting recordings, the bubbles (and their plaintext thumbnails), the pick
+  pictures_.ForgetAll(); // the page closes; the queue's rest is released, an item in flight releases its own copy
+  news_.ForgetAll();
+  DropReadDocuments(); // a file read in the app is plaintext in memory
   messaging_ready_ = false;
-  recovery_phrase_present_.reset();
+  cards_.ForgetRecoveryPhrase();
   device_removed_.Forget();
   ++messaging_session_; // a task result still on its way is dropped
-  if (ready_tasks_) {
-    ready_tasks_->OnMessagingTornDown();
-  }
-  ResetRecovery();
+  upkeep_.OnMessagingGone();
   mesh_ready_ = false;
   pending_reply_.reset();
   agent_.Reset();
@@ -8614,7 +4911,7 @@ void ChatController::Shutdown() {
   shell_ = {};
   // Last: every pasted file has been released above. This run's folder (pasted pictures are the one place chat content
   // sits unencrypted outside the profile) goes with the process; another run's folder is never touched.
-  RemovePastedRunDir(PastedRoot(), PastedDir());
+  RemovePastedRunDir(AttachDropPaste::PastedRoot(), AttachDropPaste::PastedDir());
 }
 
 // --- Search inside the open chat -------------------------------------------------------------------------------
@@ -8624,8 +4921,8 @@ void ChatController::OnOpenSearch() {
   if (!messaging_ready_ || !facade_ || thread_id.empty() || (voice_ && voice_->Recording())) {
     return;
   }
-  if (search_.view().open && search_thread_ == thread_id) {
-    search_focus_ = SearchFocus::Input;
+  if (search_.OpenOn(thread_id)) {
+    search_.FocusInput();
     return;
   }
   // The search box and the step bar take the header's and the composer's places: what floats over them goes.
@@ -8633,110 +4930,16 @@ void ChatController::OnOpenSearch() {
   if (emoji_picker_notify_.close_if_open) {
     emoji_picker_notify_.close_if_open();
   }
-  search_thread_ = thread_id;
-  search_thread_tail_.clear();
-  if (auto newest = facade_->GetMessagesPage(thread_id, std::nullopt, 1); newest && !newest->empty()) {
-    search_thread_tail_ = newest->back().id;
-  }
-  const uint64_t generation = search_.Open();
-  search_query_due_.reset();
-  chat_.search_query = "";
-  DataModelHost::Instance().Dirty("chat", "search_query");
-  ApplySearchView();
-  search_focus_ = SearchFocus::Input;
-  StartSearchIndex(generation);
-}
-
-void ChatController::CloseSearch(const bool refocus_composer) {
-  if (!search_.view().open && !chat_.search_open) {
-    return;
-  }
-  search_.Close();
-  search_thread_.clear();
-  search_thread_tail_.clear();
-  search_query_due_.reset();
-  chat_.search_query = "";
-  DataModelHost::Instance().Dirty("chat", "search_query");
-  ApplySearchView();
-  search_focus_ = refocus_composer ? SearchFocus::Composer : SearchFocus::None;
-}
-
-void ChatController::OnSearchQueryChanged() {
-  if (!search_.view().open) {
-    return;
-  }
-  search_query_due_ = std::chrono::steady_clock::now() + kSearchDebounce;
-}
-
-void ChatController::OnSearchEnter() {
-  if (!search_.view().open) {
-    return;
-  }
-  if (search_query_due_ || chat_.search_query.c_str() != search_.view().query) {
-    search_query_due_.reset(); // typed and not yet searched: search it now, at its newest hit
-    search_.SetQuery(chat_.search_query.c_str());
-    ApplySearchView();
-    JumpToSearchHit();
-    return;
-  }
-  OnSearchOlder();
-}
-
-void ChatController::OnSearchOlder() {
-  search_.Older();
-  ApplySearchView();
-  JumpToSearchHit();
-}
-
-void ChatController::OnSearchNewer() {
-  search_.Newer();
-  ApplySearchView();
-  JumpToSearchHit();
-}
-
-void ChatController::ApplySearchView() {
-  const ThreadSearchSession::View& view = search_.view();
-  chat_.search_open = view.open;
-  chat_.search_indexing = view.open && view.indexing;
-  chat_.search_has_hits = view.hit_count > 0;
-  chat_.search_can_older = view.can_older;
-  chat_.search_can_newer = view.can_newer;
-  std::string label;
-  if (view.open) {
-    if (view.indexing) {
-      label = ViewText("chat.search.indexing");
-    } else if (!FoldForSearch(view.query).empty()) {
-      label = view.hit_count == 0 ? ViewText("chat.search.none")
-                                  : ViewText("chat.search.count", {{"index", std::to_string(view.current + 1)},
-                                                                   {"count", std::to_string(view.hit_count)}});
-    }
-  }
-  chat_.search_count_label = label.c_str();
-
-  search_hit_ids_.clear();
-  for (const ThreadSearchHit& hit : search_.hits()) {
-    search_hit_ids_.insert(hit.message_id);
-  }
-  search_current_id_ = search_.CurrentMessageId();
-  search_folded_query_ = view.open ? FoldForSearch(view.query) : std::string();
-  InstallRowDecorator();
-  scroller_.Redecorate(); // the rows shown now: a new query or a step changes the tint, not the rows
-
-  for (const char* field : {"search_open", "search_indexing", "search_count_label", "search_has_hits",
-                            "search_can_older", "search_can_newer"}) {
-    DataModelHost::Instance().Dirty("chat", field);
-  }
+  search_.Open(thread_id);
 }
 
 void ChatController::InstallRowDecorator() {
-  if (!search_.view().open && !forward_flow_->Selecting()) {
+  if (!search_.IsOpen() && !forward_flow_->Selecting()) {
     scroller_.SetRowDecorator({});
     return;
   }
   scroller_.SetRowDecorator([this](std::vector<MessageDisplayRow>& rows) {
-    if (search_.view().open) {
-      MarkSearchRows(rows, search_hit_ids_, search_current_id_, search_folded_query_);
-    }
+    search_.MarkRows(rows);
     // Choosing messages to forward: every row takes a tap as a tick; the ones that can go show a tick box.
     const bool choosing = forward_flow_->Selecting();
     for (MessageDisplayRow& row : rows) {
@@ -8771,73 +4974,10 @@ void ChatController::OnForwardChanged() {
   }
 }
 
-void ChatController::JumpToSearchHit() {
-  // Each NotFound drops one hit, so this ends.
-  while (std::optional<std::string> message_id = search_.TakeJump()) {
-    if (scroller_.JumpToMessage(*message_id) != ChatTranscriptScroller::JumpResult::NotFound) {
-      return; // jumped; or the store did not answer (not proof that it is gone: the hit stays)
-    }
-    search_.DropHit(*message_id); // deleted since the index was built
-    ApplySearchView();
-  }
-}
-
-void ChatController::StartSearchIndex(const uint64_t generation) {
-  ConversationsFacade* facade = facade_;
-  const std::string thread_id = search_thread_;
-  if (!facade || thread_id.empty()) {
-    return;
-  }
-  // Reading the whole chat decrypts every message: off the UI thread. Only the index comes back; the
-  // decrypted messages die with this worker task.
-  AppRuntime::PostWorkerNormal([this, facade, thread_id, generation]() {
-    const auto started = std::chrono::steady_clock::now();
-    std::vector<ThreadSearchEntry> index;
-    size_t rows = 0;
-    std::optional<std::string> failure;
-    if (auto messages = facade->GetMessages(thread_id)) {
-      rows = messages->size();
-      index = BuildSearchIndex(*messages);
-    } else {
-      failure = messages.error().message;
-    }
-    const auto ms =
-        std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count();
-    AppRuntime::PostUI([this, generation, index = std::move(index), rows, ms, failure]() mutable {
-      if (failure) {
-        // A failed read is not an empty chat: the index it would have replaced stays.
-        log().warning << "chat search index failed err=" << *failure;
-        if (search_.IndexFailed(generation, SteadyNowMs())) {
-          ApplySearchView();
-        }
-      } else {
-        log().info << "chat search index rows=" << rows << " ms=" << ms;
-        // A late result (closed, or another chat since) is dropped here, before anything keeps it.
-        if (search_.IndexReady(generation, std::move(index), SteadyNowMs())) {
-          ApplySearchView();
-          JumpToSearchHit();
-        }
-      }
-      if (const std::optional<uint64_t> next = search_.Tick(SteadyNowMs())) {
-        StartSearchIndex(*next);
-      }
-    });
-  });
-}
-
-void ChatController::OnSearchMessagesChanged() {
-  if (!search_.view().open) {
-    return;
-  }
-  if (const std::optional<uint64_t> generation = search_.MessagesChanged(SteadyNowMs())) {
-    StartSearchIndex(*generation);
-  }
-}
-
 void ChatController::OnAgentTurnEnded(const std::string& thread_id) {
-  OnNewsReadEnded(thread_id);
-  if (!thread_id.empty() && thread_id == search_thread_) {
-    OnSearchMessagesChanged(); // the answer is stored now
+  news_.OnReadEnded(thread_id);
+  if (!thread_id.empty() && thread_id == search_.Thread()) {
+    search_.OnMessagesChanged(); // the answer is stored now
   }
   ask_ai_.OnTurnEnded(thread_id);
 }
@@ -8851,48 +4991,7 @@ void ChatController::AskAiOpenEmoji(EmojiField field) {
 }
 
 bool ChatController::AskAiCompact() const {
-  return ChromeSnapshot().layout_mode == LayoutMode::Compact;
-}
-
-std::string ChatController::AskAiSharedThread(const bool create) {
-  if (!messaging_ready_ || !facade_) {
-    return {};
-  }
-  // The AI chat used last is the conversation Home, the panel and "AI chat" continue.
-  std::string best;
-  int64_t best_at = std::numeric_limits<int64_t>::min();
-  if (auto threads = facade_->ListThreads()) {
-    for (const Thread& thread : *threads) {
-      if (thread.kind == ThreadKind::Ai && thread.listed && thread.updated_at > best_at) {
-        best = thread.id;
-        best_at = thread.updated_at;
-      }
-    }
-  }
-  if (best.empty() && create) {
-    // Not opened: the page under the panel (maybe a chat with a person) stays as it is.
-    if (auto created = facade_->CreateAiThread()) {
-      best = created->id;
-      SyncShellSessions();
-    } else {
-      log().warning << "Ask AI: could not create the AI chat: " << created.error().message;
-    }
-  }
-  return best;
-}
-
-std::string ChatController::AskAiNewThread() {
-  if (!messaging_ready_ || !facade_) {
-    return {};
-  }
-  // Not opened: the page under the panel stays as it is.
-  auto created = facade_->CreateAiThread();
-  if (!created) {
-    log().warning << "Ask AI: could not create the AI chat: " << created.error().message;
-    return {};
-  }
-  SyncShellSessions();
-  return created->id;
+  return !ChromeSnapshot().side_panel_fits;
 }
 
 std::vector<AskAiRow> ChatController::AskAiRecentRows(const std::string& thread_id, const size_t limit) {
@@ -8917,48 +5016,13 @@ std::vector<AskAiRow> ChatController::AskAiRecentRows(const std::string& thread_
   return out;
 }
 
-bool ChatController::AskAiLastIsQuestion(const std::string& thread_id) {
-  if (!messaging_ready_ || !facade_ || thread_id.empty()) {
-    return false;
-  }
-  // A news read's hidden request is no question left unanswered: the newest message shown decides.
-  constexpr size_t kLookBack = 20;
-  auto newest = facade_->GetMessagesPage(thread_id, std::nullopt, kLookBack);
-  const ThreadMessage* shown = newest ? NewestShownMessage(*newest) : nullptr;
-  return shown && shown->sender_contact_id == kLocalSelfContactId;
-}
-
-std::string ChatController::AskAiStoreQuestion(const std::string& thread_id, const std::string& text) {
-  if (!messaging_ready_ || !facade_) {
-    return {};
-  }
-  ThreadMessage message;
-  message.id = util::GenerateUuid();
-  message.thread_id = thread_id;
-  message.sender_contact_id = kLocalSelfContactId;
-  message.text = text;
-  message.timestamp = util::NowUnixMs();
-  message.transport = MessageTransport::Local;
-  auto stored = facade_->AppendMessage(message);
-  if (!stored) {
-    log().warning << "Ask AI: could not store the question: " << stored.error().message;
-    return {};
-  }
-  (void)facade_->NameAiThreadFromFirstMessage(thread_id, text);
-  (void)facade_->UpdatePreview(thread_id, text);
-  SyncShellSessions();
-  return stored->id.empty() ? message.id : stored->id;
-}
-
 bool ChatController::AskAiSideAvailable() const {
-  return ChromeSnapshot().layout_mode == LayoutMode::Expanded && shell_navigation_.open_ask_side != nullptr;
+  return ask_side_.Available(ChromeSnapshot().side_panel_fits);
 }
 
 void ChatController::ToggleAskAiSide() {
   if (ask_ai_.IsOpen()) {
-    ask_side_user_close_ = true; // the top bar's button: the composer takes the focus back
-    ask_ai_.Close();
-    ask_side_user_close_ = false;
+    ask_side_.CloseAsUser([this] { ask_ai_.Close(); }); // the top bar's button: the composer takes the focus back
   } else {
     (void)ask_ai_.Open(AskAiEntry::Side);
   }
@@ -8973,22 +5037,14 @@ void ChatController::SyncAskAiSide() {
     DataModelHost::Instance().Dirty("chat", "show_ask_ai_side");
   }
   // The panel stays open while the user moves between chats, but not into an AI chat.
-  if (chat_.thread_is_ai && ask_side_layer_ >= 0) {
+  if (chat_.thread_is_ai && ask_side_.IsOpen()) {
     ask_ai_.Close();
   }
 }
 
 int ChatController::AskAiPushSheet(const PaneSpec& spec, std::function<void()> on_closed) {
   if (spec.key == "ask_ai_side") {
-    // The wide layout's side slot (one view, the same panel): not a layer. `ask_side_layer_` stands for it.
-    if (!shell_navigation_.open_ask_side || !shell_navigation_.open_ask_side()) {
-      return -1;
-    }
-    ask_side_on_closed_ = std::move(on_closed);
-    ask_side_layer_ = kAskSideLayerId;
-    chat_.ask_ai_side_open = true;
-    DataModelHost::Instance().Dirty("chat", "ask_ai_side_open");
-    return ask_side_layer_;
+    return ask_side_.Open(std::move(on_closed)); // the wide layout's side slot (one view, the same panel): not a layer
   }
   if (!shell_navigation_.push_layer) {
     return -1;
@@ -9000,24 +5056,9 @@ int ChatController::AskAiPushSheet(const PaneSpec& spec, std::function<void()> o
   return layer_id;
 }
 
-void ChatController::OnAskSideChanged(const bool open) {
-  chat_.ask_ai_side_open = open;
-  DataModelHost::Instance().Dirty("chat", "ask_ai_side_open");
-  if (!open && ask_side_layer_ >= 0) {
-    ask_side_layer_ = -1;
-    if (auto closed = std::move(ask_side_on_closed_)) {
-      ask_side_on_closed_ = nullptr;
-      closed(); // the panel hears it closed, whoever closed it (its X, Escape, the top bar's button, a layout change)
-    }
-  }
-}
-
 void ChatController::AskAiCloseSheet(const int layer_id) {
-  if (layer_id >= 0 && layer_id == ask_side_layer_) {
-    if (shell_navigation_.close_ask_side) {
-      shell_navigation_.close_ask_side(ask_side_user_close_); // OnAskSideChanged(false) tells the panel
-    }
-    return;
+  if (ask_side_.Close(layer_id)) {
+    return; // the side slot: its OnChanged(false) tells the panel
   }
   if (layer_id >= 0 && shell_navigation_.close_layer) {
     shell_navigation_.close_layer(layer_id); // the coordinator hears it closing and tells the panel
@@ -9209,7 +5250,7 @@ GroupLinkSheetPorts ChatController::MakeGroupLinkPorts() {
     ShowToast(ViewText("group_link.copied"));
   };
   ports.changed = [this]() { group_info_.Refresh(); };
-  ports.compact = [this]() { return ChromeSnapshot().layout_mode == LayoutMode::Compact; };
+  ports.compact = [this]() { return ChromeSnapshot().column_layout == ColumnLayout::Stacked; };
   return ports;
 }
 
@@ -9280,12 +5321,8 @@ void ChatController::ShowThreadInChat(const std::string& thread_id) {
     log().warning << "Ask AI: could not open the AI chat: " << opened.error().message;
     return;
   }
-  // An AI conversation belongs to the AI page; on the phone it opens over the Chats list as before.
-  const auto opened_thread = facade_->GetThread(thread_id);
-  const bool is_ai = opened_thread && *opened_thread && (*opened_thread)->kind == ThreadKind::Ai;
-  ShellSelectNavTabToOpen(is_ai && ChromeSnapshot().layout_mode != LayoutMode::Compact ? NavTab::Home
-                                                                                       : NavTab::Sessions);
-  ShellSetPrimaryPane("chat");
+  // An AI conversation belongs to the AI page (Home), in every layout.
+  RouteToHeldChat(thread_id);
   FinalizeThreadDisplay();
   NotifySurfaceChanged();
 }
@@ -9293,57 +5330,6 @@ void ChatController::ShowThreadInChat(const std::string& thread_id) {
 void ChatController::AskAiOpenInChat(const std::string& thread_id) {
   // After the tap's own handler: the sheet and the page under it are rebuilt.
   AppRuntime::PostUI([this, thread_id]() { ShowThreadInChat(thread_id); });
-}
-
-Roe<std::string> ChatController::AskAiEnsureSupport() {
-  if (!ensure_support_) {
-    return Error("Support is not available").WithUser(ViewText("settings.support.unavailable"));
-  }
-  return ensure_support_();
-}
-
-Roe<void> ChatController::AskAiSendToSupport(const std::string& thread_id, const std::string& text) {
-  if (!AccountRegistered()) {
-    // The relay refuses a sender it does not know (401 sender_key_required): say so here, before anything is stored.
-    return Error("An account is needed to reach PP Support").WithUser(ViewText("account.choice.message"));
-  }
-  if (!messaging_ready_ || !facade_ || thread_id.empty()) {
-    return Error("Messaging is not ready").WithUser(ViewText("ask_ai.support.try_later"));
-  }
-  // A plain message, as typed in that chat (stored and sent now, or queued with its clock when offline).
-  if (auto routed = facade_->RouteMessage(thread_id, text, std::nullopt); !routed) {
-    log().warning << "PP Support panel: the message was not sent: " << routed.error().message;
-    Error error = routed.error();
-    if (error.user.empty()) {
-      error.user = PaymentErrorUserMessage(routed.error());
-    }
-    return error;
-  }
-  SyncShellSessions(); // the chats list shows it as the newest message there
-  return {};
-}
-
-std::vector<SupportMessage> ChatController::AskAiSupportMessages(const std::string& thread_id, const size_t limit) {
-  std::vector<SupportMessage> out;
-  if (!messaging_ready_ || !facade_ || thread_id.empty()) {
-    return out;
-  }
-  auto page = facade_->GetMessagesPage(thread_id, std::nullopt, static_cast<int>(limit));
-  if (!page) {
-    return out;
-  }
-  std::vector<ThreadMessage> messages = std::move(*page);
-  std::stable_sort(messages.begin(), messages.end(),
-                   [](const ThreadMessage& a, const ThreadMessage& b) { return a.display_order < b.display_order; });
-  const int64_t now_ms = util::NowUnixMs();
-  std::optional<int64_t> next_mark_change; // the panel reads the marks again with the next change
-  for (const ThreadMessage& message : messages) {
-    if (std::optional<SupportMessage> read =
-            SupportMessageOf(message, presenter_.SendMarkOf(message, now_ms, next_mark_change))) {
-      out.push_back(std::move(*read));
-    }
-  }
-  return out;
 }
 
 void ChatController::AskAiLater(std::function<void()> fn) {
@@ -9368,12 +5354,6 @@ void ChatController::AskAiMarkRead(const std::string& thread_id) {
   reading_open_chat_ = false;
   // The chats list and the badges without it: drawn by the next refresh (nothing to read then, so no loop).
   AppRuntime::PostUI([this]() { RefreshFromMessaging(); });
-}
-
-void ChatController::AskAiSyncInbox() {
-  if (messaging_ready_ && facade_) {
-    facade_->SyncInboxFromWake(/*force=*/false); // the preferred relay; the fetch itself runs on a worker
-  }
 }
 
 void ChatController::AskAiRunAction(const std::string& thread_id, const std::string& entry_id, const int action_index) {
@@ -9401,22 +5381,6 @@ void ChatController::AskAiRunAction(const std::string& thread_id, const std::str
     ShowThreadInChat(thread_id);
     HandleLocalActionIn(thread_id, action.message, action.payload, entry_id);
   });
-}
-
-bool ChatController::AskAiIntroSeen() const {
-  return session_store_ && Store().Snapshot().profile_prefs.ai_panel_intro_seen;
-}
-
-void ChatController::AskAiMarkIntroSeen() {
-  if (!session_store_) {
-    return;
-  }
-  ProfilePreferences prefs = Store().Snapshot().profile_prefs;
-  prefs.schema_version = ProfilePreferences::kSchemaVersion;
-  prefs.ai_panel_intro_seen = true;
-  if (auto saved = Store().SaveProfilePrefs(prefs); !saved) {
-    log().warning << "Ask AI: could not remember the privacy card: " << saved.error().message;
-  }
 }
 
 } // namespace pp::dude::present

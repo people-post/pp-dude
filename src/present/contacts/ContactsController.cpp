@@ -178,9 +178,13 @@ std::string ThreadKindClass(const ThreadChannel channel) {
   return "ai";
 }
 
-ContactsController::ContactListRow ToContactListRow(const Contact& contact, const MessagingContactsPorts& ports) {
+ContactsController::ContactListRow ToContactListRow(const Contact& contact, const MessagingContactsPorts& ports,
+                                                    const std::function<bool(const std::string&)>& uses_node) {
   ContactsController::ContactListRow row;
   row.id = contact.id.c_str();
+  if (uses_node) {
+    row.uses_node = uses_node(PrimaryIdOfKind(contact, mesh::ContactIdKind::Account));
+  }
   const std::string title = ContactEffectiveTitle(contact);
   row.title = title.empty() ? ViewText("people_picker.unnamed").c_str() : title.c_str();
   row.subtitle = PrimaryIdentityValue(contact).c_str();
@@ -527,18 +531,13 @@ void ContactsController::ShowConfirm(const std::string& title, const std::string
   }
 }
 
-void ContactsController::NavigateToChatSession() {
-  // On a phone the contact's page is pushed over a chat, a group's info, Add contact or New chat: they all go, or the
-  // chat opens underneath and "Message" looks dead. Top of the stack first.
-  LeavePages();
+void ContactsController::NavigateToChatSession(const std::string& thread_id) {
+  // The flow that led here (Add contact, New chat) is done; the chat's route takes the pages over its tab's list with
+  // it (open_chat), so the chat is what shows and "Message" never looks dead.
   CloseAddContactPage();
   CloseNewChatPage();
-  SelectChatsToOpen();
-  if (shell_navigation_.set_primary_pane) {
-    shell_navigation_.set_primary_pane("chat");
-  }
-  if (chat_ports_.finalize_thread_display) {
-    chat_ports_.finalize_thread_display();
+  if (chat_ports_.select_thread) {
+    chat_ports_.select_thread(thread_id);
   }
 }
 
@@ -596,10 +595,8 @@ void ContactsController::OnGroupAdminReinviteRemoved() {
 }
 
 std::vector<ContextMenuAction> ContactsController::ContactRowMenu(const std::string& contact_id) {
-  // The phone's long press keeps doing what it did (nothing on a contact row): only the wide layout has the menu.
-  if (ChromeSnapshot().layout_mode == LayoutMode::Compact) {
-    return {};
-  }
+  // Offered in every layout; the view shows it on a pointer's secondary press (a right click), and a touch's long press
+  // keeps doing nothing on a contact row (adaptive-layout DESIGN § 5).
   return ContactRowMenuActions(contact_id);
 }
 
@@ -629,34 +626,6 @@ void ContactsController::SetShowAdvanced(const bool advanced) {
   model_.Dirty("advanced");
 }
 
-void ContactsController::SyncLayoutMode() {
-  const ShellChromeSnapshot chrome = ChromeSnapshot();
-  const bool compact = chrome.layout_mode == LayoutMode::Compact;
-  if (view().compact_layout == compact) {
-    return;
-  }
-
-  view().compact_layout = compact;
-  if (!compact) {
-    if (IsContactDetailTransientActive(chrome) && shell_navigation_.pop_transient) {
-      shell_navigation_.pop_transient();
-    }
-    if (!view().selected.id.empty() && shell_navigation_.set_primary_pane) {
-      shell_navigation_.set_primary_pane("contact_detail");
-    }
-  } else if (!view().selected.id.empty()) {
-    if (shell_navigation_.clear_primary_pane) {
-      shell_navigation_.clear_primary_pane();
-    }
-    if (!IsContactDetailTransientActive(chrome)) {
-      PushDetailPage(std::nullopt);
-    }
-  } else if (IsContactDetailTransientActive(chrome) && shell_navigation_.pop_transient) {
-    shell_navigation_.pop_transient();
-  }
-  DirtyAll();
-}
-
 void ContactsController::SyncFromStore() {
   view().contacts.clear();
   view().contact_sections.clear();
@@ -679,7 +648,7 @@ void ContactsController::SyncFromStore() {
   rows.reserve(stored->size());
   for (const Contact& contact : *stored) {
     if (ContactMatchesQuery(contact, query)) {
-      rows.push_back(ToContactListRow(contact, contacts_ports_));
+      rows.push_back(ToContactListRow(contact, contacts_ports_, uses_node_));
       rows.back().starred = StarRank(starred, contact.id) >= 0;
     }
   }
@@ -738,23 +707,14 @@ void ContactsController::Refresh() {
 }
 
 void ContactsController::ShowContacts() {
-  const ShellChromeSnapshot chrome = ChromeSnapshot();
-  if (chrome.layout_mode != LayoutMode::Compact) {
-    if (shell_navigation_.select_nav_tab) {
-      shell_navigation_.select_nav_tab(NavTab::Contacts);
-    }
-    return;
-  }
-  if (chrome.top_page_key == "contacts" || !shell_navigation_.push_transient) {
+  // The shell shows the list: its tab where the tabs have one, else its page pushed on the shown stack (adaptive-layout
+  // AL006).
+  if (!shell_navigation_.open_contacts || ChromeSnapshot().PageShows("contacts")) {
     return;
   }
   OnNavTabActivated();
-  PushContactsPage();
-}
-
-void ContactsController::PushContactsPage() {
-  if (shell_navigation_.push_transient) {
-    contacts_page_ids_.push_back(shell_navigation_.push_transient(PaneSpec{.key = "contacts", .hides_tab_bar = true}));
+  if (const int page_id = shell_navigation_.open_contacts(); page_id > 0) {
+    contacts_page_ids_.push_back(page_id);
   }
 }
 
@@ -788,35 +748,16 @@ void ContactsController::OnContactsPagePopped(const int page_id) {
   std::erase(contacts_page_ids_, page_id);
 }
 
-void ContactsController::OnLayoutModeChanged() {
-  const ShellChromeSnapshot chrome = ChromeSnapshot();
-  if (chrome.layout_mode == LayoutMode::Compact) {
-    if (chrome.nav_tab != NavTab::Contacts) {
-      return;
-    }
-    // Phones have no Contacts tab: Chats, with the list pushed over it and the contact the wide pane showed over that.
-    if (shell_navigation_.select_nav_tab) {
-      shell_navigation_.select_nav_tab(NavTab::Sessions);
-    }
-    PushContactsPage();
-    SyncLayoutMode();
-  } else {
-    // The wide layout has the Contacts tab: a Contacts page on the shown stack (the shell dropped the other tabs')
-    // becomes it, with what was over it.
-    const bool was_shown = !contacts_page_ids_.empty();
-    for (const int page_id : std::vector<int>(contacts_page_ids_)) {
-      if (shell_navigation_.close_transient) {
-        shell_navigation_.close_transient(page_id);
-      }
-    }
-    contacts_page_ids_.clear();
-    if (was_shown && shell_navigation_.select_nav_tab) {
-      shell_navigation_.select_nav_tab(NavTab::Contacts);
-    }
-    if (ChromeSnapshot().nav_tab == NavTab::Contacts) {
-      SyncLayoutMode();
-    }
+void ContactsController::OnContactsPageShown(const int page_id) {
+  if (std::find(contacts_page_ids_.begin(), contacts_page_ids_.end(), page_id) == contacts_page_ids_.end()) {
+    contacts_page_ids_.push_back(page_id);
   }
+}
+
+void ContactsController::OnLayoutChanged() {
+  // The shell keeps every page and maps the Contacts tab and the capsule's contacts page onto each other (adaptive-layout
+  // AL002); the views are mounted again, with the model as it is.
+  DirtyAll();
 }
 
 void ContactsController::OnNavTabActivated() {
@@ -828,7 +769,6 @@ void ContactsController::OnNavTabActivated() {
   contact_dirty_ = false;
   debounce_deadline_ms_ = 0;
   view().search_query = "";
-  view().compact_layout = ChromeSnapshot().layout_mode == LayoutMode::Compact;
   SyncFromStore();
   SyncGroupList();
   DirtyGroupList();
@@ -860,6 +800,9 @@ void ContactsController::LoadSelectedDetail(const std::string& contact_id) {
     return;
   }
   view().selected = ToContactDetail(**contact, contacts_ports_);
+  if (uses_node_) {
+    view().selected.uses_node = uses_node_(view().selected.account_id.c_str());
+  }
   view().selected.starred = StarRank(Starred(), contact_id) >= 0;
   view().selected.refreshing = refreshing_contacts_.count(contact_id) > 0;
   ApplyMessagingEligibility(view().selected, **contact, contacts_ports_);
@@ -871,8 +814,8 @@ void ContactsController::UpdateMessagingEligibility(const Contact& contact) {
 
 void ContactsController::OnSelectContact(const std::string& contact_id) {
   FlushPending();
-  // Phones: a contact page deeper in the stack (not on top) keeps what it shows; the new one is pushed over.
-  std::optional<CoveredDetail> under = PagesAvailable() && !DetailPageOnTop() ? CoverDetail() : std::nullopt;
+  // A contact page deeper in the stack (not on top) keeps what it shows; the new one is shown over it.
+  std::optional<CoveredDetail> under = !DetailPageOnTop() ? CoverDetail() : std::nullopt;
   ClearGroupAdminCard();
   LoadSelectedDetail(contact_id);
   if (view().selected.id.empty()) {
@@ -886,7 +829,7 @@ void ContactsController::OnSelectContact(const std::string& contact_id) {
     contacts_ports_.refresh_contact_profile(contact_id); // a changed photo or name shows up; silent when fresh
   }
 
-  OpenContactDetailPane(std::move(under));
+  ShowDetailPage(std::move(under));
   DirtyAll();
   NotifySurfaceChanged();
 }
@@ -897,16 +840,16 @@ void ContactsController::OnShowMember(const std::string& account_id, const std::
     return;
   }
   FlushPending();
-  std::optional<CoveredDetail> under = PagesAvailable() && !DetailPageOnTop() ? CoverDetail() : std::nullopt;
+  std::optional<CoveredDetail> under = !DetailPageOnTop() ? CoverDetail() : std::nullopt;
   ClearGroupAdminCard();
   view().selected = MemberPreviewDetail(account_id, name, icon_src, from_dm);
-  OpenContactDetailPane(std::move(under));
+  ShowDetailPage(std::move(under));
   DirtyAll();
   NotifySurfaceChanged();
 }
 
 bool ContactsController::PagesAvailable() const {
-  return ChromeSnapshot().layout_mode == LayoutMode::Compact && shell_navigation_.push_transient;
+  return static_cast<bool>(shell_navigation_.push_page);
 }
 
 bool ContactsController::DetailPageOnTop() const {
@@ -934,7 +877,7 @@ void ContactsController::RestoreDetail(const CoveredDetail& under) {
 }
 
 void ContactsController::PushDetailPage(std::optional<CoveredDetail> under) {
-  if (!shell_navigation_.push_transient) {
+  if (!shell_navigation_.push_page) {
     return;
   }
   if (shown_detail_page_ >= 0) {
@@ -943,7 +886,7 @@ void ContactsController::PushDetailPage(std::optional<CoveredDetail> under) {
   }
   PaneSpec spec;
   spec.key = "contact_detail";
-  shown_detail_page_ = shell_navigation_.push_transient(spec);
+  shown_detail_page_ = shell_navigation_.push_page(spec);
   detail_page_ids_.push_back(shown_detail_page_);
 }
 
@@ -957,7 +900,6 @@ void ContactsController::PushPersonPage(const std::function<bool()>& fill) {
     }
     return;
   }
-  view().compact_layout = true;
   PushDetailPage(std::move(under));
   DirtyAll();
   NotifySurfaceChanged();
@@ -1022,22 +964,6 @@ void ContactsController::RefreshMemberIcon(const std::function<std::string(const
   view().selected.icon_src = icon.c_str();
   DirtyAll();
   NotifySurfaceChanged();
-}
-
-void ContactsController::SelectChatsToOpen() {
-  if (shell_navigation_.select_nav_tab_to_open) {
-    shell_navigation_.select_nav_tab_to_open(NavTab::Sessions); // Chats' own chat is not shown again first
-  } else if (shell_navigation_.select_nav_tab) {
-    shell_navigation_.select_nav_tab(NavTab::Sessions);
-  }
-}
-
-void ContactsController::LeavePages() {
-  if (shell_navigation_.pop_all_transients) {
-    shell_navigation_.pop_all_transients(); // each page's owner hears it go (OnDetailDismissed for a contact page)
-  } else if (DetailPageOnTop() && shell_navigation_.pop_transient) {
-    shell_navigation_.pop_transient();
-  }
 }
 
 void ContactsController::SetGroupAdminCard(GroupAdminCard card) {
@@ -1170,38 +1096,34 @@ void ContactsController::MaybeRefreshContactCard(const std::string& contact_id) 
   });
 }
 
-void ContactsController::OpenContactDetailPane(std::optional<CoveredDetail> under) {
-  const ShellChromeSnapshot chrome = ChromeSnapshot();
-  view().compact_layout = chrome.layout_mode == LayoutMode::Compact;
-  if (view().compact_layout) {
-    if (IsContactDetailTransientActive(chrome)) {
-      return; // the contact page on top shows the new person (a member just added there turns into the contact)
-    }
-    if (shell_navigation_.clear_primary_pane) {
-      shell_navigation_.clear_primary_pane();
-    }
-    PushDetailPage(std::move(under));
+void ContactsController::ShowDetailPage(std::optional<CoveredDetail> under) {
+  if (DetailPageOnTop()) {
+    return; // the contact page on top shows the new person (a member just added there turns into the contact)
+  }
+  if (!shell_navigation_.show_page) {
     return;
   }
-
-  if (IsContactDetailTransientActive(chrome) && shell_navigation_.pop_transient) {
-    shell_navigation_.pop_transient();
+  // A pick in a list (adaptive-layout AL006): the shell shows its page over the list or beside it, in place of the one
+  // an earlier pick showed; that one's owner hears it go first (OnDetailPagePopped), so the person is set again after.
+  ContactDetail picked = view().selected;
+  if (shown_detail_page_ >= 0) {
+    covered_details_[shown_detail_page_] = under ? std::move(*under) : CoveredDetail{};
   }
-  if (shell_navigation_.set_primary_pane) {
-    shell_navigation_.set_primary_pane("contact_detail");
-  }
+  PaneSpec spec;
+  spec.key = "contact_detail";
+  const int page_id = shell_navigation_.show_page(spec);
+  view().selected = std::move(picked);
+  shown_detail_page_ = page_id;
+  detail_page_ids_.push_back(page_id);
 }
 
 bool ContactsController::CloseContactDetailPane() {
-  const ShellChromeSnapshot chrome = ChromeSnapshot();
-  if (IsContactDetailTransientActive(chrome) && shell_navigation_.pop_transient) {
-    shell_navigation_.pop_transient();
-    return true;
+  if (shown_detail_page_ < 0 || !shell_navigation_.has_transient || !shell_navigation_.close_transient ||
+      !shell_navigation_.has_transient(shown_detail_page_)) {
+    return false;
   }
-  if (chrome.layout_mode != LayoutMode::Compact && shell_navigation_.clear_primary_pane) {
-    shell_navigation_.clear_primary_pane();
-  }
-  return false;
+  shell_navigation_.close_transient(shown_detail_page_); // its owner hears it go: OnDetailPagePopped
+  return true;
 }
 
 void ContactsController::OnDetailPagePopped(const int page_id) {
@@ -1255,7 +1177,7 @@ void ContactsController::OpenNewChatPage() {
   if (!AccountAllows([this]() { OpenNewChatPage(); })) {
     return; // DEV/DESIGN-register-later.md § 2: the account card
   }
-  if (new_chat_open_ || !shell_navigation_.push_transient) {
+  if (new_chat_open_ || !shell_navigation_.push_page) {
     return;
   }
   view().new_chat_query = "";
@@ -1269,7 +1191,7 @@ void ContactsController::OpenNewChatPage() {
   // the edge swipe and the system back close it; the shell tells us when it is gone (OnNewChatDismissed).
   PaneSpec spec;
   spec.key = "new_chat";
-  shell_navigation_.push_transient(spec);
+  shell_navigation_.push_page(spec);
 }
 
 void ContactsController::OnNewChatDismissed() {
@@ -1307,7 +1229,7 @@ void ContactsController::SyncNewChat() {
   std::vector<NewChatContact> input;
   std::vector<ContactListRow> rows;
   for (const Contact& contact : *stored) {
-    ContactListRow row = ToContactListRow(contact, contacts_ports_);
+    ContactListRow row = ToContactListRow(contact, contacts_ports_, uses_node_);
     row.starred = StarRank(starred, contact.id) >= 0;
     input.push_back(
         {contact.id, row.title.c_str(), contact.trust == TrustLevel::Blocked, StarRank(starred, contact.id)});
@@ -1649,8 +1571,8 @@ void ContactsController::OnAddContactMenu(const MenuAnchor& at) {
   if (!AccountAllows([this]() { OnAddContact(); })) {
     return; // the event is not kept: after a new account, Add contact itself
   }
-  if (view().compact_layout) {
-    OpenAddContactPage(); // the phone "+": a page sheet like New chat, not a menu
+  if (ChromeSnapshot().touch_platform) {
+    OpenAddContactPage(); // a phone's or a tablet's "+": a page sheet like New chat, not a menu
     return;
   }
   ShowMenuAt(at, AddContactMenuActions());
@@ -1688,9 +1610,7 @@ void ContactsController::OnScanQr() {
       ShowToast(ViewText("scan.not_contact"), ToastDuration::Long);
       return;
     }
-    // A phone's scan (from Add contact, over New chat) stays there: the hidden Contacts tab would take the New chat
-    // page away and show another list without the person.
-    AskToAddInvite(text, ChromeSnapshot().layout_mode != LayoutMode::Compact);
+    AskToAddInvite(text, /*show_contacts=*/ChromeSnapshot().contacts_tab);
   });
 }
 
@@ -1700,10 +1620,8 @@ void ContactsController::OnAddContact() {
   if (!AccountAllows([this]() { OnAddContact(); })) {
     return;
   }
-  // Read the layout now: view().compact_layout only follows the Contacts tab, and New chat (on Chats) gets here without it.
-  view().compact_layout = ChromeSnapshot().layout_mode == LayoutMode::Compact;
-  if (AddContactUsesPage(view().compact_layout)) {
-    OpenAddContactPage(); // the phone: the Add contact page (scan, my QR, search), same as the Contacts "+"
+  if (AddContactUsesPage(ChromeSnapshot().touch_platform)) {
+    OpenAddContactPage(); // a phone or a tablet: the Add contact page (scan, my QR, search), same as the Contacts "+"
     return;
   }
   if (!contacts_ports_.snapshot || !contacts_ports_.snapshot().initialized || !contacts_ports_.search_people ||
@@ -1758,16 +1676,16 @@ void ContactsController::OfferInvite(const std::string& link) {
   if (!AccountAllows([this, link]() { OfferInvite(link); })) {
     return;
   }
-  AskToAddInvite(link, /*show_contacts_tab=*/true);
+  AskToAddInvite(link, /*show_contacts=*/true);
 }
 
-void ContactsController::AskToAddInvite(const std::string& link, const bool show_contacts_tab) {
+void ContactsController::AskToAddInvite(const std::string& link, const bool show_contacts) {
   auto locator = FindContactLocator(link);
   if (!locator) {
     return;
   }
   if (auto known = FindContactByAccount(locator->account_id)) {
-    if (show_contacts_tab) {
+    if (show_contacts) {
       ShowContacts();
     }
     ShowAlreadyContact(*known);
@@ -1778,12 +1696,12 @@ void ContactsController::AskToAddInvite(const std::string& link, const bool show
   if (auto fingerprint = AccountIdFingerprint(locator->account_id)) {
     body += "\n" + ViewText("contacts.invite.fingerprint", {{"fingerprint", *fingerprint}});
   }
-  auto ask = [this, link, body, show_contacts_tab]() {
-    ShowConfirm(ViewText("contacts.invite.open_title"), body, [this, link, show_contacts_tab](const bool ok) {
+  auto ask = [this, link, body, show_contacts]() {
+    ShowConfirm(ViewText("contacts.invite.open_title"), body, [this, link, show_contacts](const bool ok) {
       if (!ok) {
         return;
       }
-      if (show_contacts_tab) {
+      if (show_contacts) {
         ShowContacts();
       }
       AddContactByQuery(link);
@@ -1965,7 +1883,7 @@ void ContactsController::OnStartChat() {
   if (contacts_ports_.warm_peer_for_thread) {
     contacts_ports_.warm_peer_for_thread(thread->id);
   }
-  NavigateToChatSession();
+  NavigateToChatSession(thread->id);
 }
 
 void ContactsController::OnCallContact(const std::string& contact_id, const bool video) {
@@ -2124,7 +2042,7 @@ void ContactsController::OnSecureMessage() {
     if (contacts_ports_.warm_peer_for_thread) {
       contacts_ports_.warm_peer_for_thread(thread->id);
     }
-    NavigateToChatSession();
+    NavigateToChatSession(thread->id);
   });
 }
 
@@ -2255,10 +2173,10 @@ bool ContactsController::SetContactTrust(const std::string& contact_id, const st
 
 void ContactsController::OnTapAvatar() {
   const std::string src = view().selected.icon_src.c_str();
-  if (!view().selected.has_icon || src.empty() || !open_avatar_viewer_) {
+  if (!view().selected.has_icon || src.empty() || !open_profile_photo_) {
     return;
   }
-  open_avatar_viewer_(src);
+  open_profile_photo_(src, view().selected.title.c_str());
 }
 
 void ContactsController::OnToggleStar() {
@@ -2421,7 +2339,7 @@ void ContactsController::SyncBlocked() {
     return;
   }
   for (const Contact& contact : BlockedContactsByName(*stored)) {
-    view().blocked_rows.push_back(ToContactListRow(contact, contacts_ports_));
+    view().blocked_rows.push_back(ToContactListRow(contact, contacts_ports_, uses_node_));
   }
 }
 
@@ -2438,7 +2356,7 @@ int ContactsController::BlockedCount() const {
 }
 
 void ContactsController::OpenBlockedPeople() {
-  if (blocked_open_ || !shell_navigation_.push_transient) {
+  if (blocked_open_ || !shell_navigation_.push_page) {
     return;
   }
   FlushPending();
@@ -2447,7 +2365,7 @@ void ContactsController::OpenBlockedPeople() {
   DirtyBlocked();
   PaneSpec spec;
   spec.key = "blocked_people";
-  shell_navigation_.push_transient(spec);
+  shell_navigation_.push_page(spec);
 }
 
 void ContactsController::OnBlockedPeopleDismissed() {
@@ -2509,11 +2427,11 @@ void ContactsController::DirtyGroupList() {
 }
 
 void ContactsController::OpenGroupList() {
-  if (!shell_navigation_.push_transient || ChromeSnapshot().top_page_key == "group_list") {
+  if (!shell_navigation_.push_page || ChromeSnapshot().top_page_key == "group_list") {
     return;
   }
   FlushPending();
-  const int page_id = shell_navigation_.push_transient(PaneSpec{.key = "group_list"});
+  const int page_id = shell_navigation_.push_page(PaneSpec{.key = "group_list"});
   group_list_page_ids_.push_back(page_id);
   SyncGroupList();
   DirtyGroupList();
@@ -2583,13 +2501,13 @@ void ContactsController::OnOpenBlockedContact(const std::string& contact_id) {
   FlushPending();
   std::optional<CoveredDetail> under = CoverDetail();
   LoadSelectedDetail(contact_id);
-  if (view().selected.id.empty() || !shell_navigation_.push_transient) {
+  if (view().selected.id.empty() || !shell_navigation_.push_page) {
     if (under) {
       RestoreDetail(*under);
     }
     return;
   }
-  // Pushed over the list (not through OpenContactDetailPane: the Settings tab keeps its page under both).
+  // Pushed over the list (not through ShowDetailPage: the Settings tab keeps its page under both).
   PushDetailPage(std::move(under));
   DirtyAll();
   NotifySurfaceChanged();
@@ -2687,12 +2605,7 @@ void ContactsController::OnOpenThread(const std::string& thread_id) {
   if (thread_id.empty()) {
     return;
   }
-  LeavePages();
-  SelectChatsToOpen();
-  if (shell_navigation_.set_primary_pane) {
-    shell_navigation_.set_primary_pane("chat");
-  }
-  if (chat_ports_.select_thread) {
+  if (chat_ports_.select_thread) { // the chat's route takes the pages over its tab's list with it
     chat_ports_.select_thread(thread_id);
   }
 }
@@ -2733,13 +2646,13 @@ void ContactsController::OpenAddContactPage() {
   view().can_new_group = static_cast<bool>(chat_ports_.open_new_group);
   add_open_ = true;
   DirtyAddContact();
-  if (view().compact_layout && shell_navigation_.push_transient) {
+  if (ChromeSnapshot().touch_platform && shell_navigation_.push_page) {
     // A full-screen page like New chat: the shell's round back, the edge swipe and the system back close it and
     // report it through OnAddContactDismissed (Application's transient-popped hook).
     add_is_transient_ = true;
     PaneSpec page;
     page.key = "add_contact";
-    shell_navigation_.push_transient(page);
+    shell_navigation_.push_page(page);
     return;
   }
   PaneSpec spec;
@@ -2975,7 +2888,7 @@ void ContactsController::OpenQrPage(const QrOwner owner, const std::string& name
   QrShape shape;
   auto qr = QrSvgContent(locator, &shape);
   view().my_qr_svg_rml = qr ? qr.value().c_str() : "";
-  const QrDisplay display = model_.QrSide(ChromeSnapshot().layout_mode == LayoutMode::Compact);
+  const QrDisplay display = model_.QrSide(ChromeSnapshot().column_layout == ColumnLayout::Stacked);
   view().qr_size = display.css.c_str();
   if (qr) {
     ReportQrShown(shape, display);
@@ -3017,7 +2930,7 @@ void ContactsController::OnViewportResized() {
   if (!my_qr_open_) {
     return;
   }
-  const QrDisplay display = model_.QrSide(ChromeSnapshot().layout_mode == LayoutMode::Compact);
+  const QrDisplay display = model_.QrSide(ChromeSnapshot().column_layout == ColumnLayout::Stacked);
   if (view().qr_size != display.css.c_str()) {
     view().qr_size = display.css.c_str();
     model_.Dirty("qr_size");

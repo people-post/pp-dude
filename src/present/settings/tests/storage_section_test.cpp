@@ -2,6 +2,7 @@
 // (no menu) whose tap is stored, the Wi-Fi / mobile-data switches only under "everything" on a phone, and the two
 // bulk buttons are gone.
 #include "present/settings/StorageSettingsSection.h"
+#include "present/settings/SecuritySettingsSection.h"
 
 #include "config/BootstrapTypes.h"
 #include "config/SessionStore.h"
@@ -12,6 +13,7 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <sstream>
 #include <string>
 #include "present/types/Names.h"
@@ -52,10 +54,11 @@ TEST(StorageSectionTest, AutoDownloadIsThreeRowsInPlaceAndTheBulkButtonsAreGone)
   EXPECT_EQ(CountOf(rml, "data-if=\"attachment_auto_toggles_visible\""), 2u);
   EXPECT_NE(rml.find("toggle_attachment_auto_wifi()"), std::string::npos);
   EXPECT_NE(rml.find("toggle_attachment_auto_cellular()"), std::string::npos);
-  // The deeper pages live in the same section.
-  for (const char* page : {"storage_page == 'main'", "storage_page == 'manage'", "storage_page == 'items'"}) {
-    EXPECT_EQ(CountOf(rml, page), 1u) << page;
-  }
+  // The deeper pages are pages of their own, pushed over the section (StorageManagerController::OpenManage).
+  EXPECT_EQ(rml.find("storage_page =="), std::string::npos);
+  EXPECT_EQ(CountOf(rml, "storage_open_manage()"), 1u);
+  EXPECT_NE(ReadView("storage_manage.rml").find("storage_open_chat(chat_index)"), std::string::npos);
+  EXPECT_NE(ReadView("storage_items.rml").find("storage_tap_cell("), std::string::npos);
 }
 
 TEST(StorageSectionTest, TheMainPageFollowsTheMockupGroups) {
@@ -83,7 +86,8 @@ TEST(StorageSectionTest, TheChosenRowIsStored) {
   pp::dude::present::LocalizationService::Instance().SetPreferredLanguage("en");
   const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
   const std::filesystem::path profile_dir =
-      std::filesystem::temp_directory_path() / ("pp_storage_section_" + std::to_string(stamp));
+      std::filesystem::temp_directory_path() /
+      ("pp_storage_section_" + std::to_string(stamp) + "_" + std::to_string(std::random_device{}()));
   std::filesystem::create_directories(profile_dir);
 
   pp::dude::present::BootstrapResult bootstrap{};
@@ -112,4 +116,28 @@ TEST(StorageSectionTest, TheChosenRowIsStored) {
 
   std::error_code ec;
   std::filesystem::remove_all(profile_dir, ec);
+}
+
+TEST(SecuritySettingsSectionTest, ScreenProtectionToggleSavesOnlyItsProfileField) {
+  const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+  const std::filesystem::path profile_dir =
+      std::filesystem::temp_directory_path() /
+      ("pp_screen_protection_" + std::to_string(stamp) + "_" + std::to_string(std::random_device{}()));
+  std::filesystem::create_directories(profile_dir);
+
+  pp::dude::present::BootstrapResult bootstrap{};
+  bootstrap.profile_data_dir = profile_dir.string();
+  bootstrap.profile_prefs.show_notifications = false;
+  bootstrap.profile_prefs.screen_protection = true;
+  pp::dude::present::SessionStore store;
+  store.Initialize(bootstrap);
+  pp::dude::present::SettingsUiState state;
+  state.security_screen_protection_on = true;
+
+  ASSERT_TRUE(pp::dude::present::ToggleScreenProtectionPreference(state, store));
+  EXPECT_FALSE(state.security_screen_protection_on);
+  EXPECT_FALSE(store.Snapshot().profile_prefs.screen_protection);
+  EXPECT_FALSE(store.Snapshot().profile_prefs.show_notifications);
+
+  std::filesystem::remove_all(profile_dir);
 }

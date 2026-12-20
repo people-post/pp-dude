@@ -315,6 +315,21 @@ TEST(ConfigJsonTest, ProfilePrefsRecoveryPhraseSeenRoundTripsAndDefaultsOff) {
   EXPECT_TRUE(parsed.recovery_phrase_seen);
 }
 
+TEST(ConfigJsonTest, ScreenProtectionDefaultsOnForExistingProfilesAndRoundTripsOff) {
+  auto legacy = pp::dude::config::TryParseObject(R"({ "schema_version": 16 })");
+  ASSERT_TRUE(legacy.has_value());
+  pp::dude::config::ProfilePreferences loaded;
+  loaded.screen_protection = false;
+  pp::dude::config::ProfilePrefsFromObject(*legacy, loaded);
+  EXPECT_TRUE(loaded.screen_protection);
+
+  pp::dude::config::ProfilePreferences edited;
+  edited.screen_protection = false;
+  pp::dude::config::ProfilePreferences parsed;
+  pp::dude::config::ProfilePrefsFromObject(pp::dude::config::ProfilePrefsToObject(edited), parsed);
+  EXPECT_FALSE(parsed.screen_protection);
+}
+
 TEST(ConfigJsonTest, ProfilePrefsUnlockGraceMinutesRoundTripsAndRejectsOddValues) {
   // PIN grace window (#21): absent reads 15; 0/5/15/60/-1 (always) round-trip; anything else reads back as 15.
   auto absent = pp::dude::config::TryParseObject(R"({ "schema_version": 14 })");

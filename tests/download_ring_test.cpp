@@ -122,6 +122,31 @@ TEST(DownloadRingMarkup, TheDownloadFailedAndTooLargeCardsKeepTheirLooks) {
       << "nothing to tap: no card element";
 }
 
+// A failed card the file ask offers it on has "Ask for it" beside Retry, the same pill a little quieter, naming its
+// message; the line above them is the ask's note when there is one. Without the offer there is no Ask button.
+TEST(DownloadRingMarkup, AFailedCardOffersAskForItBesideRetryOnlyWhenTheAskDoes) {
+  const std::string retry =
+      "<button class=\"chat-suggestion\" type=\"button\" "
+      "data-event-click=\"retry_attachment('m1')\">" +
+      Tr("chat.attachment.retry") + "</button>";
+  const std::string ask =
+      "<button class=\"chat-suggestion chat-suggestion-secondary\" type=\"button\" "
+      "data-event-click=\"ask_for_file('m1')\">" +
+      Tr("chat.attachment.ask") + "</button>";
+  EXPECT_EQ(DownloadStateCardInnerRml("m1", AttachmentFetch::Failed, "t|aa", -1, false, {}, true),
+            "<p class=\"text muted\">" + Tr("chat.attachment.download_failed") + "</p>" + retry + ask);
+  EXPECT_EQ(DownloadStateCardInnerRml("m1", AttachmentFetch::Failed, "t|aa", -1, false, "chat.attachment.ask_gone"),
+            "<p class=\"text muted\">" + Tr("chat.attachment.ask_gone") + "</p>" + retry)
+      << "no offer: Retry alone";
+  const std::string card =
+      DownloadStateCardRml("m1", AttachmentFetch::Failed, "t|aa", -1, false, "chat.attachment.ask_asked", true);
+  EXPECT_TRUE(Has(card, Tr("chat.attachment.ask_asked"))) << "the card passes the note through";
+  EXPECT_TRUE(Has(card, "ask_for_file('m1')")) << "and the offer";
+  EXPECT_FALSE(
+      Has(DownloadStateCardInnerRml("m1", AttachmentFetch::Pending, "t|aa", -1, false, {}, true), "ask_for_file"))
+      << "only a failed card asks";
+}
+
 // --- The ring in a real document -------------------------------------------------------------------------------------
 
 class NullRender : public ui::RenderInterface {
@@ -180,11 +205,11 @@ protected:
     }
     const std::string rml =
         "<rml><head><style>" + ReadAll(AssetPath("themes/components.rcss")) +
-        ReadAll(AssetPath("themes/colors-light.rcss")) + ReadAll(AssetPath("themes/wide.rcss")) +
+        ReadAll(AssetPath("themes/colors-light.rcss")) + ReadAll(AssetPath("themes/rail.rcss")) +
         "</style></head><body" + (data_model.empty() ? std::string() : " data-model=\"" + data_model + "\"") +
         " style=\"padding: 0; font-family: Inter; font-size: 15dp;" +
         (data_model.empty() ? std::string() : " height: 900dp;") + "\"><div class=\"" +
-        std::string(wide ? "shell-body--wide" : "shell-body--compact") + "\" style=\"width: " + (wide ? "700" : "390") +
+        std::string(wide ? "shell-body--rail" : "shell-body--capsule") + "\" style=\"width: " + (wide ? "700" : "390") +
         "dp;\"><div class=\"shell-chat-overlay\">" + body + "</div></div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);
     ASSERT_NE(document, nullptr);
@@ -368,12 +393,13 @@ TEST_F(DownloadRingDomTest, TheRingIsCentredInItsCardAndTheCardDoesNotGrowWithPr
 using Face = DownloadRings::CardState;
 
 /** The card a state draws, as the chat maps it (NotReadyCardFetch): none for a state no not-ready card shows. */
-std::optional<Face> FaceOf(const State state, const int percent, std::string note_key = {}) {
+std::optional<Face> FaceOf(const State state, const int percent, std::string note_key = {},
+                           const bool offer_ask = false) {
   const std::optional<AttachmentFetch> fetch = NotReadyCardFetch(state);
   if (!fetch) {
     return std::nullopt;
   }
-  return Face{*fetch, percent, std::move(note_key)};
+  return Face{*fetch, percent, std::move(note_key), offer_ask};
 }
 
 std::string PendingCard(const std::string& id, const std::string& key, const std::string& mime = "image/jpeg") {
@@ -478,6 +504,32 @@ TEST_F(DownloadRingDomTest, ARetryThatEndsFailedShowsItsReasonInPlaceOfTheGeneri
     cards[0]->GetInnerRML(inner);
     EXPECT_TRUE(Has(inner, Tr("chat.attachment.retry_sender_direct"))) << sync;
   }
+}
+
+// A tap whose card ends failed with the ask's offer draws "Ask for it" beside Retry in the card itself; the next state
+// without the offer takes it away again.
+TEST_F(DownloadRingDomTest, ATapThatEndsFailedWithTheAsksOfferDrawsAskForItBesideRetry) {
+  Show({Render(Att("m1", "photo.jpg", "image/jpeg", 50000), State::Failed, -1, "t|aa")}, false);
+  DownloadRings rings;
+  const auto asks = [](const std::string& selector, ui::ElementDocument* doc) {
+    ui::ElementList found;
+    doc->QuerySelectorAll(found, selector);
+    return found.size();
+  };
+  EXPECT_EQ(asks("[dl-card=\"t|aa\"] .chat-suggestion-secondary", document), 0u) << "no offer yet";
+  EXPECT_EQ(
+      rings.ShowTapped(document, "m1", []() { return FaceOf(State::Failed, -1, "chat.attachment.ask_busy", true); }),
+      1);
+  std::string inner;
+  ui::ElementList cards;
+  document->QuerySelectorAll(cards, "[dl-card=\"t|aa\"]");
+  ASSERT_EQ(cards.size(), 1u);
+  cards[0]->GetInnerRML(inner);
+  EXPECT_TRUE(Has(inner, "retry_attachment('m1')"));
+  EXPECT_TRUE(Has(inner, "ask_for_file('m1')"));
+  EXPECT_TRUE(Has(inner, Tr("chat.attachment.ask_busy")));
+  EXPECT_EQ(rings.ShowTapped(document, "m1", []() { return FaceOf(State::Failed, -1); }), 1);
+  EXPECT_EQ(asks("[dl-card=\"t|aa\"] .chat-suggestion-secondary", document), 0u) << "the offer gone";
 }
 
 TEST_F(DownloadRingDomTest, EveryCardOfTheSameFileChangesAndOtherFilesDoNot) {

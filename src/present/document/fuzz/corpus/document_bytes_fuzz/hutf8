@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Notes</title>
+<style>body { color: red }</style><script>document.write("<p>x</p>")</script></head>
+<body>
+<h1>Trip notes</h1>
+<p>Leave at <b>8&nbsp;am</b> &amp; meet at the <a href="https://example.org">station</a>.<br>Bring a coat.</p>
+<ul><li>Tickets<li>Water</ul>
+<ol start="3"><li><p>Third</p><p>More</p></li><li>Fourth</li></ol>
+<blockquote>Quoted &ldquo;words&rdquo;</blockquote>
+<pre>
+  code  kept
+    as is</pre>
+<table><caption>Times</caption><tr><th>Stop</th><th>Time</th></tr><tr><td>A</td><td>9:00</td></tr></table>
+<img src="https://example.org/pixel.gif" alt="map"><hr>
+<!-- a comment --><svg><text>icon</text></svg><noscript>Enable scripts</noscript>
+<p>&#x1F600; &#8364; &#150; &frac12;</p>
+</body></html>

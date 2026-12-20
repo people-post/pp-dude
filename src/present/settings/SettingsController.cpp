@@ -1,4 +1,5 @@
 #include <stdexcept>
+#include <utility>
 #include "present/AccountGate.h"
 #include "present/ErrorText.h"
 #include "view/ViewSystem.h"
@@ -251,9 +252,7 @@ void SettingsController::OnProfileReset() {
   screen().status = "";
   ResetSecurityPage();
   storage_manager_.Reset();
-  if (shell_navigation_.clear_local_back) {
-    shell_navigation_.clear_local_back("settings_detail");
-  }
+  CloseShellPage(section_page_id_);
   // The new profile's switches (the reset put the profile's preferences back to their defaults): the Help switch back
   // to off, and the section list without the Advanced row (screen().selected_id was cleared above, so no page is left open on
   // a section that is gone). Without the rebuild the row stayed listed and opened an empty page until a relaunch.
@@ -421,6 +420,9 @@ void SettingsController::PullBindingsToUiState() {
   ui_state_.security_biometric_shown = bindings().security_biometric_shown;
   ui_state_.security_biometric_on = bindings().security_biometric_on;
   ui_state_.security_biometric_label = bindings().security_biometric_label.c_str();
+  ui_state_.security_screen_protection_shown = bindings().security_screen_protection_shown;
+  ui_state_.security_screen_protection_on = bindings().security_screen_protection_on;
+  ui_state_.security_screen_protection_hint = bindings().security_screen_protection_hint.c_str();
   ui_state_.group_invite_policy = bindings().group_invite_policy.c_str();
   ui_state_.group_invite_policy_label = bindings().group_invite_policy_label.c_str();
   ui_state_.call_invite_policy = bindings().call_invite_policy.c_str();
@@ -554,6 +556,9 @@ void SettingsController::PushUiStateToBindings() {
   bindings().security_biometric_shown = ui_state_.security_biometric_shown;
   bindings().security_biometric_on = ui_state_.security_biometric_on;
   bindings().security_biometric_label = ui_state_.security_biometric_label.c_str();
+  bindings().security_screen_protection_shown = ui_state_.security_screen_protection_shown;
+  bindings().security_screen_protection_on = ui_state_.security_screen_protection_on;
+  bindings().security_screen_protection_hint = ui_state_.security_screen_protection_hint.c_str();
   bindings().group_invite_policy = ui_state_.group_invite_policy.c_str();
   bindings().group_invite_policy_label = ui_state_.group_invite_policy_label.c_str();
   bindings().call_invite_policy = ui_state_.call_invite_policy.c_str();
@@ -692,17 +697,16 @@ void SettingsController::FinishPaneResync() {
   });
 }
 
-bool SettingsController::SheetMountEmpty() const {
-  return model_.SheetMountEmpty();
+bool SettingsController::SectionMountEmpty() const {
+  return model_.SectionMountEmpty();
 }
 
 void SettingsController::MountSelectedSettingsSection() {
-  const bool use_sheet_mount = screen().show_detail;
-  if (!model_.HasSectionMount(use_sheet_mount)) {
+  if (!model_.HasSectionMount()) {
     return;
   }
   if (screen().selected_id.empty()) {
-    model_.MountSection(use_sheet_mount, {});
+    model_.MountSection({});
     return;
   }
   const SettingsPage* page = FindSettingsPage(screen().selected_id);
@@ -716,50 +720,22 @@ void SettingsController::MountSelectedSettingsSection() {
     log().error << "Failed to load settings section body for '" << key << "'";
     return;
   }
-  model_.MountSection(use_sheet_mount, body);
+  model_.MountSection(body);
   DirtyAll();
 }
 
-namespace {
-/** The settings detail pane is the one shown (the wide layout's right pane, or a settings page pushed over a tab). */
-bool SettingsPaneShown(const ShellChromeSnapshot& chrome) {
-  return chrome.settings_detail_primary || chrome.settings_detail_transient;
-}
-} // namespace
-
 bool SettingsController::ShowsSecuritySection() const {
-  if (screen().selected_id != "security") {
-    return false;
-  }
-  if (screen().show_detail) {
-    return true; // phones: the open section
-  }
-  if (compact_layout_) {
-    return false;
-  }
-  const ShellChromeSnapshot chrome = ChromeSnapshot();
-  return chrome.nav_tab == NavTab::Me && SettingsPaneShown(chrome);
+  // The open section, in every layout (the phone's page, the wide layout's column): adaptive-layout AL006.
+  return screen().selected_id == "security" && screen().show_detail;
 }
 
 void SettingsController::OnShellLayoutSynced() {
   const ShellChromeSnapshot chrome = ChromeSnapshot();
-  // Wide layout shows the phrase on its page in the settings detail pane. A chat selected from a notification replaces
-  // that pane without changing the tab (no OnMeSurfaceClosed), even under the PIN gate: as soon as the pane is gone the
-  // words are cleared, or a reveal still on the gate is void. Any other page pushed in the pane goes with it too (its
-  // back entry, a link reply), as when another section is picked; the section shows again when Settings comes back.
-  if (chrome.layout_mode != LayoutMode::Compact && chrome.nav_tab == NavTab::Me && !SettingsPaneShown(chrome)) {
-    if (!screen().security_page.empty()) {
-      ResetSecurityPage();
-    }
-    CloseRecoveryPhraseOrVoidReveal();
-  }
   if (!suppress_auto_save_) {
     // A remount this controller did not start (e.g. the list pane was collapsed) still empties the
     // detail pane's section mount; fill it again or the open section shows blank.
     // Phones too: a page pushed over the open section (Security > Blocked) and popped again remounts the shell.
-    if (!screen().selected_id.empty() &&
-        (chrome.settings_detail_primary ||
-         (screen().show_detail && chrome.nav_tab == NavTab::Me && SheetMountEmpty()))) {
+    if (!screen().selected_id.empty() && screen().show_detail && chrome.nav_tab == NavTab::Me && SectionMountEmpty()) {
       suppress_auto_save_ = true;
       UiEditSession::Instance().BeginRemount();
       FinishPaneResync();
@@ -784,11 +760,9 @@ void SettingsController::OnNavTabActivated(const bool keep_place) {
     screen().selected_id.clear();
     screen().selected_title.clear();
     ResetSecurityPage();
-    if (shell_navigation_.clear_local_back) {
-      shell_navigation_.clear_local_back("settings_detail");
-    }
+    storage_manager_.Reset();
+    CloseShellPage(section_page_id_);
   }
-  compact_layout_ = ChromeSnapshot().layout_mode == LayoutMode::Compact;
   // Remount gate must wrap Reload/Sync: an empty nickname binding vs a prior baseline
   // would otherwise look mid-edit and keep the field blank (then blur-commit wipes it).
   suppress_auto_save_ = true;
@@ -816,56 +790,6 @@ void SettingsController::CloseRecoveryPhraseOrVoidReveal() {
   } else {
     security_actions_.VoidPendingReveal(); // a PIN that passes later decodes into nothing and opens nothing
   }
-}
-
-void SettingsController::SyncLayoutMode() {
-  const ShellChromeSnapshot chrome = ChromeSnapshot();
-  const bool compact = chrome.layout_mode == LayoutMode::Compact;
-  if (compact_layout_ == compact) {
-    return;
-  }
-  compact_layout_ = compact;
-
-  const std::string saved_id = screen().selected_id;
-  const std::string saved_title = screen().selected_title;
-  const bool had_detail = !saved_id.empty() || screen().show_detail;
-  ResetSecurityPage(); // a page pushed in one layout does not carry over to the other
-
-  if (chrome.nav_tab != NavTab::Me) {
-    return;
-  }
-  if (compact) {
-    // Me stays the selected tab; a detail open in the expanded primary pane becomes the inline detail.
-    if (shell_navigation_.clear_primary_pane) {
-      shell_navigation_.clear_primary_pane();
-    }
-    screen().selected_id = saved_id;
-    screen().selected_title = saved_title;
-    screen().show_detail = had_detail;
-    if (had_detail) {
-      if (shell_navigation_.clear_local_back) {
-        shell_navigation_.clear_local_back("settings_detail");
-      }
-      if (shell_navigation_.push_local_back) {
-        shell_navigation_.push_local_back("settings_detail", [this] { ApplyBackToListUi(); });
-      }
-      storage_manager_.RestoreBackStack();
-    }
-    DirtyAll();
-    return;
-  }
-  // Compact inline detail moves to the expanded primary pane.
-  if (shell_navigation_.clear_local_back) {
-    shell_navigation_.clear_local_back("settings_detail");
-  }
-  screen().selected_id = saved_id;
-  screen().selected_title = saved_title;
-  screen().show_detail = false;
-  if (had_detail && !screen().selected_id.empty()) {
-    OpenSettingsDetailPane();
-    storage_manager_.RestoreBackStack();
-  }
-  DirtyAll();
 }
 
 void SettingsController::MarkSectionDirty(const std::string& section_id, const bool show_toast) {
@@ -1190,85 +1114,32 @@ void SettingsController::OnSelectSection(const std::string& section_id) {
   if (opened && SettingsPageHas(*opened, SettingsPageAction::EnterStorage)) {
     storage_manager_.Enter();
   }
-  const ShellChromeSnapshot chrome = ChromeSnapshot();
-  if (chrome.layout_mode == LayoutMode::Compact) {
-    screen().show_detail = true;
-    DirtyAll();
-    model_.Update();
-    if (shell_navigation_.push_local_back) {
-      shell_navigation_.push_local_back("settings_detail", [this] { ApplyBackToListUi(); });
-    }
-    AppRuntime::PostUI([this]() {
-      suppress_auto_save_ = true;
-      UiEditSession::Instance().BeginRemount();
-      FinishPaneResync();
-      if (shell_navigation_.refresh_dismiss_gestures) {
-        shell_navigation_.refresh_dismiss_gestures();
-      }
-      log().info << "OnSelectSection (sheet) complete id=" << screen().selected_id.c_str();
-    });
-    return;
-  }
-
-  screen().show_detail = false;
-  OpenSettingsDetailPane();
+  // The section is a page picked in the list (adaptive-layout AL006): the shell shows it over the list on a phone and
+  // in the detail column on wide, and tells this controller when it goes, however it goes (OnShellPagePopped). A pick
+  // beside an open section (the wide list) replaces it: the old one is closed first, so its notice is not this one's.
+  CloseShellPage(section_page_id_);
+  screen().show_detail = true;
   DirtyAll();
   model_.Update();
+  if (shell_navigation_.show_page) {
+    section_page_id_ = shell_navigation_.show_page(PaneSpec{.key = kSectionPageKey});
+  }
   AppRuntime::PostUI([this]() {
     suppress_auto_save_ = true;
     UiEditSession::Instance().BeginRemount();
     FinishPaneResync();
-    log().info << "OnSelectSection (pane) complete id=" << screen().selected_id.c_str();
+    if (shell_navigation_.refresh_dismiss_gestures) {
+      shell_navigation_.refresh_dismiss_gestures();
+    }
+    log().info << "OnSelectSection complete id=" << screen().selected_id.c_str();
   });
-}
-
-void SettingsController::OpenSettingsDetailPane() {
-  const ShellChromeSnapshot chrome = ChromeSnapshot();
-  compact_layout_ = chrome.layout_mode == LayoutMode::Compact;
-  // Compact Me shows the detail inline, not in a transient pane.
-  if (compact_layout_) {
-    return;
-  }
-
-  if (chrome.settings_detail_transient) {
-    if (shell_navigation_.pop_transient) {
-      shell_navigation_.pop_transient();
-    }
-  }
-  if (shell_navigation_.set_primary_pane) {
-    shell_navigation_.set_primary_pane("settings_detail");
-  }
-}
-
-bool SettingsController::CloseSettingsDetailPane() {
-  const ShellChromeSnapshot chrome = ChromeSnapshot();
-  if (chrome.settings_detail_transient) {
-    if (shell_navigation_.pop_transient) {
-      shell_navigation_.pop_transient();
-    }
-    return true;
-  }
-  if (chrome.layout_mode != LayoutMode::Compact && chrome.nav_tab == NavTab::Me) {
-    if (shell_navigation_.clear_primary_pane) {
-      shell_navigation_.clear_primary_pane();
-    }
-    return true;
-  }
-  return false;
-}
-
-void SettingsController::OnDetailDismissed() {
-  FlushPending();
-  ResetSecurityPage();
-  screen().selected_id.clear();
-  screen().selected_title.clear();
-  screen().show_detail = false;
-  screen().status = "";
-  DirtyAll();
 }
 
 void SettingsController::ApplyBackToListUi() {
   FlushPending();
+  // However the section goes (its back, a chat opened over it from a notification, a tab switch), the recovery
+  // phrase's words go with it, and a reveal still on the PIN gate is void.
+  CloseRecoveryPhraseOrVoidReveal();
   ResetSecurityPage();
   screen().show_detail = false;
   screen().selected_id.clear();
@@ -1287,41 +1158,48 @@ void SettingsController::ApplyBackToListUi() {
   });
 }
 
-std::string SettingsController::SectionTitle(const std::string& section) const {
-  if (section == "settings_detail") {
+std::string SettingsController::PageTitle(const std::string& key) const {
+  if (key == kSectionPageKey) {
     return screen().selected_title.c_str();
   }
-  if (section == "settings_subpage") {
-    // Under an open licence the page is the licences' list (the title field holds the licence's name meanwhile).
-    return licences_.IsOpen() && screen().security_page == "licences"
-               ? ViewText("settings.licences.title")
-               : std::string(screen().security_page_title.c_str());
+  if (key == kSettingsPageKey) {
+    return screen().security_page_title.c_str();
   }
-  if (section == "settings_licence") {
-    return licences_.IsOpen() ? licences_.OpenName() : std::string();
+  return storage_manager_.PageTitle(key);
+}
+
+void SettingsController::OnShellPagePopped(const std::string& key, const int page_id) {
+  if (key == kSettingsPageKey && page_id == settings_page_id_) {
+    settings_page_id_ = -1;
+    ApplyCloseSecurityPage();
+  } else if (key == kSectionPageKey && page_id == section_page_id_) {
+    section_page_id_ = -1;
+    ApplyBackToListUi();
+  } else {
+    storage_manager_.OnPagePopped(key, page_id);
   }
-  return {};
+}
+
+bool SettingsController::ShellPageOpen(const int page_id) const {
+  return page_id >= 0 && shell_navigation_.has_transient && shell_navigation_.has_transient(page_id);
+}
+
+void SettingsController::CloseShellPage(int& page_id) {
+  // Forgotten first: its notice is not taken for a back, the caller puts the view back itself.
+  const int closing = std::exchange(page_id, -1);
+  if (ShellPageOpen(closing) && shell_navigation_.close_transient) {
+    shell_navigation_.close_transient(closing);
+  }
 }
 
 void SettingsController::OnBackToList() {
   log().info << "OnBackToList";
   FlushPending();
-  if (shell_navigation_.has_local_back && shell_navigation_.has_local_back("settings_detail")) {
-    if (shell_navigation_.request_dismiss_instant) {
-      shell_navigation_.request_dismiss_instant();
-    }
+  if (ShellPageOpen(section_page_id_) && shell_navigation_.close_transient) {
+    shell_navigation_.close_transient(section_page_id_); // its notice puts the list back (OnShellPagePopped)
     return;
   }
-  const ShellChromeSnapshot chrome = ChromeSnapshot();
-  if (chrome.layout_mode == LayoutMode::Compact) {
-    ApplyBackToListUi();
-    return;
-  }
-  if (!CloseSettingsDetailPane()) {
-    OnDetailDismissed();
-  } else {
-    OnDetailDismissed();
-  }
+  ApplyBackToListUi();
 }
 
 void SettingsController::RefreshBlockedCount() {
@@ -1330,31 +1208,27 @@ void SettingsController::RefreshBlockedCount() {
 }
 
 std::string SettingsController::LinkQrSide() const {
-  return model_.LinkQrSide(ChromeSnapshot().layout_mode == LayoutMode::Compact);
+  return model_.LinkQrSide(ChromeSnapshot().column_layout == ColumnLayout::Stacked);
 }
 
 void SettingsController::OpenSecurityPage(const std::string& page) {
   if (page == "transfer") {
     security_actions_.RefreshLinkCanScan();
   }
-  // The pages a row pushes: on a phone over the section (screen().show_detail), on the wide layout in the right pane in place of
-  // the section (settings_detail.rml). Devices has the transfer page; Advanced has the pages that hold its free-text
+  // The pages a row pushes (settings_page.rml) over the section (screen().show_detail): over it on a phone, in its
+  // place in the detail column on wide. Devices has the transfer page; Advanced has the pages that hold its free-text
   // fields (the custom endpoint, the integrations, the custom service addresses) and My relays.
-  const bool section_open = screen().show_detail || (!compact_layout_ && !screen().selected_id.empty());
+  const bool section_open = screen().show_detail;
   const bool on_devices = screen().selected_id == "devices" && section_open;
   const bool on_advanced = screen().selected_id == "advanced" && section_open;
-  bool secret = false; // the transfer code is on it: no tab bar under it
   if (screen().selected_id == "security" && section_open && page == "pin") {
     // The PIN page: the rows that start the PIN gate's steps (B2: the gate keeps the fields, not this page).
     screen().security_page_title = ViewText("settings.security.pin_row").c_str();
   } else if (on_devices && page == "transfer") {
     screen().security_page_title = ViewText("settings.security.transfer_row").c_str();
-    secret = true;
   } else if (screen().selected_id == "security" && section_open && page == "recovery") {
-    // The recovery phrase's own page, titled in the bar like every settings page. The words are on it: no tab bar
-    // under it, like the transfer code's page.
+    // The recovery phrase's own page, titled in the bar like every settings page.
     screen().security_page_title = ViewText("settings.security.recovery").c_str();
-    secret = true;
   } else if (on_advanced && page == "ai_endpoint") {
     screen().security_page_title = ViewText("settings.llm.endpoint.title").c_str();
   } else if (on_advanced && page == "integrations") {
@@ -1378,63 +1252,39 @@ void SettingsController::OpenSecurityPage(const std::string& page) {
   screen().status = "";
   DirtyAll();
   model_.Update(); // the page must be in the DOM before the shell plays its push
-  if (shell_navigation_.push_local_back) {
-    shell_navigation_.push_local_back("settings_subpage", [this] { ApplyCloseSecurityPage(); });
-  }
-  if (secret && shell_navigation_.set_secret_page_open) {
-    shell_navigation_.set_secret_page_open(true);
-  }
+  PushSettingsPage();
 }
 
 void SettingsController::OpenLicence(const int index) {
-  if (screen().security_page != "licences" || !licences_.Open(index)) {
+  if (screen().security_page != "licences" || !commands_.open_document) {
     return;
   }
-  screen().security_page_title = licences_.OpenName().c_str();
-  DirtyAll();
-  model_.Update();
-  model_.ScrollLicenceToTop(); // the text starts at its top, wherever the list was scrolled
-  if (shell_navigation_.push_local_back) {
-    shell_navigation_.push_local_back("settings_licence", [this] { CloseLicence(); });
+  if (std::optional<Document> licence = licences_.Open(index)) {
+    commands_.open_document(std::move(*licence));
   }
 }
 
-void SettingsController::CloseLicence() {
-  if (!licences_.IsOpen()) {
+void SettingsController::OpenLegalText(const std::string& name) {
+  if (!commands_.open_document) {
     return;
   }
-  licences_.Close();
-  if (screen().security_page == "licences") {
-    screen().security_page_title = ViewText("settings.licences.title").c_str();
+  const char* title_key = name == "terms" ? "settings.help.terms" : "settings.help.privacy_policy";
+  if (std::optional<Document> text =
+          legal_texts_.Open(name, LocalizationService::Instance().ResolvedLanguage(), ViewText(title_key))) {
+    commands_.open_document(std::move(*text));
   }
-  AppRuntime::PostUI([this]() {
-    DirtyAll();
-    model_.Update();
-    if (shell_navigation_.refresh_dismiss_gestures) {
-      shell_navigation_.refresh_dismiss_gestures();
-    }
-  });
 }
 
 void SettingsController::OnCloseSecurityPage() {
-  if (shell_navigation_.has_local_back && shell_navigation_.has_local_back("settings_subpage")) {
-    if (shell_navigation_.request_dismiss_instant) {
-      shell_navigation_.request_dismiss_instant();
-    }
+  if (ShellPageOpen(settings_page_id_) && shell_navigation_.close_transient) {
+    shell_navigation_.close_transient(settings_page_id_); // its notice closes it here (OnShellPagePopped)
     return;
   }
   ApplyCloseSecurityPage();
 }
 
 void SettingsController::ApplyCloseSecurityPage() {
-  if (shell_navigation_.set_secret_page_open) {
-    shell_navigation_.set_secret_page_open(false);
-  }
   security_actions_.ClearLinkReply();
-  if (shell_navigation_.clear_local_back) {
-    shell_navigation_.clear_local_back("settings_licence");
-  }
-  licences_.Close();
   const bool was_recovery = screen().security_page == "recovery";
   screen().security_page = "";
   screen().security_page_title = "";
@@ -1455,14 +1305,7 @@ void SettingsController::ApplyCloseSecurityPage() {
 }
 
 void SettingsController::ResetSecurityPage() {
-  if (shell_navigation_.clear_local_back) {
-    shell_navigation_.clear_local_back("settings_licence");
-    shell_navigation_.clear_local_back("settings_subpage");
-  }
-  licences_.Close();
-  if (shell_navigation_.set_secret_page_open) {
-    shell_navigation_.set_secret_page_open(false);
-  }
+  CloseShellPage(settings_page_id_);
   security_actions_.HideRecoveryPhrase(); // the phrase does not follow the user off the page
   security_actions_.ClearLinkReply();     // nor does a link reply
   if (screen().security_page.empty()) {
@@ -1560,8 +1403,9 @@ void SettingsController::ShowChoice(const MenuAnchor at, const std::string& kind
                                     const std::string& foot, const std::string& help_topic,
                                     std::vector<SettingsChoicePage::Option> options,
                                     std::function<void(const std::string&)> apply) {
-  if (!screen().show_detail || !compact_layout_) {
-    // The desktop: the float menu under the row's value, as before.
+  if (!screen().show_detail || !ChromeSnapshot().touch_platform) {
+    // A computer: the float menu under the row's value, as before; phones and tablets get the choice page (one flow
+    // per platform, adaptive-layout DESIGN § 5).
     std::vector<ContextMenuAction> actions;
     actions.reserve(options.size());
     for (const SettingsChoicePage::Option& option : options) {
@@ -1588,9 +1432,15 @@ void SettingsController::ShowChoice(const MenuAnchor at, const std::string& kind
   screen().status = "";
   DirtyAll();
   model_.Update(); // the page must be in the DOM before the shell plays its push
-  if (shell_navigation_.push_local_back) {
-    shell_navigation_.push_local_back("settings_subpage", [this] { ApplyCloseSecurityPage(); });
+  PushSettingsPage();
+}
+
+void SettingsController::PushSettingsPage() {
+  // One page view (settings_page.rml) shows whichever page is open; one already pushed shows the new one in place.
+  if (ShellPageOpen(settings_page_id_) || !shell_navigation_.push_page) {
+    return;
   }
+  settings_page_id_ = shell_navigation_.push_page(PaneSpec{.key = kSettingsPageKey});
 }
 
 void SettingsController::OnPickChoice(const std::string& id) {

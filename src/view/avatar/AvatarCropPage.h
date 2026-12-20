@@ -2,7 +2,7 @@
 
 #include "view/FlowCoordinatorPorts.h"
 #include "view/avatar/AvatarCropFrame.h"
-#include "view/avatar/AvatarCropTouch.h"
+#include "view/touch/SurfaceTouch.h"
 #include "view/shell/ShellNavigationPorts.h"
 
 #include <ui/base/ObserverPtr.h>
@@ -23,9 +23,6 @@ namespace pp::dude::view {
 
 /** The crop page's viewport circle: min(width - 48, height - 48, 320) dp, at least 1. */
 double AvatarCropViewportDiameter(double element_w_dp, double element_h_dp);
-
-/** What a mouse wheel notch does: zoom factor for `wheel_delta_y` (positive = down = out), clamped per event. */
-double AvatarCropWheelFactor(double wheel_delta_y);
 
 /**
  * The page's state, as a pure decision for "Done" and the buttons: a photo must be on screen and nothing in flight.
@@ -84,8 +81,8 @@ public:
   const std::optional<AvatarCropFrame>& frame() const { return frame_; }
 
   /** Where the crop element is, for the touch side (`context` is the one the finger event came to). */
-  CropTouchSpace TouchSpace(ui::Context* context);
-  AvatarCropTouch& touch() { return touch_; }
+  TouchSpace CurrentTouchSpace(ui::Context* context);
+  SurfaceTouch& touch() { return touch_; }
 
   /** Once per frame, before Context::Update: layout changes, summed finger movement, the view for the element. */
   void Tick();
@@ -121,7 +118,7 @@ private:
   std::optional<AvatarCropFrame> frame_;
   /** The decoded picture, until the crop element exists and takes it. */
   std::optional<Picture> pending_picture_;
-  AvatarCropTouch touch_;
+  SurfaceTouch touch_;
   ui::ObserverPtr<ui::Element> surface_;
   ui::ObserverPtr<ui::Element> drag_doc_;
   bool listening_ = false;

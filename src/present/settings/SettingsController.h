@@ -10,6 +10,7 @@
 #include "view/settings/SettingsChoicePage.h"
 #include "view/settings/SettingsModel.h"
 #include "present/settings/SettingsHost.h"
+#include "present/settings/LegalTexts.h"
 #include "present/settings/SettingsLicences.h"
 #include "present/settings/SettingsProfileActions.h"
 #include "present/settings/SettingsMyRelays.h"
@@ -133,19 +134,22 @@ public:
   void OnCallUiShown();
   /** The app came back to the foreground: with the same-Wi-Fi switch on, the system's permission is checked once (silently). */
   void OnForegrounded();
-  void SyncLayoutMode();
-  /** Clear detail UI without touching the shell local-back stack (used by sheet dismiss). */
+  /** The open section's view goes back to the list (its page went, or the section closes another way). */
   void ApplyBackToListUi();
-  void OnDetailDismissed();
+  /** A pushed page went (ShellHost::SetOnTransientPopped): a section, its page or a Storage step puts the view back. */
+  void OnShellPagePopped(const std::string& key, int page_id);
   /** Re-reads the "Blocked" row's count (the blocked list closed, or a person was blocked or unblocked). */
   void RefreshBlockedCount();
   /**
-   * The stack bar's title for a settings section entry (ShellHost::SetEntryTitles, projects/nav-stacks NV004): the
-   * section's, the page's over it, the licence's over the licences.
+   * The stack bar's title for a settings page (ShellHost::SetEntryTitles, projects/nav-stacks NV004): the section's,
+   * the page's over it, a Storage step's; "" for a view that is not Settings'.
    */
-  std::string SectionTitle(const std::string& section) const;
-  /** Phones: the open section's mount was emptied by a shell remount (a page pushed over it and popped). */
-  bool SheetMountEmpty() const;
+  std::string PageTitle(const std::string& key) const;
+  /** The pushed pages' views: an open section, and the page a row in it pushes (one at a time). */
+  static constexpr const char* kSectionPageKey = "settings_section";
+  static constexpr const char* kSettingsPageKey = "settings_page";
+  /** The open section's mount was emptied by a shell remount (a page pushed over it and popped). */
+  bool SectionMountEmpty() const;
   /**
    * Account & security (or one of its pages) is on screen: the phone's open section, or the wide right pane on the Me
    * tab showing it - not a chat that replaced the pane. Feeds the secret-page protection (Application: SetSecretPage).
@@ -306,12 +310,10 @@ private:
   /** Mount selected section RML into #settings-section-mount (one section at a time). */
   void MountSelectedSettingsSection();
   void OnSelectSection(const std::string& section_id) override;
-  void OpenSettingsDetailPane();
-  bool CloseSettingsDetailPane();
   void OnBackToList() override;
   /**
-   * Phones: a page pushed over the section with the local-back stack ("pin" on Security: the rows that start the PIN
-   * gate's steps, B2; "transfer" on Devices; the Advanced pages).
+   * Pushes the settings page over the section (settings_page.rml): "pin" on Security (the rows that start the PIN
+   * gate's steps, B2), "transfer" on Devices, the Advanced pages.
    */
   void OpenSecurityPage(const std::string& page) override;
   /**
@@ -323,15 +325,21 @@ private:
   void SelectMeToOpen();
   void OnCloseSecurityPage() override;
   /**
-   * Help → Open-source licences: row `index` opens that component's text over the list, titled with its name; back
-   * (a local-back step of its own) returns to the list.
+   * Help → Open-source licences: row `index` opens that component's text on a document page of its own (open_document),
+   * titled with its name; its back and swipe are the stack's.
    */
   void OpenLicence(int index) override;
-  void CloseLicence();
-  /** Drops the open security page (state only; the local-back entry is the caller's). */
+  void OpenLegalText(const std::string& name) override;
+  /** Drops the open security page (state only; its pushed page is the caller's). */
   void ApplyCloseSecurityPage();
-  /** Closes the security page with no animation and forgets its local-back entry (the detail is going away). */
+  /** Closes the security page and its pushed page with no notice back here (the detail is going away). */
   void ResetSecurityPage();
+  /** Pushes the settings page (settings_page.rml) unless it is already on a stack. */
+  void PushSettingsPage();
+  /** Pushed page `page_id` is still on a tab's stack. */
+  bool ShellPageOpen(int page_id) const;
+  /** Closes pushed page `page_id` (and the pages over it) and forgets it first: its notice is not taken for a back. */
+  void CloseShellPage(int& page_id);
   void OnResetSection(const std::string& section_id) override;
   void PerformResetSection(const std::string& section_id);
   /** `show_toast=false` for switches: the knob moving is the feedback (Kenneth 2026-10-14). */
@@ -405,7 +413,6 @@ private:
   std::string ai_dot_look_pref_ = "auto";
   uint64_t ai_look_generation_ = UINT64_MAX; ///< ActiveMascotPackGeneration when the look buttons were made (none yet)
   std::string ai_dot_size_ = "m";
-  bool compact_layout_ = false;
   SettingsUiState ui_state_;
   /** Me's screen as the settings model shows it (the parts below bind theirs into the same model). */
   SettingsModel model_{*this};
@@ -430,6 +437,9 @@ private:
   uint64_t last_toast_at_ms_ = 0;
   SettingsCommands commands_;
   ShellNavigationPorts shell_navigation_;
+  /** The pushed pages: the open section's and the page over it (-1 none). */
+  int section_page_id_ = -1;
+  int settings_page_id_ = -1;
   ShellFeedbackPorts shell_feedback_;
   struct QuitOverride {
     bool can_quit = true;
@@ -453,6 +463,7 @@ private:
   SettingsOwnDevices own_devices_{commands_, shell_feedback_, [this](const Error& err) { ReportFailure(err); }};
   SettingsMyRelays my_relays_{commands_, shell_feedback_, [this](const Error& err) { ReportFailure(err); }};
   SettingsLicences licences_;
+  LegalTexts legal_texts_;
   SettingsProfileActions profile_actions_{*this, commands_, unlock_ensure_};
   StorageManagerController storage_manager_{commands_, shell_navigation_, shell_feedback_, [this]() {
                                               const ShellChromeSnapshot chrome = ChromeSnapshot();

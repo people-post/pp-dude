@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
+#include <random>
 #include <string>
 #include "config/types/Names.h"
 
@@ -15,7 +16,9 @@ namespace {
 
 std::string UniquePath(const char* prefix) {
   const auto now = std::chrono::steady_clock::now().time_since_epoch().count();
-  return (std::filesystem::temp_directory_path() / (std::string(prefix) + std::to_string(now))).string();
+  return (std::filesystem::temp_directory_path() /
+          (std::string(prefix) + std::to_string(now) + "_" + std::to_string(std::random_device{}())))
+      .string();
 }
 
 void SetEnv(const char* name, const char* value) {

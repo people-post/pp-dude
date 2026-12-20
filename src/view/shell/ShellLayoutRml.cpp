@@ -115,13 +115,13 @@ bool ShellLayoutRml::ChromeFrostEnabled() const {
 }
 
 std::string ShellLayoutRml::CallSlotKey(const ShellState& state) {
-  if (state.layout_mode != LayoutMode::Expanded) {
+  if (state.column_layout != ColumnLayout::Split) {
     return {};
   }
-  std::string key = state.primary_pane_key.c_str();
-  if (key.empty() && state.nav_tab == NavTab::Home) {
-    key = "home";
+  if (ShellLayout::ColumnBackShown(state)) {
+    return {}; // a page pushed over the column's own has no call slot: the call's card floats (CallPaneCoveredByPage)
   }
+  const std::string key = ShellLayout::ColumnKey(state);
   if (!key.empty()) {
     for (const PaneState& pane : state.panes) {
       if (pane.spec.key == key) {
@@ -164,7 +164,7 @@ std::string ShellLayoutRml::PaneSlot(const std::string& key, const char* extra_c
   }
   if (with_composer_slot) {
     // The wide composer strip floats over the transcript's end like the phone's bars: its first child is the bar's
-    // material (the bar colour, bg-chrome / bg-chrome-blur, and blur), the mount paints above it (wide.rcss).
+    // material (the bar colour, bg-chrome / bg-chrome-blur, and blur), the mount paints above it (rail.rcss).
     const bool frosted = ShellInterruption::ResolveFrost(state_).bottom == CompactChromeFrostSurface::WideComposer &&
                          ChromeFrostEnabled();
     out << "<div class=\"shell-pane-composer-bar\">";
@@ -195,9 +195,9 @@ std::string ShellLayoutRml::AskSideSlot() const {
 std::string ShellLayoutRml::ExpandedBase() const {
   std::ostringstream out;
   out << "<div class=\"shell-layer shell-layer-base\" data-model=\"window\">";
-  // `shell-pane-row--aux`: the auxiliary pane is open; wide.rcss keeps the older column floors for such a row.
+  // `shell-pane-row--aux`: the auxiliary pane is open; rail.rcss keeps the older column floors for such a row.
   // `shell-pane-row--frost`: Transparency on and nothing over the base: the conversation's header strip is frosted
-  // (its material child, chat_wide.rml), as the phone chat's header is (ShellInterruption::ResolveFrost).
+  // (its material child, chat.rml), as the phone chat's header is (ShellInterruption::ResolveFrost).
   const bool header_frost =
       ChromeFrostEnabled() && ShellInterruption::ResolveFrost(state_).top == CompactChromeFrostSurface::WidePaneHeader;
   out << "<div class=\"shell-pane-row" << (state_.auxiliary_open ? " shell-pane-row--aux" : "")
@@ -206,7 +206,7 @@ std::string ShellLayoutRml::ExpandedBase() const {
   if (ShellLayout::ExpandedTabHasSecondary(state_.nav_tab)) {
     const char* nav_content = ShellLayout::ExpandedNavContentKey(state_.nav_tab);
     const bool collapsed = state_.sidebar_collapsed;
-    out << "<div class=\"shell-pane shell-pane-secondary";
+    out << "<div class=\"shell-pane shell-pane-secondary column--list";
     if (collapsed) {
       out << " shell-pane-secondary--collapsed";
     }
@@ -218,13 +218,17 @@ std::string ShellLayoutRml::ExpandedBase() const {
       out << "<div class=\"shell-splitter\" id=\"shell-pane-splitter\"></div>";
     }
   }
-  ui::String primary_key = state_.primary_pane_key;
-  if (primary_key.empty() && state_.nav_tab == NavTab::Home) {
-    primary_key = "home";
-  }
-  if (!primary_key.empty()) {
-    if (const PaneState* pane = FindPane(primary_key.c_str())) {
-      // The chat page carries its call slot itself (chat_wide.rml: under the header, which is part of that page).
+  // The detail column shows the shown stack's top (adaptive-layout AL002): a pushed page, the chat, the settings
+  // section, else the tab's first page or its empty state.
+  const std::string primary_key = ShellLayout::ColumnKey(state_);
+  const PaneState* top_page =
+      ShellLayout::Stack(state_).Top() == nullptr ? nullptr : ShellLayout::Stack(state_).TopPage();
+  const bool page_on_top = top_page && ShellLayout::Stack(state_).Top()->kind == NavEntryKind::Page;
+  if (page_on_top) {
+    out << ColumnPage(*top_page);
+  } else if (!primary_key.empty()) {
+    if (const PaneState* pane = FindPane(primary_key)) {
+      // The chat page carries its call slot itself (chat.rml: under the header strip, which is part of that page).
       out << PaneSlot(pane->spec.key, "shell-pane-primary", pane->spec.provides_composer, 0,
                       /*with_call_slot=*/pane->spec.key != "chat");
       if (pane->spec.key == "chat") {
@@ -277,8 +281,9 @@ std::string ShellLayoutRml::CompactBase() const {
     if (home_inline) {
       out << " shell-nav-page--home";
     }
-    // Settings' list clears the tab bar only while it shows (a secret page pushed over it hides the bar).
-    if (state_.nav_tab == NavTab::Me && !ShellLayout::TabBarShown(state_)) {
+    // A list clears no capsule beside the rail. Under a pushed page it keeps the room it has on top, so it does not move
+    // while the page slides away.
+    if (state_.rail) {
       out << " shell-nav-page--no-tab-bar";
     }
     // Under the first page pushed over it: drifted left and dimmed, and it moves with the page (Slide::Push).
@@ -348,16 +353,11 @@ std::string ShellLayoutRml::CompactBase() const {
     out << "</div>";
   }
 
-  // The tab bar only where it shows over the stack's top (ShellLayout::TabBarShown, NV008): not over a chat, Contacts or
-  // anything pushed on them.
+  // The tab bar on a tab's first page only (ShellLayout::TabBarShown, NV008).
   if (ShellLayout::TabBarShown(state_)) {
     out << "<div class=\"shell-bottom-chrome";
     if (frosts.bottom == CompactChromeFrostSurface::BottomNav && frost_enabled) {
       out << " shell-bottom-chrome--frost";
-    }
-    if (ShellLayout::Stack(state_).HasPages()) {
-      // Above the pushed pages (z 30), which end above it.
-      out << " shell-bottom-chrome--over-page";
     }
     if (solid) {
       out << " shell-bottom-chrome--solid";
@@ -377,10 +377,33 @@ std::string ShellLayoutRml::CompactBase() const {
   return out.str();
 }
 
+std::string ShellLayoutRml::ColumnPage(const PaneState& page) const {
+  // A pushed page in the wide layout's detail column, with a bar of its own and its back (none for a list's pick with
+  // nothing under it: the list is beside it).
+  std::ostringstream out;
+  const bool back = ShellLayout::ColumnBackShown(state_);
+  out << "<div class=\"shell-pane shell-pane-primary shell-column-page" << (back ? " shell-column-page--back" : "")
+      << "\" id=\"shell-column-page\">";
+  if (back) {
+    out << "<div class=\"shell-transient-chrome surface-chrome"
+        << (state_.reduce_transparency ? " surface-chrome--solid" : "") << "\">";
+    out << "<button class=\"shell-back-btn\" type=\"button\" data-event-click=\"transient_back()\">"
+           "<svg src=\"../icons/v2/back.svg\"></svg>"
+           "</button>";
+    out << "</div>";
+  }
+  // A list's pick is the column's own page, with the call's place at its top as the chat has; a page pushed over
+  // something covers it, and the call's card floats (CallPaneCoveredByPage).
+  out << PaneSlot(page.spec.key, back ? "shell-pane-transient" : "shell-pane-picked", false, 0,
+                  /*with_call_slot=*/!back);
+  out << "</div>";
+  return out.str();
+}
+
 std::string ShellLayoutRml::TransientLayer() const {
   const PaneState* top = ShellLayout::Stack(state_).TopPage();
-  if (!top) {
-    return {};
+  if (!top || state_.column_layout != ColumnLayout::Stacked) {
+    return {}; // the wide layout's pages are in its detail column (ColumnPage)
   }
   std::string out;
   if (const PaneState* under = ShellLayout::TransientUnder(state_)) {
@@ -392,21 +415,12 @@ std::string ShellLayoutRml::TransientLayer() const {
 
 std::string ShellLayoutRml::TransientPage(const PaneState& page, const bool under) const {
   std::ostringstream out;
-  // On phones the pushed page gets the compact class too, so the phone styles of the page it shows apply. Its bar is
-  // the stack bar (chevron, title, items and material: projects/nav-stacks NV001), above this layer; the page runs up
-  // under it. The desktop's page keeps a bar of its own with its back.
-  const bool compact = state_.layout_mode == LayoutMode::Compact;
-  out << "<div class=\"shell-layer shell-layer-transient" << (compact ? " shell-layer-compact" : "")
+  // The phone's pushed page (the wide layout's are in its column: ColumnPage) gets the compact class too, so the phone
+  // styles of the page it shows apply. Its bar is the stack bar (chevron, title, items and material: projects/nav-stacks
+  // NV001), above this layer; the page runs up under it.
+  out << "<div class=\"shell-layer shell-layer-transient shell-layer-compact"
       << (under ? " shell-layer-transient--under" : "") << "\" id=\""
       << (under ? "shell-transient-under" : "shell-transient-layer") << "\" data-model=\"window\">";
-  if (!compact) {
-    out << "<div class=\"shell-transient-chrome surface-chrome"
-        << (state_.reduce_transparency ? " surface-chrome--solid" : "") << "\">";
-    out << "<button class=\"shell-back-btn\" type=\"button\" data-event-click=\"transient_back()\">"
-           "<svg src=\"../icons/v2/back.svg\"></svg>"
-           "</button>";
-    out << "</div>";
-  }
   if (!under || !ShellLayout::TransientUnderBlank(state_)) {
     out << PaneSlot(page.spec.key, "shell-pane-transient");
   }
@@ -420,10 +434,12 @@ std::string ShellLayoutRml::TransientPage(const PaneState& page, const bool unde
 std::string ShellLayoutRml::Overlays() const {
   std::ostringstream out;
   for (const OverlayEntry& overlay : state_.overlay_stack) {
-    // The scanner is also edge to edge on a desktop computer, in any window width (the camera shows larger; an iPad's
-    // expanded layout keeps the framed panel). Its own class: the phone's rules do not apply there.
-    const bool computer_scan = overlay.full_screen && overlay.key == "qr_scan" && state_.desktop_computer;
-    if (overlay.full_screen && (state_.layout_mode == LayoutMode::Compact || computer_scan)) {
+    // The scanner and the picture viewer are also edge to edge on a desktop computer, in any window width (the camera
+    // and the picture show larger; an iPad's expanded layout keeps the framed panel). Their own class: the phone's
+    // rules do not apply there.
+    const bool computer_scan =
+        overlay.full_screen && (overlay.key == "qr_scan" || overlay.key == "picture_viewer") && state_.desktop_computer;
+    if (overlay.full_screen && (!state_.rail || computer_scan)) {
       // Phone full-screen page (the scanner): no scrim, frame or close button; the view has its own back. ShellHost
       // lifts the layer under the status bar and pads the body by the safe areas.
       out << "<div class=\"shell-layer shell-layer-overlay shell-layer-full-screen\" id=\"shell-full-screen-"
@@ -433,7 +449,7 @@ std::string ShellLayoutRml::Overlays() const {
       out << "</div>";
       continue;
     }
-    if (overlay.page_sheet && state_.layout_mode == LayoutMode::Compact) {
+    if (overlay.page_sheet && !state_.rail) {
       // Phone page sheet: the scrim dims the page behind; ShellHost slides the sheet in and attaches its drag
       // (ShellPageSheetGesture). The view keeps its own Cancel and its title row (.sheet-header); the close button
       // sits at the right end of that row: a 44dp target around a small grey disc with the X. A sheet with its own bar
@@ -473,7 +489,7 @@ std::string ShellLayoutRml::Overlays() const {
     // A modal desktop panel (PaneSpec::modal): the scrim covers the whole window (over the rail, the lists, the status
     // bar; ShellHost::ApplySafeAreaLayout reaches both it and the stage out of #shell-root), and the frame sits in a
     // stage that centres it in the window; clicks pass the stage to the scrim.
-    const bool modal = overlay.modal && state_.layout_mode == LayoutMode::Expanded;
+    const bool modal = overlay.modal && state_.rail;
     out << "<div class=\"shell-layer shell-layer-overlay" << (modal ? " shell-layer-modal" : "")
         << "\" data-model=\"window\">";
     // The scrim class is emitted once: for every modal layer (the forward progress card) and for the send-preview tray.
@@ -484,7 +500,7 @@ std::string ShellLayoutRml::Overlays() const {
       out << "<div class=\"shell-modal-stage shell-modal-stage--" << overlay.key << "\" id=\"shell-modal-stage-"
           << overlay.id << "\">";
     }
-    // The send-preview tray (picture_send) is frosted while Transparency is on (wide.rcss: the tray's own material).
+    // The send-preview tray (picture_send) is frosted while Transparency is on (rail.rcss: the tray's own material).
     out << "<div class=\"shell-frame shell-frame--" << overlay.key
         << (overlay.key == "picture_send" && ChromeFrostEnabled() ? " shell-frame--frost" : "")
         << (modal && !ChromeFrostEnabled() ? " shell-frame--solid" : "") << "\" id=\"shell-frame-" << overlay.id
@@ -653,7 +669,7 @@ std::string ShellLayoutRml::PinGate() const {
   const bool frost = ChromeFrostEnabled();
   out << "<div class=\"shell-dialog shell-pin-gate" << (frost ? " shell-pin-gate--frost" : "")
       << (link_page ? " shell-pin-gate--link" : "")
-      << (link_page && !computer_link && state_.layout_mode == LayoutMode::Compact ? " shell-pin-gate--compact" : "")
+      << (link_page && !computer_link && !state_.rail ? " shell-pin-gate--compact" : "")
       << (computer_link ? " shell-pin-gate--computer" : "") << (two_columns ? " shell-pin-gate--two-columns" : "")
       << "\">";
   if (frost) {
@@ -928,7 +944,7 @@ void ShellLayoutRml::PinGateKeypad(std::ostringstream& out) const {
 }
 
 std::string ShellLayoutRml::AiDrawer() const {
-  if (state_.layout_mode != LayoutMode::Compact || !state_.ai_drawer_open) {
+  if (state_.column_layout != ColumnLayout::Stacked || !state_.ai_drawer_open) {
     return {};
   }
   std::ostringstream out;
@@ -945,7 +961,7 @@ std::string ShellLayoutRml::AiDrawer() const {
 }
 
 std::string ShellLayoutRml::StackBar() const {
-  if (state_.layout_mode != LayoutMode::Compact) {
+  if (state_.column_layout != ColumnLayout::Stacked) {
     return {};
   }
   // The host clips the bar as it hides upward (shell-stack-bar--hidden, ShellNavBarScroll) and takes no touches:
@@ -980,7 +996,21 @@ std::string ShellLayoutRml::StackBar() const {
 
 std::string ShellLayoutRml::ShellRoot() const {
   std::ostringstream out;
-  if (state_.layout_mode == LayoutMode::Expanded) {
+  // The column's width class, for the views mounted in it (adaptive-layout DESIGN § 4): column--narrow when stacked,
+  // column--wide when split, where the list column adds column--list (ExpandedBase). Beside it the input, a separate
+  // axis: input--pointer on a computer, input--touch on a phone or a tablet.
+  out << "<div class=\"shell-columns "
+      << (state_.column_layout == ColumnLayout::Split ? "column--wide" : "column--narrow")
+      << (state_.desktop_computer ? " input--pointer" : " input--touch") << "\" id=\"shell-columns\">";
+  // The rail beside a stacked column (adaptive-layout AL003, a window of 600-763dp): the stack's layers are laid out in
+  // a column of their own beside it; what is over the window (Overlays and the mounts below) stays over all of it.
+  const bool rail_beside_stack = state_.rail && state_.column_layout == ColumnLayout::Stacked;
+  if (rail_beside_stack) {
+    out << "<div class=\"shell-nav-rail shell-nav-rail--beside-stack\" id=\"shell-nav-rail-mount\" "
+           "data-model=\"window\"></div>";
+    out << "<div class=\"shell-stacked-column\" id=\"shell-stacked-column\">";
+  }
+  if (state_.column_layout == ColumnLayout::Split) {
     out << ExpandedBase();
   } else {
     out << CompactBase();
@@ -989,6 +1019,9 @@ std::string ShellLayoutRml::ShellRoot() const {
   out << "<div id=\"shell-ai-drawer-host\" class=\"shell-drawer-host\"></div>";
   out << TransientLayer();
   out << StackBar();
+  if (rail_beside_stack) {
+    out << "</div>";
+  }
   out << Overlays();
   // The dialog lives only in its mount below: SyncLayout fills the mount right after this root is
   // built, so an inline copy here would leave a second dialog that dialog_close never removes
@@ -1006,6 +1039,7 @@ std::string ShellLayoutRml::ShellRoot() const {
          "shell-overlay-chrome-mount--pin\"></div>";
   out << "<div id=\"shell-onboarding-mount\" class=\"shell-overlay-chrome-mount "
          "shell-overlay-chrome-mount--pin\"></div>";
+  out << "</div>";
   return out.str();
 }
 

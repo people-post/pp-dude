@@ -80,7 +80,7 @@ const char* AttachRefusalKey(AttachRefusal refusal);
 enum class DropVerdict {
   /** Inside the chat and files are taken now: on to the preview. */
   Take,
-  /** Inside the chat but not taken now: OpenAttachPreview says why with the same pill. */
+  /** Inside the chat but not taken now: AttachDropPaste::OpenPreview says why with the same pill. */
   Refuse,
   /** Released somewhere else: nothing is taken ("Drop it onto the chat to send"). */
   Outside,

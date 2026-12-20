@@ -60,7 +60,7 @@ TEST_F(SettingsProfilePhoneTest, TheHeadIsJustThePhotoWithItsBadge) {
   const std::string rml = ReadAsset("views/settings_section_profile.rml");
   const size_t frame = rml.find("class=\"me-profile-avatar-frame\" data-event-click=\"tap_profile_avatar()\"");
   const size_t badge = rml.find("<button class=\"me-profile-avatar-badge\"");
-  const size_t head = rml.find("<div class=\"group-card settings-phone-only\">");
+  const size_t head = rml.find("<div class=\"group-card\">", badge);
   ASSERT_NE(frame, std::string::npos);
   ASSERT_NE(badge, std::string::npos);
   ASSERT_NE(head, std::string::npos);
@@ -112,39 +112,32 @@ TEST_F(SettingsProfilePhoneTest, TheNicknameRowCarriesTheCaptionUnderItsTitleAnd
             std::string::npos);
 }
 
-TEST_F(SettingsProfilePhoneTest, ThePhoneHasNoInputAndNoCopyRowAndTheDesktopKeepsBoth) {
+// One page for every column (adaptive-layout AL005): the nickname is a row that opens its prompt, never an input, and
+// Copy / Share / QR code are the settings home's card's, not this page's.
+TEST_F(SettingsProfilePhoneTest, ThePageHasNoInputAndNoCopyRow) {
   const std::string rml = ReadAsset("views/settings_section_profile.rml");
-  const size_t desktop_input =
-      rml.find("<div class=\"group-card settings-desktop-only\">\n          <label class=\"settings-field");
-  ASSERT_NE(desktop_input, std::string::npos) << "the desktop's nickname input is in a desktop-only card";
-  EXPECT_NE(rml.find("data-event-blur=\"on_profile_nickname_commit()\"", desktop_input), std::string::npos);
-  EXPECT_EQ(Count(rml, "<input"), 1u);
-  const size_t actions = rml.find("<div class=\"me-profile-actions row\">");
-  ASSERT_NE(actions, std::string::npos);
-  // The approved phone page has identity/status rows only; sharing remains on the separate My card entry.
-  EXPECT_EQ(rml.substr(0, actions).find("copy_profile_id()"), std::string::npos);
-  EXPECT_EQ(rml.substr(0, actions).find("share_profile()"), std::string::npos);
+  EXPECT_EQ(Count(rml, "<input"), 0u);
+  EXPECT_EQ(rml.find("on_profile_nickname_commit()"), std::string::npos);
+  EXPECT_EQ(rml.find("copy_profile_id()"), std::string::npos);
+  EXPECT_EQ(rml.find("share_profile()"), std::string::npos);
+  EXPECT_EQ(rml.find("toggle_profile_qr()"), std::string::npos);
   EXPECT_EQ(rml.find("me-profile-share"), std::string::npos);
-  EXPECT_EQ(Count(rml, "copy_profile_id()"), 1u);
-  EXPECT_NE(rml.find("copy_profile_id()", actions), std::string::npos);
-  EXPECT_NE(rml.find("settings-desktop-only", actions), std::string::npos);
+  EXPECT_NE(ReadAsset("views/settings.rml").find("data-event-click=\"copy_profile_id()\""), std::string::npos);
 }
 
 // The phone's identity rows in three groups (the chosen mockup): the Account ID alone, "My card" (Status with
 // "Update now" at its right end, and the auto-update switch with its "?"), and the Node ID under "This device".
 TEST_F(SettingsProfilePhoneTest, TheAccountGroupsHoldTheRowsInOrderWithTodaysGates) {
   const std::string rml = ReadAsset("views/settings_section_profile.rml");
-  const size_t head =
-      rml.find("<p class=\"text group-head settings-phone-only\">{{i18n:settings.profile.account_group}}</p>");
+  const size_t head = rml.find("<p class=\"text group-head\">{{i18n:settings.profile.account_group}}</p>");
   ASSERT_NE(head, std::string::npos);
-  const size_t id_card = rml.find("<div class=\"group-card settings-phone-only\">", head);
+  const size_t id_card = rml.find("<div class=\"group-card\">", head);
   const size_t id = rml.find("{{i18n:settings.profile.id_row}}", id_card);
-  const size_t card_head =
-      rml.find("<p class=\"text group-head settings-phone-only\">{{i18n:settings.profile.card_group}}</p>", id);
+  const size_t card_head = rml.find("<p class=\"text group-head\">{{i18n:settings.profile.card_group}}</p>", id);
   const size_t status = rml.find("{{i18n:settings.profile.registration_row}}", card_head);
   const size_t renew = rml.find("<div class=\"settings-toggle-row row group-row\" data-if=\"advanced\">", status);
   const size_t device_head = rml.find(
-      "<p class=\"text group-head settings-phone-only\" data-if=\"advanced && profile_peer_id != ''\">"
+      "<p class=\"text group-head\" data-if=\"advanced && profile_peer_id != ''\">"
       "{{i18n:settings.security.devices.this_device}}</p>",
       renew);
   const size_t node = rml.find("{{i18n:settings.profile.node_id_row}}", device_head);
@@ -154,8 +147,7 @@ TEST_F(SettingsProfilePhoneTest, TheAccountGroupsHoldTheRowsInOrderWithTodaysGat
   // The Account ID is a group of its own: its card closes before the "My card" heading.
   EXPECT_EQ(rml.substr(id_card, card_head - id_card).find("registration_row"), std::string::npos);
   // The Node ID card keeps the gate it had as a row.
-  EXPECT_NE(rml.find("<div class=\"group-card settings-phone-only\" data-if=\"advanced && profile_peer_id != ''\">",
-                     device_head),
+  EXPECT_NE(rml.find("<div class=\"group-card\" data-if=\"advanced && profile_peer_id != ''\">", device_head),
             std::string::npos);
   EXPECT_NE(rml.find("{{profile_peer_id}}", node), std::string::npos);
   // The Status row has no gate of its own; it shows the registration status.
@@ -170,11 +162,11 @@ TEST_F(SettingsProfilePhoneTest, TheAccountGroupsHoldTheRowsInOrderWithTodaysGat
   EXPECT_EQ(Count(rml, "{{i18n:settings.profile.expires_row}}"), 1u);
   // No footer sentence under the groups.
   EXPECT_EQ(rml.find("id_foot"), std::string::npos);
-  EXPECT_EQ(rml.find("group-foot settings-phone-only"), std::string::npos);
-  // The desktop register button keeps its binding; the phone shows the big one only when the card needs action.
-  EXPECT_EQ(Count(rml, "data-if=\"profile_show_register\""), 1u);
+  EXPECT_EQ(rml.find("group-foot"), std::string::npos);
+  // The big register button shows only when the card needs action; one page for every column (adaptive-layout AL005).
+  EXPECT_EQ(Count(rml, "data-if=\"profile_show_register\""), 0u);
   EXPECT_EQ(Count(rml, "data-if=\"profile_show_register && profile_register_primary\""), 1u);
-  EXPECT_EQ(Count(rml, "toggle_auto_renew_registration()"), 2u) << "one on the phone, one on the desktop";
+  EXPECT_EQ(Count(rml, "toggle_auto_renew_registration()"), 1u);
 }
 
 // The one read-only Status row: the status, and the expiry after it only where the old Valid until row showed.
@@ -187,8 +179,8 @@ TEST_F(SettingsProfilePhoneTest, TheStatusValueMergesStatusAndExpiryUnderTheOldE
       "{{i18n:settings.profile.expires_row}} {{profile_registration_expires}}</span></span>";
   ASSERT_EQ(Count(rml, value_open), 1u);
   // Today's gate of the expiry row, verbatim (from the checklist before this change).
-  EXPECT_EQ(Count(rml, "data-if=\"advanced && profile_registration_expires != ''\""), 2u)
-      << "the phone's merged value and the desktop's line";
+  EXPECT_EQ(Count(rml, "data-if=\"advanced && profile_registration_expires != ''\""), 1u)
+      << "the merged value, in every column";
   // Evaluate the value the way the page does, for every registration state with advanced on and off.
   const struct {
     RegistrationStatus status;
@@ -326,7 +318,7 @@ TEST_F(SettingsProfilePhoneTest, EveryRegistrationStatusIsWordedInBothLanguages)
 // replaced; the auto-update switch has a "?" after its title (a local note) and no caption.
 TEST_F(SettingsProfilePhoneTest, TheUpdateNowButtonKeepsTheOldRowsGateAndEventAndTheSwitchHasNoCaption) {
   const std::string rml = ReadAsset("views/settings_section_profile.rml");
-  EXPECT_EQ(Count(rml, "data-event-click=\"register_profile()\""), 3u) << "desktop button, phone button, Update now";
+  EXPECT_EQ(Count(rml, "data-event-click=\"register_profile()\""), 2u) << "the big button, Update now";
   const std::string button =
       "<button class=\"settings-pill-btn\" type=\"button\" data-if=\"advanced && profile_show_register && "
       "!profile_register_primary\"\n                      data-attrif-disabled=\"profile_registering\" "
@@ -367,8 +359,7 @@ TEST_F(SettingsProfilePhoneTest, TheUpdateNowButtonKeepsTheOldRowsGateAndEventAn
   const size_t phone_button = rml.find("data-if=\"profile_show_register && profile_register_primary\"");
   ASSERT_NE(phone_button, std::string::npos);
   EXPECT_NE(rml.find("data-event-click=\"register_profile()\"", phone_button), std::string::npos);
-  EXPECT_NE(rml.find("btn btn-primary settings-desktop-only\" type=\"button\" data-if=\"profile_show_register\""),
-            std::string::npos);
+  EXPECT_EQ(Count(rml, "register_profile()"), 2u) << "the pill and the big button";
   // The same tinted pill as Help's Send: a 44dp tap area round a 32dp pill; no text-link button is left on the row.
   const std::string css = ReadAsset("themes/components.rcss");
   EXPECT_NE(RuleBody(css, ".shell-layer-compact .settings-pill-btn").find("height: 44dp"), std::string::npos);

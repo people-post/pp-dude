@@ -4,7 +4,6 @@
 #include "view/DataEvent.h"
 #include "view/QrDisplay.h"
 #include "view/UiEditSession.h"
-#include "view/UserFeedback.h"
 #include "view/ViewSystem.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/RmlMount.h"
@@ -22,8 +21,7 @@ namespace pp::dude::view {
 namespace {
 
 constexpr const char* kModel = "settings";
-constexpr const char* kSheetMount = "settings-section-mount-sheet";
-constexpr const char* kPaneMount = "settings-section-mount-pane";
+constexpr const char* kSectionMount = "settings-section-mount";
 
 std::string EventValue(ui::Event& ev) {
   return ev.GetParameter<ui::String>("value", ui::String());
@@ -52,20 +50,12 @@ MenuAnchor ChoiceRowAnchor(ui::Event& ev) {
   return {at.x, at.y};
 }
 
-ui::Element* FindMount(ui::Context* context, const bool sheet) {
+ui::Element* FindMount(ui::Context* context) {
   if (!context || context->GetNumDocuments() == 0) {
     return nullptr;
   }
   ui::ElementDocument* doc = context->GetDocument(0);
-  if (!doc) {
-    return nullptr;
-  }
-  ui::Element* mount = doc->GetElementById(sheet ? kSheetMount : kPaneMount);
-  if (!mount) {
-    // Fallback: try the other mount if layout migration left only one present.
-    mount = doc->GetElementById(sheet ? kPaneMount : kSheetMount);
-  }
-  return mount;
+  return doc ? doc->GetElementById(kSectionMount) : nullptr;
 }
 
 } // namespace
@@ -239,6 +229,9 @@ void SettingsModel::Bind(ui::DataModelConstructor& ctor) {
   ctor.Bind("security_biometric_shown", &bindings_.security_biometric_shown);
   ctor.Bind("security_biometric_on", &bindings_.security_biometric_on);
   ctor.Bind("security_biometric_label", &bindings_.security_biometric_label);
+  ctor.Bind("security_screen_protection_shown", &bindings_.security_screen_protection_shown);
+  ctor.Bind("security_screen_protection_on", &bindings_.security_screen_protection_on);
+  ctor.Bind("security_screen_protection_hint", &bindings_.security_screen_protection_hint);
   ctor.Bind("group_invite_policy", &bindings_.group_invite_policy);
   ctor.Bind("group_invite_policy_label", &bindings_.group_invite_policy_label);
   ctor.Bind("call_invite_policy_label", &bindings_.call_invite_policy_label);
@@ -328,9 +321,8 @@ void SettingsModel::Bind(ui::DataModelConstructor& ctor) {
   ctor.BindEventCallback("toggle_advanced_settings", DataEvent<>([&a]() { a.ToggleShowAdvancedSettings(); }));
   ctor.BindEventCallback("on_choose_close_action", at_row(&SettingsActions::OnChooseCloseAction, a));
   ctor.BindEventCallback("quit_app", DataEvent<>([&a]() { a.QuitIfAllowed(); }));
-  ctor.BindEventCallback("open_terms", DataEvent<>([]() { UserFeedback::Ok(ViewText("settings.help.coming_soon")); }));
-  ctor.BindEventCallback("open_privacy_policy",
-                         DataEvent<>([]() { UserFeedback::Ok(ViewText("settings.help.coming_soon")); }));
+  ctor.BindEventCallback("open_terms", DataEvent<>([&a]() { a.OpenLegalText("terms"); }));
+  ctor.BindEventCallback("open_privacy_policy", DataEvent<>([&a]() { a.OpenLegalText("privacy"); }));
   ctor.BindEventCallback("toggle_ai_dot", DataEvent<>([&a]() { a.ToggleAiDot(); }));
   ctor.BindEventCallback("set_ai_dot_look",
                          DataEvent<std::string>([&a](const std::string& look) { a.SetAiDotLook(look); }));
@@ -486,6 +478,9 @@ void SettingsModel::DirtyAll(const bool include_profile_nickname) {
                           "security_biometric_shown",
                           "security_biometric_on",
                           "security_biometric_label",
+                          "security_screen_protection_shown",
+                          "security_screen_protection_on",
+                          "security_screen_protection_hint",
                           "group_invite_policy",
                           "group_invite_policy_label",
                           "call_invite_policy_label",
@@ -513,33 +508,19 @@ void SettingsModel::Update() {
   }
 }
 
-bool SettingsModel::HasSectionMount(const bool sheet) const {
-  return FindMount(context_, sheet) != nullptr;
+bool SettingsModel::HasSectionMount() const {
+  return FindMount(context_) != nullptr;
 }
 
-void SettingsModel::MountSection(const bool sheet, const std::string& body) {
-  if (ui::Element* mount = FindMount(context_, sheet)) {
+void SettingsModel::MountSection(const std::string& body) {
+  if (ui::Element* mount = FindMount(context_)) {
     RmlMount::MountInner(mount, body);
   }
 }
 
-bool SettingsModel::SheetMountEmpty() const {
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return false;
-  }
-  ui::Element* mount = context_->GetDocument(0)->GetElementById(kSheetMount);
+bool SettingsModel::SectionMountEmpty() const {
+  ui::Element* mount = FindMount(context_);
   return mount && mount->GetNumChildren() == 0;
-}
-
-void SettingsModel::ScrollLicenceToTop() {
-  if (!context_) {
-    return;
-  }
-  if (ui::ElementDocument* doc = context_->GetDocument(0)) {
-    if (ui::Element* top = doc->GetElementById("licence-top")) {
-      top->ScrollIntoView(true);
-    }
-  }
 }
 
 std::string SettingsModel::LinkQrSide(const bool compact) const {

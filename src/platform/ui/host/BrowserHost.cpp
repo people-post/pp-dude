@@ -24,6 +24,7 @@
 #include <ui/render/GlBackend.h>
 #include "MobileGlLifecycle.h"
 #include "core/product/Platform.h"
+#include "platform/ui/FrameDrawPolicy.h"
 #include "platform/ui/MinWindowSize.h"
 
 #include <ui/dom/Context.h>
@@ -575,7 +576,7 @@ ui::RenderInterface* Backend::GetRenderInterface() {
   return &data->render_interface;
 }
 
-bool Backend::ProcessEvents(ui::Context* context, KeyDownCallback key_down_callback, bool power_save) {
+bool Backend::ProcessEvents(ui::Context* context, KeyDownCallback key_down_callback, bool power_save, bool draws) {
   UI_ASSERT(data && context);
 
 #if defined UI_PLATFORM_EMSCRIPTEN
@@ -627,14 +628,8 @@ bool Backend::ProcessEvents(ui::Context* context, KeyDownCallback key_down_callb
   SDL_Event ev;
   int timeout_ms = 0;
   if (power_save) {
-    constexpr double k_max_power_save_wait_sec = pp::core::kIdleFrameMaxWaitSec;
-    double delay_sec = context->GetNextUpdateDelay();
-    if (!std::isfinite(delay_sec) || delay_sec > k_max_power_save_wait_sec) {
-      delay_sec = k_max_power_save_wait_sec;
-    }
-    if (delay_sec < 0.0) {
-      delay_sec = 0.0;
-    }
+    const double delay_sec =
+        pp::dude::platform::FrameWaitSec(draws, context->GetNextUpdateDelay(), pp::core::kIdleFrameMaxWaitSec);
     timeout_ms = static_cast<int>(delay_sec * 1000.0);
   }
 #if SDL_MAJOR_VERSION >= 3
@@ -805,7 +800,7 @@ void Backend::BeginFrame() {
   data->render_interface.BeginFrame();
 }
 
-void Backend::PresentFrame() {
+bool Backend::PresentFrame() {
   UI_ASSERT(data);
 
   data->render_interface.EndFrame();
@@ -821,8 +816,14 @@ void Backend::PresentFrame() {
 
   MobileGlLifecycle::BindIosPresentTargets(data->uikit_framebuffer, data->uikit_renderbuffer);
 
+#if SDL_MAJOR_VERSION >= 3
+  const bool presented = SDL_GL_SwapWindow(data->window);
+#else
   SDL_GL_SwapWindow(data->window);
+  const bool presented = false; // SDL2 cannot report success: retain capture protection conservatively.
+#endif
 
   // Optional, used to mark frames during performance profiling.
   UI_FrameMark;
+  return presented;
 }

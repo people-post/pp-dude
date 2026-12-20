@@ -1,3 +1,4 @@
+#include "view/ShellLayout.h"
 #include "view/shell/ShellCallChromeRml.h"
 #include "view/CallChromeSync.h"
 #include "i18n/LocalizationService.h"
@@ -48,7 +49,8 @@ namespace {
 
 ShellState WideRing(const bool video = false) {
   ShellState state;
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
+  state.rail = true;
   state.call_ring.active = true;
   state.call_ring.video_allowed = video;
   return state;
@@ -134,7 +136,8 @@ TEST(ShellCallChromeRmlTest, TheFloatingCardIsTheSameCardInAStripWithNoScrim) {
   EXPECT_FALSE(Has(floating, "shell-scrim"));
   EXPECT_FALSE(Has(floating, "shell-layer"));
   EXPECT_TRUE(CallRingFloatRml(ShellState{}).empty());
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   EXPECT_TRUE(CallRingFloatRml(state).empty()) << "the phone has no floating card";
 }
 
@@ -177,7 +180,8 @@ TEST(ShellCallChromeRmlTest, ThePaneTopIsCoveredByALayerADialogTheFullWindowCall
   idle_window.call_picture = CallPicture::FillWindow;
   EXPECT_FALSE(CallRingCardCovered(idle_window, false)) << "no call, no picture";
   ShellState phone = layer;
-  phone.layout_mode = LayoutMode::Compact;
+  phone.column_layout = ColumnLayout::Stacked;
+  phone.rail = false;
   EXPECT_FALSE(CallRingCardCovered(phone, true)) << "the phone has no card";
 }
 
@@ -187,7 +191,8 @@ TEST(ShellCallChromeRmlTest, ThePhoneRingPageMarkupIsUnchangedByteForByte) {
   ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
   LocalizationService::Instance().SetPreferredLanguage("en");
   ShellState plain;
-  plain.layout_mode = LayoutMode::Compact;
+  plain.column_layout = ColumnLayout::Stacked;
+  plain.rail = false;
   plain.call_ring.active = true;
   ShellState guest = plain;
   guest.call_ring.guest_hint = "Joining shows you to the 3 people in this call.";
@@ -207,14 +212,16 @@ TEST(ShellCallChromeRmlTest, ThePhoneRingPageMarkupIsUnchangedByteForByte) {
 // with the group tile's "Reconnecting…" pill (V067, bound); the group page and the chip are unchanged. And again: the
 // group page's tiles read their membership label, bound ("Guest of Bob", "Unverified"; MC002 7, 34 bytes). And again:
 // the three pages' Speaker key reads its label and pending state, bound (CallSpeakerView, 101 bytes); the chip is
-// unchanged.
+// unchanged. And again: the three pages' hints start with our silent mic's pill, bound (mic_silent, 273 bytes); the
+// chip is unchanged.
 TEST(ShellCallChromeRmlTest, ThePhoneCallPageAndChipMarkupAreUnchangedByteForByte) {
   ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
   LocalizationService::Instance().SetPreferredLanguage("en");
   ShellState voice;
-  voice.layout_mode = LayoutMode::Compact;
+  voice.column_layout = ColumnLayout::Stacked;
+  voice.rail = false;
   voice.call_in_progress.active = true;
-  voice.call_in_progress.show_speaker = true;
+  voice.call_in_progress.output_control = CallOutputControl::Toggle;
   ShellState group = voice;
   group.call_in_progress.show_roster = true;
   group.call_in_progress.roster.resize(2);
@@ -225,12 +232,12 @@ TEST(ShellCallChromeRmlTest, ThePhoneCallPageAndChipMarkupAreUnchangedByteForByt
   chip.call_in_progress.mode = CallChromeMode::Minimized;
   const std::string markups[] = {CallInProgressRml(voice), CallInProgressRml(group), CallInProgressRml(video),
                                  CallInProgressRml(chip)};
-  EXPECT_EQ(markups[0].size(), 6344u);
-  EXPECT_EQ(Fnv(markups[0]), 18255383758309144058ull);
-  EXPECT_EQ(markups[1].size(), 8640u); // MC004 4: the tile's "Can't hear" pill
-  EXPECT_EQ(Fnv(markups[1]), 5436138065482294670ull);
-  EXPECT_EQ(markups[2].size(), 6883u);
-  EXPECT_EQ(Fnv(markups[2]), 10867460546454755826ull);
+  EXPECT_EQ(markups[0].size(), 6617u);
+  EXPECT_EQ(Fnv(markups[0]), 10487688613935111004ull);
+  EXPECT_EQ(markups[1].size(), 8913u); // MC004 4: the tile's "Can't hear" pill
+  EXPECT_EQ(Fnv(markups[1]), 1195204424172654524ull);
+  EXPECT_EQ(markups[2].size(), 7156u);
+  EXPECT_EQ(Fnv(markups[2]), 4778392857689386346ull);
   EXPECT_EQ(markups[3].size(), 2059u);
   EXPECT_EQ(Fnv(markups[3]), 17107853565059271447ull);
 }
@@ -239,7 +246,8 @@ TEST(ShellCallChromeRmlTest, ThePhoneCallPageAndChipMarkupAreUnchangedByteForByt
 // is bound (the dim class, the avatar variants), so the markup is identical in both states and no remount is needed.
 TEST(ShellCallChromeRmlTest, TheAwaitingAndTheRealRingShareOneMarkup) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.call_ring.active = true;
   state.call_ring.awaiting_invite = true;
   const std::string waiting = CallRingRml(state);
@@ -264,7 +272,8 @@ TEST(ShellCallChromeRmlTest, TheAwaitingAndTheRealRingShareOneMarkup) {
 
 TEST(ShellCallChromeRmlTest, TheRingPageDimsItsAnswersByABoundClassAndKeepsTheirHandlers) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.call_ring.active = true;
   const std::string rml = CallRingRml(state);
   EXPECT_TRUE(Has(rml, "data-class-call-phone-answer--waiting=\"call_ring_awaiting_invite\""));
@@ -279,7 +288,8 @@ TEST(ShellCallChromeRmlTest, TheRingPageDimsItsAnswersByABoundClassAndKeepsTheir
 // (or for a stranger), then photo or letter, all by bound switches; a group's big icon is its own block.
 TEST(ShellCallChromeRmlTest, TheRingAvatarIsASilhouetteWhileAwaitingThenPhotoOrLetterByBoundSwitches) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.call_ring.active = true;
   const std::string rml = CallRingRml(state);
   EXPECT_TRUE(Has(rml,
@@ -305,7 +315,8 @@ TEST(ShellCallChromeRmlTest, TheRingAvatarIsASilhouetteWhileAwaitingThenPhotoOrL
 // same bound switch as the awaiting page; a photo or a name keeps the usual avatar.
 TEST(ShellCallChromeRmlTest, TheRingPageShowsTheSilhouetteForAnUnknownCallerByTheBoundFlag) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.call_ring.active = true;
   state.call_ring.caller_unknown = true;
   const std::string rml = CallRingRml(state);
@@ -320,7 +331,8 @@ TEST(ShellCallChromeRmlTest, TheRingPageShowsTheSilhouetteForAnUnknownCallerByTh
 // from them to us; their name is the bold one, "You" the small one.
 TEST(ShellCallChromeRmlTest, TheRingPairHasUsFirstThemSecondAndTheSparkComesTowardsUs) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.call_ring.active = true;
   const std::string rml = CallRingRml(state);
   const size_t pair = rml.find("class=\"call-phone-pair\"");
@@ -349,7 +361,8 @@ TEST(ShellCallChromeRmlTest, TheRingPairHasUsFirstThemSecondAndTheSparkComesTowa
 // third from plain to done (check by data-if, text by value).
 TEST(ShellCallChromeRmlTest, TheRingPageHasThreeBoundStepRowsUnderThePair) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.call_ring.active = true;
   const std::string rml = CallRingRml(state);
   EXPECT_EQ(Count(rml, "{{call_ring_step1}}"), 2u) << "the 1:1 block and the group block";
@@ -394,7 +407,8 @@ int RcssDp(const std::string& rcss, const std::string& selector, const std::stri
 
 TEST(ShellCallChromeRmlTest, TheRingAndAnsweringPagesShareTheirPairNamesAndStepsClasses) {
   ShellState ring;
-  ring.layout_mode = LayoutMode::Compact;
+  ring.column_layout = ColumnLayout::Stacked;
+  ring.rail = false;
   ring.call_ring.active = true;
   const std::string ring_rml = CallRingRml(ring);
   ShellState answer = PhoneGroupCall();
@@ -468,7 +482,8 @@ TEST(ShellCallChromeRmlTest, AStepsTextIsOneLineWithAnEllipsis) {
 
 TEST(ShellCallChromeRmlTest, ThePhoneCallPageShowsTheSilhouetteOnlyForAnUnknownOneToOnePeerWithNoPhoto) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.call_in_progress.active = true;
   state.call_in_progress.mode = CallChromeMode::Expanded;
   state.call_in_progress.peer_avatar_letter = "B";
@@ -494,7 +509,8 @@ TEST(ShellCallChromeRmlTest, TheStatusLineHasABoundWarningTriangleOnThePhonePage
         << what << ": before the words";
   };
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.call_in_progress.active = true;
   state.call_in_progress.mode = CallChromeMode::Expanded;
   expect_icon(CallInProgressRml(state), "1:1 phone page");
@@ -504,7 +520,8 @@ TEST(ShellCallChromeRmlTest, TheStatusLineHasABoundWarningTriangleOnThePhonePage
 
 TEST(ShellCallChromeRmlTest, ARosterTileOfAnUnknownMemberShowsTheSilhouetteByABoundFlag) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.call_in_progress.active = true;
   state.call_in_progress.show_roster = true;
   state.call_in_progress.mode = CallChromeMode::Immersive;
@@ -517,7 +534,8 @@ TEST(ShellCallChromeRmlTest, ARosterTileOfAnUnknownMemberShowsTheSilhouetteByABo
 /** A wide-layout 1:1 call in chat "t1" (video or not). */
 ShellState WideCall(const bool video = false) {
   ShellState state;
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
+  state.rail = true;
   state.nav_tab = NavTab::Sessions; // its empty main pane has a call slot
   state.call_in_progress.active = true;
   state.call_in_progress.call_id = "c1";
@@ -535,7 +553,8 @@ TEST(ShellCallChromeRmlTest, NoCallScreenDrawsTheMeters) {
   ShellState window = wide;
   window.call_picture = CallPicture::FillWindow;
   ShellState phone = WideCall(true);
-  phone.layout_mode = LayoutMode::Compact;
+  phone.column_layout = ColumnLayout::Stacked;
+  phone.rail = false;
   for (const std::string& rml : {CallLiveSlotRml(wide, false), CallLiveSlotRml(wide, true), CallInProgressRml(window),
                                  CallInProgressRml(phone)}) {
     ASSERT_FALSE(rml.empty());
@@ -579,12 +598,13 @@ TEST(ShellCallChromeRmlTest, EveryCallKeyTheDesktopSharesWithThePhoneUsesThePhon
   ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
   LocalizationService::Instance().SetPreferredLanguage("en");
   ShellState phone = WideCall(true);
-  phone.layout_mode = LayoutMode::Compact;
-  phone.call_in_progress.show_speaker = true;
+  phone.column_layout = ColumnLayout::Stacked;
+  phone.rail = false;
+  phone.call_in_progress.output_control = CallOutputControl::Toggle;
   phone.call_in_progress.show_invite = true;
   phone.call_in_progress.mode = CallChromeMode::Expanded;
   ShellState wide = WideCall(true);
-  wide.call_in_progress.show_speaker = true;
+  wide.call_in_progress.output_control = CallOutputControl::Toggle;
   wide.call_in_progress.show_invite = true;
   const std::string phone_page = CallInProgressRml(phone);
   ShellState calling = wide;
@@ -605,10 +625,12 @@ TEST(ShellCallChromeRmlTest, EveryCallKeyTheDesktopSharesWithThePhoneUsesThePhon
   }
   // Ring: Decline, answer with voice, answer (video or voice).
   ShellState phone_ring;
-  phone_ring.layout_mode = LayoutMode::Compact;
+  phone_ring.column_layout = ColumnLayout::Stacked;
+  phone_ring.rail = false;
   phone_ring.call_ring.active = true;
   ShellState wide_ring = phone_ring;
-  wide_ring.layout_mode = LayoutMode::Expanded;
+  wide_ring.column_layout = ColumnLayout::Split;
+  wide_ring.rail = true;
   wide_ring.nav_tab = NavTab::Sessions;
   for (const char* event : {"call_decline()", "call_accept_voice()", "call_accept()"}) {
     const std::vector<std::string> expected = IconsOfKey(CallRingRml(phone_ring), event);
@@ -626,7 +648,8 @@ TEST(ShellCallChromeRmlTest, EveryCallKeyTheDesktopSharesWithThePhoneUsesThePhon
 // the card (and the picture in the call's chat) are the slot's. Every one of them can hang up.
 TEST(ShellCallChromeRmlTest, EachPlaceHasItsOwnChromeAndEachCanHangUp) {
   ShellState phone = WideCall();
-  phone.layout_mode = LayoutMode::Compact;
+  phone.column_layout = ColumnLayout::Stacked;
+  phone.rail = false;
   phone.call_in_progress.mode = CallChromeMode::Expanded;
   const std::string page = CallInProgressRml(phone);
   phone.call_in_progress.mode = CallChromeMode::Minimized;
@@ -655,7 +678,7 @@ TEST(ShellCallChromeRmlTest, EachPlaceHasItsOwnChromeAndEachCanHangUp) {
 // hang-up key.
 TEST(ShellCallChromeRmlTest, WithNoCallSlotTheWideCardFloatsAtTheWindowsTop) {
   ShellState wide = WideCall(true);
-  wide.primary_pane_key = "not_a_registered_pane";
+  ShellLayout::Stack(wide).PushPage({.spec = {.key = "not_a_registered_pane"}, .id = 99});
   const std::string rml = CallInProgressRml(wide);
   EXPECT_TRUE(Has(rml, "call-ring-float"));
   EXPECT_TRUE(Has(rml, "id=\"call-live-card\""));
@@ -735,7 +758,9 @@ TEST(ShellCallChromeRmlTest, TheWideCardsRedKeyReadsCancelEndOrLeave) {
 TEST(ShellCallChromeRmlTest, TheWideCardIsBoundAndItsBlankAreaOpensTheChat) {
   const std::string rml = CallLiveSlotRml(WideCall(), false);
   EXPECT_TRUE(Has(rml, "{{call_in_progress_card_status}}"));
-  EXPECT_TRUE(Has(rml, "data-if=\"call_in_progress_card_note != ''\">{{call_in_progress_card_note}}"));
+  EXPECT_TRUE(Has(rml,
+                  "data-if=\"call_in_progress_card_note != '' && !call_in_progress_mic_silent\">"
+                  "{{call_in_progress_card_note}}"));
   EXPECT_TRUE(Has(rml, "data-class-call-live-card--dim=\"call_in_progress_card_dim\""));
   EXPECT_TRUE(Has(rml, "data-event-click=\"call_card_open()\""));
   EXPECT_EQ(Count(rml, "data-model=\"window\""), 1u) << "one model scope";
@@ -760,7 +785,8 @@ TEST(ShellCallChromeRmlTest, ThePictureIsOnlyInTheCallsChatWithVideo) {
   kept.call_in_progress.failed_kept = true;
   EXPECT_EQ(CallSlotContentFor(kept, true), CallSlotContent::Card);
   ShellState phone = WideCall(true);
-  phone.layout_mode = LayoutMode::Compact;
+  phone.column_layout = ColumnLayout::Stacked;
+  phone.rail = false;
   EXPECT_EQ(CallSlotContentFor(phone, true), CallSlotContent::None);
   EXPECT_EQ(CallSlotContentFor(ShellState{}, true), CallSlotContent::None);
   // A group's first camera (a roster row's) is video too.
@@ -862,7 +888,8 @@ TEST(ShellCallChromeRmlTest, DesktopGroupSpotlitCardTapsBackToTheGridAndFitIsACo
 /** A phone group call, connected, of us ("11") and one other ("22"). */
 ShellState PhoneGroupCall() {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact;
+  state.column_layout = ColumnLayout::Stacked;
+  state.rail = false;
   state.call_in_progress.active = true;
   state.call_in_progress.mode = CallChromeMode::Immersive;
   state.call_in_progress.show_roster = true;
@@ -1185,7 +1212,8 @@ TEST(ShellCallChromeRmlTest, PhoneVoiceCallShowsOnHoldUnderTheName) {
 // V060: desktop cards and the roster chips show hold too.
 TEST(ShellCallChromeRmlTest, DesktopCardsShowWhoIsOnHold) {
   ShellState state = PhoneGroupCall();
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
+  state.rail = true;
   state.call_in_progress.stage_visible = true;
   const std::string picture = CallLiveSlotRml(state, true);
   EXPECT_TRUE(Has(picture, "data-class-shell-call-peer-card--on-hold=\"p.on_hold\""));
@@ -1206,7 +1234,8 @@ TEST(ShellCallChromeRmlTest, TilesAndCardsShowWhoIsReconnecting) {
       << "MC004 4: one still in the call this device can't hear reads so in place of reconnecting";
   EXPECT_TRUE(Has(tiles, "data-class-call-phone-tile--reconnecting=\"p.reconnecting\""));
   EXPECT_TRUE(Has(tiles, "data-if=\"!p.is_local && p.video_enabled && !p.has_remote_video && !p.reconnecting\""));
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
+  state.rail = true;
   state.call_in_progress.stage_visible = true;
   const std::string cards = CallLiveSlotRml(state, true);
   EXPECT_TRUE(Has(cards, "data-class-shell-call-peer-card--reconnecting=\"p.reconnecting\""));
@@ -1223,7 +1252,8 @@ TEST(ShellCallChromeRmlTest, TilesAndCardsShowTheMembershipLabel) {
   EXPECT_TRUE(
       Has(CallInProgressRml(state),
           "<span class=\"call-phone-tile-name\" data-if=\"p.membership_label != ''\">· {{p.membership_label}}"));
-  state.layout_mode = LayoutMode::Expanded;
+  state.column_layout = ColumnLayout::Split;
+  state.rail = true;
   state.call_in_progress.stage_visible = true;
   EXPECT_TRUE(
       Has(CallLiveSlotRml(state, true),
@@ -1328,7 +1358,7 @@ TEST(ShellCallChromeRmlTest, PhoneVideoFlipButtonIsLitOnTheFrontCamera) {
 TEST(ShellCallChromeRmlTest, TheSpeakerKeyBindsItsLabelAndPendingState) {
   ShellState phone = PhoneGroupCall();
   phone.call_in_progress.show_roster = false;
-  phone.call_in_progress.show_speaker = true;
+  phone.call_in_progress.output_control = CallOutputControl::Toggle;
   const std::string page = CallInProgressRml(phone);
   EXPECT_TRUE(Has(page,
                   "data-event-click=\"call_speaker()\" "
@@ -1336,7 +1366,7 @@ TEST(ShellCallChromeRmlTest, TheSpeakerKeyBindsItsLabelAndPendingState) {
                   "data-class-call-phone-control--pending=\"call_in_progress_speaker_pending\""));
   EXPECT_TRUE(Has(page, "<span class=\"call-phone-control-label\">{{call_in_progress_speaker_label}}</span>"));
   ShellState wide = WideCall(true);
-  wide.call_in_progress.show_speaker = true;
+  wide.call_in_progress.output_control = CallOutputControl::Toggle;
   const std::string card = CallLiveSlotRml(wide, false);
   EXPECT_TRUE(Has(card,
                   "data-class-call-live-btn--on=\"call_in_progress_speaker_on\" "
@@ -1344,10 +1374,77 @@ TEST(ShellCallChromeRmlTest, TheSpeakerKeyBindsItsLabelAndPendingState) {
   EXPECT_TRUE(Has(card, "<p class=\"call-live-key-label\">{{call_in_progress_speaker_label}}</p>"));
 }
 
+// A headset or Bluetooth is there too (CallOutputControl::Menu): the Speaker button's place is the Audio button, its
+// icon the output heard now, lit off the earpiece; a tap opens the outputs (ShellHost::CallAudio). With only the earpiece
+// and the loudspeaker the toggle stays; with one output there is neither. The phone's round button and the desktop's
+// key alike.
+TEST(ShellCallChromeRmlTest, TheAudioButtonTakesTheSpeakersPlaceWhenThereIsMoreToChoose) {
+  ShellState phone = PhoneGroupCall();
+  phone.call_in_progress.show_roster = false;
+  phone.call_in_progress.output_control = CallOutputControl::Menu;
+  phone.call_in_progress.outputs = {{.kind = "earpiece"}, {.kind = "speaker"}, {.kind = "wired", .current = true}};
+  std::string page = CallInProgressRml(phone);
+  EXPECT_TRUE(Has(page,
+                  "<button class=\"call-phone-control call-phone-control--on\" type=\"button\" "
+                  "data-event-click=\"call_audio()\"><span class=\"call-phone-control-circle\"><svg "
+                  "src=\"../icons/v2/headphones.svg\""));
+  EXPECT_FALSE(Has(page, "call_speaker()"));
+  phone.call_in_progress.outputs[2].current = false;
+  phone.call_in_progress.outputs[0].current = true;
+  page = CallInProgressRml(phone);
+  EXPECT_TRUE(Has(page,
+                  "<button class=\"call-phone-control \" type=\"button\" data-event-click=\"call_audio()\"><span "
+                  "class=\"call-phone-control-circle\"><svg src=\"../icons/v2/phone.svg\""))
+      << "the earpiece heard: not lit";
+  ShellState wide = WideCall(true);
+  wide.call_in_progress.output_control = CallOutputControl::Menu;
+  wide.call_in_progress.outputs = phone.call_in_progress.outputs;
+  wide.call_in_progress.outputs[0].current = false;
+  wide.call_in_progress.outputs[1].current = true;
+  const std::string card = CallLiveSlotRml(wide, false);
+  EXPECT_TRUE(Has(card,
+                  "id=\"call-live-audio\" class=\"call-live-btn call-live-btn--on\" type=\"button\" "
+                  "data-event-click=\"call_audio()\"><svg src=\"../icons/v2/speaker.svg\""));
+  EXPECT_FALSE(Has(card, "call_speaker()"));
+  for (const CallOutputControl control : {CallOutputControl::Toggle, CallOutputControl::None}) {
+    phone.call_in_progress.output_control = control;
+    wide.call_in_progress.output_control = control;
+    page = CallInProgressRml(phone);
+    const std::string keys = CallLiveSlotRml(wide, false);
+    EXPECT_FALSE(Has(page, "call_audio()"));
+    EXPECT_FALSE(Has(keys, "call_audio()"));
+    EXPECT_EQ(Has(page, "call_speaker()"), control == CallOutputControl::Toggle);
+    EXPECT_EQ(Has(keys, "call_speaker()"), control == CallOutputControl::Toggle);
+  }
+}
+
+// Our mic picks up no sound (CallInProgressState::mic_silent): one bound pill on every page of a call, under the status
+// on the phone's pages and on the desktop's card (in its note's place) and picture.
+TEST(ShellCallChromeRmlTest, ASilentMicHasItsBoundPillOnEveryCallPage) {
+  ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+  LocalizationService::Instance().SetPreferredLanguage("en");
+  ShellState voice = PhoneGroupCall();
+  voice.call_in_progress.show_roster = false;
+  ShellState video = voice;
+  video.call_in_progress.stage_visible = true;
+  ShellState window = WideCall(true);
+  window.call_picture = CallPicture::FillWindow;
+  const std::string pill = "data-if=\"call_in_progress_mic_silent\"";
+  for (const std::string& rml :
+       {CallInProgressRml(voice), CallInProgressRml(PhoneGroupCall()), CallInProgressRml(video),
+        CallLiveSlotRml(WideCall(), false), CallInProgressRml(window)}) {
+    EXPECT_EQ(Count(rml, pill), 1u);
+    EXPECT_TRUE(Has(rml, "Your mic isn't picking up sound"));
+  }
+  EXPECT_TRUE(Has(CallLiveSlotRml(WideCall(), false),
+                  "data-if=\"call_in_progress_card_note != '' && !call_in_progress_mic_silent\""))
+      << "the pill takes the note's line";
+}
+
 // #189: the minimised chip is the full bar (title, timer, quality, mute, hang-up) ...
 TEST(ShellCallChromeRmlTest, TheMinimisedFullBarHasTitleTimerQualityAndButtons) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact; // the phone's chip (the wide layout has its card)
+  state.column_layout = ColumnLayout::Stacked; // the phone's chip (the wide layout has its card)
   state.call_in_progress.active = true;
   state.call_in_progress.mode = CallChromeMode::Minimized;
   const std::string rml = CallInProgressRml(state);
@@ -1366,7 +1463,7 @@ TEST(ShellCallChromeRmlTest, TheMinimisedFullBarHasTitleTimerQualityAndButtons) 
 // ... and, thrown to a side edge, the handle: only the phone, 12dp of it beyond that edge.
 TEST(ShellCallChromeRmlTest, TheMinimisedHandleIsOnlyTheIconHangingOnItsEdge) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact; // the phone's chip (the wide layout has its card)
+  state.column_layout = ColumnLayout::Stacked; // the phone's chip (the wide layout has its card)
   state.call_in_progress.active = true;
   state.call_in_progress.mode = CallChromeMode::Minimized;
   state.call_in_progress.minimized_side = CallChipDock::kSideRight;
@@ -1392,7 +1489,7 @@ TEST(ShellCallChromeRmlTest, TheMinimisedHandleIsOnlyTheIconHangingOnItsEdge) {
 TEST(ShellCallChromeRmlTest, TheMinimisedChipKeepsItsCornerUntilDraggedThenSitsWhereItWasDropped) {
   {
     ShellState state;
-    state.layout_mode = LayoutMode::Compact; // the phone's chip: the wide layout has its card (CallCardTest)
+    state.column_layout = ColumnLayout::Stacked; // the phone's chip: the wide layout has its card (CallCardTest)
     state.call_in_progress.active = true;
     state.call_in_progress.mode = CallChromeMode::Minimized;
     const std::string corner = CallInProgressRml(state);
@@ -1425,7 +1522,7 @@ TEST(ShellCallChromeRmlTest, TheMinimisedChipKeepsItsCornerUntilDraggedThenSitsW
 // never falls back to the band's top.
 TEST(ShellCallChromeRmlTest, ARebuiltChipKeepsTheTopTheGesturePutItAtAndNeverFallsBackToTheBandsTop) {
   ShellState state;
-  state.layout_mode = LayoutMode::Compact; // the phone's chip (the wide layout has its card)
+  state.column_layout = ColumnLayout::Stacked; // the phone's chip (the wide layout has its card)
   state.call_in_progress.active = true;
   state.call_in_progress.mode = CallChromeMode::Minimized;
   state.call_in_progress.minimized_side = CallChipDock::kSideRight;
@@ -1590,7 +1687,8 @@ TEST(ShellCallChromeRmlTest, FromTheAwaitingPageEveryKindOfRingEndsUpAsAFreshMou
   };
   for (const RingCase& c : cases) {
     ShellState awaiting;
-    awaiting.layout_mode = LayoutMode::Compact;
+    awaiting.column_layout = ColumnLayout::Stacked;
+    awaiting.rail = false;
     awaiting.call_ring = AwaitingRing();
     ShellState ring = awaiting;
     ring.call_ring.awaiting_invite = false;
@@ -1619,7 +1717,8 @@ TEST(ShellCallChromeRmlTest, FromTheAwaitingPageEveryKindOfRingEndsUpAsAFreshMou
 
 ShellState FailedCallPage(const bool phone, const bool group) {
   ShellState state;
-  state.layout_mode = phone ? LayoutMode::Compact : LayoutMode::Expanded;
+  state.column_layout = phone ? ColumnLayout::Stacked : ColumnLayout::Split;
+  state.rail = state.column_layout == ColumnLayout::Split;
   state.call_in_progress.active = true;
   state.call_in_progress.phone_failed = true;
   state.call_in_progress.show_retry = true;

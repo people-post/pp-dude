@@ -11,9 +11,6 @@ public:
   static std::string ResolvePath(const std::string& key_or_path);
   /** Relative paths of every registered view key (tests: must match assets/views). */
   static std::vector<std::string> KnownViewPaths();
-  /** The key a page is mounted under in the wide layout: its own `<key>_wide` view when it has one, else `key`
-   *  (DEV/DESIGN-desktop-ui-split-rules.md: a page whose desktop layout differs gets its own view file). */
-  static std::string KeyForLayout(const std::string& key, bool wide);
   /** The view of `key`'s items in its stack's bar on phones (`<key>_bar`, projects/nav-stacks § 3); empty if it has
    *  none. */
   static std::string BarKey(const std::string& key);

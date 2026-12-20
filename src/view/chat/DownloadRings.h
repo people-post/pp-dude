@@ -36,6 +36,8 @@ public:
     int percent = -1;
     /** Locale key of the line a failed card shows in place of the generic one; empty: the generic line. */
     std::string note_key;
+    /** A failed card offers "Ask for it" (ask_for_file). */
+    bool offer_ask = false;
   };
   /**
    * A tap on a card's ring, Download or Retry: the cards of the tapped message's file (`dl-card`, DownloadStateCardRml;

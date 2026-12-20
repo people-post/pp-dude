@@ -8,6 +8,8 @@
 #include "common/Module.h"
 #include "view/shell/CallKeyPress.h"
 #include "view/shell/RoundButtonPress.h"
+#include "view/shell/ShellKeyboard.h"
+#include "view/ViewSystem.h"
 #include "view/shell/CallPictureKeys.h"
 #include "view/shell/ShellAiDot.h"
 #include "view/shell/ShellHomeMascot.h"
@@ -32,6 +34,7 @@
 #include "view/shell/ShellSplitterDrag.h"
 #include "view/shell/SessionSwipeGesture.h"
 #include "view/shell/ShellPageSheetGesture.h"
+#include "view/shell/SecureScreenPolicy.h"
 #include "view/shell/ShellSwipeBackGesture.h"
 
 #include <ui/data/DataModelHandle.h>
@@ -60,7 +63,6 @@ enum class DismissStyle { Instant, Animated };
 
 enum class DismissTarget {
   None,
-  LocalBack,
   CompactChatOverlay,
   AuxiliarySheet,
   Transient,
@@ -179,11 +181,10 @@ public:
   /** A tab-bar click (the select_nav_tab event); a second tap on the AI tab stays put. */
   void OnNavTabClicked(const std::string& tab_name);
   /** Phone Settings: a secret page (Move to a new device) is shown over a section; the tab bar is off while it is. */
-  void SetSecretPageOpen(bool open);
   /**
    * Phone AI page: the AI conversation list slides in from the left (DEV/PLAN-minimal-nav.md C). Opening first lets
    * go of the composer (keyboard down, its inset back to the home indicator's). No-op on the desktop. The drawer is
-   * closed again by its ✕ / scrim, a picked conversation (OpenCompactChat), a tab switch, the desktop layout, a call
+   * closed again by its ✕ / scrim, a picked conversation (OpenChatHere), a tab switch, the desktop layout, a call
    * screen or ring, a pushed page or layer, and the system back (HandleDismiss, before anything under it). Closing
    * lets go of the drawer's row swipes at once; its DOM goes on the next UI turn (RemountAiDrawer), never inside the
    * click that closed it.
@@ -230,11 +231,14 @@ public:
    * the page shown: a reset of the profile, the wide layout's tab switch, a notification tap's chat.
    */
   void ClearTabContext(bool keep_compact_chat = false);
-  void SetPrimaryPane(const std::string& key);
-  void ClearPrimaryPane();
-  /** Phones: the chat showing `thread_id` on the shown tab's stack (ChatController opens the thread first). */
-  void OpenCompactChat(const std::string& thread_id);
-  void CloseCompactChat();
+  /** Routes (ShellNavigationPorts::open_chat, show_page, open_contacts; projects/adaptive-layout AL006). */
+  void OpenChat(const std::string& thread_id, NavTab tab);
+  int ShowPage(const PaneSpec& spec);
+  int OpenContacts();
+  /** The chat showing `thread_id` on the shown tab's stack, as it is (OpenChat takes the stack back to its list first). */
+  void OpenChatHere(const std::string& thread_id);
+  /** The shown stack's chat goes (its back), the list shows. */
+  void CloseChat();
   /**
    * Pushes a page over what shows (on phones it slides in from the right, the page it covers drifting under it); the
    * back arrow, the edge swipe and the system back pop it. Returns its id (HasTransient, CloseTransient).
@@ -265,15 +269,11 @@ public:
   /**
    * Single dismiss entry for Escape, back buttons, and swipe gestures.
    * Animated style schedules CommitDismiss after the exit transition.
-   * When `force` is set, that target is dismissed (sheet swipe ignores local back).
+   * When `force` is set, that target is dismissed.
    */
   bool RequestDismiss(DismissStyle style = DismissStyle::Instant, DismissTarget force = DismissTarget::None);
   bool HandleDismiss();
 
-  /** Nested back within the current interruption (e.g. settings list→detail). */
-  void PushLocalBack(const std::string& id, std::function<void()> commit);
-  bool ClearLocalBack(const std::string& id);
-  bool HasLocalBack(const std::string& id) const;
   void RefreshDismissGestures();
 
   /** Full window-model refresh (e.g. after SyncLayout remount). Prefer domain helpers. */
@@ -393,7 +393,7 @@ public:
    * the tab-changed callback), showing `thread_id`. Its messages are read now (ChatController).
    */
   void SetOnCompactChatShownAgain(std::function<void(const std::string& thread_id)> callback);
-  void SetOnLayoutModeChanged(std::function<void(LayoutMode mode)> callback);
+  void SetOnLayoutChanged(std::function<void(ColumnLayout mode)> callback);
   /**
    * The chats a ring / a call belongs to, or the call's running time, or the layout changed: the Chats list marks its
    * rows again (ChatController::OnCallRowsChanged). Not fired for the level meters and the other call updates that
@@ -473,11 +473,12 @@ public:
   void SetOnAiDotTap(std::function<void()> callback);
   /** The user dragged the AI dot to a new resting place (persist it). */
   void SetOnAiDotMoved(std::function<void(bool left, int y_permille, bool tucked)> callback);
-  /**
-   * True while a page with secrets on it is up (Me → Account & security: change PIN, recovery phrase). The AI dot does
-   * not sit on it, and neither it nor the PIN gate is in the OS's copies of the screen (SecureScreen).
-   */
+  /** Me → Account & security: eligible for the Screen protection preference; the visible recovery phrase is always protected. */
   void SetSecretPage(std::function<bool()> showing);
+  /** The persisted profile switch; absent callback preserves the secure default. */
+  void SetScreenProtectionOn(std::function<bool()> on);
+  /** Reports the swap result; releases protection only after a successful secret-free foreground frame. */
+  void NotifyFramePresented(bool present_succeeded, bool app_in_front);
   /** The chat open in the wide layout's main pane ("" none): the call's picture shows in the call's own chat only. */
   void SetOpenChatThread(std::function<std::string()> thread_id);
   /** True while a secret can be read on screen (the recovery phrase shown): SecureScreen::SetSecretLegible. */
@@ -525,6 +526,10 @@ private:
   void CallCamera();
   void CallFlipCamera();
   void CallSpeaker();
+  /** The Audio key (CallOutputControl::Menu): the outputs to choose from, the one heard now checked. */
+  void CallAudio(ui::Event& event);
+  /** The Audio menu's items, one per output (CallInProgressState::outputs); a tap chooses it (choose_output). */
+  std::vector<ContextMenuAction> CallOutputActions();
   void CallInvite();
   void CallMinimize();
   void CallRestore();
@@ -564,8 +569,9 @@ private:
   void AttachCallChromeGesture();
   void AttachCallStorySheetGesture();
   void ApplyCallStorySheetDetent();
-  void ApplyLayoutModeFromContext(ui::Context* context);
-  void OnLayoutModeChanged();
+  void ApplyWindowWidthFromContext(ui::Context* context);
+  /** After the rail or the column's presentation changed; `rail_before`: the rail before it. */
+  void OnLayoutChanged(bool rail_before);
   int AllocatePaneId();
   int AllocateOverlayId();
   const PaneState* FindPane(const std::string& key) const;
@@ -649,8 +655,25 @@ private:
   void MountAiDrawer();
   /** The AI page's rightward drag (ShellDrawerOpenGesture) on its minimal block, when the AI page shows. */
   void AttachDrawerOpenGesture();
-  /** Composer blurred, keyboard and emoji panel down, the keyboard's inset dropped (OpenAiDrawer). */
+  /**
+   * The keyboard goes: the field blurred, the on-screen keyboard and the emoji keyboard down, the keyboard's inset
+   * dropped. Whenever what holds it leaves the front (ShellKeyboard), and when the AI drawer opens.
+   */
   void ReleaseKeyboard();
+  /** The emoji keyboard (the bottom chrome) goes, through its owner's close when it has one (the picker's recents). */
+  void DismissBottomChrome();
+  /**
+   * What slides away with a page leaving by back while the emoji keyboard is up: the keyboard, as wide as the page
+   * (`width_dp`). The on-screen keyboard cannot be moved: it goes when the page has gone.
+   */
+  std::vector<Slide::Track> KeyboardTracks(float width_dp) const;
+  /** How wide `page` is laid out, in dp (the window's width when it is not laid out yet, or null). */
+  float PageWidthDp(ui::Element* page) const;
+  /**
+   * The pages under the front one (the Chats list under a chat, a chat under a pushed page, a page under another) reach
+   * the window's bottom: only the front page is lifted over the keyboard. What a back uncovers is already in its place.
+   */
+  void UnliftPagesUnder(float keyboard_dp);
   DismissTarget ResolveDismissTarget() const;
   void BeginAnimatedDismiss(DismissTarget target);
   /** Compact only: the element that slides out (and in) for `target`; null when it has no page to slide. */
@@ -693,8 +716,9 @@ private:
   bool ChromeFrostEnabled() const;
   /** What is on screen now, for the AI dot (AiDotModel::Shown). */
   AiDotScene AiDotSceneNow() const;
-  /** Tells SecureScreen when a secret comes on screen or goes (the PIN gate, the secret page). */
+  /** Raises SecureScreen immediately when a protected page becomes active; release is deferred to NotifyFramePresented. */
   void SyncSecureScreen();
+  SecureScreenDecision SecureScreenWanted() const;
   /** The AI dot's bound keys (ai_dot_*). */
   void DirtyAiDot();
   /** state_.ai_dot_look from the pref and today; true when it changed. */
@@ -743,7 +767,7 @@ private:
     const ui::Element* bar = nullptr; // compared only
     int keyboard_top = -1;
     int bar_h = -1;
-    LayoutMode mode = LayoutMode::Compact;
+    ColumnLayout mode = ColumnLayout::Stacked;
     int window_w = 0;
     int window_h = 0;
   };
@@ -768,7 +792,7 @@ private:
   std::string bottom_chrome_rml_path_;
   bool remount_bottom_chrome_pending_ = false;
   std::function<void()> on_bottom_chrome_dismissed_;
-  LayoutMode last_synced_mode_ = LayoutMode::Expanded;
+  ColumnLayout last_synced_mode_ = ColumnLayout::Split;
   int next_pane_id_ = 1;
   int next_overlay_id_ = 1;
   float elapsed_ms_ = 0.f;
@@ -843,7 +867,7 @@ private:
   std::function<bool()> tap_cover_foreground_;
   /** A system modal is up (PlatformSystemModalUp by default); tests replace it. */
   std::function<bool()> tap_cover_os_modal_;
-  /** Between OpenTappedThread's brackets: the next OpenCompactChat is the tapped chat's. */
+  /** Between OpenTappedThread's brackets: the next OpenChatHere is the tapped chat's. */
   bool tapped_chat_opening_ = false;
   bool restore_focus_after_sync_ = false;
   ShellGestureAxisLock gesture_axis_lock_;
@@ -869,6 +893,8 @@ private:
   void PopStackToChat(NavStack& stack);
   /** A pushed page is off its stack: its owner hears it (SetOnTransientPopped). */
   void NotifyPagePopped(const PaneState& page);
+  /** Pushes a page on the shown stack; `picked`: a list's pick (ShowPage), which needs no back beside the list. */
+  int PushPage(const PaneSpec& spec, bool picked);
   /** After pops or a tab switch: each view whose top-most page on the shown stack changed shows it (SetOnPageShown). */
   void NotifyPagesShown();
   bool ApplyAskSideFit(ui::ElementDocument* doc, bool opening);
@@ -882,12 +908,14 @@ private:
   ShellNavBarScroll nav_bar_scroll_;
   /** A round button's quick tap shows its whole press before its action takes it away. */
   RoundButtonPress round_button_press_{[]() { return std::chrono::steady_clock::now(); }};
+  /** What holds the keyboard: a field's focus or the emoji keyboard records it; leaving the front lets it go. */
+  ShellKeyboard keyboard_{[this]() { return ShellKeyboard::FrontOf(state_); }, []() { return ViewOnMobile(); }};
   /** The shown stack's top entry as SyncStackBar saw it last (its tab, kind and id): a change shows the bar again. */
   std::string stack_bar_top_;
   /** Home's 关注联系人 row: eases onto a whole person once its scroll is at rest. */
   ShellFavoritesSnap favorites_snap_;
   SessionSwipeGesture session_swipe_;
-  /** The AI drawer's list (#ai-drawer-sessions): attached while the drawer is mounted, released when it closes. */
+  /** The AI drawer's list (#ai-list-sessions): attached while the drawer is mounted, released when it closes. */
   SessionSwipeGesture drawer_session_swipe_;
   /** The New chat page's contact list (#new-chat-list): attached while that page is the top one, released with it. */
   SessionSwipeGesture new_chat_swipe_{ContactRowSwipeConfig()};
@@ -903,7 +931,7 @@ private:
   /** The page each view's model shows (by view key): the last pushed or announced (NotifyPagesShown). */
   std::map<std::string, int> page_shown_by_key_;
   std::function<void(NavTab)> on_nav_tab_changed_;
-  std::function<void(LayoutMode)> on_layout_mode_changed_;
+  std::function<void(ColumnLayout)> on_layout_changed_;
   std::function<void()> on_call_rows_changed_;
   std::function<void()> on_call_clock_changed_;
   /** What on_call_rows_changed_ last fired for (chat ids and time as one string, never logged). */
@@ -948,9 +976,8 @@ private:
   std::function<void(bool, int, bool)> on_ai_dot_moved_;
   std::function<bool()> secret_page_;
   std::function<bool()> secret_legible_;
-  /** What SecureScreen was last told. */
-  bool secret_on_screen_ = false;
-  bool secret_legible_on_ = false;
+  std::function<bool()> screen_protection_on_;
+  SecureScreenLatch secure_screen_latch_;
 };
 
 } // namespace pp::dude::view

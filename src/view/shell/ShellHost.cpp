@@ -16,6 +16,7 @@
 #include "view/RmlVariantHelpers.h"
 #include "view/shell/DataModelHost.h"
 #include "view/shell/CallChromeActions.h"
+#include "view/shell/CallOutputs.h"
 #include "view/FlowCoordinatorPorts.h"
 #include "view/pin/PhraseCells.h"
 #include "view/pin/PinGateActionPorts.h"
@@ -75,7 +76,7 @@ NavTab NavTabFromString(const ui::String& value) {
 
 /** Bottom inset at or above this is treated as IME (not home-indicator only). */
 constexpr int kImeLatchMinDp = ShellLayout::kImeLatchMinDp;
-/** Wide layout: the icon rail's width (wide.rcss .shell-nav-rail) and the result pill's distance above the status bar. */
+/** Wide layout: the icon rail's width (rail.rcss .shell-nav-rail) and the result pill's distance above the status bar. */
 constexpr float kWideRailDp = 64.f;
 constexpr float kWideToastBottomDp = 96.f;
 
@@ -129,7 +130,8 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     }
     ctor.RegisterArray<std::vector<ToastEntry>>();
 
-    ctor.Bind("layout_mode", &host.state_.layout_mode_str);
+    ctor.Bind("column_layout", &host.state_.column_layout_str);
+    ctor.Bind("rail", &host.state_.rail);
     ctor.Bind("nav_tab", &host.state_.nav_tab_str);
     ctor.Bind("ai_drawer_open", &host.state_.ai_drawer_open);
     ctor.Bind("auxiliary_open", &host.state_.auxiliary_open);
@@ -237,6 +239,7 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.Bind("call_in_progress_subtitle", &host.state_.call_in_progress.subtitle);
     ctor.Bind("call_in_progress_on_hold", &host.state_.call_in_progress.on_hold);
     ctor.Bind("call_in_progress_peer_reconnecting", &host.state_.call_in_progress.peer_reconnecting);
+    ctor.Bind("call_in_progress_mic_silent", &host.state_.call_in_progress.mic_silent);
     ctor.Bind("call_in_progress_status_hint", &host.state_.call_in_progress.status_hint);
     ctor.Bind("call_in_progress_mic_level", &host.state_.call_in_progress.mic_level);
     ctor.Bind("call_in_progress_peer_level", &host.state_.call_in_progress.peer_level);
@@ -260,7 +263,6 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.Bind("call_in_progress_show_invite", &host.state_.call_in_progress.show_invite);
     ctor.Bind("call_in_progress_show_retry", &host.state_.call_in_progress.show_retry);
     ctor.Bind("call_in_progress_calling", &host.state_.call_in_progress.calling);
-    ctor.Bind("call_in_progress_show_speaker", &host.state_.call_in_progress.show_speaker);
     ctor.Bind("call_in_progress_show_camera", &host.state_.call_in_progress.show_camera);
     ctor.Bind("call_in_progress_show_flip", &host.state_.call_in_progress.show_flip);
     ctor.Bind("call_in_progress_participant_count", &host.state_.call_in_progress.participant_count);
@@ -364,6 +366,8 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.Bind("window_maximized", &host.state_.window_maximized);
     ctor.Bind("window_corners_small", &host.state_.window_corners_small);
     ctor.Bind("fonts_ready", &host.state_.fonts_ready);
+    // A computer: the pointer's words and controls (adaptive-layout DESIGN § 4: the input, not the width).
+    ctor.Bind("pointer", &host.state_.desktop_computer);
     ctor.Bind("unlock_in_progress", &host.state_.unlock_in_progress);
     ctor.Bind("startup_cover_visible", &host.state_.startup_cover_visible);
     ctor.Bind("ai_dot_shown", &host.state_.ai_dot_shown);
@@ -604,6 +608,8 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.BindEventCallback("call_camera", DataEvent<>([this]() { CallCamera(); }));
     ctor.BindEventCallback("call_flip_camera", DataEvent<>([this]() { CallFlipCamera(); }));
     ctor.BindEventCallback("call_speaker", DataEvent<>([this]() { CallSpeaker(); }));
+    ctor.BindEventCallback("call_audio",
+                           [this](ui::DataModelHandle, ui::Event& event, const ui::VariantList&) { CallAudio(event); });
     ctor.BindEventCallback("call_invite", DataEvent<>([this]() { CallInvite(); }));
     // G022: "Make a group…"; the group banner's Join / Not now.
     ctor.BindEventCallback("call_make_group", DataEvent<>([this]() {
@@ -671,15 +677,16 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
 void ShellHost::Initialize(ui::Context* context) {
   context_ = context;
   state_ = {};
-  state_.layout_mode = LayoutMode::Expanded;
+  state_.desktop_computer = ViewOnDesktop(); // the reset above cleared the constructor's
+  state_.column_layout = ColumnLayout::Split;
   state_.titlebar_visible = WindowChromeEnabled();
   state_.window_title = ViewText("app.name").c_str();
   state_.titlebar_traffic_lights = WindowControlsLeading();
   state_.window_maximized = WindowMaximized();
-  ShellLayout::SyncLayoutModeString(state_);
+  ShellLayout::SyncColumnLayoutString(state_);
   ShellLayout::SyncNavTabString(state_);
   statusbar_.RefreshVisibility();
-  last_synced_mode_ = LayoutMode::Expanded;
+  last_synced_mode_ = ColumnLayout::Split;
   next_pane_id_ = 1;
   next_overlay_id_ = 1;
   elapsed_ms_ = 0.f;
@@ -762,7 +769,7 @@ void ShellHost::SetAuxiliaryAvailable(bool available) {
   // Compact: callers open the sheet via OpenAuxiliary() when appropriate. Do not toast
   // "tap Preview" here — that message stuck on mobile when the fake frame clock stalled,
   // and it conflicts with auto-open. Expanded still opens the side pane immediately.
-  if (available && !was_available && state_.layout_mode == LayoutMode::Expanded) {
+  if (available && !was_available && state_.column_layout == ColumnLayout::Split) {
     state_.auxiliary_open = true;
     RequestSyncLayout();
   }
@@ -782,12 +789,12 @@ void ShellHost::CloseAuxiliary() {
 }
 
 bool ShellHost::AskSideSlotShown() const {
-  return state_.layout_mode == LayoutMode::Expanded && state_.primary_pane_key == "chat";
+  return state_.column_layout == ColumnLayout::Split && ShellLayout::ColumnKey(state_) == "chat";
 }
 
 bool ShellHost::OpenAskSide() {
   // The call's picture filling the window has no chat column to sit beside: no panel until Restore.
-  if (state_.layout_mode != LayoutMode::Expanded || !AskSideSlotShown() || CallPictureFillsWindow(state_)) {
+  if (state_.column_layout != ColumnLayout::Split || !AskSideSlotShown() || CallPictureFillsWindow(state_)) {
     return false;
   }
   if (state_.ask_side_open) {
@@ -870,7 +877,7 @@ void ShellHost::RefreshAskSide(const bool opening, const bool refocus_chat) {
 }
 
 bool ShellHost::ApplyAskSideFit(ui::ElementDocument* doc, const bool opening) {
-  if (!doc || !context_ || !state_.ask_side_open || state_.layout_mode != LayoutMode::Expanded) {
+  if (!doc || !context_ || !state_.ask_side_open || state_.column_layout != ColumnLayout::Split) {
     return false;
   }
   ui::Element* slot = doc->GetElementById("shell-ask-side");
@@ -1028,20 +1035,15 @@ bool ShellHost::PlaceFloatingCallCard(ui::ElementDocument* doc) {
 
 void ShellHost::ClearTabContext(const bool keep_compact_chat) {
   if (!keep_compact_chat) {
-    state_.primary_pane_key.clear();
     for (NavStack& stack : state_.nav_stacks) {
       stack.CloseChat();
     }
     CloseAskSideWhenNoChat();
   }
   for (NavStack& stack : state_.nav_stacks) {
-    // Each pushed page's owner is told it is gone (New chat / Add contact flags), top first; the sections drawn in a
-    // tab's view go with it, unasked (the tab's page is built again).
-    while (PopPageQuietly(stack)) {
-    }
-    stack.DropSections();
+    // Top first, each pushed page's owner is told it is gone (New chat / Add contact flags, a settings section).
+    PopStackToChat(stack);
   }
-  state_.secret_page_open = false;
   LeaveShownPage();
 }
 
@@ -1052,23 +1054,13 @@ void ShellHost::LeaveShownPage() {
   CloseAiDrawer();
 }
 
-void ShellHost::SetPrimaryPane(const std::string& key) {
-  state_.primary_pane_key = key.c_str();
-  CloseAskSideWhenNoChat();
-  RequestSyncLayout();
-}
-
 void ShellHost::CloseAskSideWhenNoChat() {
-  // The side panel belongs to the chat pane: with Home, Contacts or Settings in its place nobody can see it, so it
-  // closes (the phone's dot panel is a sheet that must be closed before leaving). Its owner hears it closed, so
-  // nothing keeps treating it as on screen (an unread mark held back for an answer nobody sees).
-  if (state_.ask_side_open && state_.layout_mode == LayoutMode::Expanded && state_.primary_pane_key != "chat") {
+  // The side panel belongs to the chat column: with anything else in its place nobody can see it, so it closes (the
+  // phone's dot panel is a sheet that must be closed before leaving). Its owner hears it closed, so nothing keeps
+  // treating it as on screen (an unread mark held back for an answer nobody sees).
+  if (state_.ask_side_open && state_.column_layout == ColumnLayout::Split && ShellLayout::ColumnKey(state_) != "chat") {
     CloseAskSide();
   }
-}
-
-void ShellHost::ClearPrimaryPane() {
-  SetPrimaryPane("");
 }
 
 void ShellHost::SelectNavTab(NavTab tab) {
@@ -1077,54 +1069,52 @@ void ShellHost::SelectNavTab(NavTab tab) {
     DirtyFeedback();
     return;
   }
-  const bool compact = state_.layout_mode == LayoutMode::Compact;
-  if (compact && tab == NavTab::Contacts) {
-    return; // phones have no Contacts tab: its page is pushed on the shown stack (ContactsController::ShowContacts)
+  const bool compact = state_.column_layout == ColumnLayout::Stacked;
+  if (tab == NavTab::Contacts && !ShellLayout::ContactsTabShown(state_)) {
+    return; // the capsule has no Contacts tab: its page is pushed on the shown stack (OpenContacts)
   }
   // The AI drawer never outlives a tab pick, whichever tab (DEV/PLAN-minimal-nav.md C).
   CloseAiDrawer();
   const bool tab_changed = state_.nav_tab != tab;
   if (tab_changed) {
-    if (compact) {
-      // Every tab keeps its stack (projects/nav-stacks NV002): the one left stays as it was; only what belongs to the
-      // page on screen goes.
-      LeaveShownPage();
-    } else {
-      ClearTabContext();
-    }
+    // Every tab keeps its stack (projects/nav-stacks NV002, adaptive-layout AL002): the one left stays as it was; only
+    // what belongs to the page on screen goes.
+    LeaveShownPage();
     // The new root page opens at its top, large title showing.
     SetLargeTitleCollapsed(false);
   }
-  // The wide layout's AI tab with a conversation open: picking AI again goes back to the AI home (the phone's second tap
-  // on AI opens its conversation drawer; here the list is always beside the page, so the tap leaves the conversation).
-  const bool back_to_ai_home = !tab_changed && tab == NavTab::Home && state_.layout_mode == LayoutMode::Expanded &&
-                               !state_.primary_pane_key.empty() && state_.primary_pane_key != "home";
-  state_.nav_tab = tab;
-  const bool stack_shown_again = tab_changed && compact;
-  if (stack_shown_again) {
-    state_.primary_pane_key = ShellLayout::Stack(state_).HasChat() ? "chat" : ""; // the picked tab's own chat
+  // The wide layout's AI tab with something open beside the AI list: picking AI again goes back to the AI home (the
+  // phone's second tap on AI opens its conversation drawer; here the list is always beside, so the tap leaves it).
+  const bool back_to_ai_home =
+      !tab_changed && tab == NavTab::Home && !compact && !ShellLayout::StackOf(state_, NavTab::Home).Empty();
+  if (back_to_ai_home) {
+    NavStack& home = ShellLayout::StackOf(state_, NavTab::Home);
+    PopStackToChat(home);
+    home.CloseChat();
+    CloseAskSideWhenNoChat();
   }
+  state_.nav_tab = tab;
   ShellLayout::SyncNavTabString(state_);
   RefreshCallIndicators(); // the Chats icon's call dot is for the other tabs
   DataModelHost::Instance().Dirty("window", "nav_tab");
   if ((tab_changed || back_to_ai_home) && on_nav_tab_changed_) {
     on_nav_tab_changed_(tab);
   }
-  if (stack_shown_again) {
-    if (ShellLayout::ChatOpen(state_) && on_compact_chat_shown_again_) {
+  if (tab_changed) {
+    if (ShellLayout::Stack(state_).HasChat() && on_compact_chat_shown_again_) {
       // The tab's chat is on screen again: its thread comes back into the one chat model, and what came while it was
       // covered is read now.
       on_compact_chat_shown_again_(ShellLayout::Stack(state_).ChatThread());
     }
     NotifyPagesShown(); // the tab's pages come back into their views' models
   }
+  CloseAskSideWhenNoChat();
   RequestSyncLayout();
 }
 
 void ShellHost::SelectNavTabToOpen(const NavTab tab) {
-  const bool compact = state_.layout_mode == LayoutMode::Compact;
   const bool allowed = !state_.unlock_in_progress || tab == NavTab::Home;
-  if (compact && allowed) {
+  if (allowed) {
     LeaveShownPage();
     NavStack& stack = ShellLayout::StackOf(state_, tab);
     PopStackToChat(stack);
@@ -1133,33 +1123,20 @@ void ShellHost::SelectNavTabToOpen(const NavTab tab) {
     }
   }
   SelectNavTab(tab);
-  if (compact && allowed) {
+  if (allowed) {
     NotifyPagesShown();
     DirtyNavChrome();
   }
 }
 
 void ShellHost::PopStackToChat(NavStack& stack) {
-  for (const NavEntry* top = stack.Top(); top && top->kind != NavEntryKind::Chat; top = stack.Top()) {
-    if (top->kind == NavEntryKind::Page) {
-      PopPageQuietly(stack); // its owner hears it go
-    } else if (std::optional<NavEntry> section = stack.PopSection(); section && section->pop_section) {
-      section->pop_section(); // the view under it comes back
-    }
+  while (PopPageQuietly(stack)) {
+    // each page's owner hears it go, top first; the chat stays
   }
-}
-
-void ShellHost::SetSecretPageOpen(const bool open) {
-  if (state_.secret_page_open == open) {
-    return;
-  }
-  state_.secret_page_open = open;
-  // The tab bar goes (or comes back) with the page: layout and bar are rebuilt.
-  RequestSyncLayout();
 }
 
 void ShellHost::OpenAiDrawer() {
-  if (state_.layout_mode != LayoutMode::Compact || state_.ai_drawer_open) {
+  if (state_.column_layout != ColumnLayout::Stacked || state_.ai_drawer_open) {
     return;
   }
   // The keyboard would stay up over the list (and the composer under the scrim would keep typing).
@@ -1185,6 +1162,16 @@ void ShellHost::CloseAiDrawer() {
   RemountAiDrawer();
 }
 
+void ShellHost::DismissBottomChrome() {
+  if (!bottom_chrome_open_) {
+    return;
+  }
+  if (on_bottom_chrome_dismissed_) {
+    on_bottom_chrome_dismissed_();
+  }
+  ClearBottomChrome(); // nothing if the owner's close cleared it
+}
+
 void ShellHost::ReleaseKeyboard() {
   if (context_) {
     if (ui::Element* focused = context_->GetFocusElement()) {
@@ -1194,9 +1181,8 @@ void ShellHost::ReleaseKeyboard() {
   if (ui::SystemInterface* system = ui::GetSystemInterface()) {
     system->DeactivateKeyboard();
   }
-  if (bottom_chrome_open_) {
-    ClearBottomChrome();
-  }
+  DismissBottomChrome();
+  keyboard_.Forget();
   // The platform reports the keyboard gone a moment later; the page lays out without it now.
   if (state_.safe_area_bottom_dp >= kImeLatchMinDp) {
     state_.safe_area_bottom_dp = safe_area_bottom_from_prefs_dp_;
@@ -1263,13 +1249,14 @@ void ShellHost::MountAiDrawer() {
   if (!target) {
     return;
   }
-  const std::string body = ViewCatalog::LoadBody("ai_drawer");
+  const std::string body = ViewCatalog::LoadBody("ai_list");
   if (body.empty()) {
     return;
   }
   RmlMount::MountInner(target, body);
-  // The drawer's list has its own id (the AI page's inline list stays in the DOM, hidden): its rows swipe the same.
-  if (ui::Element* list = doc->GetElementById("ai-drawer-sessions")) {
+  // The drawer is the AI list (ai_list.rml, as a split's list column is): its rows swipe as the Chats list's do. The
+  // list's id is the split's list column's too, so the lookup stays inside the drawer.
+  if (ui::Element* list = target->GetElementById("ai-list-sessions")) {
     drawer_session_swipe_.Attach(list, context_, [this](const std::string& thread_id, SessionSwipeAction action) {
       if (on_session_swipe_action_) {
         on_session_swipe_action_(thread_id, action);
@@ -1280,7 +1267,7 @@ void ShellHost::MountAiDrawer() {
 
 void ShellHost::AttachDrawerOpenGesture() {
   drawer_open_gesture_.Detach();
-  if (!context_ || context_->GetNumDocuments() == 0 || state_.layout_mode != LayoutMode::Compact ||
+  if (!context_ || context_->GetNumDocuments() == 0 || state_.column_layout != ColumnLayout::Stacked ||
       state_.nav_tab != NavTab::Home || ShellLayout::ChatOpen(state_)) {
     return;
   }
@@ -1300,12 +1287,12 @@ void ShellHost::AttachDrawerOpenGesture() {
 }
 
 bool ShellHost::HomeRootShown() const {
-  return state_.layout_mode == LayoutMode::Compact && state_.nav_tab == NavTab::Home &&
+  return state_.column_layout == ColumnLayout::Stacked && state_.nav_tab == NavTab::Home &&
          ShellLayout::Stack(state_).Empty() && state_.overlay_stack.empty() && !state_.ai_drawer_open;
 }
 
 bool ShellHost::SettingsHomeRootShown() const {
-  return state_.layout_mode == LayoutMode::Compact && state_.nav_tab == NavTab::Me &&
+  return state_.column_layout == ColumnLayout::Stacked && state_.nav_tab == NavTab::Me &&
          ShellLayout::Stack(state_).Empty() && ShellInterruption::Top(state_) == InterruptionKind::None;
 }
 
@@ -1320,18 +1307,14 @@ void ShellHost::SetLargeTitleCollapsed(const bool collapsed) {
 }
 
 void ShellHost::ShowStackTopBar() {
-  // The element that holds the top page and its scroller: the pushed layer, or a settings page's view in settings.rml
-  // (a section; a page over it and a licence's text share the second).
-  const NavEntry* top = state_.layout_mode == LayoutMode::Compact ? ShellLayout::Stack(state_).Top() : nullptr;
+  // The element that holds the top page and its scroller: the pushed layer.
+  const NavEntry* top = state_.column_layout == ColumnLayout::Stacked ? ShellLayout::Stack(state_).Top() : nullptr;
   if (!top) {
     nav_bar_scroll_.ShowTop(ShellNavBarScroll::Top::FirstPage);
   } else if (top->kind == NavEntryKind::Chat) {
     nav_bar_scroll_.ShowTop(ShellNavBarScroll::Top::Chat);
-  } else if (top->kind == NavEntryKind::Page) {
-    nav_bar_scroll_.ShowTop(ShellNavBarScroll::Top::Page, "shell-transient-layer");
   } else {
-    nav_bar_scroll_.ShowTop(ShellNavBarScroll::Top::Page,
-                            top->section == "settings_detail" ? "settings-detail-view" : "settings-subpage-view");
+    nav_bar_scroll_.ShowTop(ShellNavBarScroll::Top::Page, "shell-transient-layer");
   }
 }
 
@@ -1383,10 +1366,43 @@ void ShellHost::ApplyChatsLinkLine() {
   DataModelHost::Instance().Dirty("window", "chats_receiving");
 }
 
-void ShellHost::OpenCompactChat(const std::string& thread_id) {
-  if (state_.layout_mode != LayoutMode::Compact) {
-    return;
+void ShellHost::OpenChat(const std::string& thread_id, NavTab tab) {
+  if (!ShellLayout::TabHoldsChats(tab)) {
+    tab = NavTab::Sessions;
   }
+  SelectNavTabToOpen(tab); // the tab's stack back to its list
+  if (state_.nav_tab != tab) {
+    return; // refused (the profile is still opening)
+  }
+  OpenChatHere(thread_id);
+}
+
+int ShellHost::ShowPage(const PaneSpec& spec) {
+  if (state_.column_layout == ColumnLayout::Stacked) {
+    return PushTransient(spec); // over the list
+  }
+  // Beside the list (adaptive-layout AL004): the column holds this pick alone, in place of what was there.
+  NavStack& stack = ShellLayout::Stack(state_);
+  PopStackToChat(stack);
+  stack.CloseChat();
+  CloseAskSideWhenNoChat();
+  return PushPage(spec, /*picked=*/true);
+}
+
+int ShellHost::OpenContacts() {
+  if (ShellLayout::ContactsTabShown(state_)) {
+    SelectNavTab(NavTab::Contacts);
+    return 0;
+  }
+  // The capsule has no Contacts tab: the list is a page pushed over what shows.
+  const PaneState* top = ShellLayout::Stack(state_).TopPage();
+  if (top && top->spec.key == "contacts") {
+    return 0;
+  }
+  return PushTransient(PaneSpec{.key = "contacts"});
+}
+
+void ShellHost::OpenChatHere(const std::string& thread_id) {
   // A conversation picked in the AI drawer (or opened any other way) closes it.
   CloseAiDrawer();
   // A notification tap's chat (and only that one) is there at once when the cover goes, not sliding in over the page
@@ -1406,7 +1422,7 @@ void ShellHost::OpenCompactChat(const std::string& thread_id) {
   RequestSyncLayout();
 }
 
-void ShellHost::CloseCompactChat() {
+void ShellHost::CloseChat() {
   if (!ShellLayout::Stack(state_).CloseChat()) {
     return;
   }
@@ -1455,7 +1471,7 @@ void ShellHost::NotifySidebarChanged() {
 }
 
 void ShellHost::ToggleSidebarCollapsed() {
-  if (state_.layout_mode != LayoutMode::Expanded || !ShellLayout::ExpandedTabHasSecondary(state_.nav_tab)) {
+  if (state_.column_layout != ColumnLayout::Split || !ShellLayout::ExpandedTabHasSecondary(state_.nav_tab)) {
     return;
   }
   state_.sidebar_collapsed = !state_.sidebar_collapsed;
@@ -1473,14 +1489,19 @@ void ShellHost::ToggleAuxiliary() {
 }
 
 int ShellHost::PushTransient(const PaneSpec& spec) {
+  return PushPage(spec, /*picked=*/false);
+}
+
+int ShellHost::PushPage(const PaneSpec& spec, const bool picked) {
   CloseAiDrawer();
-  if (state_.layout_mode == LayoutMode::Compact) {
+  if (state_.column_layout == ColumnLayout::Stacked) {
     state_.auxiliary_open = false; // the working-set sheet is above the pages (and the stack bar): never over one
   }
   PaneState pane;
   pane.spec = spec;
   pane.spec.role = PaneRole::Transient;
   pane.id = AllocatePaneId();
+  pane.picked = picked;
   const int page_id = pane.id;
   page_shown_by_key_[pane.spec.key] = page_id; // its owner filled the view's model for it
   ShellLayout::Stack(state_).PushPage(std::move(pane));
@@ -1592,7 +1613,7 @@ int ShellHost::PushLayer(const PaneSpec& spec) {
   entry.own_bar = spec.own_bar;
   entry.sheet_detent = spec.sheet_detent;
   entry.modal = spec.modal;
-  if (entry.page_sheet && state_.layout_mode == LayoutMode::Compact) {
+  if (entry.page_sheet && !state_.rail) {
     sheet_enter_pending_id_ = "shell-page-sheet-" + std::to_string(entry.id);
   }
   state_.overlay_stack.push_back(std::move(entry));
@@ -1736,15 +1757,9 @@ DismissTarget ShellHost::ResolveDismissTarget() const {
     case InterruptionKind::None:
       break;
   }
-  // Under the layers, the stack's top entry, whatever it is: a section opened over a pushed page goes before the page,
-  // a page pushed over a section before the section.
-  if (const NavEntry* top = ShellLayout::Stack(state_).Top()) {
-    if (top->kind == NavEntryKind::Section) {
-      return DismissTarget::LocalBack;
-    }
-    if (top->kind == NavEntryKind::Page) {
-      return DismissTarget::Transient;
-    }
+  // Under the layers, the stack's top page.
+  if (const NavEntry* top = ShellLayout::Stack(state_).Top(); top && top->kind == NavEntryKind::Page) {
+    return DismissTarget::Transient;
   }
   if (interruption == InterruptionKind::AuxiliarySheet) {
     return DismissTarget::AuxiliarySheet; // the chat's sheet, over the chat
@@ -1757,18 +1772,11 @@ DismissTarget ShellHost::ResolveDismissTarget() const {
 }
 
 ui::Element* ShellHost::PageElementFor(DismissTarget target) const {
-  if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
+  if (state_.column_layout != ColumnLayout::Stacked || !context_ || context_->GetNumDocuments() == 0) {
     return nullptr;
   }
   const char* id = nullptr;
   switch (target) {
-    case DismissTarget::LocalBack:
-      if (const NavEntry* section = ShellLayout::Stack(state_).TopSection()) {
-        id = section->section == "settings_detail"    ? "settings-detail-view"
-             : section->section == "settings_subpage" ? "settings-subpage-view"
-                                                      : nullptr;
-      }
-      break;
     case DismissTarget::Transient:
       id = "shell-transient-layer";
       break;
@@ -1801,16 +1809,35 @@ Slide ShellHost::SlideFor(const DismissTarget target, ui::Element* page) const {
     if (layer) {
       layer->GetElementsByClassName(scrims, "shell-drawer-scrim");
     }
-    return Slide::Drawer(page, scrims.empty() ? nullptr : scrims.front(), state_.shell_width_dp);
+    return Slide::Drawer(page, scrims.empty() ? nullptr : scrims.front(), state_.column_width_dp);
   }
   if (target == DismissTarget::OverlayLayer && TopPageSheet()) {
     return Slide::Sheet(page, WindowHeightDp());
   }
-  // A pushed page: as wide as it is laid out (a settings page beside the list on a tablet), else the window.
+  const float width_dp = PageWidthDp(page);
+  Slide slide = StackSlide(page, UnderPageFor(target), width_dp);
+  for (const Slide::Track& track : KeyboardTracks(width_dp)) {
+    slide.With(track.element, track.channel, track.shown, track.hidden);
+  }
+  return slide;
+}
+
+float ShellHost::PageWidthDp(ui::Element* page) const {
+  // A pushed page: as wide as it is laid out, else the column.
   const float ratio = context_ ? context_->GetDensityIndependentPixelRatio() : 1.f;
   const float width_px = page ? page->GetBox().GetSize(ui::BoxArea::Border).x : 0.f;
-  const float width_dp = ratio > 0.f && width_px > 0.f ? width_px / ratio : state_.shell_width_dp;
-  return StackSlide(page, UnderPageFor(target), width_dp);
+  return ratio > 0.f && width_px > 0.f ? width_px / ratio : state_.column_width_dp;
+}
+
+std::vector<Slide::Track> ShellHost::KeyboardTracks(const float width_dp) const {
+  if (!bottom_chrome_open_ || !context_ || context_->GetNumDocuments() == 0) {
+    return {};
+  }
+  ui::Element* panel = context_->GetDocument(0)->GetElementById("shell-emoji-keyboard-panel");
+  if (!panel) {
+    return {};
+  }
+  return {{panel, Slide::Channel::TranslateX, 0.f, width_dp}};
 }
 
 Slide ShellHost::StackSlide(ui::Element* page, ui::Element* under, const float width_dp) const {
@@ -1822,7 +1849,7 @@ Slide ShellHost::StackSlide(ui::Element* page, ui::Element* under, const float w
 }
 
 std::vector<Slide::Track> ShellHost::StackBarTracks() const {
-  if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
+  if (state_.column_layout != ColumnLayout::Stacked || !context_ || context_->GetNumDocuments() == 0) {
     return {};
   }
   ui::ElementDocument* doc = context_->GetDocument(0);
@@ -1858,26 +1885,23 @@ float ShellHost::WindowHeightDp() const {
 }
 
 bool ShellHost::TopPageSheet() const {
-  return state_.layout_mode == LayoutMode::Compact && !state_.overlay_stack.empty() &&
-         state_.overlay_stack.back().page_sheet;
+  return !state_.rail && !state_.overlay_stack.empty() && state_.overlay_stack.back().page_sheet;
 }
 
 void ShellHost::PlayPageEnter(const char* element_id) {
-  if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
+  if (state_.column_layout != ColumnLayout::Stacked || !context_ || context_->GetNumDocuments() == 0) {
     return;
   }
   // Every push: what the page covers drifts left and dims as it comes in (UnderPageFor).
   const std::string_view id(element_id);
   ui::Element* under = id == "shell-chat-overlay"      ? UnderPageFor(DismissTarget::CompactChatOverlay)
                        : id == "shell-transient-layer" ? UnderPageFor(DismissTarget::Transient)
-                       : id == "settings-detail-view" || id == "settings-subpage-view"
-                           ? UnderPageFor(DismissTarget::LocalBack)
-                           : nullptr;
-  StackSlide(context_->GetDocument(0)->GetElementById(element_id), under, state_.shell_width_dp).Play(1.f, 0.f);
+                                                       : nullptr;
+  StackSlide(context_->GetDocument(0)->GetElementById(element_id), under, state_.column_width_dp).Play(1.f, 0.f);
 }
 
 ui::Element* ShellHost::UnderPageFor(DismissTarget target) const {
-  if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
+  if (state_.column_layout != ColumnLayout::Stacked || !context_ || context_->GetNumDocuments() == 0) {
     return nullptr;
   }
   ui::ElementDocument* doc = context_->GetDocument(0);
@@ -1898,14 +1922,6 @@ ui::Element* ShellHost::UnderPageFor(DismissTarget target) const {
       }
       ui::Element* chat = doc->GetElementById("shell-chat-overlay");
       return chat && chat->IsClassSet("shell-chat-overlay--under") ? chat : nav_page();
-    }
-    case DismissTarget::LocalBack: {
-      // settings.rml keeps the Me page under a settings page, and that page under a page pushed over it.
-      const NavEntry* section = ShellLayout::Stack(state_).TopSection();
-      const std::string top = section ? section->section : std::string();
-      return top == "settings_subpage"  ? doc->GetElementById("settings-detail-view")
-             : top == "settings_detail" ? doc->GetElementById("settings-home-view")
-                                        : nullptr;
     }
     default:
       return nullptr;
@@ -1936,20 +1952,8 @@ void ShellHost::CommitDismiss(DismissTarget target) {
   switch (target) {
     case DismissTarget::None:
       return;
-    case DismissTarget::LocalBack: {
-      std::optional<NavEntry> entry = ShellLayout::Stack(state_).PopSection();
-      if (!entry) {
-        return;
-      }
-      if (entry->pop_section) {
-        entry->pop_section();
-      }
-      // commit schedules RefreshDismissGestures after the detail DOM updates.
-      DirtyNavChrome();
-      return;
-    }
     case DismissTarget::CompactChatOverlay:
-      CloseCompactChat();
+      CloseChat();
       return;
     case DismissTarget::AuxiliarySheet:
       CloseAuxiliary();
@@ -2022,7 +2026,7 @@ bool ShellHost::HandleDismiss() {
   // the rest. Then (wide layout) the call's picture filling the window or the chat column goes back to its two thirds.
   // One Escape does one thing; a layer or a pushed page open over the wide layout
   // closes first.
-  const bool wide = state_.layout_mode != LayoutMode::Compact;
+  const bool wide = state_.column_layout != ColumnLayout::Stacked;
   const bool wide_layer_open = wide && (!state_.overlay_stack.empty() || ShellLayout::Stack(state_).HasPages());
   if (!wide_layer_open && state_.call_in_progress.active && state_.call_in_progress.show_roster &&
       (wide || state_.call_in_progress.mode != CallChromeMode::Minimized) &&
@@ -2042,11 +2046,7 @@ bool ShellHost::HandleDismiss() {
     return true;
   }
   if (bottom_chrome_open_) {
-    if (on_bottom_chrome_dismissed_) {
-      on_bottom_chrome_dismissed_();
-    } else {
-      ClearBottomChrome();
-    }
+    DismissBottomChrome();
     return true;
   }
   if (flow_coordinator_.handle_dismiss && flow_coordinator_.handle_dismiss()) {
@@ -2059,43 +2059,8 @@ bool ShellHost::HandleDismiss() {
     CloseAskSide(/*by_user=*/true);
     return true;
   }
-  // Then RequestDismiss: (2) a settings page (local back), a layer, a pushed page, the auxiliary sheet or the chat
-  // overlay; (3) nothing left (a tab's first page): the caller's own (PlatformNavigation minimises on phones).
+  // Then RequestDismiss: (2) a layer, a pushed page, the auxiliary sheet or the chat overlay; (3) nothing left (a tab's first page): the caller's own (PlatformNavigation minimises on phones).
   return RequestDismiss(DismissStyle::Instant);
-}
-
-void ShellHost::PushLocalBack(const std::string& id, std::function<void()> commit) {
-  if (id.empty()) {
-    return;
-  }
-  ShellLayout::Stack(state_).PushSection(id, std::move(commit));
-  SyncStackBar();
-  RefreshDismissGestures();
-  if (id == "settings_detail") {
-    PlayPageEnter("settings-detail-view"); // the inline detail is already in the DOM here
-  } else if (id == "settings_subpage") {
-    PlayPageEnter("settings-subpage-view"); // likewise the page pushed over a settings section
-  }
-}
-
-bool ShellHost::ClearLocalBack(const std::string& id) {
-  bool removed = false;
-  for (NavStack& stack : state_.nav_stacks) {
-    removed = stack.RemoveSection(id) || removed;
-  }
-  if (removed) {
-    if (pending_dismiss_ && pending_dismiss_->target == DismissTarget::LocalBack) {
-      pending_dismiss_.reset();
-    }
-    SyncStackBar();
-    RefreshDismissGestures();
-  }
-  return removed;
-}
-
-bool ShellHost::HasLocalBack(const std::string& id) const {
-  return std::any_of(state_.nav_stacks.begin(), state_.nav_stacks.end(),
-                     [&id](const NavStack& stack) { return stack.HasSection(id); });
 }
 
 void ShellHost::RefreshDismissGestures() {
@@ -2104,7 +2069,8 @@ void ShellHost::RefreshDismissGestures() {
 }
 
 void ShellHost::DirtyNavChrome() {
-  DataModelHost::Instance().Dirty("window", "layout_mode");
+  DataModelHost::Instance().Dirty("window", "column_layout");
+  DataModelHost::Instance().Dirty("window", "rail");
   DataModelHost::Instance().Dirty("window", "nav_tab");
   DataModelHost::Instance().Dirty("window", "nav_badges");
   DataModelHost::Instance().Dirty("window", "nav_sessions_unread");
@@ -2120,7 +2086,7 @@ void ShellHost::DirtyNavChrome() {
 }
 
 void ShellHost::MountStackBarBlocks() {
-  if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
+  if (state_.column_layout != ColumnLayout::Stacked || !context_ || context_->GetNumDocuments() == 0) {
     return;
   }
   ui::ElementDocument* doc = context_->GetDocument(0);
@@ -2158,7 +2124,7 @@ ui::String ShellHost::FirstPageTitle(const NavTab tab) {
 }
 
 void ShellHost::SyncStackBar() {
-  const bool compact = state_.layout_mode == LayoutMode::Compact;
+  const bool compact = state_.column_layout == ColumnLayout::Stacked;
   const NavStack& stack = ShellLayout::Stack(state_);
   const bool back = compact && !stack.Empty();
   if (state_.stack_back_shown != back) {
@@ -2194,16 +2160,14 @@ void ShellHost::SyncStackBar() {
   std::string top = compact ? std::string(ShellLayout::NavTabString(state_.nav_tab)) : std::string();
   const NavEntry* entry = compact ? stack.Top() : nullptr;
   if (entry) {
-    top += entry->kind == NavEntryKind::Chat   ? "/chat:" + entry->thread_id
-           : entry->kind == NavEntryKind::Page ? "/page:" + std::to_string(entry->page.id)
-                                               : "/section:" + entry->section;
+    top += entry->kind == NavEntryKind::Chat ? "/chat:" + entry->thread_id : "/page:" + std::to_string(entry->page.id);
   }
   if (top != stack_bar_top_) {
     stack_bar_top_ = std::move(top);
     MountStackBarBlocks();
     ShowStackTopBar();
-    // A slide that ended hidden (a pop with no remount: a settings section) leaves its values on the bar's parts; the
-    // new top's start from the stylesheet. A push about to play sets its own start.
+    // A slide that ended hidden (a pop with no remount) leaves its values on the bar's parts; the new top's start from
+    // the stylesheet. A push about to play sets its own start.
     if (compact && context_ && context_->GetNumDocuments() > 0) {
       for (const char* id : {"shell-stack-back", "shell-stack-title", "shell-stack-title-under", "shell-stack-block",
                              "shell-stack-block-under"}) {
@@ -2295,7 +2259,7 @@ void ShellHost::DirtyAiDot() {
 AiDotScene ShellHost::AiDotSceneNow() const {
   AiDotScene scene;
   scene.enabled = state_.ai_dot_enabled;
-  scene.phone = state_.layout_mode == LayoutMode::Compact;
+  scene.phone = state_.column_layout == ColumnLayout::Stacked;
   // A ring or the call screen hides the dot; a call minimised to its bar keeps it (Kenneth 2026-11-06: ask the AI
   // while on a call).
   scene.call = state_.call_ring.active ||
@@ -2448,6 +2412,27 @@ void ShellHost::SetSecretPage(std::function<bool()> showing) {
   secret_page_ = std::move(showing);
 }
 
+void ShellHost::SetScreenProtectionOn(std::function<bool()> on) {
+  screen_protection_on_ = std::move(on);
+}
+
+SecureScreenDecision ShellHost::SecureScreenWanted() const {
+  const bool protection_on = !screen_protection_on_ || screen_protection_on_();
+  return DecideSecureScreen(state_.pin_gate.active, secret_page_ && secret_page_(),
+                            secret_legible_ && secret_legible_(), protection_on);
+}
+
+void ShellHost::NotifyFramePresented(const bool present_succeeded, const bool app_in_front) {
+  const SecureScreenUpdate update =
+      secure_screen_latch_.Presented(SecureScreenWanted(), present_succeeded, app_in_front);
+  if (update.legible) {
+    SetViewSecretLegible(*update.legible);
+  }
+  if (update.secret) {
+    SetViewSecretOnScreen(*update.secret);
+  }
+}
+
 void ShellHost::DirtyCallChrome() {
   DataModelHost::Instance().Dirty("window", "call_ring_active");
   DataModelHost::Instance().Dirty("window", "call_ring_pulse");
@@ -2477,6 +2462,7 @@ void ShellHost::DirtyCallChrome() {
   DataModelHost::Instance().Dirty("window", "call_in_progress_subtitle_warning");
   DataModelHost::Instance().Dirty("window", "call_in_progress_on_hold");
   DataModelHost::Instance().Dirty("window", "call_in_progress_peer_reconnecting");
+  DataModelHost::Instance().Dirty("window", "call_in_progress_mic_silent");
   DataModelHost::Instance().Dirty("window", "call_in_progress_status_hint");
   for (const char* name : kCallLevelVariables) { // the same list LevelsOnly dirties
     DataModelHost::Instance().Dirty("window", name);
@@ -2499,7 +2485,6 @@ void ShellHost::DirtyCallChrome() {
   DataModelHost::Instance().Dirty("window", "call_in_progress_show_invite");
   DataModelHost::Instance().Dirty("window", "call_in_progress_show_retry");
   DataModelHost::Instance().Dirty("window", "call_in_progress_calling");
-  DataModelHost::Instance().Dirty("window", "call_in_progress_show_speaker");
   DataModelHost::Instance().Dirty("window", "call_in_progress_show_camera");
   DataModelHost::Instance().Dirty("window", "call_in_progress_show_flip");
   DataModelHost::Instance().Dirty("window", "call_in_progress_participant_count");
@@ -2640,7 +2625,7 @@ void ShellHost::ApplyCallTapGuards(const bool ring_was_active, const ui::String&
     end_guard_until_ = {};
     state_.call_end_locked = false;
   }
-  if (state_.layout_mode != LayoutMode::Compact) {
+  if (state_.column_layout != ColumnLayout::Stacked) {
     if (ring_was_active && !state_.call_ring.active && state_.call_in_progress.active && !ring_was_call.empty() &&
         ring_was_call == state_.call_in_progress.call_id) {
       StartAnsweredEndGuard(); // the ring's card just turned into this call's card, in its place
@@ -2681,7 +2666,7 @@ void ShellHost::ApplyCallChromeUpdate(CallChromeUpdate update, const std::vector
   // Wide layout: the card becoming the picture or back (a camera came on in a group, the call ended) changes the slot's
   // markup, whatever else the update is.
   // The card's own markup also depends on whether the open chat is the call's (its Show video key): that is part of it.
-  if (update != CallChromeUpdate::Remount && state_.layout_mode != LayoutMode::Compact &&
+  if (update != CallChromeUpdate::Remount && state_.column_layout != ColumnLayout::Stacked &&
       (CallSlotContentNow() != live_slot_content_ || InCallChat() != live_slot_in_call_chat_)) {
     update = CallChromeUpdate::Remount;
   }
@@ -2711,7 +2696,8 @@ void ShellHost::ApplyPinGateState(const PinGateState& state) {
     state_.link_two_columns = layout.two_columns;
     state_.pin_gate.link_qr_side = (std::to_string(layout.side_dp) + "dp").c_str();
   } else if (state.link_paste_mode) {
-    state_.pin_gate.link_qr_side = LinkQrDisplayFor(state_.layout_mode == LayoutMode::Compact, context_).css.c_str();
+    state_.pin_gate.link_qr_side =
+        LinkQrDisplayFor(state_.column_layout == ColumnLayout::Stacked, context_).css.c_str();
   }
   ReconcileStartupCover();
   if (state.phrase_focus >= 0 || state.phrase_scroll >= 0) {
@@ -2856,7 +2842,7 @@ void ShellHost::FinishTapCoverRelease() {
 void ShellHost::ClearForTappedChat() {
   // Only while the tap's cover holds: nothing has been shown since the tap. Later (the hold ran out, the person is
   // using the app) the chat opens as it always did, over nothing closed.
-  if (state_.layout_mode != LayoutMode::Compact || !tap_cover_.Armed()) {
+  if (state_.column_layout != ColumnLayout::Stacked || !tap_cover_.Armed()) {
     return;
   }
   // Never torn down around: a live or ringing call's screen, the PIN gate (the chat opens after it), and a system modal
@@ -2993,6 +2979,12 @@ void ShellHost::FlushPendingSyncLayout() {
   sync_pending_ = false;
   running_sync_reason_ = std::exchange(pending_sync_reason_, std::string());
   running_sync_requests_ = std::exchange(pending_sync_requests_, 0);
+  if (keyboard_.OwnerLeft()) {
+    // What held the keyboard left the front (a back, a tab, a page or a layer over it): the keyboard goes with it,
+    // before the new front is built (a field it focuses brings a keyboard of its own).
+    ReleaseKeyboard();
+  }
+  CloseAskSideWhenNoChat(); // whatever took the chat column's place (a page, a back, a tab)
   try {
     SyncLayout();
   } catch (const std::exception& e) {
@@ -3009,20 +3001,17 @@ void ShellHost::FlushPendingSyncLayout() {
   }
 }
 
-void ShellHost::ApplyLayoutModeFromContext(ui::Context* context) {
+void ShellHost::ApplyWindowWidthFromContext(ui::Context* context) {
   if (!context) {
     return;
   }
   const float dp_ratio = context->GetDensityIndependentPixelRatio();
-  const float width_dp = static_cast<float>(context->GetDimensions().x) / dp_ratio;
-  state_.shell_width_dp = width_dp;
-  state_.layout_mode = ShellLayout::ForDevice(width_dp, ViewOnIpad(), config_.compact_breakpoint_dp);
-  ShellLayout::SyncLayoutModeString(state_);
-  ContextMenuHost::Instance().SetCompactLayout(state_.layout_mode == LayoutMode::Compact);
+  ShellLayout::ApplyWindowWidth(state_, static_cast<float>(context->GetDimensions().x) / dp_ratio);
+  ContextMenuHost::Instance().SetCompactLayout(!state_.rail);
 }
 
-void ShellHost::SetOnLayoutModeChanged(std::function<void(LayoutMode mode)> callback) {
-  on_layout_mode_changed_ = std::move(callback);
+void ShellHost::SetOnLayoutChanged(std::function<void(ColumnLayout mode)> callback) {
+  on_layout_changed_ = std::move(callback);
 }
 
 void ShellHost::SetOnCallRowsChanged(std::function<void()> callback) {
@@ -3034,7 +3023,7 @@ void ShellHost::SetOnCallClockChanged(std::function<void()> callback) {
 }
 
 void ShellHost::RefreshCallIndicators() {
-  const bool wide = state_.layout_mode != LayoutMode::Compact;
+  const bool wide = state_.column_layout != ColumnLayout::Stacked;
   const CallRingState& ring = state_.call_ring;
   const CallInProgressState& call = state_.call_in_progress;
   // The "Couldn't connect" page kept with no call behind it is no call: no dot, no row (review item 5).
@@ -3162,7 +3151,7 @@ void ShellHost::MeasureKeyboardInput(SafeAreaFromSdl& insets, float px_per_win) 
       break;
     }
   }
-  const bool home_keeps_place = state_.layout_mode == LayoutMode::Compact && HomeDockApplies();
+  const bool home_keeps_place = state_.column_layout == ColumnLayout::Stacked && HomeDockApplies();
   if (bar && in_shell_root && !home_keeps_place && !bottom_chrome_open_) {
     // The chat input bar in #shell-root: the lift is settled on it only when its target moves (the keyboard's top, the
     // bar's height when it grows a line, the bar, the layout, the window); a keystroke that changes none of these
@@ -3172,7 +3161,7 @@ void ShellHost::MeasureKeyboardInput(SafeAreaFromSdl& insets, float px_per_win) 
     const BarTarget target{bar,
                            insets.keyboard_top_win,
                            static_cast<int>(std::lround(bar->GetBox().GetSize(ui::BoxArea::Border).y / px_per_win)),
-                           state_.layout_mode,
+                           state_.column_layout,
                            insets.window_w,
                            insets.window_h};
     const bool target_changed = target.bar != bar_target_.bar || target.keyboard_top != bar_target_.keyboard_top ||
@@ -3230,7 +3219,7 @@ void ShellHost::RefreshSafeAreaInsets(ui::Context* context) {
         << " applied_pt=" << keyboard_lift_applied_win_ << " settling=" << bar_settle_.settling
         << " step=" << bar_settle_.steps << " sdl_window=" << sdl.window_w << "x" << sdl.window_h
         << " bottom_dp=" << sdl.bottom_dp << " latch=" << (sdl.bottom_dp >= kImeLatchMinDp)
-        << " layout=" << ShellLayout::LayoutModeString(state_.layout_mode) << " " << DescribeViewKeyboard();
+        << " layout=" << ShellLayout::ColumnLayoutString(state_.column_layout) << " " << DescribeViewKeyboard();
     if (lift_changed || source_changed) {
       log().info << out.str();
     } else {
@@ -3278,7 +3267,7 @@ void ShellHost::RefreshSafeAreaInsets(ui::Context* context) {
 }
 
 bool ShellHost::UsesBottomChromePresentation() const {
-  return ViewOnMobile() || state_.layout_mode == LayoutMode::Compact;
+  return ViewOnMobile() || state_.column_layout == ColumnLayout::Stacked;
 }
 
 void ShellHost::SetOnBottomChromeDismissed(std::function<void()> callback) {
@@ -3298,6 +3287,7 @@ bool ShellHost::SetBottomChrome(const BottomChromeSpec& spec) {
   // The keyboard's last height, so the field above stays put when the panel takes over from the keyboard.
   bottom_chrome_height_dp_ = last_ime_bottom_dp_ > 0 ? last_ime_bottom_dp_ : kDefaultEmojiKeyboardPanelDp;
   state_.safe_area_bottom_dp = std::max(state_.safe_area_bottom_dp, bottom_chrome_height_dp_);
+  keyboard_.Take();
   RemountBottomChrome();
   ApplySafeAreaLayout();
   RequestViewFrame();
@@ -3326,7 +3316,12 @@ void ShellHost::ApplySafeAreaLayout() {
   // Bottom chrome paints in a sibling of #shell-root. Keep the document
   // full-bleed and lift #shell-root by the panel height so nav stays above it
   // (same visual as OSK document-bottom inset).
-  const int layout_bottom = bottom_chrome_open_ ? 0 : state_.safe_area_bottom_dp;
+  // The status bar (the rail's, any device) owns the screen's bottom edge while it shows: it runs under the home
+  // indicator with its content above it, so the column above it takes no inset of its own. A keyboard or the emoji
+  // keyboard covers it: the column then lifts above that alone.
+  const bool ime_up = state_.safe_area_bottom_dp >= kImeLatchMinDp;
+  const bool statusbar_shown = state_.statusbar_visible && !ime_up && !bottom_chrome_open_;
+  const int layout_bottom = bottom_chrome_open_ || statusbar_shown ? 0 : state_.safe_area_bottom_dp;
   // Only a keyboard-sized inset: the home-indicator inset is already part of the menus' own margins.
   ContextMenuHost::Instance().SetBottomInsetDp(state_.safe_area_bottom_dp >= kImeLatchMinDp ? state_.safe_area_bottom_dp
                                                                                             : 0);
@@ -3334,9 +3329,9 @@ void ShellHost::ApplySafeAreaLayout() {
   ContextMenuHost::Instance().SetHomeIndicatorDp(
       state_.safe_area_bottom_dp >= kImeLatchMinDp ? 0 : state_.safe_area_bottom_dp);
   CompactBottomSurface bottom_surface = CompactBottomSurface::None;
-  if (state_.layout_mode == LayoutMode::Compact) {
-    // The tab bar where it shows over the stack's top (NV008); else a chat's composer, or the page itself reaching the
-    // screen bottom (a page that hides the bar, Settings under a secret page).
+  if (state_.column_layout == ColumnLayout::Stacked) {
+    // The tab bar on a tab's first page (NV008); else a chat's composer, or the pushed page itself reaching the screen
+    // bottom.
     const NavEntry* top = ShellLayout::Stack(state_).Top();
     bottom_surface = ShellLayout::TabBarShown(state_)         ? CompactBottomSurface::TabBar
                      : top && top->kind == NavEntryKind::Chat ? CompactBottomSurface::Composer
@@ -3344,7 +3339,7 @@ void ShellHost::ApplySafeAreaLayout() {
   }
   CompactChromeLayout layout = ShellLayout::ComputeCompactChromeLayout(
       config_, state_.safe_area_top_dp, layout_bottom, titlebar_dp, bottom_surface, bottom_chrome_open_);
-  if (state_.layout_mode == LayoutMode::Expanded) {
+  if (state_.column_layout == ColumnLayout::Split) {
     ShellLayout::ExtendExpandedToWindowBottom(layout, layout_bottom);
   }
   ui::ElementDocument* doc = context_->GetDocument(0);
@@ -3368,30 +3363,39 @@ void ShellHost::ApplySafeAreaLayout() {
   set_dp(doc, "top", layout.shell_top_dp);
   set_dp(doc, "bottom", layout.shell_bottom_dp);
   set_dp(doc->GetElementById("shell-root"), "top", layout.content_top_dp);
-  const float statusbar_dp = state_.statusbar_visible ? config_.statusbar_height_dp : 0.f;
+  const float statusbar_inset_dp = statusbar_shown ? static_cast<float>(std::max(0, state_.safe_area_bottom_dp)) : 0.f;
+  const float statusbar_dp = statusbar_shown ? config_.statusbar_height_dp + statusbar_inset_dp : 0.f;
+  if (ui::Element* bar = doc->GetElementById("shell-statusbar")) {
+    set_dp(bar, "height", config_.statusbar_height_dp + statusbar_inset_dp);
+    set_dp(bar, "padding-bottom", statusbar_inset_dp);
+  }
+  set_dp(doc->GetElementById("shell-statusbar-popover"), "bottom", statusbar_dp + 8.f);
   const float bottom_chrome_dp = bottom_chrome_open_ ? static_cast<float>(bottom_chrome_height_dp_) : 0.f;
   // Lift shell-root above the bottom chrome (nav chrome lives inside shell-root) and, with a keyboard up, above the
   // keyboard — the body itself stays full-bleed so its background paints behind the keyboard's rounded corners.
   // The AI Home does not follow the keyboard / emoji sheet (TODO #204): it stays where it is and they just cover its
   // lower part (the chips); see HomeDockLift. Every other page keeps the full lift.
-  const bool home_keeps_place = state_.layout_mode == LayoutMode::Compact && HomeDockApplies();
+  const bool home_keeps_place = state_.column_layout == ColumnLayout::Stacked && HomeDockApplies();
   const float root_bottom_dp =
       statusbar_dp + (home_keeps_place ? 0.f : bottom_chrome_dp + layout.content_bottom_inset_dp);
   set_dp(doc->GetElementById("shell-root"), "bottom", root_bottom_dp);
   set_dp(doc->GetElementById("shell-chrome"), "padding-top", layout.content_top_dp);
   set_dp(doc->GetElementById("shell-statusbar-strip"), "height", layout.content_top_dp);
-  // A modal desktop panel is up: the status bar drops under its window-wide scrim (wide.rcss, .shell-body--modal).
-  doc->SetClass("shell-body--modal", state_.layout_mode == LayoutMode::Expanded &&
-                                         std::any_of(state_.overlay_stack.begin(), state_.overlay_stack.end(),
-                                                     [](const OverlayEntry& overlay) { return overlay.modal; }));
+  // A modal desktop panel is up: the status bar drops under its window-wide scrim (rail.rcss, .shell-body--modal).
+  doc->SetClass("shell-body--modal",
+                state_.rail && std::any_of(state_.overlay_stack.begin(), state_.overlay_stack.end(),
+                                           [](const OverlayEntry& overlay) { return overlay.modal; }));
   if (ui::Element* strip = doc->GetElementById("shell-statusbar-strip")) {
     // The strip takes the colour of the page under it, so the inset does not end in a line: the Home root's dock, the
-    // grouped Me page, New chat's grouped page, Add contact's bar (one rule each, colors.rcss.tmpl). Anything else (the
-    // Chats bar with its own material, a chat) keeps the body colour.
+    // grouped Me page and Settings' grouped pages over it, New chat's grouped page, Add contact's bar (one rule each,
+    // colors.rcss.tmpl). Anything else (the Chats bar with its own material, a chat) keeps the body colour.
     std::string surface;
-    if (state_.layout_mode == LayoutMode::Compact && state_.overlay_stack.empty()) {
+    if (state_.column_layout == ColumnLayout::Stacked && state_.overlay_stack.empty()) {
       if (const PaneState* page = ShellLayout::Stack(state_).TopPage()) {
-        surface = page->spec.key;
+        const std::string& key = page->spec.key;
+        const bool grouped_settings =
+            key == "settings_section" || key == "settings_page" || key == "storage_manage" || key == "storage_items";
+        surface = grouped_settings ? "me" : key;
       } else if (!ShellLayout::ChatOpen(state_) && state_.nav_tab == NavTab::Home) {
         surface = "home";
       } else if (state_.nav_tab == NavTab::Me) {
@@ -3413,12 +3417,17 @@ void ShellHost::ApplySafeAreaLayout() {
   }
   if (ui::Element* toasts = doc->GetElementById("shell-toast-stack")) {
     if (bottom_surface != CompactBottomSurface::None) {
-      // Phone: a centred pill above the tab bar / composer (the chrome fills the body, see components.rcss).
-      toasts->RemoveProperty("left"); // the wide layout's offset, left over after a resize across the breakpoint
+      // A stacked column: a centred pill above the tab bar / composer (the chrome fills the body, see components.rcss),
+      // centred on the column beside the rail; with the capsule no offset (a split's is left over after a resize).
+      if (state_.rail) {
+        set_dp(toasts, "left", kWideRailDp);
+      } else {
+        toasts->RemoveProperty("left");
+      }
       toasts->SetProperty("top", "auto");
       set_dp(toasts, "bottom", layout.toast_bottom_dp);
-    } else if (state_.layout_mode == LayoutMode::Expanded) {
-      // Wide: a centred pill at the bottom of the content area (wide.rcss), over the status bar and the composer.
+    } else if (state_.column_layout == ColumnLayout::Split) {
+      // Wide: a centred pill at the bottom of the content area (rail.rcss), over the status bar and the composer.
       // The columns to its left (icon rail, list) move its left edge so it centres on the conversation.
       float left_dp = kWideRailDp;
       if (ShellLayout::SecondaryPaneShown(state_)) {
@@ -3451,10 +3460,11 @@ void ShellHost::ApplySafeAreaLayout() {
   // The emoji keyboard is up: the emoji key in the field shows a keyboard (back to the on-screen keyboard).
   doc->SetClass("shell-body--emoji-keyboard", bottom_chrome_open_ && bottom_chrome_key_ == "emoji_picker");
 
-  if (state_.layout_mode == LayoutMode::Expanded) {
+  if (state_.rail) {
     // The send-preview tray rises from the conversation's own bottom edge, so its layer (the dim and the tray) spans the
-    // conversation column only: the frame takes the column's left and right edges. The scrim under it still covers the
-    // window, so the rail and the lists stay out of reach while the page is open.
+    // conversation only: the frame takes the left and right edges of the split's chat column, or of the stacked column
+    // beside the rail. The scrim under it still covers the window, so the rail and the lists stay out of reach while the
+    // page is open.
     for (const OverlayEntry& overlay : state_.overlay_stack) {
       if (overlay.modal) {
         // A modal desktop panel covers the whole window: its scrim and the stage that centres the frame reach out of
@@ -3470,7 +3480,8 @@ void ShellHost::ApplySafeAreaLayout() {
         continue;
       }
       ui::Element* frame = doc->GetElementById(("shell-frame-" + std::to_string(overlay.id)).c_str());
-      ui::Element* pane = doc->GetElementById("pane-chat");
+      ui::Element* pane =
+          doc->GetElementById(state_.column_layout == ColumnLayout::Split ? "pane-chat" : "shell-stacked-column");
       ui::Element* layer = frame ? frame->GetParentNode() : nullptr;
       if (!frame || !pane || !layer) {
         continue;
@@ -3484,7 +3495,7 @@ void ShellHost::ApplySafeAreaLayout() {
       set_dp(frame, "right", std::max(0.f, (layer_right - pane_right) / ratio));
     }
   }
-  if (state_.layout_mode != LayoutMode::Compact) {
+  if (state_.column_layout != ColumnLayout::Stacked) {
     return;
   }
   // The bottom surface owns the home-indicator strip (padding keeps its controls above the inset).
@@ -3590,8 +3601,38 @@ void ShellHost::ApplySafeAreaLayout() {
   // Chat overlay fills shell-root (already lifted); no extra bottom inset.
   set_dp(doc->GetElementById("shell-chat-overlay"), "bottom", 0.f);
   set_dp(doc->GetElementById("shell-chat-overlay"), "padding-bottom", 0.f);
+  UnliftPagesUnder(state_.column_layout == ColumnLayout::Stacked && !home_keeps_place
+                       ? bottom_chrome_dp + layout.content_bottom_inset_dp
+                       : 0.f);
   SyncHomeDock(doc, home_keeps_place);
   DiagHomeDock(statusbar_dp + (home_keeps_place ? 0.f : bottom_chrome_dp + layout.content_bottom_inset_dp));
+}
+
+void ShellHost::UnliftPagesUnder(const float keyboard_dp) {
+  if (!context_ || context_->GetNumDocuments() == 0) {
+    return;
+  }
+  ui::ElementDocument* doc = context_->GetDocument(0);
+  // #shell-root is lifted over the keyboard; a page under the front one reaches back down by as much.
+  const std::string reach = std::to_string(-static_cast<int>(keyboard_dp)) + "dp";
+  const auto reach_down = [&](ui::Element* page, const char* property, const bool under) {
+    if (!page) {
+      return;
+    }
+    if (under && keyboard_dp > 0.f) {
+      page->SetProperty(property, reach);
+    } else {
+      page->RemoveProperty(property);
+    }
+  };
+  // The tab's page is a flex item of the base layer (its margin stretches it); the others are layers of their own.
+  ui::Element* nav_page = doc->GetElementById("shell-nav-page");
+  reach_down(nav_page, "margin-bottom", nav_page && nav_page->IsClassSet("shell-nav-page--under"));
+  ui::Element* chat = doc->GetElementById("shell-chat-overlay");
+  if (chat && chat->IsClassSet("shell-chat-overlay--under")) {
+    reach_down(chat, "bottom", true);
+  }
+  reach_down(doc->GetElementById("shell-transient-under"), "bottom", true);
 }
 
 // True when the keyboard / emoji sheet is up over the AI Home page and the unlifted Home layout was measured for this
@@ -3642,7 +3683,7 @@ bool ShellHost::HomeDockApplies() const {
 
 // Diagnostics for TODO #204 (home.dock): one line whenever the lift decision on the AI Home changes.
 void ShellHost::DiagHomeDock(const float applied_lift_dp) {
-  if (state_.layout_mode != LayoutMode::Compact || state_.nav_tab != NavTab::Home || !context_) {
+  if (state_.column_layout != ColumnLayout::Stacked || state_.nav_tab != NavTab::Home || !context_) {
     return;
   }
   const float ratio = context_->GetDensityIndependentPixelRatio();
@@ -3683,7 +3724,7 @@ void ShellHost::DiagHomeDock(const float applied_lift_dp) {
 // re-centres) and the keyboard simply covers the chips. If that would cover the card (card bottom + 8dp > keyboard
 // top, short screens) the inner block is moved up by exactly the overlap.
 void ShellHost::SyncHomeDock(ui::ElementDocument* doc, const bool dock) {
-  if (!doc || !context_ || state_.layout_mode != LayoutMode::Compact) {
+  if (!doc || !context_ || state_.column_layout != ColumnLayout::Stacked) {
     return;
   }
   ui::Element* landing = doc->GetElementById("home-landing");
@@ -3806,29 +3847,53 @@ void ShellHost::Apply(const ChromePrefs& prefs) {
   SetHomeAnimatedLogo(prefs.home_animated_logo);
 }
 
-void ShellHost::OnLayoutModeChanged() {
+void ShellHost::OnLayoutChanged(const bool rail_before) {
   statusbar_.RefreshVisibility();
   RefreshCallIndicators();
-  if (state_.layout_mode == LayoutMode::Expanded) {
-    // The wide layout has no stacks (projects/nav-stacks § 7): the shown tab's pages become its pushed-page layer, the
-    // other tabs' stacks go.
-    const NavStack* shown = &ShellLayout::Stack(state_);
-    for (NavStack& stack : state_.nav_stacks) {
-      stack.CloseChat(); // the wide layout's chat is the primary pane
-      if (&stack != shown) {
-        while (PopPageQuietly(stack)) {
-        }
-        stack.DropSections();
-      }
+  // Every tab keeps its stack across a layout change (adaptive-layout AL002); only the Contacts tab, which the capsule
+  // does not have, maps onto the contacts page pushed on a stack and back.
+  if (rail_before && !state_.rail) {
+    if (state_.nav_tab == NavTab::Contacts) {
+      // Chats, with the list pushed over its stack and what was beside the list over that.
+      std::vector<NavEntry> over_list = ShellLayout::StackOf(state_, NavTab::Contacts).Split(0);
+      state_.nav_tab = NavTab::Sessions;
+      ShellLayout::SyncNavTabString(state_);
+      PushPage(PaneSpec{.key = "contacts"}, /*picked=*/false);
+      page_shown_by_key_.erase("contacts"); // pushed by the shell: its owner is told below (SetOnPageShown)
+      ShellLayout::Stack(state_).Append(std::move(over_list));
+      NotifyPagesShown();
     }
+  } else if (!rail_before && state_.rail) {
+    // A contacts page on the shown stack becomes the Contacts tab, with what was over it; the stack keeps what was
+    // under it.
+    NavStack& shown = ShellLayout::Stack(state_);
+    const std::vector<NavEntry>& entries = shown.Entries();
+    const auto list = std::find_if(entries.begin(), entries.end(), [](const NavEntry& entry) {
+      return entry.kind == NavEntryKind::Page && entry.page.spec.key == "contacts";
+    });
+    if (list != entries.end()) {
+      const std::size_t at = static_cast<std::size_t>(list - entries.begin());
+      std::vector<NavEntry> over_list = shown.Split(at + 1);
+      PopPageQuietly(shown); // the list itself: its owner hears it go, the tab shows it now
+      NavStack& contacts = ShellLayout::StackOf(state_, NavTab::Contacts);
+      while (PopPageQuietly(contacts)) {
+      }
+      contacts.Append(std::move(over_list));
+      state_.nav_tab = NavTab::Contacts;
+      ShellLayout::SyncNavTabString(state_);
+      NotifyPagesShown();
+    }
+  }
+  if (state_.column_layout == ColumnLayout::Split) {
     if (pending_dismiss_ && pending_dismiss_->target == DismissTarget::CompactChatOverlay) {
       pending_dismiss_.reset();
     }
     DetachDismissGestures();
-    CloseAiDrawer(); // the desktop has no drawer: its list is in the panes
+    CloseAiDrawer(); // a split column has no drawer: Home's list is beside
   }
-  if (on_layout_mode_changed_) {
-    on_layout_mode_changed_(state_.layout_mode);
+  DataModelHost::Instance().Dirty("window", "nav_tab");
+  if (on_layout_changed_) {
+    on_layout_changed_(state_.column_layout);
   }
 }
 
@@ -3837,8 +3902,8 @@ ShellLayoutRml ShellHost::Rml() const {
 }
 
 const char* ShellHost::NavContentKey() const {
-  return state_.layout_mode == LayoutMode::Expanded ? ShellLayout::ExpandedNavContentKey(state_.nav_tab)
-                                                    : ShellLayout::NavContentKey(state_.nav_tab);
+  return state_.column_layout == ColumnLayout::Split ? ShellLayout::ExpandedNavContentKey(state_.nav_tab)
+                                                     : ShellLayout::NavContentKey(state_.nav_tab);
 }
 
 void ShellHost::MountNavRail() {
@@ -3857,7 +3922,7 @@ void ShellHost::MountNavRail() {
 }
 
 void ShellHost::PlaceTabPill() {
-  if (state_.layout_mode != LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
+  if (state_.rail || !context_ || context_->GetNumDocuments() == 0) {
     return;
   }
   if (tab_pill_.OnBarMounted(context_->GetDocument(0), state_.nav_tab_str.c_str())) {
@@ -3883,8 +3948,7 @@ void ShellHost::MountNavContent() {
   if (!target) {
     return;
   }
-  const std::string body =
-      ViewCatalog::LoadBody(ViewCatalog::KeyForLayout(key, state_.layout_mode == LayoutMode::Expanded));
+  const std::string body = ViewCatalog::LoadBody(key);
   if (!body.empty()) {
     RmlMount::MountInner(target, body);
   }
@@ -3899,13 +3963,11 @@ void ShellHost::MountComposer() {
   if (body.empty()) {
     return;
   }
-  // A pane in the wide layout gets the desktop composer; the Home landing keeps the shared one.
-  const std::string wide_body = ViewCatalog::LoadBody(ViewCatalog::KeyForLayout("composer", true));
-
   // The Home landing mounts the composer inside the home view, centered above the chips (desktop and phone).
   // In the wide layout an AI conversation opened from the AI list is the primary pane; its composer is that pane's.
-  const bool wide_ai_chat_open = state_.layout_mode == LayoutMode::Expanded && state_.primary_pane_key == "chat";
-  if (state_.nav_tab == NavTab::Home && !ShellLayout::ChatOpen(state_) && !wide_ai_chat_open) {
+  const bool wide = state_.column_layout == ColumnLayout::Split;
+  const std::string column = ShellLayout::ColumnKey(state_);
+  if (state_.nav_tab == NavTab::Home && (wide ? column == "home" : !ShellLayout::ChatOpen(state_))) {
     if (ui::Element* target = doc->GetElementById("home-composer-mount")) {
       RmlMount::MountInner(target, body);
     }
@@ -3913,9 +3975,9 @@ void ShellHost::MountComposer() {
   }
 
   const PaneState* composer_pane = nullptr;
-  if (state_.layout_mode == LayoutMode::Expanded) {
-    if (!state_.primary_pane_key.empty()) {
-      composer_pane = FindPane(state_.primary_pane_key.c_str());
+  if (wide) {
+    if (!column.empty()) {
+      composer_pane = FindPane(column);
     }
   } else {
     composer_pane = FindPane("chat");
@@ -3924,10 +3986,10 @@ void ShellHost::MountComposer() {
     return;
   }
 
-  if (state_.layout_mode == LayoutMode::Expanded) {
+  if (state_.column_layout == ColumnLayout::Split) {
     ui::Element* target = doc->GetElementById(("pane-composer-" + composer_pane->spec.key).c_str());
     if (target) {
-      RmlMount::MountInner(target, wide_body);
+      RmlMount::MountInner(target, body);
     }
     return;
   }
@@ -3954,7 +4016,7 @@ void ShellHost::AttachSwipeBackGesture() {
   }
   ui::ElementDocument* doc = context_->GetDocument(0);
   ShellSwipeBackGesture::AttachOptions options;
-  options.width_dp_fallback = state_.shell_width_dp;
+  options.width_dp_fallback = state_.column_width_dp;
   options.dragging_class = "shell-swipe-dragging";
   options.axis_lock = &gesture_axis_lock_;
   // Chat overlay keeps the 28dp edge strip (horizontal swipes on messages are reserved for reply-quote);
@@ -3991,12 +4053,12 @@ void ShellHost::AttachSwipeBackGesture() {
     return;
   }
 
-  if (state_.layout_mode == LayoutMode::Compact && !state_.overlay_stack.empty() &&
-      state_.overlay_stack.back().full_screen &&
-      (state_.overlay_stack.back().key == "avatar_view" || state_.overlay_stack.back().key == "picture_send" ||
+  if (!state_.rail && !state_.overlay_stack.empty() && state_.overlay_stack.back().full_screen &&
+      (state_.overlay_stack.back().key == "picture_viewer" || state_.overlay_stack.back().key == "picture_send" ||
        state_.overlay_stack.back().key == "qr_full")) {
-    // The photo viewer (a picture opened large from a profile or a contact page), the picture preview page (pictures
-    // picked to send) and a link code full screen: an edge swipe closes it (the preview page's close is its Back).
+    // The picture viewer (a chat's picture or a profile photo; its touch side leaves the edge strip to this swipe), the
+    // picture preview page (pictures picked to send) and a link code full screen: an edge swipe closes it (the preview
+    // page's close is its Back).
     const std::string viewer_id = "shell-full-screen-" + std::to_string(state_.overlay_stack.back().id);
     if (ui::Element* viewer = doc->GetElementById(viewer_id.c_str())) {
       swipe_back_gesture_.Attach(viewer, context_, std::move(options),
@@ -4005,46 +4067,14 @@ void ShellHost::AttachSwipeBackGesture() {
     return;
   }
 
-  // Under the layers the stack's top entry takes the swipe: a settings section (its view slides), or a pushed page.
-  // The stack bar's parts move with it (StackBarTracks).
+  // Under the layers the stack's top page takes the swipe. The stack bar's parts move with it (StackBarTracks).
   options.also = StackBarTracks();
+  for (const Slide::Track& track : KeyboardTracks(PageWidthDp(PageElementFor(ResolveDismissTarget())))) {
+    options.also.push_back(track);
+  }
   const NavEntry* top = ShellLayout::Stack(state_).Top();
-  const bool section_on_top = top && top->kind == NavEntryKind::Section;
-  if (section_on_top && HasLocalBack("settings_subpage")) {
-    // A page pushed over a settings section (Security > Change PIN): it slides, the section stays under it.
-    ui::Element* page = doc->GetElementById("settings-subpage-view");
-    ui::Element* listen = doc->GetElementById("pane-body-settings");
-    if (page && listen) {
-      options.chrome_classes = {}; // the page's bar is the stack bar, above it
-      options.transform_target = page;
-      options.content_root = page;
-      options.under = UnderPageFor(DismissTarget::LocalBack);
-      options.require_edge = false;
-      swipe_back_gesture_.Attach(listen, context_, std::move(options),
-                                 [slide_out]() { slide_out(DismissTarget::LocalBack); });
-      return;
-    }
-  }
-
-  if (section_on_top && HasLocalBack("settings_detail")) {
-    ui::Element* detail = doc->GetElementById("settings-detail-view");
-    // Listen on the pane body (full page width) so the 12dp settings-panel padding
-    // and true screen-left edge still arm swipe-back; slide only the detail view.
-    ui::Element* listen = doc->GetElementById("pane-body-settings");
-    if (detail && listen) {
-      options.chrome_classes = {}; // the page's bar is the stack bar, above it
-      options.transform_target = detail;
-      options.content_root = detail;
-      options.under = UnderPageFor(DismissTarget::LocalBack);
-      options.require_edge = false;
-      swipe_back_gesture_.Attach(listen, context_, std::move(options),
-                                 [slide_out]() { slide_out(DismissTarget::LocalBack); });
-      return;
-    }
-  }
-
   if (top && top->kind == NavEntryKind::Page) {
-    if (state_.layout_mode == LayoutMode::Compact && top->page.spec.key == "new_chat") {
+    if (state_.column_layout == ColumnLayout::Stacked && top->page.spec.key == "new_chat") {
       if (ui::Element* list = doc->GetElementById("new-chat-list")) {
         new_chat_swipe_.AttachNamed(list, context_, [this](const std::string& contact_id, const std::string& action) {
           if (on_new_chat_swipe_action_) {
@@ -4058,7 +4088,7 @@ void ShellHost::AttachSwipeBackGesture() {
     if (ui::Element* layer = doc->GetElementById("shell-transient-layer")) {
       // A drag from the desktop page's bar starts anywhere on it; a phone page's bar is the stack bar, above the layer.
       options.chrome_classes = {};
-      if (state_.layout_mode != LayoutMode::Compact) {
+      if (state_.column_layout != ColumnLayout::Stacked) {
         options.chrome_classes = {"shell-transient-chrome"};
       }
       options.axis_lock = nullptr; // no sheet competition on transient
@@ -4091,27 +4121,35 @@ void ShellHost::MountPaneBodies() {
     if (!target) {
       return;
     }
-    const std::string body =
-        ViewCatalog::LoadBody(ViewCatalog::KeyForLayout(key, state_.layout_mode == LayoutMode::Expanded));
+    const std::string body = ViewCatalog::LoadBody(key);
     if (body.empty()) {
       // Avoid silent blank panes (common when packaged asset reads fail).
       ui::Log::Message(ui::Log::LT_ERROR, "ShellHost: failed to load view body for '%s'", key.c_str());
       return;
     }
     RmlMount::MountInner(target, body);
+    // A split has no stack bar: a page that carries its bar's place (#pane-bar-<key>, the chat's header strip) gets its
+    // `<key>_bar` view there, the one the stack bar mounts when stacked.
+    if (state_.column_layout == ColumnLayout::Split) {
+      if (ui::Element* bar = target->GetElementById(("pane-bar-" + key).c_str())) {
+        if (const std::string bar_key = ViewCatalog::BarKey(key); !bar_key.empty()) {
+          RmlMount::MountInner(bar, ViewCatalog::LoadBody(bar_key));
+        }
+      }
+    }
   };
 
   DetachDismissGestures();
   MountNavRail();
   MountNavContent();
 
-  if (state_.layout_mode == LayoutMode::Expanded) {
-    ui::String primary_key = state_.primary_pane_key;
-    if (primary_key.empty() && state_.nav_tab == NavTab::Home) {
-      primary_key = "home";
-    }
+  if (state_.column_layout == ColumnLayout::Split) {
+    // The detail column: a pushed page on top is mounted below with the other pages.
+    const NavEntry* top = ShellLayout::Stack(state_).Top();
+    const std::string primary_key =
+        top && top->kind == NavEntryKind::Page ? std::string() : ShellLayout::ColumnKey(state_);
     if (!primary_key.empty()) {
-      mount_key(primary_key.c_str());
+      mount_key(primary_key);
       if (primary_key == "chat" && state_.ask_side_open && context_ && context_->GetNumDocuments() > 0) {
         if (ui::Element* mount = context_->GetDocument(0)->GetElementById("shell-ask-side-mount")) {
           const std::string body = ViewCatalog::LoadBody("ask_ai");
@@ -4122,7 +4160,7 @@ void ShellHost::MountPaneBodies() {
       }
       if (primary_key == "home") {
         MountComposer();
-      } else if (const PaneState* pane = FindPane(primary_key.c_str())) {
+      } else if (const PaneState* pane = FindPane(primary_key)) {
         if (pane->spec.provides_composer) {
           MountComposer();
         }
@@ -4167,10 +4205,7 @@ void ShellHost::MountPaneBodies() {
     if (!target) {
       continue;
     }
-    // A page with its own layout for the wide window (the send-preview and the news reader: a card centred over the
-    // conversation) has a `<key>_wide` view; same model, same events. An rml_path that is a file path has none.
-    const std::string body =
-        ViewCatalog::LoadBody(ViewCatalog::KeyForLayout(overlay.rml_path, state_.layout_mode == LayoutMode::Expanded));
+    const std::string body = ViewCatalog::LoadBody(overlay.rml_path);
     if (!body.empty()) {
       RmlMount::MountInner(target, body);
     }
@@ -4220,6 +4255,10 @@ void ShellHost::RemountBottomChromeNow() {
     }
   }
   ApplySafeAreaLayout();
+  if (!pending_dismiss_ && !swipe_back_gesture_.Held()) {
+    // A back's swipe takes the emoji keyboard along while it is up (KeyboardTracks): attached again with it, or without.
+    RefreshDismissGestures();
+  }
 }
 
 void ShellHost::SyncLayout() {
@@ -4230,6 +4269,7 @@ void ShellHost::SyncLayout() {
   if (!root) {
     return;
   }
+  statusbar_.RefreshVisibility(); // the rail's: read from the state this sync draws, however it was set
   // The whole shell DOM is rebuilt here, on the UI thread. Report the slow ones with who asked, so the
   // requests that did not need a full rebuild can be found (device logs: 75-230 ms each on a phone).
   const auto started = std::chrono::steady_clock::now();
@@ -4261,7 +4301,7 @@ void ShellHost::SyncLayout() {
   } report{started, reason, requests, log(), on_sync_layout_measured_};
   // Nestable remount gate: field blur/change commits must not run until settle.
   UiEditSession::Instance().BeginRemount();
-  const LayoutMode mode = state_.layout_mode;
+  const ColumnLayout mode = state_.column_layout;
   splitter_drag_.Detach();
   aux_splitter_drag_.Detach();
   large_title_scroll_.Detach();
@@ -4278,8 +4318,9 @@ void ShellHost::SyncLayout() {
   AttachLargeTitleScroll();
   if (context_->GetNumDocuments() > 0) {
     round_button_press_.Attach(context_->GetDocument(0));
+    keyboard_.Attach(context_->GetDocument(0));
   }
-  if (state_.layout_mode == LayoutMode::Compact && context_->GetNumDocuments() > 0) {
+  if (state_.column_layout == ColumnLayout::Stacked && context_->GetNumDocuments() > 0) {
     nav_bar_scroll_.Attach(context_->GetDocument(0));
     ShowStackTopBar(); // the rebuilt stack bar, as its top page's
     favorites_snap_.Attach(context_->GetDocument(0));
@@ -4345,7 +4386,7 @@ void ShellHost::AttachSplitterDrag() {
 }
 
 void ShellHost::AttachLargeTitleScroll() {
-  if (!context_ || context_->GetNumDocuments() == 0 || state_.layout_mode != LayoutMode::Compact) {
+  if (!context_ || context_->GetNumDocuments() == 0 || state_.column_layout != ColumnLayout::Stacked) {
     SetLargeTitleCollapsed(false);
     return;
   }
@@ -4366,7 +4407,7 @@ void ShellHost::AttachLargeTitleScroll() {
 }
 
 void ShellHost::AttachAuxiliarySplitterDrag(ui::ElementDocument* doc) {
-  if (!doc || state_.layout_mode != LayoutMode::Expanded || !state_.auxiliary_open) {
+  if (!doc || state_.column_layout != ColumnLayout::Split || !state_.auxiliary_open) {
     return;
   }
   ui::Element* handle = doc->GetElementById("shell-aux-splitter");
@@ -4428,7 +4469,7 @@ void ShellHost::AttachCallChromeGesture() {
   if (!doc) {
     return;
   }
-  const bool phone = state_.layout_mode == LayoutMode::Compact;
+  const bool phone = state_.column_layout == ColumnLayout::Stacked;
   if (!phone) {
     return; // the wide layout's card and picture have keys, no drags
   }
@@ -4549,7 +4590,7 @@ void ShellHost::RemountCallChromeNow() {
     // alone when their markup is what is already there, as the slot's card is: a remount never rebuilds a key under a
     // press. The phone's pages are mounted again as they always were.
     const std::string markup = CallInProgressRml(state_);
-    const bool wide = state_.layout_mode != LayoutMode::Compact;
+    const bool wide = state_.column_layout != ColumnLayout::Stacked;
     const bool in_place = wide && in_progress_markup_wide_ && in_progress_markup_ == markup &&
                           (bar_mount->GetNumChildren() > 0) == !markup.empty();
     if (!in_place) {
@@ -4561,7 +4602,7 @@ void ShellHost::RemountCallChromeNow() {
   // The wide picture's keys show again on a fresh mount and fade when still (CallPictureKeys).
   picture_keys_.Attach(doc);
   call_key_press_.Attach(doc); // the wide cards' keys are rebuilt by every SyncLayout
-  picture_keys_.Remounted(state_.layout_mode != LayoutMode::Compact && state_.call_in_progress.active &&
+  picture_keys_.Remounted(state_.column_layout != ColumnLayout::Stacked && state_.call_in_progress.active &&
                           CallPictureOnScreen());
   if (ui::Element* sheet = story_sheet_opens ? doc->GetElementById("call-story-sheet") : nullptr) {
     Slide::Sheet(sheet, WindowHeightDp()).Play(1.f, 0.f);
@@ -4607,7 +4648,7 @@ void ShellHost::StartAnsweredEndGuard() {
 bool ShellHost::EndPressGuarded() const {
   // Only the card's End, the key that took Answer's place (and shows the dim): the picture's key bar and the phone's
   // page are elsewhere, so a click there is never the second click of a double-click on Answer.
-  return state_.call_in_progress.active && state_.layout_mode != LayoutMode::Compact &&
+  return state_.call_in_progress.active && state_.column_layout != ColumnLayout::Stacked &&
          call_key_press_.ClickKey() == "call-live-end" && CallPressTime() < end_guard_until_;
 }
 
@@ -4645,7 +4686,7 @@ void ShellHost::TickRingTapGuard() {
 
 void ShellHost::MountRingCard(ui::ElementDocument* doc) {
   ui::Element* ring_mount = doc->GetElementById("shell-call-ring-mount");
-  if (state_.layout_mode == LayoutMode::Compact) {
+  if (state_.column_layout == ColumnLayout::Stacked) {
     if (ring_mount) {
       RmlMount::MountInner(ring_mount, CallRingRml(state_)); // the phone's ring page, as it always was
     }
@@ -4692,7 +4733,7 @@ void SetCallCardFitClasses(ui::Element* mount, const CallCardFit fit) {
 } // namespace
 
 bool ShellHost::ApplyCallCardFits(ui::ElementDocument* doc, const bool measure) {
-  if (!doc || !context_ || state_.layout_mode == LayoutMode::Compact) {
+  if (!doc || !context_ || state_.column_layout == ColumnLayout::Stacked) {
     return false;
   }
   const std::string key = ShellLayoutRml::CallSlotKey(state_);
@@ -4792,14 +4833,14 @@ void ShellHost::MountLiveSlot(ui::ElementDocument* doc) {
 }
 
 bool ShellHost::CallPictureOnScreen() const {
-  if (state_.layout_mode == LayoutMode::Compact) {
+  if (state_.column_layout == ColumnLayout::Stacked) {
     return true;
   }
   return CallPictureFillsWindow(state_) || CallSlotContentNow() == CallSlotContent::Picture;
 }
 
 std::optional<std::vector<uint32_t>> ShellHost::CallVisiblePeerStreams() const {
-  if (state_.layout_mode == LayoutMode::Compact || !context_ || context_->GetNumDocuments() == 0) {
+  if (state_.column_layout == ColumnLayout::Stacked || !context_ || context_->GetNumDocuments() == 0) {
     return std::nullopt;
   }
   ui::ElementDocument* doc = context_->GetDocument(0);
@@ -4841,7 +4882,8 @@ std::optional<std::vector<uint32_t>> ShellHost::CallVisiblePeerStreams() const {
 }
 
 void ShellHost::SetCallPicture(const CallPicture picture) {
-  if (state_.layout_mode == LayoutMode::Compact || !state_.call_in_progress.active || state_.call_picture == picture) {
+  if (state_.column_layout == ColumnLayout::Stacked || !state_.call_in_progress.active ||
+      state_.call_picture == picture) {
     return;
   }
   const bool left_full_window = state_.call_picture == CallPicture::FillWindow;
@@ -4873,7 +4915,7 @@ void ShellHost::DiagCallChipRemount(ui::ElementDocument* doc, const bool held) {
   const CallInProgressState& call = state_.call_in_progress;
   // The chip is the phone's: a wide window keeps the mode a phone layout left but shows the card.
   const bool minimized =
-      call.active && call.mode == CallChromeMode::Minimized && state_.layout_mode == LayoutMode::Compact;
+      call.active && call.mode == CallChromeMode::Minimized && state_.column_layout == ColumnLayout::Stacked;
   if (!minimized && !diag_chip_minimized_) {
     return; // only the minimised chip's remounts, and the one that leaves it
   }
@@ -4969,7 +5011,7 @@ void ShellHost::RemountDialogChromeNow() {
     RmlMount::MountInner(mount, Rml().Dialog());
   }
   DirtyFeedback();
-  if (state_.call_ring.active && state_.layout_mode != LayoutMode::Compact) {
+  if (state_.call_ring.active && state_.column_layout != ColumnLayout::Stacked) {
     MountRingCard(doc); // a dialog opened or closed: the ring's card moves between the pane and the window's top
   }
 }
@@ -4978,7 +5020,7 @@ void ShellHost::MountOverlayBody(const std::string& mount_id, const std::string&
   // The picture spinner's mount is above the ring's: on the wide layout it would hide the ring's card, so none comes up
   // while a ring is (the system viewer still opens). Clearing one is never held back.
   if (mount_id == kPhotoPreviewMountId && !body.empty() && state_.call_ring.active &&
-      state_.layout_mode != LayoutMode::Compact) {
+      state_.column_layout != ColumnLayout::Stacked) {
     return;
   }
   // Remembered so SyncLayout can put it back: the wizard mounted right after unlock was wiped by
@@ -5003,7 +5045,7 @@ void ShellHost::MountOverlayBody(const std::string& mount_id, const std::string&
       RmlMount::MountInner(mount, body);
     }
     if (mount_id == kPhotoPreviewMountId && shell.state_.call_ring.active &&
-        shell.state_.layout_mode != LayoutMode::Compact) {
+        shell.state_.column_layout != ColumnLayout::Stacked) {
       shell.MountRingCard(doc); // the picture preview came up or went: the ring's card moves with it
     }
     RequestViewFrame();
@@ -5095,8 +5137,9 @@ void ShellHost::Update(ui::Context* context) {
   round_button_press_.Tick();
   TickPictureKeys();
 
-  const LayoutMode previous = state_.layout_mode;
-  ApplyLayoutModeFromContext(context);
+  const ColumnLayout previous = state_.column_layout;
+  const bool rail_before = state_.rail;
+  ApplyWindowWidthFromContext(context);
   RefreshSafeAreaInsets(context);
   if (context->GetDimensions().x != viewport_width_px_ || context->GetDimensions().y != viewport_height_px_) {
     viewport_width_px_ = context->GetDimensions().x;
@@ -5106,14 +5149,17 @@ void ShellHost::Update(ui::Context* context) {
     }
     ResizeComputerLinkPage(context);
   }
-  if (previous != state_.layout_mode) {
-    if (previous == LayoutMode::Compact && state_.call_ring.active) {
+  if (previous != state_.column_layout || rail_before != state_.rail) {
+    if (previous == ColumnLayout::Stacked && state_.column_layout == ColumnLayout::Split && state_.call_ring.active) {
       StartRingTapGuard(); // the ring's card shows for the first time (the window widened, an iPad turned)
     }
-    if (state_.layout_mode == LayoutMode::Compact && state_.ask_side_open) {
+    if (state_.column_layout == ColumnLayout::Stacked && state_.ask_side_open) {
       CloseAskSide(); // the phone has its own sheet; the side panel does not follow into the narrow layout
     }
-    OnLayoutModeChanged();
+    OnLayoutChanged(rail_before);
+    if (keyboard_.Owner()) {
+      keyboard_.Take(); // the same field in front, in the other layout's terms: the keyboard stays
+    }
     SaveFocus();
     SyncLayout();
     RestoreFocus();
@@ -5163,15 +5209,12 @@ void ShellHost::Update(ui::Context* context) {
 }
 
 void ShellHost::SyncSecureScreen() {
-  const bool secret = state_.pin_gate.active || (secret_page_ && secret_page_());
-  if (secret != secret_on_screen_) {
-    secret_on_screen_ = secret;
-    SetViewSecretOnScreen(secret);
+  const SecureScreenUpdate update = secure_screen_latch_.Update(SecureScreenWanted());
+  if (update.secret) {
+    SetViewSecretOnScreen(*update.secret);
   }
-  const bool legible = secret && secret_legible_ && secret_legible_();
-  if (legible != secret_legible_on_) {
-    secret_legible_on_ = legible;
-    SetViewSecretLegible(legible);
+  if (update.legible) {
+    SetViewSecretLegible(*update.legible);
   }
 }
 
@@ -5201,7 +5244,7 @@ void ShellHost::NotifyFrameEnd(ui::Context* context) {
 
   // The open chat changed with nothing else (a chat opened straight through the messaging layer): the
   // call's slot follows it now (its picture in the call's chat only), not at the next call update. Posted.
-  if (state_.layout_mode != LayoutMode::Compact && state_.call_in_progress.active && open_chat_thread_) {
+  if (state_.column_layout != ColumnLayout::Stacked && state_.call_in_progress.active && open_chat_thread_) {
     std::string open = open_chat_thread_();
     if (open != call_open_chat_seen_) {
       call_open_chat_seen_ = std::move(open);
@@ -5212,7 +5255,7 @@ void ShellHost::NotifyFrameEnd(ui::Context* context) {
   }
 
   // The slot's call cards follow the main pane's width as laid out; a new form is laid out next frame.
-  if (state_.layout_mode != LayoutMode::Compact && (state_.call_ring.active || state_.call_in_progress.active) &&
+  if (state_.column_layout != ColumnLayout::Stacked && (state_.call_ring.active || state_.call_in_progress.active) &&
       context->GetNumDocuments() > 0 && ApplyCallCardFits(context->GetDocument(0), true)) {
     delay_sec = 0.0;
   }
@@ -5293,7 +5336,7 @@ void ShellHost::NotifyFrameEnd(ui::Context* context) {
 void ShellHost::OnNavTabClicked(const std::string& tab_name) {
   const NavTab tab = NavTabFromString(tab_name.c_str());
   // A nav-rail click on a tab with a secondary pane (including the active tab) brings a collapsed list back.
-  if (state_.layout_mode == LayoutMode::Expanded &&
+  if (state_.column_layout == ColumnLayout::Split &&
       ShellLayout::SidebarCollapsedAfterNavSelect(state_.sidebar_collapsed, tab) != state_.sidebar_collapsed) {
     state_.sidebar_collapsed = false;
     NotifySidebarChanged();
@@ -5302,12 +5345,12 @@ void ShellHost::OnNavTabClicked(const std::string& tab_name) {
   }
   // A tap on the chosen phone segment is seen: its pill swells and settles, as a round button under the finger, and
   // the motion goes on through the rebuild that follows (TabPill).
-  if (tab == state_.nav_tab && state_.layout_mode == LayoutMode::Compact && context_ &&
+  if (tab == state_.nav_tab && state_.column_layout == ColumnLayout::Stacked && context_ &&
       context_->GetNumDocuments() > 0 && tab_pill_.OnPressedAgain(context_->GetDocument(0))) {
     RequestViewFrame();
   }
   // A second tap on the selected "Settings" segment goes back to the Settings home, from any page or section over it.
-  if (tab == NavTab::Me && state_.nav_tab == NavTab::Me && state_.layout_mode == LayoutMode::Compact) {
+  if (tab == NavTab::Me && state_.nav_tab == NavTab::Me && state_.column_layout == ColumnLayout::Stacked) {
     PopStackToChat(ShellLayout::Stack(state_));
     NotifyPagesShown();
     DirtyNavChrome();
@@ -5565,7 +5608,7 @@ void ShellHost::CallCamera() {
 void ShellHost::CallSpotlightFit() {
   // The desktop, no choice made yet: each frame's shape decides (fit="auto"), so the first choice is the opposite of
   // what the picture shows now. After that, and on the phone, it toggles as before.
-  if (state_.layout_mode != LayoutMode::Compact && state_.call_in_progress.spotlight_fit_auto &&
+  if (state_.column_layout != ColumnLayout::Stacked && state_.call_in_progress.spotlight_fit_auto &&
       call_actions_.spotlight_choose_fill) {
     call_actions_.spotlight_choose_fill(!VideoTileShowsFill(SpotlitVideoTile()));
     return;
@@ -5619,6 +5662,30 @@ void ShellHost::CallSpeaker() {
   }
 }
 
+std::vector<ContextMenuAction> ShellHost::CallOutputActions() {
+  std::vector<ContextMenuAction> actions;
+  for (const CallOutputEntry& entry : state_.call_in_progress.outputs) {
+    const std::string kind = entry.kind;
+    ContextMenuAction action{"call_output_" + kind, ViewText(CallOutputTextKey(kind)), nullptr, [this, kind]() {
+                               if (call_actions_.choose_output) {
+                                 call_actions_.choose_output(kind);
+                               }
+                             }};
+    action.icon = CallOutputIcon(kind);
+    action.selected = entry.current;
+    actions.push_back(std::move(action));
+  }
+  return actions;
+}
+
+void ShellHost::CallAudio(ui::Event& event) {
+  std::vector<ContextMenuAction> actions = CallOutputActions();
+  if (actions.empty()) {
+    return;
+  }
+  ContextMenuHost::Instance().ShowActions(MenuPositionBelowEvent(event), std::move(actions));
+}
+
 void ShellHost::CallInvite() {
   if (call_actions_.open_mid_call_invite_picker) {
     call_actions_.open_mid_call_invite_picker();
@@ -5666,7 +5733,7 @@ std::vector<ContextMenuAction> ShellHost::CallMoreActions(const ui::Element* key
   for (const ui::Element* node = key; node && !in_slot; node = node->GetParentNode()) {
     in_slot = node->GetId().rfind("pane-call-live-", 0) == 0;
   }
-  if (in_slot && live_card_fit_ == CallCardFit::Folded && state_.layout_mode != LayoutMode::Compact) {
+  if (in_slot && live_card_fit_ == CallCardFit::Folded && state_.column_layout != ColumnLayout::Stacked) {
     // A pane too narrow for them folded the secondary keys into More: they are its first items, in the
     // keys' order. (The overflow key that opens this shows only while folded in the slot.)
     if (CallSlotContentNow() == CallSlotContent::Card && CallShowsVideoKey(state_, InCallChat())) {
@@ -5674,10 +5741,15 @@ std::vector<ContextMenuAction> ShellHost::CallMoreActions(const ui::Element* key
                            SetCallPicture(InCallChat() ? CallPicture::TwoThirds : CallPicture::FillWindow);
                          }});
     }
-    if (!call.failed_kept && call.show_speaker) {
+    if (!call.failed_kept && call.output_control == CallOutputControl::Toggle) {
       const std::string label =
           call.speaker_label.empty() ? ViewText("call.control.speaker") : call.speaker_label.c_str();
       actions.push_back({"call_more_speaker", label, nullptr, [this]() { CallSpeaker(); }});
+    } else if (!call.failed_kept && call.output_control == CallOutputControl::Menu) {
+      // The Audio key folded: its outputs are More's items, the one heard now checked.
+      for (ContextMenuAction& action : CallOutputActions()) {
+        actions.push_back(std::move(action));
+      }
     }
     if (!call.failed_kept && call.show_camera) {
       actions.push_back({"call_more_camera",

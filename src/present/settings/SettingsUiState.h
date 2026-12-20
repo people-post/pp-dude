@@ -188,6 +188,9 @@ struct SettingsUiState {
   bool security_biometric_shown = false;
   bool security_biometric_on = false;
   std::string security_biometric_label;
+  bool security_screen_protection_shown = false;
+  bool security_screen_protection_on = true;
+  std::string security_screen_protection_hint;
   /** G007 — everyone | contacts_only | nobody */
   std::string group_invite_policy = "everyone";
   /** Display label for the group-invite picker value. */

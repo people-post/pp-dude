@@ -1,6 +1,9 @@
 #pragma once
 
+#include <ui/base/Types.h>
+
 #include <string>
+#include <vector>
 
 namespace pp::dude::view {
 
@@ -14,5 +17,12 @@ bool LoadFallbackFaceFromFile(const std::string& path, const std::string& family
 
 /** Registers the font file at `path` as a fallback face, read by the engine itself. False when it failed. */
 bool LoadFallbackFaceFile(const std::string& path);
+
+/**
+ * The bytes of the font file at `path`, read once for the process and kept (the buffer LoadFallbackFaceFromFile gives
+ * the engine): for another renderer given the app's fonts from memory (a document's figures, present/document). Empty
+ * when the file could not be read.
+ */
+const std::vector<ui::byte>& FontFileBytes(const std::string& path);
 
 } // namespace pp::dude::view
