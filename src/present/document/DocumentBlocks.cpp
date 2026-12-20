@@ -622,15 +622,22 @@ std::vector<DocumentBlock> DocumentBlocksOf(const DocumentFormat format, const s
 ReadDocument ReadDocumentOf(std::string title, const DocumentFormat format, const std::string_view bytes) {
   ReadDocument read;
   read.title = std::move(title);
+  if (format == DocumentFormat::Pdf) {
+    PdfText pdf = PdfReadText(bytes);
+    read.blocks = SplitLongBlocks(std::move(pdf.blocks));
+    if (read.blocks.empty()) {
+      // An encrypted file is one the app cannot read (design § PDF); another with bytes has no text it can find.
+      read.note_key = pdf.encrypted   ? kDocumentUnreadableNote
+                      : bytes.empty() ? kDocumentEmptyNote
+                                      : kDocumentPdfNoTextNote;
+    }
+    return read;
+  }
   read.blocks = DocumentBlocksOf(format, bytes);
   if (read.blocks.empty()) {
-    if (format == DocumentFormat::Pdf && !bytes.empty()) {
-      read.note_key = kDocumentPdfNoTextNote;
-    } else if (format == DocumentFormat::Html && HtmlHasScript(bytes)) {
-      read.note_key = kDocumentHtmlNeedsScriptsNote; // a page only its scripts fill (IR009)
-    } else {
-      read.note_key = kDocumentEmptyNote;
-    }
+    read.note_key = format == DocumentFormat::Html && HtmlHasScript(bytes)
+                        ? kDocumentHtmlNeedsScriptsNote // a page only its scripts fill (IR009)
+                        : kDocumentEmptyNote;
   }
   return read;
 }

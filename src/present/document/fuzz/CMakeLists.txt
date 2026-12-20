@@ -4,6 +4,9 @@ set(readers
     ${CMAKE_CURRENT_SOURCE_DIR}/../DocumentBlocks.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../DocumentBytes.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../HtmlText.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../PdfFilters.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../PdfFonts.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../PdfObjects.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../PdfText.cpp)
 
 foreach(target document_bytes_fuzz text_blocks_fuzz markdown_blocks_fuzz html_blocks_fuzz pdf_blocks_fuzz)

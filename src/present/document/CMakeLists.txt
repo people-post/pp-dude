@@ -6,6 +6,9 @@ pp_browser_add_feature_library(pp_dude_present_document
     DocumentBytes.cpp
     DocumentPages.cpp
     HtmlText.cpp
+    PdfFilters.cpp
+    PdfFonts.cpp
+    PdfObjects.cpp
     PdfText.cpp
   PUBLIC_LIBS
     pp_dude_view

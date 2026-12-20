@@ -23,6 +23,14 @@ viewer (`ReaderPagePorts::open_picture`), with "Open in another app" and "Shareâ
 the decoder lacks (HEIC, WebP) or a picture over the limits opens the viewer with its note and the offer. The lock
 closes the viewer (`close_all`). Until the viewer page is bound, a tap keeps today's system viewer.
 
+**ir2 PDF reader built.** The reader reads a file's structure
+(`PdfObjects`: cross-reference tables and streams, /Prev, object streams, a scan for `n g obj` where those are missing
+or wrong), pages in the page tree's order with the forms they draw, strings through their fonts (`PdfFonts`: ToUnicode,
+the standard encodings and Differences, Unicode CMaps) and the other filters (`PdfFilters`). Lines and spaces follow
+where the text is placed. An encrypted file says it can't be shown. Every walk is bounded (IR005); five minutes of
+the fuzz target under ASan and UBSan found nothing. Files from pdfLaTeX, LibreOffice (Chinese, Japanese) and
+Ghostscript read as their text; they are seeds in the PDF corpus.
+
 **ir5 built (IR009, added 2026-12-20).** An HTML file (text/html, application/xhtml+xml, `.html`, `.htm`, `.xhtml`)
 is read on the document page as a reader view (`HtmlBlocks`, `DocumentFormat::Html`): headings, paragraphs, line
 breaks, items, quotes, `pre`, tables as rows of text, rules; scripts, styles, frames, objects, forms' controls, SVG
@@ -36,5 +44,4 @@ tall as the chunks left above stands in their place, so the view does not jump. 
 Markdown, HTML and PDF. Tests: the rule alone, and the real page on the real stylesheets scrolled down and back up
 with the line in view kept in place.
 
-Not yet: ir2 (PDF text from real files), the ir3 viewer page, ir4. Today's PDF reader says "no text" for most
-real PDFs (subset fonts), with the page's "Open in another app".
+Not yet: the ir3 viewer page, ir4.

@@ -73,10 +73,10 @@ back on top) keeps its window.
 
 ## PDF: how far text gets
 
-The reader built for the licences page reads the text of plain and Flate content streams in file order, with strings
+The reader built for the licences page read the text of plain and Flate content streams in file order, with strings
 in simple fonts. Most PDFs made by word processors, browsers and LaTeX use subset fonts whose strings are glyph codes:
-their text needs the font's ToUnicode map, which the reader does not read yet. For those it says "no text". ir2 makes
-it read real files:
+their text needs the font's ToUnicode map. ir2 makes it read real files (`PdfObjects`, `PdfFilters`, `PdfFonts`,
+`PdfText`):
 
 - the cross-reference table and streams, object streams (PDF 1.5) and indirect references;
 - pages in the page tree's order, each page's content streams and resources;
