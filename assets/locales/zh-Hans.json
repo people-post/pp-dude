@@ -850,10 +850,10 @@
     "pin.error.required": "请输入 PIN 码",
     "pin.error.mismatch": "两次输入的 PIN 码不一致",
     "pin.error.wrong": "PIN 码不对，请再试一次",
-    "pin.forget_warning": "PIN 码忘了找不回，账号和聊天会丢失。",
+    "pin.forget_warning": "PIN 码忘了找不回，这台设备上的聊天记录会丢失；用恢复短语能找回账号、联系人和群。",
     "pin.forgot_link": "忘了 PIN 码？",
     "pin.forgot_explain":
-        "PIN 码没法找回，也没有人能帮你重置。只能删掉 App 重新开始，会变成一个新账号，原来的聊天记录和联系人都不会回来。",
+        "PIN 码没法找回，也没有人能帮你重置。删掉 App 重新安装，用恢复短语找回：账号、联系人和群会回来，聊天记录不会。没有恢复短语，就只能作为新账号重新开始。",
     "pin.keypad_use_text": "改用键盘输入",
     "pin.create_use_text": "改用字母和数字",
     "pin.keypad_use_digits": "改用数字键盘",

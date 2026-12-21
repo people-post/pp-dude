@@ -855,10 +855,10 @@
     "pin.error.required": "PIN is required",
     "pin.error.mismatch": "PINs do not match",
     "pin.error.wrong": "That PIN is not right. Try again.",
-    "pin.forget_warning": "A forgotten PIN can't be recovered. You'd lose your account and chats.",
+    "pin.forget_warning": "A forgotten PIN can't be recovered. You'd lose the chats on this device; your recovery phrase brings back your account, contacts and groups.",
     "pin.forgot_link": "Forgot PIN?",
     "pin.forgot_explain":
-        "A forgotten PIN can't be recovered, and no one can reset it for you. The only way out is to delete the app and start over as a new account; your old chats and contacts won't come back.",
+        "A forgotten PIN can't be recovered, and no one can reset it for you. Delete the app and set it up again with your recovery phrase: your account, contacts and groups come back, but not your chats. Without the phrase, you start over as a new account.",
     "pin.keypad_use_text": "Use the keyboard",
     "pin.create_use_text": "Use letters and numbers",
     "pin.keypad_use_digits": "Use the number pad",
