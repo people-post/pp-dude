@@ -39,8 +39,8 @@ bool RegisterPromotedMcpTools(ToolRegistry& registry, McpClient& promoted_mcp, c
   return promoted.Listed();
 }
 
-bool RegisterMcpServerTools(ToolRegistry& registry, McpClient* promoted_mcp, const std::vector<McpClient*>& custom_mcps,
-                            const std::vector<std::string>& custom_prefixes, const long list_timeout_s) {
+bool RegisterMcpServerTools(ToolRegistry& registry, McpClient* promoted_mcp,
+                            const std::vector<McpServerRef>& custom_mcps, const long list_timeout_s) {
   bool all_listed = true;
   const auto count_of = [&registry](const std::string& provider) {
     return std::count_if(registry.Tools().begin(), registry.Tools().end(),
@@ -52,13 +52,15 @@ bool RegisterMcpServerTools(ToolRegistry& registry, McpClient* promoted_mcp, con
   }
 
   for (size_t i = 0; i < custom_mcps.size(); ++i) {
-    McpClient* client = custom_mcps[i];
+    McpClient* client = custom_mcps[i].client;
     if (!client || !client->IsRunning()) {
       continue;
     }
-    const std::string prefix =
-        i < custom_prefixes.size() && !custom_prefixes[i].empty() ? custom_prefixes[i] + "__" : "";
-    const std::string id = prefix.empty() ? ("mcp:custom_" + std::to_string(i)) : ("mcp:" + custom_prefixes[i]);
+    // The server's own id names its provider and prefixes its tools: per-provider and per-tool permissions are kept
+    // under these names, so they must never come from another server.
+    const std::string& server_id = custom_mcps[i].id;
+    const std::string prefix = server_id.empty() ? "" : server_id + "__";
+    const std::string id = server_id.empty() ? ("mcp:custom_" + std::to_string(i)) : ("mcp:" + server_id);
     McpToolProvider custom(id, *client, {.tool_prefix = prefix, .list_timeout_s = list_timeout_s}, "feeds");
     registry.RegisterProvider(custom);
     all_listed = all_listed && count_of(id) > 0;
@@ -67,14 +69,13 @@ bool RegisterMcpServerTools(ToolRegistry& registry, McpClient* promoted_mcp, con
 }
 
 void BuildToolRegistryFromConfig(ToolRegistry& registry, const AppConfig& config, McpClient* promoted_mcp,
-                                 const std::vector<McpClient*>& custom_mcps,
-                                 const std::vector<std::string>& custom_prefixes) {
+                                 const std::vector<McpServerRef>& custom_mcps) {
   registry.Clear();
 
   WebSearchProvider web_search(config.search);
   registry.RegisterProvider(web_search);
 
-  RegisterMcpServerTools(registry, promoted_mcp, custom_mcps, custom_prefixes);
+  RegisterMcpServerTools(registry, promoted_mcp, custom_mcps);
 }
 
 } // namespace pp::dude::ai
