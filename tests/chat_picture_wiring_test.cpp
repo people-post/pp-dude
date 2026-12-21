@@ -252,6 +252,8 @@ TEST(ChatPictureWiringTest, ProfilePhotosOpenInTheSameViewer) {
   const std::string wire = Body("src/app/Application.cpp", "void Application::WireShellPresenters(");
   EXPECT_NE(wire.find("contacts_->BindProfilePhotoViewer("), std::string::npos);
   EXPECT_NE(wire.find("picture_viewer_->BindPhotoPorts(ProfilePhotoPorts{"), std::string::npos);
+  EXPECT_NE(wire.find("picture_viewer_->BindCovered(shared_feedback.dialog_active)"), std::string::npos)
+      << "a dialog over the viewer (Open in another app's question) gets the fingers";
   EXPECT_NE(wire.find(".post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal("),
             std::string::npos)
       << "the photo is read on a worker";

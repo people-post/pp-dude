@@ -1,4 +1,5 @@
 #include "view/shell/ShellLayoutRml.h"
+#include "view/shell/ShellFeedback.h"
 #include "i18n/LocalizationService.h"
 #include "view/ShellLayout.h"
 #include "view/shell/Slide.h"
@@ -946,6 +947,23 @@ TEST(ShellLayoutRmlTest, ALongButtonLabelStacksTheDialogButtons) {
   state.dialog.show_cancel = true;
   state.dialog.ok_label = "Remove this device";
   EXPECT_TRUE(Has(ShellLayoutRml(state, false, "").Dialog(), "shell-dialog-actions--stack"));
+}
+
+// An alert with a second button (a settings "?" answer with "Ask PP Support"): the two sit side by side when both fit
+// and stack, OK on top, when one does not; no Cancel either way, and the scrim tap is OK.
+TEST(ShellLayoutRmlTest, AnAlertsSecondButtonSitsBesideOkOrStacksUnderIt) {
+  ShellState state = WithChatPane(ColumnLayout::Stacked);
+  ShellFeedback::ShowAlert(state, "Title", "Message", {}, "OK", "More", [] {});
+  const std::string side = ShellLayoutRml(state, false, "").Dialog();
+  EXPECT_TRUE(Has(side, "data-event-click=\"dialog_alt()\">More</button>"));
+  EXPECT_TRUE(Has(side, "shell-dialog-ok shell-dialog-ok--split"));
+  EXPECT_FALSE(Has(side, "shell-dialog-actions--stack"));
+  EXPECT_TRUE(Has(side, "class=\"shell-scrim\" data-event-click=\"dialog_ok()\""));
+  EXPECT_LT(side.find("dialog_alt()"), side.find("shell-dialog-ok")) << "OK is the right-hand (or top) button";
+
+  ShellFeedback::ShowAlert(state, "Title", "Message", {}, "OK", "Ask PP Support", [] {});
+  EXPECT_TRUE(Has(ShellLayoutRml(state, false, "").Dialog(), "shell-dialog-actions--stack"));
+  ShellFeedback::DialogOk(state);
 }
 
 // The unlock card is frosted glass with Transparency on (material child first) and the plain solid card with it off.
