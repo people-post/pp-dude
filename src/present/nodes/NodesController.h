@@ -1,0 +1,94 @@
+#pragma once
+
+#include "present/nodes/NodeAddPage.h"
+#include "present/nodes/NodePayPage.h"
+#include "present/nodes/NodePricePage.h"
+#include "present/nodes/NodeWork.h"
+#include "present/nodes/NodesPorts.h"
+
+#include <cstdint>
+#include <memory>
+#include <optional>
+#include <string>
+#include "present/types/Names.h"
+
+namespace pp::dude::present {
+
+/**
+ * The node screens (pp-dude projects/node-screens): Me → Nodes and its badge, a node's page (ours or a friend's, or an
+ * invite to one), and the add, price and Pay pages it opens. It reads the node relays on a worker when Nodes or a page
+ * opens and when the engine says they changed; each action names its node or person by key, so a list read again under
+ * an open dialog changes nothing. On a linked device the pages show and change nothing but Pay (ND005). UI thread.
+ */
+class NodesController {
+public:
+  NodesController(NodesCommands commands, NodesAppPorts app, NodesViewPorts view);
+  ~NodesController();
+  NodesController(const NodesController&) = delete;
+  NodesController& operator=(const NodesController&) = delete;
+
+  /** Reads the list again (Nodes opened, a change, the app in front again). */
+  void Refresh();
+
+  // Nodes.
+  /** A node's page: ours, a friend's, or an invite to one. */
+  void Open(const std::string& key);
+  /** Add a node… (`text`: a node's text scanned or pasted elsewhere, in its field). */
+  void OpenAdd(const std::string& text = {});
+  /** Pay… from anywhere (Nodes, a node page, a chat card): the one way into Pay. */
+  void OpenPay(const std::string& key);
+
+  // The open node page (it knows its node).
+  void Message(const std::string& account_id);
+  /** Remove access…: asks first (and whether their waiting mail goes too); ends their invites to all our nodes. */
+  void RemovePerson(const std::string& account_id);
+  void Invite();
+  void ChangePrice();
+  void Share();
+  /** Remove… (asks first). */
+  void Remove();
+  /** A waiting invite: Join, or Not now (asks first). */
+  void Answer(bool join);
+  void Pay();
+  /** Leave this node… (asks first). */
+  void Leave();
+
+  NodeAddPage& add() { return add_; }
+  NodePricePage& price() { return price_; }
+  NodePayPage& pay() { return pay_; }
+
+private:
+  int64_t Now() const;
+  bool PageShown() const;
+  void ShowList();
+  void ShowPage();
+  /** Reads what the open page needs beyond the list: what the node says of itself, and a friend's pay status. */
+  void ReadPage();
+  /** Runs `change` on a worker (none while one runs); then the list again and `done`, or why not. */
+  void Change(std::function<Roe<void>()> change, const std::string& done);
+  void Invite(const std::string& key);
+  std::string TitleOf(const std::string& key) const;
+
+  NodesCommands commands_;
+  NodesAppPorts app_;
+  NodesViewPorts view_;
+
+  NodesFacts facts_;
+  bool listed_ = false;
+  LastPayByNode last_pay_;
+  /** The open node page's node, and what it read of it. */
+  std::string page_key_;
+  int page_id_ = 0;
+  std::optional<RelayOffersAnswer> page_offers_;
+
+  NodeWork list_work_;
+  NodeWork page_work_;
+  NodeWork change_work_;
+  NodeAddPage add_;
+  NodePricePage price_;
+  NodePayPage pay_;
+  /** Cleared when this goes: an engine change after it does nothing. */
+  std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
+};
+
+} // namespace pp::dude::present

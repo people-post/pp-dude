@@ -2,7 +2,11 @@
 # the controllers that read the node relays and answer the pages' actions. GUI-free.
 pp_browser_add_feature_library(pp_dude_present_nodes
   SOURCES
+    NodeAddPage.cpp
     NodeFill.cpp
+    NodePayPage.cpp
+    NodePricePage.cpp
+    NodesController.cpp
   PUBLIC_LIBS
     pp_dude_present_settings
     pp_dude_view)
