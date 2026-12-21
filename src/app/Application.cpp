@@ -2195,6 +2195,10 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   chat_->BindDropHint(
       [this](const std::string& text, const std::optional<NameWords>& words) { shell_->SetDropHint(text, words); });
   shell.BindDropHintWake([]() { return SdlAppEvents::MsUntilDropHintHide(); });
+  // Settings' timed work (a picked choice page going back) wakes the idle loop; Tick runs it on the Me tab only.
+  shell.AddIdleWake([this]() -> std::optional<int64_t> {
+    return settings_ && shell_->State().nav_tab == NavTab::Me ? settings_->MsUntilTick() : std::nullopt;
+  });
   chat_->BindConversationsFacade(messaging_facade_.get());
   chat_->BindRegisterMessagingTools([this, settings_tool_ports](ToolRegistry& tools) {
     // The tool runs on a worker: the post-registration step is UI-thread work.

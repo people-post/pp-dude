@@ -205,6 +205,13 @@ public:
   void BindDropHintWake(std::function<std::optional<int64_t>()> ms_until_hide) {
     drop_hint_wake_ = std::move(ms_until_hide);
   }
+  /**
+   * One more deadline outside the shell with no event to wake on (a presenter's short beat): how long until it is due,
+   * empty = none now. NotifyFrameEnd arms the idle wake from the nearest one. For the app's lifetime.
+   */
+  void AddIdleWake(std::function<std::optional<int64_t>()> ms_until_due) {
+    idle_wakes_.push_back(std::move(ms_until_due));
+  }
   /** The drawer's rows have their swipe listeners (only while it is mounted). */
   bool AiDrawerRowSwipesAttached() const { return drawer_session_swipe_.Attached(); }
   /** Phone layout: the AI page (Home) shows with nothing over it (no chat, pushed page, layer or drawer). */
@@ -957,6 +964,7 @@ private:
   CallChromeActions call_actions_;
   std::function<void()> scan_action_;
   std::function<std::optional<int64_t>()> drop_hint_wake_;
+  std::vector<std::function<std::optional<int64_t>()>> idle_wakes_;
   ShellAiDot ai_dot_{state_};
   ShellHomeMascot home_mascot_;
   /** The look pref (`auto` or a look's id) and when `auto` was last resolved to state_.ai_dot_look (a day can turn over). */

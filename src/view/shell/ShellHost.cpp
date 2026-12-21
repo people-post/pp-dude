@@ -5326,6 +5326,11 @@ void ShellHost::NotifyFrameEnd(ui::Context* context) {
       delay_sec = std::min(delay_sec, static_cast<double>(*hide_ms) / 1000.0);
     }
   }
+  for (const std::function<std::optional<int64_t>()>& wake : idle_wakes_) {
+    if (const std::optional<int64_t> due_ms = wake()) {
+      delay_sec = std::min(delay_sec, static_cast<double>(std::max<int64_t>(*due_ms, 0)) / 1000.0);
+    }
+  }
 
   if (std::isfinite(delay_sec)) {
     // Must run after Context::Update — that call resets next_update_timeout to infinity.
