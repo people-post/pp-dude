@@ -514,15 +514,14 @@ Roe<void> RunOnUiAndWait(const std::function<Roe<void>()>& task) {
 }
 
 /**
- * My relays' claim of a new node (own-node-screens on5, ON007): the account and its key from the hub, the operator key
- * of the node derived from its recovery seed and the node's PeerId, or the profile's sealed one for an account with
- * none (ON008, ON009), the node added as a pasted link is. Only the main device claims (My relays' `editable`).
- * The node is reached over Amp by pp-cpp-comms' `NodeClaimTransport`, on the code's address hints. Returns the claim for
- * the node screens too (the link it added).
+ * The claim of a new node on Nodes' add page (own-node-screens on5, ON007; node-screens ND002): the account and its
+ * key from the hub, the operator key of the node derived from its recovery seed and the node's PeerId, or the
+ * profile's sealed one for an account with none (ON008, ON009), the node added as a pasted link is. Only the main
+ * device claims. The node is reached over Amp by pp-cpp-comms' `NodeClaimTransport`, on the code's address hints.
+ * Returns the claim: the link it added.
  */
-std::function<Roe<std::string>(const std::string&)> WireNodeClaimCommand(SettingsCommands& commands,
-                                                                         ConversationsFacade& facade,
-                                                                         OperatorKeyStore& operator_keys) {
+std::function<Roe<std::string>(const std::string&)> NodeClaimCommand(ConversationsFacade& facade,
+                                                                     OperatorKeyStore& operator_keys) {
   NodeClaimPorts ports;
   ports.main_device = [&facade]() {
     const auto ours = facade.OurRelays();
@@ -572,17 +571,10 @@ std::function<Roe<std::string>(const std::string&)> WireNodeClaimCommand(Setting
     });
   };
   auto flow = std::make_shared<NodeClaimFlow>(std::move(ports));
-  commands.claim_node = [flow](const std::string& text) -> Roe<void> {
-    auto claimed = flow->Claim(text);
-    if (!claimed) {
-      return claimed.error();
-    }
-    return {};
-  };
   return [flow](const std::string& text) { return flow->Claim(text); };
 }
 
-/** Me → My relays (multi-relay R3): the facade's relays, as the page shows them. */
+/** Me → My relays (multi-relay R3): the facade's relays, as the page shows them, and how contacts deliver (NR009). */
 void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facade,
                           const std::shared_ptr<RelayChangeWatchers>& watchers) {
   commands.my_relays = [&facade]() -> Roe<MyRelaysView> {
@@ -602,7 +594,9 @@ void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facad
                                     .relay_id = relay.relay_id,
                                     .identity_mismatch = relay.identity_mismatch});
     }
-    return MyRelaysViewFor(relays, status->editable, status->org_identity_mismatch);
+    MyRelaysView view = MyRelaysViewFor(relays, status->editable, status->org_identity_mismatch);
+    view.delivery_all = facade.Delivery() == DeliveryMode::All;
+    return view;
   };
   commands.add_my_relay = [&facade](const std::string& typed) {
     // a bare origin, plain http:// and local addresses: developer builds (HubSettings)
@@ -611,90 +605,13 @@ void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facad
   commands.remove_my_relay = [&facade](const std::string& origin) { return facade.RemoveOurRelay(origin); };
   commands.make_relay_preferred = [&facade](const std::string& origin) { return facade.MakeOurRelayPreferred(origin); };
   commands.watch_my_relays = WatchRelayChanges(facade, watchers, "my_relays");
-  // Your nodes (own-node-screens on1): the node relays, by the names this device shows; only the main device changes
-  // them, as the https relays.
-  commands.node_relays = [&facade]() -> Roe<NodeRelaysView> {
-    auto ours = facade.OurRelays();
-    if (!ours) {
-      return ours.error();
-    }
-    const auto name_of = [&facade](const std::string& account_id) -> std::string {
-      auto found = facade.FindContactByIdentity(account_id, mesh::ContactIdKind::Account);
-      return found && found->has_value() ? FormatContactTitle(**found) : std::string();
-    };
-    std::vector<NodeRelayFacts> relays;
-    for (const NodeRelayStatus& status : facade.NodeRelays()) {
-      const std::vector<IssuedInvite> issued =
-          status.ours ? facade.RelayInvitesIssued(status.relay_id) : std::vector<IssuedInvite>{};
-      relays.push_back(NodeRelayFactsFor(status, issued, name_of));
-    }
-    NodeRelaysView view = NodeRelaysViewFor(relays, facade.Delivery() == DeliveryMode::All, ours->editable);
-    // The main device of an account with no recovery seed claims with random node keys (ON008, ON009): no backup,
-    // said so.
-    if (ours->editable && facade.IsMessagingReady()) {
-      const auto seed = facade.Hub().Identity().RecoverySeed();
-      view.key_without_backup = seed && !seed->has_value();
-    }
-    std::vector<PendingRelayInviteFacts> pending;
-    for (const ReceivedInvite& received : facade.PendingRelayInvites()) {
-      pending.push_back(PendingRelayInviteFacts{.relay_id = received.invite.relay_id,
-                                                .from_account_id = received.invite.provider,
-                                                .from_name = name_of(received.invite.provider),
-                                                .expires_at_ms = received.invite.expires_at});
-    }
-    view.pending = PendingRelayInvitesViewFor(pending);
-    return view;
-  };
-  commands.add_node_relay = [&facade](const std::string& text) { return facade.AddNodeRelay(text); };
-  commands.remove_node_relay = [&facade](const std::string& relay_id) -> Roe<void> {
-    const std::optional<RelayId> id = RelayId::Parse(relay_id);
-    if (!id) {
-      return Error("relay_not_listed");
-    }
-    return facade.RemoveNodeRelay(*id);
-  };
   commands.set_relay_delivery_all = [&facade](const bool all) {
     return facade.SetDelivery(all ? DeliveryMode::All : DeliveryMode::First);
-  };
-  commands.revoke_relay_invites = [&facade](const std::string& account_id, const bool delete_mail) {
-    return facade.RevokeRelayInvites(account_id, delete_mail);
-  };
-  // own-node-screens on4: the invite and the join, each by the relay id the page names.
-  const auto with_relay = [](const std::string& relay_id, const std::function<Roe<void>(const RelayId&)>& call) {
-    const std::optional<RelayId> id = RelayId::Parse(relay_id);
-    return id ? call(*id) : Roe<void>(Error("relay_not_listed"));
-  };
-  commands.invite_to_node_relay = [&facade, with_relay](const std::string& account_id, const std::string& relay_id) {
-    return with_relay(relay_id, [&](const RelayId& id) { return facade.InviteToMyRelay(account_id, id); });
-  };
-  commands.accept_relay_invite = [&facade, with_relay](const std::string& relay_id) {
-    return with_relay(relay_id, [&](const RelayId& id) { return facade.AcceptRelayInvite(id); });
-  };
-  commands.decline_relay_invite = [&facade, with_relay](const std::string& relay_id) {
-    return with_relay(relay_id, [&](const RelayId& id) { return facade.DeclineRelayInvite(id); });
-  };
-  // first-loop FL003, FL011: the price friends pay, and what to pay on a friend's relay.
-  commands.node_relay_offers = [&facade](const std::string& relay_id) -> Roe<RelayOffersAnswer> {
-    const std::optional<RelayId> id = RelayId::Parse(relay_id);
-    return id ? facade.NodeRelayOffersAnswer(*id) : Roe<RelayOffersAnswer>(Error("relay_not_listed"));
-  };
-  commands.set_node_relay_offer = [&facade](const std::string& relay_id, const RelayOffer& terms,
-                                            const std::optional<RelayPayTo>& pay_to) -> Roe<RelayOfferSetResult> {
-    const std::optional<RelayId> id = RelayId::Parse(relay_id);
-    return id ? facade.SetNodeRelayOfferResult(*id, terms, pay_to)
-              : Roe<RelayOfferSetResult>(Error("relay_not_listed"));
-  };
-  commands.node_relay_pay = [&facade](const std::string& relay_id, const uint64_t periods) -> Roe<NodeRelayPayment> {
-    const std::optional<RelayId> id = RelayId::Parse(relay_id);
-    if (!id) {
-      return Error("relay_not_listed");
-    }
-    return periods == 0 ? facade.NodeRelayPayStatus(*id) : facade.NodeRelayPayQuote(*id, periods);
   };
 }
 
 /**
- * Invite… on a node of ours (own-node-screens on4): the people picker's choose mode over the saved contacts a contact
+ * Invite… on a node of ours (own-node-screens on4, node-screens): the people picker's choose mode over the saved contacts a contact
  * card could go to (ContactCardCandidates: an Account ID, not blocked, not us or PP support), in the contacts page's
  * order; the ticked ones go back as Account IDs.
  */
@@ -1986,8 +1903,7 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     relay_watchers_ = std::make_shared<RelayChangeWatchers>();
   }
   WireMyRelaysCommands(settings_commands, facade, relay_watchers_);
-  node_claim_ = WireNodeClaimCommand(settings_commands, facade, *operator_keys_);
-  settings_commands.choose_relay_invitees = RelayInviteePicker(facade, *people_picker_);
+  node_claim_ = NodeClaimCommand(facade, *operator_keys_);
   settings_commands.scan_relay_link = [this](std::function<void(std::string)> done) {
     qr_scan_->Open(std::move(done)); // the in-app scan (SCANNING.md); the page reads the text as a pasted link
   };

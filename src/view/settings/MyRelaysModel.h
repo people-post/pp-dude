@@ -21,6 +21,8 @@ struct MyRelaysActions {
   std::function<void(int relay)> make_preferred;
   std::function<void(int relay)> remove;
   std::function<void(int relay)> copy_link;
+  /** How contacts deliver to us (NR009): `first` or `all`. */
+  std::function<void(const std::string& mode)> set_delivery;
 };
 
 /**
@@ -46,7 +48,7 @@ public:
     std::vector<Row> rows;
     bool shown = false;
     bool editable = false;
-    /** Room for another relay of either kind (the https list's or the node list's). */
+    /** Room for another relay. */
     bool can_add = false;
     /** The org's origin's line when its identity answer does not match (MR008); empty otherwise. */
     std::string org_identity_mismatch;
@@ -56,10 +58,12 @@ public:
     bool can_scan = false;
     /** A change is under way (the buttons wait). */
     bool busy = false;
-    /** The change under way is a new node's claim (its own words while it runs). */
-    bool claiming = false;
     std::string draft;
     std::string add_error;
+    /** Contacts deliver to every relay (`all`), else to the first that takes it (NR009). */
+    bool delivery_all = false;
+    /** The choice changes here (the main device); elsewhere it shows. */
+    bool can_change_delivery = false;
   };
 
   explicit MyRelaysModel(MyRelaysActions actions);
@@ -74,6 +78,8 @@ public:
 private:
   MyRelaysActions actions_;
   State state_;
+  /** State::delivery_all as the page names it: `first` or `all`. */
+  std::string delivery_ = "first";
 };
 
 } // namespace pp::dude::view

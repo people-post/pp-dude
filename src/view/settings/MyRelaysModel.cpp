@@ -32,10 +32,11 @@ void MyRelaysModel::Bind(ui::DataModelConstructor& ctor) {
   ctor.Bind("my_relay_adding", &state_.adding);
   ctor.Bind("my_relay_can_scan", &state_.can_scan);
   ctor.Bind("my_relays_busy", &state_.busy);
-  ctor.Bind("my_relays_claiming", &state_.claiming);
   ctor.Bind("my_relay_draft", &state_.draft);
   ctor.Bind("my_relay_add_error", &state_.add_error);
   ctor.Bind("my_relays_org_mismatch", &state_.org_identity_mismatch);
+  ctor.Bind("my_relays_delivery", &delivery_);
+  ctor.Bind("my_relays_can_change_delivery", &state_.can_change_delivery);
   const auto call = [](const std::function<void()>& action) {
     return DataEvent<>([&action]() {
       if (action) {
@@ -57,13 +58,20 @@ void MyRelaysModel::Bind(ui::DataModelConstructor& ctor) {
   ctor.BindEventCallback("make_relay_preferred", call_index(actions_.make_preferred));
   ctor.BindEventCallback("remove_my_relay", call_index(actions_.remove));
   ctor.BindEventCallback("copy_relay_link", call_index(actions_.copy_link));
+  ctor.BindEventCallback("set_my_relays_delivery", DataEvent<std::string>([this](const std::string& mode) {
+                           if (actions_.set_delivery) {
+                             actions_.set_delivery(mode);
+                           }
+                         }));
 }
 
 void MyRelaysModel::Changed() {
+  delivery_ = state_.delivery_all ? "all" : "first";
   DataModelHost& host = DataModelHost::Instance();
-  for (const char* field : {"my_relay_rows", "my_relays_shown", "my_relays_editable", "my_relays_can_add",
-                            "my_relay_adding", "my_relays_busy", "my_relays_claiming", "my_relay_draft",
-                            "my_relay_add_error", "my_relays_org_mismatch", "my_relay_can_scan"}) {
+  for (const char* field :
+       {"my_relay_rows", "my_relays_shown", "my_relays_editable", "my_relays_can_add", "my_relay_adding",
+        "my_relays_busy", "my_relay_draft", "my_relay_add_error", "my_relays_org_mismatch", "my_relay_can_scan",
+        "my_relays_delivery", "my_relays_can_change_delivery"}) {
     host.Dirty("settings", field);
   }
 }

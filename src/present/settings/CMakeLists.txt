@@ -21,10 +21,8 @@ pp_browser_add_feature_library(pp_dude_present_settings
     SettingsController.cpp
     SettingsLicences.cpp
     SettingsMyRelays.cpp
-    SettingsNodeRelays.cpp
     SettingsOwnDevices.cpp
     SettingsProfileActions.cpp
-    SettingsRelayPayment.cpp
     SettingsSecurityActions.cpp
     StorageManagerController.cpp
     UiPerfTestController.cpp

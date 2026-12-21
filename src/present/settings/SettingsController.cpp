@@ -685,8 +685,6 @@ bool SettingsController::RegisterModel(ui::Context* context, std::function<void(
     security_actions_.Bind(ctor);
     own_devices_.model().Bind(ctor);
     my_relays_.model().Bind(ctor);
-    my_relays_.nodes_model().Bind(ctor);
-    my_relays_.payment_model().Bind(ctor);
     licences_.model().Bind(ctor);
     storage_manager_.Bind(ctor);
     if (bind_more) {
@@ -1953,43 +1951,20 @@ void SettingsController::OpenSection(const std::string& section_id) {
 }
 
 bool SettingsController::OfferNodeRelayLink(const std::string& text) {
-  const RelayAddKind kind = RelayAddKindOf(text);
-  if (kind == RelayAddKind::kHttps) {
+  // Nodes is on Me for everyone (node-screens ND001, ND002): its add page takes a node's link or claim code.
+  if (RelayAddKindOf(text) == RelayAddKind::kHttps || !open_node_add_) {
     return false;
   }
-  if (open_node_add_) {
-    // Nodes is on Me for everyone (node-screens ND001, ND002): its add page takes the text.
-    const auto open_nodes = [this, text]() {
-      OnSelectSection("nodes");
-      open_node_add_(text);
-    };
-    if (ChromeSnapshot().nav_tab != NavTab::Me) {
-      SelectMeToOpen();
-      AppRuntime::PostUI(open_nodes); // OnNavTabActivated clears the selection: open on the next UI turn
-      return true;
-    }
-    open_nodes();
-    return true;
-  }
-  const bool listed = std::any_of(screen().sections.begin(), screen().sections.end(),
-                                  [](const SectionListRow& section) { return section.id == "advanced"; });
-  if (!listed) {
-    // My relays is a page of Advanced.
-    UserFeedback::Note(ViewText(kind == RelayAddKind::kNodeClaim ? "settings.node_relays.scan.advanced_off.claim"
-                                                                 : "settings.node_relays.scan.advanced_off"));
-    return true;
-  }
-  const auto open = [this, text]() {
-    OnSelectSection("advanced");
-    OpenSecurityPage("relays");
-    my_relays_.StartAddWith(text);
+  const auto open_nodes = [this, text]() {
+    OnSelectSection("nodes");
+    open_node_add_(text);
   };
   if (ChromeSnapshot().nav_tab != NavTab::Me) {
     SelectMeToOpen();
-    AppRuntime::PostUI(open); // OnNavTabActivated clears the selection: open on the next UI turn (as OpenSection)
+    AppRuntime::PostUI(open_nodes); // OnNavTabActivated clears the selection: open on the next UI turn
     return true;
   }
-  open();
+  open_nodes();
   return true;
 }
 

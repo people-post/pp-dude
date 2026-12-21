@@ -43,222 +43,34 @@
           <p class="text muted settings-help group-foot">{{i18n:settings.relays.help}}</p>
           <p class="text muted settings-help group-foot" data-if="!my_relays_editable">{{i18n:settings.relays.not_main}}</p>
         </div>
-        <!-- Your nodes (own-node-screens on1): one card per node relay, after the https relays; the delivery choice. -->
-        <div class="stack settings-actions" data-if="my_relays_shown && node_relays_shown">
-          <p class="text group-head">{{i18n:settings.node_relays.title}}</p>
-          <p class="text muted settings-help group-foot">{{i18n:settings.node_relays.intro}}</p>
-          <p class="text muted settings-help group-foot" data-if="node_relays_key_no_backup">{{i18n:settings.node_relays.key_no_backup}}</p>
-          <div data-for="node, node_index : node_relay_rows" class="settings-device-row stack group-card">
-            <div>
-              <div class="group-row group-row--static">
-                <span class="group-row-body">
-                  <span class="group-row-label">
-                    <span class="group-row-text">{{node.label}}</span>
-                    <span class="group-row-sub" data-if="node.state_kind != 'error'">{{node.state}}</span>
-                    <span class="group-row-sub text error" data-if="node.state_kind == 'error'">{{node.state}}</span>
-                    <span class="group-row-sub" data-if="node.reach != '' && !node.reach_failed">{{node.reach}}</span>
-                    <span class="group-row-sub text error" data-if="node.reach_failed">{{node.reach}}</span>
-                  </span>
-                </span>
-              </div>
-              <div data-for="invitee, invitee_index : node.invitees">
-                <div class="group-row group-row--static">
-                  <span class="group-row-body">
-                    <span class="group-row-label">
-                      <span class="group-row-sub" data-if="invitee_index == 0">{{i18n:settings.node_relays.invitees}}</span>
-                      <span class="group-row-text">{{invitee.text}}</span>
-                    </span>
-                  </span>
-                </div>
-                <button class="group-row" type="button" data-if="invitee.can_revoke && !node_relays_busy"
-                        data-event-click="revoke_node_relay_invite(node_index, invitee_index)">
-                  <span class="group-row-body">
-                    <span class="group-row-label"><span class="group-row-text">{{i18n:settings.node_relays.revoke}}</span></span>
-                  </span>
-                </button>
-              </div>
-              <!-- Price for friends… on ours, What to pay… on a friend's (first-loop FL011, FL003; plain until #1047). -->
-              <button class="group-row" type="button" data-if="node.can_price && !node_relays_busy && !relay_payment_busy"
-                      data-event-click="price_node_relay(node_index)">
-                <span class="group-row-body">
-                  <span class="group-row-label"><span class="group-row-text">{{i18n:settings.relay_offer.open}}</span></span>
-                </span>
-              </button>
-              <button class="group-row" type="button" data-if="node.can_pay && !node_relays_busy && !relay_payment_busy"
-                      data-event-click="pay_node_relay(node_index)">
-                <span class="group-row-body">
-                  <span class="group-row-label"><span class="group-row-text">{{i18n:settings.relay_pay.open}}</span></span>
-                </span>
-              </button>
-              <!-- Invite… (own-node-screens on4, plain until it is rearranged: #1047). -->
-              <button class="group-row" type="button" data-if="node.can_invite && !node_relays_busy"
-                      data-event-click="invite_to_node_relay(node_index)">
-                <span class="group-row-body">
-                  <span class="group-row-label"><span class="group-row-text">{{i18n:settings.node_relays.invite}}</span></span>
-                </span>
-              </button>
-              <button class="group-row group-row--danger" type="button" data-if="node.can_remove && !node_relays_busy"
-                      data-event-click="remove_node_relay(node_index)">
-                <span class="group-row-body">
-                  <span class="group-row-label"><span class="group-row-text">{{i18n:settings.relays.remove}}</span></span>
-                </span>
-              </button>
-            </div>
-          </div>
-          <!-- Invites to friends' relays waiting for the person (on4, plain): Accept adds the relay, Decline lets it go. -->
-          <p class="text group-head" data-if="node_relay_invites.size > 0">{{i18n:settings.node_relays.pending.title}}</p>
-          <div data-for="invite, invite_index : node_relay_invites" class="settings-device-row stack group-card">
-            <div>
-              <div class="group-row group-row--static">
-                <span class="group-row-body">
-                  <span class="group-row-label">
-                    <span class="group-row-text">{{invite.text}}</span>
-                    <span class="group-row-sub">{{invite.until}}</span>
-                  </span>
-                </span>
-              </div>
-<button class="group-row" type="button" data-if="node_relay_invites_can_pay && !node_relays_busy && !relay_payment_busy"
-                      data-event-click="pay_relay_invite(invite_index)">
-                <span class="group-row-body">
-                  <span class="group-row-label"><span class="group-row-text">{{i18n:settings.relay_pay.open}}</span></span>
-                </span>
-              </button>
-              <button class="group-row" type="button" data-if="node_relay_invites_can_answer && !node_relays_busy"
-                      data-event-click="accept_relay_invite(invite_index)">
-                <span class="group-row-body">
-                  <span class="group-row-label"><span class="group-row-text">{{i18n:settings.node_relays.pending.accept}}</span></span>
-                </span>
-              </button>
-              <button class="group-row group-row--danger" type="button" data-if="node_relay_invites_can_answer && !node_relays_busy"
-                      data-event-click="decline_relay_invite(invite_index)">
-                <span class="group-row-body">
-                  <span class="group-row-label"><span class="group-row-text">{{i18n:settings.node_relays.pending.decline}}</span></span>
-                </span>
-              </button>
-            </div>
-          </div>
-          <!-- The owner's price for friends (first-loop FL011, plain): typed, shown back, then signed. -->
-          <div class="stack" data-if="relay_offer_open">
-            <p class="text group-head">{{relay_offer_title}}</p>
-            <p class="text muted group-foot" data-if="relay_offer_now != ''">{{relay_offer_now}}</p>
-            <div class="group-card" data-if="!relay_offer_reviewing">
-              <label class="settings-field group-row group-row--field">
-                <span class="group-row-body group-row-body--field">
-                  <span class="settings-label group-row-text">{{i18n:settings.relay_offer.price}}</span>
-                  <input class="field" type="text" data-value="relay_offer_price" placeholder="0"/>
-                </span>
-              </label>
-              <label class="settings-field group-row group-row--field">
-                <span class="group-row-body group-row-body--field">
-                  <span class="settings-label group-row-text">{{i18n:settings.relay_offer.network}}</span>
-                  <input class="field" type="text" data-value="relay_offer_network"/>
-                </span>
-              </label>
-              <label class="settings-field group-row group-row--field">
-                <span class="group-row-body group-row-body--field">
-                  <span class="settings-label group-row-text">{{i18n:settings.relay_offer.account}}</span>
-                  <input class="field" type="text" data-value="relay_offer_account"/>
-                </span>
-              </label>
-            </div>
-            <!-- The networks the relay takes payments on, under the network field (plain: no picker until #1047). -->
-            <p class="text muted group-foot" data-if="!relay_offer_reviewing && relay_offer_networks != ''">{{relay_offer_networks}}</p>
-            <p class="text muted group-foot" data-if="!relay_offer_reviewing && relay_offer_error == ''">{{i18n:settings.relay_offer.hint}}</p>
-            <p class="text group-foot" data-if="relay_offer_reviewing">{{relay_offer_review}}</p>
-            <p class="text error group-foot" data-if="relay_offer_error != ''">{{relay_offer_error}}</p>
-            <p class="text muted group-foot" data-if="relay_payment_busy">{{i18n:settings.relay_pay.asking}}</p>
-            <!-- What the relay keeps and its end notice, a line each (NODE_RELAY_RECORDS.md § What the relay says of itself). -->
-            <div class="group-card" data-if="relay_offer_mailbox != '' || relay_offer_store != '' || relay_offer_grace != '' || relay_offer_end != ''">
-              <div class="group-row group-row--static" data-if="relay_offer_mailbox != ''">
-                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_offer_mailbox}}</span></span></span>
-              </div>
-              <div class="group-row group-row--static" data-if="relay_offer_store != ''">
-                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_offer_store}}</span></span></span>
-              </div>
-              <div class="group-row group-row--static" data-if="relay_offer_grace != ''">
-                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_offer_grace}}</span></span></span>
-              </div>
-              <div class="group-row group-row--static" data-if="relay_offer_end != ''">
-                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_offer_end}}</span></span></span>
-              </div>
-            </div>
-            <div class="settings-actions row">
-              <button class="btn" type="button" data-if="!relay_offer_reviewing && !relay_payment_busy" data-event-click="review_relay_offer()">{{i18n:settings.relay_offer.review}}</button>
-              <button class="btn" type="button" data-if="relay_offer_reviewing && !relay_payment_busy" data-event-click="set_relay_offer()">{{i18n:settings.relay_offer.sign}}</button>
-              <button class="btn btn-secondary" type="button" data-if="relay_offer_reviewing && !relay_payment_busy" data-event-click="back_relay_offer()">{{i18n:settings.relay_offer.back}}</button>
-              <button class="btn btn-secondary" type="button" data-if="!relay_payment_busy" data-event-click="cancel_relay_offer()">{{i18n:common.cancel}}</button>
-            </div>
-          </div>
-          <!-- What to pay on a friend's relay (first-loop FL003, plain): the request as text with Copy, no QR. -->
-          <div class="stack" data-if="relay_pay_open">
-            <p class="text group-head">{{relay_pay_title}}</p>
-            <div class="group-card">
-              <div class="group-row group-row--static">
-                <span class="group-row-body">
-                  <span class="group-row-label">
-                    <span class="group-row-text">{{relay_pay_price}}</span>
-                    <span class="group-row-sub">{{relay_pay_state}}</span>
-                  </span>
-                </span>
-              </div>
-              <div class="group-row group-row--static" data-if="relay_pay_request != ''">
-                <span class="group-row-body">
-                  <span class="group-row-label">
-                    <span class="group-row-text">{{relay_pay_request}}</span>
-                    <span class="group-row-sub">{{relay_pay_before}}</span>
-                  </span>
-                </span>
-              </div>
-            </div>
-            <!-- What the relay keeps for the friend and its end notice, a line each (the offer's, lowered to the relay's own). -->
-            <div class="group-card" data-if="relay_pay_mailbox != '' || relay_pay_store != '' || relay_pay_grace != '' || relay_pay_end != ''">
-              <div class="group-row group-row--static" data-if="relay_pay_mailbox != ''">
-                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_pay_mailbox}}</span></span></span>
-              </div>
-              <div class="group-row group-row--static" data-if="relay_pay_store != ''">
-                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_pay_store}}</span></span></span>
-              </div>
-              <div class="group-row group-row--static" data-if="relay_pay_grace != ''">
-                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_pay_grace}}</span></span></span>
-              </div>
-              <div class="group-row group-row--static" data-if="relay_pay_end != ''">
-                <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{relay_pay_end}}</span></span></span>
-              </div>
-            </div>
-            <p class="text muted group-foot" data-if="relay_pay_request != ''">{{i18n:settings.relay_pay.hint}}</p>
-            <p class="text muted group-foot" data-if="relay_payment_busy">{{i18n:settings.relay_pay.asking}}</p>
-            <div class="settings-actions row">
-              <button class="btn" type="button" data-if="relay_pay_request != '' && !relay_payment_busy" data-event-click="copy_relay_pay_request()">{{i18n:settings.relay_pay.copy}}</button>
-              <button class="btn btn-secondary" type="button" data-if="!relay_payment_busy" data-event-click="check_relay_pay()">{{i18n:settings.relay_pay.check}}</button>
-              <button class="btn btn-secondary" type="button" data-if="!relay_payment_busy" data-event-click="close_relay_pay()">{{i18n:common.close}}</button>
-            </div>
-          </div>
+        <!-- How contacts deliver to our relays (NR009): to the first that takes a message, or to every one. The main
+             device chooses; elsewhere the choice only shows (no row that looks tappable). -->
+        <div class="stack settings-actions" data-if="my_relays_shown">
           <p class="text group-head">{{i18n:settings.node_relays.delivery.title}}</p>
-          <!-- The main device chooses; elsewhere the choice only shows (no row that looks tappable). -->
-          <div class="group-card" data-if="node_relays_can_change_delivery">
-            <button class="group-row" type="button" data-event-click="set_relay_delivery('first')">
+          <div class="group-card" data-if="my_relays_can_change_delivery">
+            <button class="group-row" type="button" data-event-click="set_my_relays_delivery('first')">
               <span class="group-row-body">
                 <span class="group-row-text">{{i18n:settings.node_relays.delivery.first}}</span>
-                <svg class="settings-choice-check" data-if="node_relays_delivery == 'first'" src="../icons/v2/check.svg" width="20" height="20"></svg>
+                <svg class="settings-choice-check" data-if="my_relays_delivery == 'first'" src="../icons/v2/check.svg" width="20" height="20"></svg>
               </span>
             </button>
-            <button class="group-row" type="button" data-event-click="set_relay_delivery('all')">
+            <button class="group-row" type="button" data-event-click="set_my_relays_delivery('all')">
               <span class="group-row-body">
                 <span class="group-row-text">{{i18n:settings.node_relays.delivery.all}}</span>
-                <svg class="settings-choice-check" data-if="node_relays_delivery == 'all'" src="../icons/v2/check.svg" width="20" height="20"></svg>
+                <svg class="settings-choice-check" data-if="my_relays_delivery == 'all'" src="../icons/v2/check.svg" width="20" height="20"></svg>
               </span>
             </button>
           </div>
-          <div class="group-card" data-if="!node_relays_can_change_delivery">
+          <div class="group-card" data-if="!my_relays_can_change_delivery">
             <div class="group-row group-row--static">
               <span class="group-row-body">
-                <span class="group-row-text" data-if="node_relays_delivery == 'first'">{{i18n:settings.node_relays.delivery.first}}</span>
-                <span class="group-row-text" data-if="node_relays_delivery == 'all'">{{i18n:settings.node_relays.delivery.all}}</span>
+                <span class="group-row-text" data-if="my_relays_delivery == 'first'">{{i18n:settings.node_relays.delivery.first}}</span>
+                <span class="group-row-text" data-if="my_relays_delivery == 'all'">{{i18n:settings.node_relays.delivery.all}}</span>
               </span>
             </div>
           </div>
-          <p class="text muted settings-help group-foot" data-if="node_relays_delivery == 'first'">{{i18n:settings.node_relays.delivery.first.hint}}</p>
-          <p class="text muted settings-help group-foot" data-if="node_relays_delivery == 'all'">{{i18n:settings.node_relays.delivery.all.hint}}</p>
+          <p class="text muted settings-help group-foot" data-if="my_relays_delivery == 'first'">{{i18n:settings.node_relays.delivery.first.hint}}</p>
+          <p class="text muted settings-help group-foot" data-if="my_relays_delivery == 'all'">{{i18n:settings.node_relays.delivery.all.hint}}</p>
         </div>
         <div class="stack settings-actions" data-if="my_relays_shown && my_relays_can_add">
           <div class="group-card" data-if="!my_relay_adding">
@@ -279,11 +91,8 @@
               </label>
             </div>
             <p class="text muted group-foot" data-if="my_relay_add_error == '' && !my_relays_busy">{{i18n:settings.relays.add.hint}}</p>
-            <p class="text muted group-foot" data-if="my_relay_add_error == '' && !my_relays_busy">{{i18n:settings.node_relays.add.hint}}</p>
-            <p class="text muted group-foot" data-if="my_relay_add_error == '' && !my_relays_busy">{{i18n:settings.node_relays.add.claim_hint}}</p>
             <p class="text error group-foot" data-if="my_relay_add_error != ''">{{my_relay_add_error}}</p>
-            <p class="text muted group-foot" data-if="my_relays_busy && !my_relays_claiming">{{i18n:settings.relays.add.checking}}</p>
-            <p class="text muted group-foot" data-if="my_relays_claiming">{{i18n:settings.node_relays.claiming}}</p>
+            <p class="text muted group-foot" data-if="my_relays_busy">{{i18n:settings.relays.add.checking}}</p>
             <div class="settings-actions row">
               <button class="btn" type="button" data-if="!my_relays_busy" data-event-click="add_my_relay()">{{i18n:settings.relays.add.ok}}</button>
               <button class="btn btn-secondary" type="button" data-if="!my_relays_busy && my_relay_can_scan" data-event-click="scan_my_relay_link()">{{i18n:settings.relays.add.scan}}</button>

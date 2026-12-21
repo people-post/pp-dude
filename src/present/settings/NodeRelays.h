@@ -45,17 +45,7 @@ struct PendingRelayInviteFacts {
   int64_t expires_at_ms = 0;
 };
 
-/**
- * Me → My relays, its node relays (node-relay NR4): ours and the friends' we were invited to, after the https relays.
- * On the main device (`editable`) each may be removed, ours invited to (who is invited shows under it, each revocable),
- * another added while there are fewer than four, and the delivery chosen (`first` / `all`, NR009); elsewhere it shows.
- */
-NodeRelaysView NodeRelaysViewFor(const std::vector<NodeRelayFacts>& relays, bool delivery_all, bool editable);
-
-/** Invites to others' relays waiting for the person, newest last. */
-std::vector<PendingRelayInviteView> PendingRelayInvitesViewFor(const std::vector<PendingRelayInviteFacts>& invites);
-
-/** What My relays' one Add field was given, by the kind of what it holds (own-node-screens ON003, ON007). */
+/** What an add field or a scan was given, by its kind (own-node-screens ON003, ON007; node-screens ND002). */
 enum class RelayAddKind {
   /** Anything else: an https relay's link (`https://host#…`), checked by the https add. */
   kHttps,

@@ -4,6 +4,10 @@
 that carried a message (`ThreadMessage::relays`), the chat store keeps them (`messages.relays`, thread.db 5), and a
 message's time line says "Via your node", "Via {name}'s node" or "Via a node" (`src/present/ViaNode.{h,cpp}`).
 2026-12-16: on1 built (below).
+2026-12-21: [node-screens](../node-screens/CURRENT_STATE.md) nd1 moves these screens to Me → Nodes
+(`src/present/nodes`, `src/view/nodes`); My relays keeps the https relays and the delivery choice. `SettingsNodeRelays`,
+`SettingsRelayPayment`, `NodeRelaysModel`, `RelayPaymentModel` and `NodeRelaysView` are gone; the sections below say
+what on1–on5 built at the time.
 
 Under it, built: the engine's node relay calls (pp-cpp-comms: add by link, invites, pending, join, decline, revoke,
 delivery first / all) and the settings view models and strings (`src/present/settings/NodeRelays.{h,cpp}`,
@@ -19,8 +23,8 @@ reach, people invited with Revoke, Remove, the delivery choice).
 **on4 built plain** (ON005 as amended 2026-12-17): Invite… on a node of ours opens the people picker (saved contacts
 with an Account ID, not blocked, not us or PP support; up to 10 at a time) and invites each one ticked; the invites to
 friends' relays waiting for the person show under Relay invites with Accept (the relay is checked and added) and
-Decline (asks first), on the main device only. Behaviour: `SettingsNodeRelays` and `NodeRelaysModel`; markup:
-`assets/views/settings_section_advanced_relays.rml`.
+Decline (asks first), on the main device only. Behaviour then: `SettingsNodeRelays` and `NodeRelaysModel`, gone with
+node-screens nd1.
 
 **on5 built** (the owner's claim; pins: pp-cpp-core v7.4.0, pp-cpp-mesh v14.1.0, pp-cpp-amp v9.9.1, pp-cpp-comms
 v0.34.0, pp-node lib-v3.4.0, pp-specs v1.4.0): My relays' Add field, its Scan and the Scan beside Me take a node's claim

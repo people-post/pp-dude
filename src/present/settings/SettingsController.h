@@ -118,7 +118,7 @@ public:
   void BindOpenHomeEdit(std::function<void()> open);
   /**
    * Me → Nodes (node-screens ND001): `refresh` reads the node relays again when the section opens; `open_add` opens Add
-   * a node… with a node's text (a link or a claim code scanned or pasted elsewhere) in its field.
+   * a node… with a node's text (a link or a claim code scanned or pasted elsewhere) in its field (OfferNodeRelayLink).
    */
   void BindNodes(std::function<void()> refresh, std::function<void(const std::string& text)> open_add);
   /** The count beside section `id`'s row on Me (0: none). */
@@ -199,9 +199,9 @@ public:
   /** Me → `section_id` from elsewhere in the app (Home's Security widget opens "security"). */
   void OpenSection(const std::string& section_id);
   /**
-   * Text scanned elsewhere (the Scan beside Me), offered here first (own-node-screens ON003, ON007): a node's link or a
-   * new node's claim code opens Me → Advanced → My relays with Add relay…'s field holding it, for the person to add (where
-   * Advanced is not listed, a note says where to turn it on). False for any other text: it is neither.
+   * Text scanned or pasted elsewhere (the Scan beside Me, My relays' field), offered here first (node-screens ND002): a
+   * node's link or a new node's claim code opens Me → Nodes → Add a node… with it in the field, for the person to add.
+   * False for any other text, or when the node screens are not bound.
    */
   bool OfferNodeRelayLink(const std::string& text);
   /**
@@ -491,7 +491,8 @@ private:
                                   [this](const Error& err) { ReportFailure(err); }};
   SettingsSecurityActions security_actions_{*this, commands_, shell_feedback_, unlock_ensure_, pin_prompt_};
   SettingsOwnDevices own_devices_{commands_, shell_feedback_, [this](const Error& err) { ReportFailure(err); }};
-  SettingsMyRelays my_relays_{commands_, shell_feedback_, [this](const Error& err) { ReportFailure(err); }};
+  SettingsMyRelays my_relays_{commands_, shell_feedback_, [this](const Error& err) { ReportFailure(err); },
+                              [this](const std::string& text) { return OfferNodeRelayLink(text); }};
   SettingsLicences licences_;
   LegalTexts legal_texts_;
   SettingsProfileActions profile_actions_{*this, commands_, unlock_ensure_};
