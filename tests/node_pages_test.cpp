@@ -112,7 +112,8 @@ protected:
                             .edit = {}}),
             PayPageModel({.copy = [this] { ++copies; }, .open_wallet = [this] { ++wallets; }}),
             NodeEndModel(
-                {.choose = [this](int index) { chosen.push_back(index); }, .withdraw = [this] { ++withdraws; }})} {}
+                {.choose = [this](int index) { chosen.push_back(index); }, .withdraw = [this] { ++withdraws; }}),
+            NodeShareModel({.copy = [this] { ++link_copies; }})} {}
 
   void SetUp() override {
     ViewCatalog::ClearCache();
@@ -124,8 +125,8 @@ protected:
     ASSERT_TRUE(initialized);
     context = ui::CreateContext("node-pages-test", {390, 844});
     ASSERT_NE(context, nullptr);
-    ASSERT_TRUE(DataModelHost::Instance().Register(context, kNodesDataModel,
-                                                   [this](ui::DataModelConstructor& ctor) { models.Bind(ctor); }));
+    ASSERT_TRUE(DataModelHost::Instance().Register(
+        context, kNodesDataModel, [this](ui::DataModelConstructor& ctor) { models.Bind(ctor, context); }));
   }
   void TearDown() override {
     DataModelHost::Instance().Clear();
@@ -254,6 +255,7 @@ protected:
   int wallets = 0;
   std::vector<int> chosen;
   int withdraws = 0;
+  int link_copies = 0;
   NodeModels models;
 };
 
@@ -301,8 +303,11 @@ TEST_F(NodePagesTest, EveryNodeViewBindsWithoutADataError) {
   end.now = "Now: no end date";
   end.choices = {"In 30 days · 2027-01-20"};
   models.end.Show(end);
+  NodeShareShown share;
+  share.link = "pp-relay-v1:eyJ";
+  models.share.Show(share);
   for (const char* key :
-       {"settings_section_nodes", kNodePageKey, kNodeAddKey, kNodePriceKey, kNodePayKey, kNodeEndKey}) {
+       {"settings_section_nodes", kNodePageKey, kNodeAddKey, kNodePriceKey, kNodePayKey, kNodeEndKey, kNodeShareKey}) {
     SCOPED_TRACE(key);
     Load(key);
     EXPECT_EQ(DataErrors(), std::vector<std::string>{});
@@ -588,6 +593,44 @@ TEST_F(NodePagesTest, EndDateGivesBackThePickedDatesPlaceAndWithdrawsOnlyASetDat
   Frames();
   EXPECT_FALSE(Shows("Pick a date")) << "no dates, no head";
   EXPECT_TRUE(Shows("Your node refused this date."));
+}
+
+// Share node link: the link as a code and as text, Copy only with a link; while it is read, or when that failed, neither.
+TEST_F(NodePagesTest, ShareShowsTheLinkAsCodeAndTextAndCopiesOnlyALink) {
+  NodeShareShown share;
+  share.busy = true;
+  models.share.Show(share);
+  Load(kNodeShareKey);
+  EXPECT_TRUE(Shows("Getting the link…"));
+  EXPECT_EQ(Button("Copy link"), nullptr);
+
+  share.busy = false;
+  share.link = "pp-relay-v1:eyJub2RlIjoiaG9tZSJ9";
+  share.qr_svg_rml = "<rect x=\"0\" y=\"0\" width=\"100\" height=\"100\"/>";
+  share.qr_size = "240dp";
+  models.share.Show(share);
+  Frames();
+  EXPECT_FALSE(Shows("Getting the link…"));
+  EXPECT_TRUE(Shows("pp-relay-v1:eyJub2RlIjoiaG9tZSJ9"));
+  EXPECT_TRUE(Shows("Your node's link"));
+  EXPECT_TRUE(Shows("scan it on another device"));
+  const std::vector<ui::Element*> codes = ShownByClass("qr-code");
+  ASSERT_EQ(codes.size(), 1u);
+  EXPECT_NE(codes[0]->GetInnerRML().find("<rect"), std::string::npos) << "the code's markup is drawn in";
+  Click("Copy link");
+  EXPECT_EQ(link_copies, 1);
+
+  // The size present asks for: the window's, page-wide on a phone.
+  EXPECT_EQ(models.share.QrSide(false).css, "200dp");
+  EXPECT_GT(models.share.QrSide(true).side_dp, 200);
+
+  share = NodeShareShown{};
+  share.error = "The node can't be reached.";
+  models.share.Show(share);
+  Frames();
+  EXPECT_TRUE(Shows("The node can't be reached."));
+  EXPECT_EQ(Button("Copy link"), nullptr);
+  EXPECT_TRUE(ShownByClass("qr-code").empty());
 }
 
 } // namespace

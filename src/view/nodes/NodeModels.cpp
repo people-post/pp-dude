@@ -204,6 +204,34 @@ void NodeEndModel::Show(NodeEndShown shown) {
   DirtyNodeField("node_end");
 }
 
+NodeShareModel::NodeShareModel(NodeShareActions actions) : actions_(std::move(actions)) {}
+
+void NodeShareModel::Bind(ui::DataModelConstructor& ctor, ui::Context* context) {
+  context_ = context;
+  if (auto share = ctor.RegisterStruct<NodeShareShown>()) {
+    share.RegisterMember("link", &NodeShareShown::link);
+    share.RegisterMember("qr_svg_rml", &NodeShareShown::qr_svg_rml);
+    share.RegisterMember("qr_size", &NodeShareShown::qr_size);
+    share.RegisterMember("error", &NodeShareShown::error);
+    share.RegisterMember("busy", &NodeShareShown::busy);
+  }
+  ctor.Bind("node_share", &shown_);
+  ctor.BindEventCallback("node_share_copy", DataEvent<>([this] {
+                           if (!shown_.busy && !shown_.link.empty()) {
+                             Call(actions_.copy);
+                           }
+                         }));
+}
+
+void NodeShareModel::Show(NodeShareShown shown) {
+  shown_ = std::move(shown);
+  DirtyNodeField("node_share");
+}
+
+QrDisplay NodeShareModel::QrSide(const bool compact) const {
+  return QrDisplayFor(compact, context_);
+}
+
 PayPageModel::PayPageModel(PayPageActions actions) : actions_(std::move(actions)) {}
 
 void PayPageModel::Bind(ui::DataModelConstructor& ctor) {
@@ -225,7 +253,7 @@ void PayPageModel::Show(PayRequestView shown) {
   DirtyNodeField("node_pay");
 }
 
-void NodeModels::Bind(ui::DataModelConstructor& ctor) {
+void NodeModels::Bind(ui::DataModelConstructor& ctor, ui::Context* context) {
   BindNodeViewTypes(ctor);
   nodes.Bind(ctor);
   page.Bind(ctor);
@@ -233,6 +261,7 @@ void NodeModels::Bind(ui::DataModelConstructor& ctor) {
   price.Bind(ctor);
   pay.Bind(ctor);
   end.Bind(ctor);
+  share.Bind(ctor, context);
 }
 
 } // namespace pp::dude::view

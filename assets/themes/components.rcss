@@ -11080,6 +11080,18 @@ input.checkbox {
   word-break: break-all;
 }
 
+/* Share node link: the code centred in its card, the link wrapped anywhere (it has no spaces). */
+.settings-section .group-card.node-share-code {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  padding: 16dp 0;
+}
+
+.node-share-link {
+  word-break: break-all;
+}
+
 .node-answer {
   justify-content: flex-end;
   gap: 8dp;

@@ -3203,9 +3203,9 @@ void Application::WireAgentAndConfig() {
 }
 
 bool Application::MountPresenters(ui::Context* context) {
-  if (!settings_->RegisterModel(context, [this](ui::DataModelConstructor& ctor) {
+  if (!settings_->RegisterModel(context, [this, context](ui::DataModelConstructor& ctor) {
         if (node_models_) {
-          node_models_->Bind(ctor);
+          node_models_->Bind(ctor, context);
         }
       })) {
     log().error << "SettingsController RegisterModel failed";

@@ -1,13 +1,15 @@
 #pragma once
 
+#include "view/QrDisplay.h"
 #include "view/nodes/NodeViews.h"
 
 #include <functional>
 #include <string>
 
 namespace ui {
+class Context;
 class DataModelConstructor;
-}
+} // namespace ui
 
 namespace pp::dude::view {
 
@@ -169,6 +171,32 @@ private:
   NodeEndShown shown_;
 };
 
+/** What the Share page lets the owner do. */
+struct NodeShareActions {
+  /** Puts the link on the clipboard. */
+  std::function<void()> copy;
+};
+
+/**
+ * Share node link (`node_share`): `node_share` (NodeShareShown); event `node_share_copy()`, only with a link. The code's
+ * size comes from the window it binds in (QrSide).
+ */
+class NodeShareModel {
+public:
+  explicit NodeShareModel(NodeShareActions actions);
+
+  void Bind(ui::DataModelConstructor& ctor, ui::Context* context);
+  void Show(NodeShareShown shown);
+  const NodeShareShown& shown() const { return shown_; }
+  /** The code's size on the window it binds in (`compact`: the phone layout); QrDisplayFor's default before it binds. */
+  QrDisplay QrSide(bool compact) const;
+
+private:
+  NodeShareActions actions_;
+  ui::Context* context_ = nullptr;
+  NodeShareShown shown_;
+};
+
 /** What the Pay page lets the person do. */
 struct PayPageActions {
   /** Copy the request text, to paste into a wallet. */
@@ -199,8 +227,10 @@ struct NodeModels {
   NodePriceModel price;
   PayPageModel pay;
   NodeEndModel end;
+  NodeShareModel share;
 
-  void Bind(ui::DataModelConstructor& ctor);
+  /** Binds them in the model `ctor` builds, on `context`'s window. */
+  void Bind(ui::DataModelConstructor& ctor, ui::Context* context);
 };
 
 } // namespace pp::dude::view

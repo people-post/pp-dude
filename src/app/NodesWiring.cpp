@@ -204,6 +204,9 @@ std::unique_ptr<pp::dude::view::NodeModels> NodeModelsFor(std::function<pp::dude
           .choose = on([](NodesController& c, const int index) { c.end().Choose(static_cast<size_t>(index)); }),
           .withdraw = on([](NodesController& c) { c.end().Withdraw(); }),
       }),
+      .share = NodeShareModel({
+          .copy = on([](NodesController& c) { c.share().Copy(); }),
+      }),
   });
 }
 
@@ -217,6 +220,8 @@ pp::dude::present::NodesViewPorts NodesViewPortsFor(pp::dude::view::NodeModels& 
       .add = [&models](const NodeAddShown& shown) { models.add.Show(shown); },
       .price = [&models](const NodePriceShown& shown) { models.price.Show(shown); },
       .end = [&models](const NodeEndShown& shown) { models.end.Show(shown); },
+      .share = [&models](const NodeShareShown& shown) { models.share.Show(shown); },
+      .qr_display = [&models](const bool compact) { return models.share.QrSide(compact); },
       .pay = [&models](const PayRequestView& shown) { models.pay.Show(shown); },
       .busy = [&models](const bool busy) { models.page.SetBusy(busy); },
   };
