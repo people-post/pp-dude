@@ -300,23 +300,11 @@ the relay's **ID** and the link the relay's **link** — never "PeerId", "fragme
 shows the list with "Only your main device can change your relays." Before messaging is up the page says the relays
 show once connected.
 
-**Your nodes** (own-node-screens on1, [design](../../projects/own-node-screens/DESIGN.md#2-where-it-lives)) follows
-the https relays. `NodeRelaysViewFor` decides, `SettingsNodeRelays` renders: one card per node relay, whose it is
-(`Your node (<id>)` / `<name>'s node`), its registration and its last poll in the same words as an https relay's, and on
-ours the people invited (`Bob · invited until <date>` / `… waiting for their app to accept`, each with **Revoke…**: a
-confirm with "Also delete their mail waiting there"; revoking ends their invites on every node of ours, so with more
-than one of ours the question says so). On the main device each card has **Remove…** (a destructive confirm naming
-it). Under the cards the delivery choice, **To the first relay that takes it** / **To every relay** (a check on the
-chosen one, its hint under it); a linked device shows only the chosen one as a plain line, and no Remove… or Revoke….
-On the main device of an account with no recovery phrase (minted before M023), a line under the section's intro says
-its node key is only on this device and has no backup (ON008: everyone else's derives from the phrase).
-The one **Add relay…** field takes both kinds of link and a new node's claim code, and shows while either list has
-room: a `pp-node-claim-v1:` claim code anywhere in the text is claimed (ON007, on5), a `pp-relay-v1:` link goes to the
-node add, anything else to the https add (ON003; text holding both prefixes goes by the first); its hints name all
-three. A claim shows `Setting up your node…` while it runs and "Your node is set up and added" when it took; it runs
-only on the main device. A node change's refusal is in words (`NodeRelayFailureText`: My relays' codes, else one general
-line; a claim's, `NodeClaimFailureText`: an old or wrong code, the node not answering, its answer not checking out, an
-owner already, busy, the node key not kept), never a code.
+Under the cards, **How contacts send to you** (NR009): **To the first relay that takes it** / **To every relay**, a
+check on the chosen one and its hint under it (`MyRelaysModel`: `my_relays_delivery`, `set_my_relays_delivery`). A
+linked device shows only the chosen one as a plain line. The page holds https relays only: a node's link or claim code
+pasted or scanned into Add relay… opens Me → Nodes' add page (ND002; "That's a node. Add it in Me → Nodes." under the
+field where the node screens are not bound).
 
 **Relay identity states** (multi-relay MR007, MR008, [SERVICE_ENDPOINTS § Pins](../contracts/SERVICE_ENDPOINTS.md#pins)):
 
@@ -336,6 +324,31 @@ owner already, busy, the node key not kept), never a code.
   card names for its preferred relay disagrees with our pins, or a send found it refused
   (`ContactRelayView::Reach::IdentityMismatch`). A card that lists no relay reads **None listed. Mail goes through
   your relay.** (our sends to it go through our preferred relay).
+
+### Nodes
+
+Me → **Nodes** (`settings_section_nodes.rml`, page `nodes`, outside Advanced: node-screens ND001,
+[DESIGN § 5](../../projects/node-screens/DESIGN.md)): our nodes, then the friends' we use or are invited to, each a row
+(face, title, a state line with a dot in its tone, a chip such as **Answer** or **Payment due**), and **Add a node…** on
+the main device. Me's row carries a count (invites to answer, payments due). A row pushes the node's page; Add, the
+owner's price and Pay are pages pushed in turn (`node_page`, `node_add`, `node_price`, `node_pay`).
+
+- **The seam.** Present fills `view/nodes/NodeViews.h`'s structs with final words ("" is not drawn); each page has one
+  model (`view/nodes/NodeModels.h`) that shows its struct as it comes and gives back keys (a relay key, an account),
+  never row indexes. `NodeModels::Bind` registers the shared types once in the settings model.
+- **Shared parts.** `node_row`, `node_person`, `node_terms` (and `node_face`, `node_tone_line`, `node_chip` inside
+  them) are partials read under a `data-alias` (`row`, `person`, `terms`), so a node looks the same on the list, its
+  page, the add page's result and the price page.
+- **Tones.** `StatusTone` is one RCSS family, `tone-ok|pending|attention|problem|quiet` (green, accent, orange, red,
+  grey: `success`, `accent`, `warning`, `danger`, `gray` tokens): the words, a row's `node-dot`, a `node-chip`'s fill.
+- **A node page.** Ours: status lines (once the node's status call exists), People (each with **Message** /
+  **Remove access**), **Invite a contact…**, the terms with **Change the price…**, **Share node link**, **Remove this
+  node**. A friend's: its owner, **You** (where we stand, **Join** / **Not now** while invited, **Pay…**), the terms,
+  **Leave this node**. A linked device shows the same and changes nothing but keeps **Pay…** and **Message** (ND005; the
+  view follows the `can_*` flags), and says "Change this on your main device."
+- **Pay** is the one page every Pay button opens: amount, what for, account and network, the deadline, the request
+  text with **Copy payment request**, and **Open wallet** where a wallet takes `pp-pay-v1:` links (ND006: it only
+  prefills). The in-app wallet later replaces this page alone.
 
 ## RCSS file layout
 
