@@ -31,6 +31,9 @@ No app release carries a comms with node_invite before its membership step is ta
 changes format there, the owner's line becomes waiting, joined or ended (no "declined"; **Not now** stays on the
 device), and the branch takes that release with pp-node's next library tag (core v7.12.0, amp v9.12.0, mesh v14.6.0).
 
-Next: the view's parts (the card, the end page, the share page); then that pin batch; nd4 waits for the status call.
+The view's parts are built: the action card's look, the end page, the share page.
+
+Next: that pin batch (pp-cpp-comms v0.47.0 with its data read of these rows, so the app words them itself), then this
+project's PR without nd4 (Hongwei, 2026-12-21). nd4 comes in a later PR once the status call has reached pp-cpp-comms.
 
 Open, carried over from own-node-screens: a restored device lists none of the owner's nodes.
