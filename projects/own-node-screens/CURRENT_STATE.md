@@ -65,4 +65,5 @@ nodes until each is added again. What would close it: on restore, rebuild the li
 `amp_relays` (relay id and hints, each ending in the node's PeerId) and `owned_relays`, each checked against the node's
 certificate. Not built.
 
-Not built: on6 in [PHASES.md](PHASES.md); on4's rearrangement (#1047).
+on6 and on4's rearrangement (#1047) moved to [node-screens](../node-screens/) (2026-12-21); the restore gap above stays
+open there.
