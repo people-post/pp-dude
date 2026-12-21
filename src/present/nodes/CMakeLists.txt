@@ -7,6 +7,7 @@ pp_browser_add_feature_library(pp_dude_present_nodes
     NodeEndPage.cpp
     NodePayPage.cpp
     NodePricePage.cpp
+    NodeSharePage.cpp
     NodesController.cpp
   PUBLIC_LIBS
     pp_dude_present_settings

@@ -74,6 +74,7 @@ NodesController::NodesController(NodesCommands commands, NodesAppPorts app, Node
                               .invite = [this](const std::string& key) { Invite(key); }}),
       price_(commands_, app_, view_),
       end_(commands_, app_, view_),
+      share_(commands_, app_, view_),
       pay_(commands_, app_, view_, [this](const std::string& key, const NodeRelayPayment& payment) {
         last_pay_[key] = payment;
         ShowList();
@@ -149,6 +150,7 @@ void NodesController::Refresh() {
                                       if (!now.contains(key)) {
                                         price_.NodeGone(key);
                                         end_.NodeGone(key);
+                                        share_.NodeGone(key);
                                         pay_.NodeGone(key);
                                       }
                                     }
@@ -192,7 +194,7 @@ void NodesController::ShowPage() {
       NodePageFor(facts_, page_key_,
                   NodePageFacts{.last_pay = pay == last_pay_.end() ? nullptr : &pay->second,
                                 .offers = page_offers_ ? &*page_offers_ : nullptr,
-                                .can_share_link = static_cast<bool>(commands_.link_text)},
+                                .can_share_link = commands_.link_text && view_.share},
                   Now());
   if (!shown) {
     return;
@@ -396,19 +398,9 @@ void NodesController::ChangePrice() {
 
 void NodesController::Share() {
   const NodeRelayFacts* relay = RelayOf(facts_, page_key_);
-  if (!relay || !relay->ours || !commands_.link_text || !app_.share) {
-    return;
+  if (relay && relay->ours) {
+    share_.Open(page_key_);
   }
-  page_work_.Run<Roe<std::string>>([link = commands_.link_text, key = page_key_]() { return link(key); },
-                                   [this](Roe<std::string> text) {
-                                     if (!text) {
-                                       if (app_.failed) {
-                                         app_.failed(NodeRelayFailureText(text.error()));
-                                       }
-                                       return;
-                                     }
-                                     app_.share(Tr("nodes.share.title"), *text);
-                                   });
 }
 
 void NodesController::SetEnd() {

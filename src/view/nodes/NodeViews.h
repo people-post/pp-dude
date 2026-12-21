@@ -199,11 +199,26 @@ struct NodeEndShown {
   bool busy = false;
 };
 
+/** Share node link (`node_share`): our node's link as text and as a QR code, with Copy. */
+struct NodeShareShown {
+  /** `pp-relay-v1:…`, selectable; "" while it is read. */
+  ui::String link;
+  /** The code (QrSvgContent(link)), for data-rml. */
+  ui::String qr_svg_rml;
+  /** Its size (QrDisplay::css). */
+  ui::String qr_size = "200dp";
+  /** Why there is no link; "" otherwise. */
+  ui::String error;
+  /** The link is being read. */
+  bool busy = false;
+};
+
 /** Pushed node pages: present passes these as PaneSpec::key; ViewCatalog maps them to views/<key>.rml. */
 inline constexpr const char* kNodePageKey = "node_page";
 inline constexpr const char* kNodeAddKey = "node_add";
 inline constexpr const char* kNodePriceKey = "node_price";
 inline constexpr const char* kNodePayKey = "node_pay";
 inline constexpr const char* kNodeEndKey = "node_end";
+inline constexpr const char* kNodeShareKey = "node_share";
 
 } // namespace pp::dude::view

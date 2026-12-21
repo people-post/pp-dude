@@ -162,6 +162,7 @@ protected:
     view.price = [this](const pp::dude::view::NodePriceShown& shown) { price = shown; };
     view.pay = [this](const pp::dude::view::PayRequestView& shown) { pay = shown; };
     view.end = [this](const pp::dude::view::NodeEndShown& shown) { end = shown; };
+    view.share = [this](const pp::dude::view::NodeShareShown& shown) { share = shown; };
   }
 
   void TearDown() override {
@@ -196,6 +197,7 @@ protected:
   pp::dude::view::NodePriceShown price;
   pp::dude::view::PayRequestView pay;
   pp::dude::view::NodeEndShown end;
+  pp::dude::view::NodeShareShown share;
   std::unique_ptr<NodesController> controller;
 };
 
@@ -550,4 +552,40 @@ TEST_F(NodesControllerTest, AFriendsNodeAndALinkedDeviceOfferNoEndDate) {
   nodes_page.SetEnd();
   Settle();
   EXPECT_TRUE(std::find(pushed.begin(), pushed.end(), "node_end") == pushed.end());
+}
+
+// Share node link: our node's link as text and a QR code on a page of its own, with Copy.
+TEST_F(NodesControllerTest, ShareShowsOurNodesLinkAndItsCodeAndCopiesIt) {
+  Roe<std::string> link = std::string("pp-relay-v1:eyJsaW5rIjoxfQ");
+  commands.link_text = [&](const std::string&) -> Roe<std::string> { return link; };
+  view.qr_display = [](const bool compact) { return pp::dude::view::QrDisplay{.css = compact ? "300dp" : "200dp"}; };
+  app.compact = []() { return true; };
+  NodesController& nodes_page = Make();
+  nodes_page.Refresh();
+  Settle();
+  nodes_page.Open(IdOf(0x21).ToString());
+  Settle();
+  ASSERT_TRUE(page.can_share);
+  nodes_page.Share();
+  Settle();
+  ASSERT_FALSE(pushed.empty());
+  EXPECT_EQ(pushed.back(), "node_share");
+  EXPECT_EQ(std::string(share.link.c_str()), "pp-relay-v1:eyJsaW5rIjoxfQ");
+  EXPECT_FALSE(std::string(share.qr_svg_rml.c_str()).empty());
+  EXPECT_EQ(std::string(share.qr_size.c_str()), "300dp") << "the phone layout: page-wide";
+  nodes_page.share().Copy();
+  EXPECT_EQ(copied, "pp-relay-v1:eyJsaW5rIjoxfQ");
+
+  link = Error("relay_not_listed");
+  nodes_page.Share();
+  Settle();
+  EXPECT_TRUE(std::string(share.link.c_str()).empty());
+  EXPECT_FALSE(std::string(share.error.c_str()).empty()) << "why, in words";
+  copied.clear();
+  nodes_page.share().Copy();
+  EXPECT_TRUE(copied.empty()) << "no link: nothing to copy";
+
+  nodes_page.Open(IdOf(0x22).ToString());
+  Settle();
+  EXPECT_FALSE(page.can_share) << "Ann's node: hers to share";
 }

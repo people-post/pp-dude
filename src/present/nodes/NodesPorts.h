@@ -1,6 +1,7 @@
 #pragma once
 
 #include "present/nodes/NodeFill.h"
+#include "view/QrDisplay.h"
 #include "view/nodes/NodeViews.h"
 #include "common/Error.h"
 
@@ -68,8 +69,8 @@ struct NodesAppPorts {
       choose_people;
   /** Scans a QR code; its text back on the UI thread (nothing when cancelled). Null: no camera here. */
   std::function<void(std::function<void(std::string text)> done)> scan;
-  /** Shows a link as text with its QR code and Copy (Share node link). */
-  std::function<void(const std::string& title, const std::string& text)> share;
+  /** The phone layout is on (one column): the QR code is drawn page-wide there. */
+  std::function<bool()> compact;
   /**
    * Hands a `pp-pay-v1:` link to the wallet that registered for it (node-screens ND006); false when the system knows
    * none took it (some cannot tell). Null: not here (phones: no wallet takes the link).
@@ -101,6 +102,9 @@ struct NodesViewPorts {
   std::function<void(const view::NodeAddShown&)> add;
   std::function<void(const view::NodePriceShown&)> price;
   std::function<void(const view::NodeEndShown&)> end;
+  std::function<void(const view::NodeShareShown&)> share;
+  /** The QR code's size on this window (`compact`: the phone layout). */
+  std::function<view::QrDisplay(bool compact)> qr_display;
   std::function<void(const view::PayRequestView&)> pay;
   /** A call to a node is under way: the pages' buttons wait. */
   std::function<void(bool busy)> busy;

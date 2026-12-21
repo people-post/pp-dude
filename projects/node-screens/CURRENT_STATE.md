@@ -24,7 +24,8 @@ PAYMENT.md's line (pp-specs), ND006.
   The owner's page says "Joined" from the invitee's answer. The card's glyph, side and tone wait for the view.
 - **nd3:** **Stop the service on a date…**: a pushed page (`node_end`, `NodeEndPage`) offers dates 30, 60 and 90 days
   out, asks once more, and gives the node its end notice; or withdraws the date set. The page waits for the view.
-- **Share node link:** the node's link, copied with a note; its QR page waits for the view.
+- **Share node link:** a pushed page (`node_share`, `NodeSharePage`): the node's link as text and a QR code, with
+  Copy.
 
 No app release carries a comms with node_invite before its membership step is tagged: the invite's stored state
 changes format there, the owner's line becomes waiting, joined or ended (no "declined"; **Not now** stays on the

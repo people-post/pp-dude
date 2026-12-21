@@ -676,11 +676,8 @@ NodesAppPorts NodesAppPortsFor(const ShellNavigationPorts& navigation, const She
   app.choose_people = RelayInviteePicker(facade, picker);
   app.scan = [&scan](std::function<void(std::string)> done) { scan.Open(std::move(done)); };
   app.copy = CopyToClipboard;
-  // Share node link: copied, and said so; its QR page comes with the view's (DESIGN § 5).
-  app.share = [](const std::string& /*title*/, const std::string& text) {
-    if (CopyToClipboard(text)) {
-      UserFeedback::Ok(ViewText("nodes.share.copied"));
-    }
+  app.compact = [snapshot = navigation.snapshot]() {
+    return snapshot && snapshot().column_layout == ColumnLayout::Stacked;
   };
   if (ViewOnDesktop()) {
     app.open_link = PlatformOpenUrl; // a wallet registered for pp-pay-v1: links (ND006)

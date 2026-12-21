@@ -4,6 +4,7 @@
 #include "present/nodes/NodeEndPage.h"
 #include "present/nodes/NodePayPage.h"
 #include "present/nodes/NodePricePage.h"
+#include "present/nodes/NodeSharePage.h"
 #include "present/nodes/NodeWork.h"
 #include "present/nodes/NodesPorts.h"
 
@@ -70,6 +71,7 @@ public:
   NodeAddPage& add() { return add_; }
   NodePricePage& price() { return price_; }
   NodeEndPage& end() { return end_; }
+  NodeSharePage& share() { return share_; }
   NodePayPage& pay() { return pay_; }
 
 private:
@@ -107,6 +109,7 @@ private:
   NodeAddPage add_;
   NodePricePage price_;
   NodeEndPage end_;
+  NodeSharePage share_;
   NodePayPage pay_;
   /** Cleared when this goes: an engine change after it does nothing. */
   std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);
