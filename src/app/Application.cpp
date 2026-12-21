@@ -2144,6 +2144,8 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   qr_scan_->BindShellNavigation(shell_navigation);
   avatar_crop_->BindShellNavigation(shell_navigation);
   picture_viewer_->BindShellNavigation(shell_navigation);
+  // A dialog over the viewer (the "Open in another app" question) gets the fingers, not the picture under it.
+  picture_viewer_->BindCovered(shared_feedback.dialog_active);
   picture_viewer_->BindPhotoPorts(ProfilePhotoPorts{
       .post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); },
       .post_ui = [](std::function<void()> task) { AppRuntime::PostUI(std::move(task)); },
@@ -4216,6 +4218,7 @@ void Application::Shutdown() {
     picture_viewer_->Close();
     picture_viewer_->BindShellNavigation({});
     picture_viewer_->BindFlowCoordinator({});
+    picture_viewer_->BindCovered({});
   }
   if (qr_scan_) {
     qr_scan_->Shutdown();

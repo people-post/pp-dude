@@ -53,6 +53,10 @@ bool PictureViewerController::RegisterModel(ui::Context* context) {
   return page_.RegisterModel(context);
 }
 
+void PictureViewerController::BindCovered(std::function<bool()> covered) {
+  page_.BindCovered(std::move(covered));
+}
+
 void PictureViewerController::BindPhotoPorts(ProfilePhotoPorts ports) {
   photo_ports_ = std::move(ports);
 }
@@ -117,7 +121,7 @@ void PictureViewerController::EndView() {
 }
 
 bool PictureViewerController::HandleSdlEvent(ui::Context* context, const SDL_Event& event) {
-  if (!IsOpen() || !context) {
+  if (!IsOpen() || !context || page_.YieldsFingers()) {
     return false;
   }
   return FeedSurfaceTouch(page_.touch(), event, page_.CurrentTouchSpace(context));

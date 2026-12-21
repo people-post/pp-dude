@@ -1802,11 +1802,70 @@ std::string SettingHelpQuestion(const std::string& label_key) {
   return ViewText("settings.help.question", {{"title", title}});
 }
 
+namespace {
+
+/** A settings "?" topic (the label key it passes) and the key of its answer. */
+struct SettingHelpTopic {
+  const char* label_key;
+  const char* answer_key;
+};
+
+// Hongwei 2026-12-20: these answers are fixed, so the device shows them; PP 客服 only when the user still asks.
+constexpr SettingHelpTopic kSettingHelpTopics[] = {
+    {"settings.relays.title", "settings.help.answer.relays"},
+    {"settings.network.help_network", "settings.help.answer.help_network"},
+    {"settings.network.circuit_relay", "settings.help.answer.circuit_relay"},
+    {"settings.network.media_relay", "settings.help.answer.media_relay"},
+    {"settings.network.dht", "settings.help.answer.dht"},
+    {"settings.network.prefer_contacts", "settings.help.answer.prefer_contacts"},
+    {"settings.network.trusted_relays", "settings.help.answer.trusted_relays"},
+    {"settings.network.reachable_without_relay", "settings.help.answer.reachable_without_relay"},
+    {"settings.network.direct_connections", "settings.help.answer.direct_connections"},
+    {"settings.help.topic.mcp", "settings.help.answer.mcp"},
+    {"settings.security.transfer_row", "settings.help.answer.link_device"},
+    {"settings.help.topic.account_copy", "settings.help.answer.account_copy"},
+    {"settings.stay_connected", "settings.help.answer.stay_connected"},
+    {"settings.help.topic.pin", "settings.help.answer.pin"},
+    {"settings.security.recovery", "settings.help.answer.recovery"},
+};
+
+} // namespace
+
+std::string SettingHelpAnswer(const std::string& label_key) {
+  for (const auto& topic : kSettingHelpTopics) {
+    if (label_key == topic.label_key) {
+      const std::string answer = ViewText(topic.answer_key);
+      return answer == topic.answer_key ? std::string() : answer;
+    }
+  }
+  return {};
+}
+
+std::vector<std::string> SettingHelpTopics() {
+  std::vector<std::string> keys;
+  for (const auto& topic : kSettingHelpTopics) {
+    keys.emplace_back(topic.label_key);
+  }
+  return keys;
+}
+
 void SettingsController::OnAskSettingHelp(const std::string& label_key) {
   const std::string question = SettingHelpQuestion(label_key);
   if (question.empty()) {
     return;
   }
+  const std::string answer = SettingHelpAnswer(label_key);
+  if (answer.empty() || !shell_feedback_.show_alert_with_action) {
+    AskSupportAbout(question);
+    return;
+  }
+  // The answer on the device first; "Ask PP Support" is there for whoever still has a question. OK only closes it.
+  shell_feedback_.show_alert_with_action(ViewText(label_key), answer, ViewText("common.ok"),
+                                         ViewText("settings.help.ask_support"),
+                                         [this, question]() { AskSupportAbout(question); });
+}
+
+void SettingsController::AskSupportAbout(const std::string& question) {
   // Kenneth 2026-11-18 (DEV/PLAN-help-to-support-panel.md): on phones PP 客服 answers it, in the half-screen sheet
   // over this page (the PP 客服 chat itself); no AI first.
   if (commands_.ask_support_panel && commands_.ask_support_panel(question)) {

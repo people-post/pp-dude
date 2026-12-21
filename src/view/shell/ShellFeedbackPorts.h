@@ -24,6 +24,10 @@ struct ShellFeedbackPorts {
   std::function<void(const std::string& title, const std::string& message, std::function<void()> on_ok,
                      const std::string& ok_label)>
       show_alert;
+  /** show_alert with a second button beside OK (`alt_label`) that calls `on_alt`; OK and the scrim only close it. */
+  std::function<void(const std::string& title, const std::string& message, const std::string& ok_label,
+                     const std::string& alt_label, std::function<void()> on_alt)>
+      show_alert_with_action;
   std::function<bool()> dialog_active;
   std::function<void(const std::string& title, const std::string& message, std::function<void(bool)> on_result,
                      const std::string& ok_label)>
