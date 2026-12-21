@@ -6,6 +6,9 @@ add_subdirectory(document)
 # The settings commands and models (settings/): what the settings pages show and what their rows do, GUI-free.
 add_subdirectory(settings)
 
+# The node screens (nodes/): Nodes, a node's page, add, price and Pay (projects/node-screens).
+add_subdirectory(nodes)
+
 # The app's presenters (projects/capability-repos CR019): what the chats list and the call screen show and what
 # their buttons do, with no GUI types — the GUI renders them (gui/), pp-app-probe presses the same buttons.
 # Capabilities expose facades; another app brings its own presenters.

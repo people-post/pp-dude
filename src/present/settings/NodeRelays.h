@@ -28,6 +28,8 @@ struct NodeRelayFacts {
   /** Ours: its certificate names this account. Else whose it is (`owner_name`, empty: the owner's id short). */
   bool ours = false;
   std::string owner_name;
+  /** A friend's relay: the owner's Account ID (Message on its page); empty for ours. */
+  std::string owner_account_id;
   RelayRegistrationRecord registration;
   enum class Reach { Unknown, Ok, Failed };
   Reach reach = Reach::Unknown;

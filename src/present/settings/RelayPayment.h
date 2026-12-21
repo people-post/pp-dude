@@ -140,6 +140,9 @@ RelayPayView RelayPayViewFor(const NodeRelayPayment& payment, int64_t now_ms);
  */
 bool RelayPayStatusSuffices(const NodeRelayPayment& status, int64_t now_ms);
 
+/** "500 Credits": an amount in whole Credits. */
+std::string RelayCreditsText(uint64_t amount);
+
 /** What a refused quote, status or offer call says (an unreachable relay, a quote that does not match): never a code. */
 std::string RelayPaymentFailureText(const Error& error);
 

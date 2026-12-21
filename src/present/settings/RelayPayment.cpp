@@ -248,6 +248,10 @@ RelayTermsView RelayTermsViewFor(const RelayOffersAnswer& answer, const std::opt
   return view;
 }
 
+std::string RelayCreditsText(const uint64_t amount) {
+  return Credits(amount);
+}
+
 RelayPayView RelayPayViewFor(const NodeRelayPayment& payment, const int64_t now_ms) {
   RelayPayView view;
   view.price = RelayOfferPriceText(payment.offer);

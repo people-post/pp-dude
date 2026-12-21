@@ -101,6 +101,7 @@ NodeRelayFacts NodeRelayFactsFor(const NodeRelayStatus& status, const std::vecto
   NodeRelayFacts facts{.relay_id = status.relay_id, .ours = status.ours, .registration = status.registration};
   if (!status.ours && !status.owner.empty()) {
     facts.owner_name = Who(name_of ? name_of(status.owner) : std::string(), status.owner);
+    facts.owner_account_id = status.owner;
   }
   if (status.polled) {
     facts.reach = status.reachable ? NodeRelayFacts::Reach::Ok : NodeRelayFacts::Reach::Failed;
