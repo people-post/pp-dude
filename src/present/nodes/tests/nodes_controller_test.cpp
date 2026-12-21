@@ -304,6 +304,50 @@ TEST_F(NodesControllerTest, PayIsOneWayInFromTheListAndFromAPageAndFeedsTheRowAn
   EXPECT_EQ(std::count(pushed.begin(), pushed.end(), "node_pay"), 1) << "the open Pay page is used again";
 }
 
+// ND006: Open wallet copies the request first, every time, then hands the link on; where no wallet took it, it says
+// to paste. Where the app opens no links (a phone), the page offers no Open wallet.
+TEST_F(NodesControllerTest, OpenWalletCopiesFirstThenHandsTheLinkOn) {
+  std::vector<std::string> oks, links;
+  bool wallet = true;
+  app.ok = [&oks](const std::string& message) { oks.push_back(message); };
+  app.open_link = [&links, &wallet](const std::string& link) {
+    links.push_back(link);
+    return wallet;
+  };
+  NodesController& nodes_page = Make();
+  nodes_page.Refresh();
+  Settle();
+  nodes_page.OpenPay(IdOf(0x22).ToString());
+  Settle();
+  EXPECT_TRUE(pay.can_open_wallet);
+
+  nodes_page.pay().OpenWallet();
+  EXPECT_EQ(copied, "pp-pay-v1:request");
+  EXPECT_EQ(links, std::vector<std::string>{"pp-pay-v1:request"});
+  ASSERT_EQ(oks.size(), 1u);
+  EXPECT_EQ(oks[0],
+            "Opening your wallet. The payment request is copied too: if nothing opens, paste it into your "
+            "wallet.");
+
+  wallet = false;
+  copied.clear();
+  nodes_page.pay().OpenWallet();
+  EXPECT_EQ(copied, "pp-pay-v1:request");
+  ASSERT_EQ(oks.size(), 2u);
+  EXPECT_EQ(oks[1], "No wallet opened it. The payment request is copied: paste it into your wallet.");
+}
+
+TEST_F(NodesControllerTest, APhoneOffersNoOpenWallet) {
+  NodesController& nodes_page = Make(); // the fixture binds no open_link
+  nodes_page.Refresh();
+  Settle();
+  nodes_page.OpenPay(IdOf(0x22).ToString());
+  Settle();
+  EXPECT_FALSE(pay.can_open_wallet);
+  nodes_page.pay().OpenWallet();
+  EXPECT_TRUE(copied.empty()) << "no Open wallet here: nothing happens";
+}
+
 TEST_F(NodesControllerTest, ALinkedDeviceShowsAndPaysButChangesNothing) {
   facts.editable = false;
   NodesController& nodes_page = Make();

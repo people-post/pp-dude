@@ -691,6 +691,8 @@
     "nodes.title": "节点",
     "nodes.add.not_a_node": "这不是节点的链接或认领码。请粘贴完整文字：以 pp-relay-v1: 或 pp-node-claim-v1: 开头。",
     "nodes.pay.no_wallet": "没有钱包打开它。付款请求已复制：请粘贴到你的钱包里。",
+    "nodes.pay.opening": "正在打开你的钱包。付款请求也已复制：如果没有打开，请粘贴到你的钱包里。",
+    "nodes.pay.opening_only": "正在打开你的钱包。",
     "nodes.remove_person.title": "要把{name}从你的节点中移除吗？",
     "nodes.remove_person.ok": "移除",
     "nodes.remove_person.done": "已从你的节点中移除",

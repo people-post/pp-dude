@@ -89,6 +89,7 @@
 #include "present/settings/AboutSettingsSection.h"
 #include "present/settings/SettingsTools.h"
 #include "platform/PlatformOpenUrl.h"
+#include "view/ViewSystem.h"
 #include "present/settings/SupportThread.h"
 #include "common/runtime/AppRuntime.h"
 #include "product/ProductOwners.h"
@@ -654,8 +655,8 @@ RelayInviteeChooser RelayInviteePicker(ConversationsFacade& facade, PeoplePicker
 
 /**
  * Me → Nodes and the node pages (projects/node-screens) over the shell: pages pushed by their view keys, a person's
- * chat, the people picker, the in-app scan, the clipboard and the shell's pills and questions. Share node link waits
- * for pp-cpp-comms' link text, and Pay's wallet link for nd5: neither is offered yet.
+ * chat, the people picker, the in-app scan, the clipboard, the shell's pills and questions, and on computers Pay's
+ * wallet link (ND006). Share node link waits for pp-cpp-comms' link text: not offered yet.
  */
 NodesAppPorts NodesAppPortsFor(const ShellNavigationPorts& navigation, const ShellFeedbackPorts& feedback,
                                ConversationsFacade& facade, PeoplePickerController& picker, QrScanController& scan,
@@ -675,6 +676,9 @@ NodesAppPorts NodesAppPortsFor(const ShellNavigationPorts& navigation, const She
   app.choose_people = RelayInviteePicker(facade, picker);
   app.scan = [&scan](std::function<void(std::string)> done) { scan.Open(std::move(done)); };
   app.copy = CopyToClipboard;
+  if (ViewOnDesktop()) {
+    app.open_link = PlatformOpenUrl; // a wallet registered for pp-pay-v1: links (ND006)
+  }
   app.ok = UserFeedback::Ok;
   app.failed = UserFeedback::Fail;
   app.confirm = [confirm = feedback.show_confirm](const std::string& title, const std::string& message,

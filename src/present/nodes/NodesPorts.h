@@ -68,7 +68,10 @@ struct NodesAppPorts {
   std::function<void(std::function<void(std::string text)> done)> scan;
   /** Shows a link as text with its QR code and Copy (Share node link). */
   std::function<void(const std::string& title, const std::string& text)> share;
-  /** Hands a `pp-pay-v1:` link to the wallet that registered for it; false when none takes it. Null: never here. */
+  /**
+   * Hands a `pp-pay-v1:` link to the wallet that registered for it (node-screens ND006); false when the system knows
+   * none took it (some cannot tell). Null: not here (phones: no wallet takes the link).
+   */
   std::function<bool(const std::string& link)> open_link;
   std::function<bool(const std::string& text)> copy;
   /** A done change, in a toast. */

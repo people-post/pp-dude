@@ -695,6 +695,8 @@
     "nodes.title": "Nodes",
     "nodes.add.not_a_node": "That isn't a node's link or claim code. Paste the whole text: it starts with pp-relay-v1: or pp-node-claim-v1:.",
     "nodes.pay.no_wallet": "No wallet opened it. The payment request is copied: paste it into your wallet.",
+    "nodes.pay.opening": "Opening your wallet. The payment request is copied too: if nothing opens, paste it into your wallet.",
+    "nodes.pay.opening_only": "Opening your wallet.",
     "nodes.remove_person.title": "Remove {name} from your nodes?",
     "nodes.remove_person.ok": "Remove",
     "nodes.remove_person.done": "Removed from your nodes",

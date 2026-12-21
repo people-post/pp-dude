@@ -89,11 +89,12 @@ void NodePayPage::OpenWallet() {
   if (request_.empty() || !app_.open_link) {
     return;
   }
-  if (!app_.open_link(request_)) {
-    // No wallet took it: the request on the clipboard, and where to paste it.
-    if (app_.copy && app_.copy(request_) && app_.ok) {
-      app_.ok(Tr("nodes.pay.no_wallet"));
-    }
+  // Copied first, every time (ND006): a system may hand the link on without knowing whether a wallet took it (Linux's
+  // xdg-open), so the person can always paste it.
+  const bool copied = app_.copy && app_.copy(request_);
+  const bool opened = app_.open_link(request_);
+  if (app_.ok && (opened || copied)) {
+    app_.ok(Tr(!opened ? "nodes.pay.no_wallet" : copied ? "nodes.pay.opening" : "nodes.pay.opening_only"));
   }
 }
 
