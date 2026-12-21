@@ -225,8 +225,8 @@ TranscriptBody SystemBody(const TranscriptRow& entry, const TranscriptFacts& fac
     }
     // A feature's message: its own line, names included, else the message's text.
     const auto line = facts.control_line ? facts.control_line(message) : std::nullopt;
-    if (auto card = NodeChatCardOf(message, line.value_or(StoredSystemText(message)))) {
-      return *card;
+    if (auto row = NodeChatRowOf(message, facts.member_name, util::NowUnixMs())) {
+      return *row; // a node's invite or pay line: worded here, from its data
     }
     return TranscriptSystemLine{line.value_or(StoredSystemText(message))};
   }

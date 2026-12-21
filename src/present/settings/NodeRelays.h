@@ -1,5 +1,6 @@
 #pragma once
 
+#include "present/RelayWords.h" // NodeRelayDay
 #include "present/settings/SettingsPortsViews.h"
 #include "core/net/OurRelaysStore.h"
 #include "messaging/hub/ConversationsFacade.h" // NodeRelayStatus, IssuedInvite: what the facade lists
@@ -18,7 +19,7 @@ struct NodeRelayInviteeFacts {
   /** Their name as this device shows it; empty: their Account ID is shown short. */
   std::string name;
   int64_t expires_at_ms = 0;
-  /** They joined: their answer to the invite is `accepted` (IssuedInvite::answer). */
+  /** They joined: registered at our node (IssuedInvite::joined, read there). */
   bool joined = false;
 };
 
@@ -72,8 +73,5 @@ NodeRelayFacts NodeRelayFactsFor(const NodeRelayStatus& status, const std::vecto
  * written) as one general line: never a raw code or an engine's message.
  */
 std::string NodeRelayFailureText(const Error& error);
-
-/** "2027-03-01" of a Unix ms time (UTC: the day an invite or registration ends). */
-std::string NodeRelayDay(int64_t unix_ms);
 
 } // namespace pp::dude::present

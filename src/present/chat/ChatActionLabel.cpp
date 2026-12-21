@@ -1,6 +1,7 @@
 #include "present/chat/ChatActionLabel.h"
 
 #include "common/ValueJson.h"
+#include "delivery/types/NodeRelayLines.h"
 #include "view/ViewSystem.h"
 
 #include <array>
@@ -18,10 +19,10 @@ constexpr std::array<std::pair<std::string_view, std::string_view>, 9> kLabelKey
     {"fork_group", "chat.group_action.fork"},
     {"message_group_owner", "chat.group_action.message_owner"},
     {"dismiss_owner_advisory", "chat.group_action.dismiss"},
-    // A node invite's and a node payment's (pp-cpp-comms' node_invite family): their words in today's language.
-    {"accept_node_invite", "node_invite.action.join"},
-    {"decline_node_invite", "node_invite.action.not_now"},
-    {"pay_node_relay", "node_pay.action.pay"},
+    // A node invite's and a node payment's (pp-cpp-comms' NodeRelayLines): they carry no words; these are theirs.
+    {delivery::node_relay_line::kJoinActionType, "node_invite.action.join"},
+    {delivery::node_relay_line::kNotNowActionType, "node_invite.action.not_now"},
+    {delivery::node_relay_line::kPayActionType, "node_pay.action.pay"},
 }};
 
 } // namespace

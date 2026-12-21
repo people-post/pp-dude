@@ -7,10 +7,10 @@ commit per step.
 - [x] **nd1 The screens on today's data (pp-dude).** Me → Nodes and its badge; Nodes; My node (without Status, end
   date and paid-until per person); a friend's node; Add a node…; the price page; Pay with Copy; the fixes of DESIGN § 4.
   My relays keeps the https relays and the delivery choice.
-- [ ] **nd2 The chat cards.** pp-cpp-comms first (ND004: the node invite as a message, the local payment lines); then
+- [x] **nd2 The chat cards.** pp-cpp-comms first (ND004: the node invite as a message, the local payment lines); then
   the app pins it, and the group invite, the node invite and the payment rows draw on the one action card
-  (pp-cpp-comms v0.46.0: done; pp-dude: built).
-- [ ] **nd3 The end date.** pp-cpp-comms passes `SetEnd` on; the app pins it and adds the page (pp-dude: built).
+  (pp-cpp-comms v0.47.0: the rows as data; pp-dude words them).
+- [x] **nd3 The end date.** pp-cpp-comms passes `SetEnd` on; the app pins it and adds the page (pp-dude: built).
 - [ ] **nd4 The status call.** pp-node, pp-cpp-core, pp-cpp-comms; then My node's Status and People's paid-until. A PR of its
   own, after this project's first.
 - [ ] **nd5 The wallet link.** pp-ledger-apps and pp-specs (any time); **Open wallet** on computers (pp-dude: built).

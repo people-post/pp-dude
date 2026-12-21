@@ -1,22 +1,17 @@
 #include "present/nodes/NodesController.h"
 
 #include "common/Utilities.h"
+#include "delivery/types/NodeRelayLines.h"
 #include "i18n/LocalizationService.h"
 
 #include <algorithm>
 #include <set>
-#include <string_view>
 #include <utility>
 #include "present/types/Names.h"
 
 namespace pp::dude::present {
 
 namespace {
-
-/** A node card's buttons: their payload's `type` (pp-cpp-comms docs/contracts/NODE_INVITE.md), with `relay_id`. */
-constexpr std::string_view kJoinAction = "accept_node_invite";
-constexpr std::string_view kNotNowAction = "decline_node_invite";
-constexpr std::string_view kPayAction = "pay_node_relay";
 
 /** At most this many people are invited from one Invite… (the picker stops ticking there). */
 constexpr size_t kMaxInviteesAtOnce = 10;
@@ -275,9 +270,10 @@ void NodesController::OpenPay(const std::string& key) {
 }
 
 bool NodesController::OnChatAction(const std::string& type, const std::string& key) {
-  const bool pay = type == kPayAction;
-  const bool join = type == kJoinAction;
-  if (!pay && !join && type != kNotNowAction) {
+  namespace line = delivery::node_relay_line;
+  const bool pay = type == line::kPayActionType;
+  const bool join = type == line::kJoinActionType;
+  if (!pay && !join && type != line::kNotNowActionType) {
     return false;
   }
   if (key.empty()) {

@@ -40,7 +40,7 @@ std::optional<uint64_t> Digits(const std::string& text, const uint64_t max) {
 }
 
 std::string Credits(const uint64_t amount) {
-  return Tr("settings.relay_pay.credits", {{"amount", std::to_string(amount)}});
+  return RelayCreditsText(amount);
 }
 
 /** Whole days for `seconds`, a part day counted as one. */
@@ -246,10 +246,6 @@ RelayTermsView RelayTermsViewFor(const RelayOffersAnswer& answer, const std::opt
                    : Tr("settings.relay_terms.ended");
   }
   return view;
-}
-
-std::string RelayCreditsText(const uint64_t amount) {
-  return Credits(amount);
 }
 
 RelayPayView RelayPayViewFor(const NodeRelayPayment& payment, const int64_t now_ms) {

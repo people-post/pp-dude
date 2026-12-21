@@ -98,6 +98,7 @@ pp_browser_add_feature_library(pp_dude_present
     ChatsReceivingWatch.cpp
     ChatStoreRecovery.cpp
     ClientCompatController.cpp
+    RelayWords.cpp
     contacts/ContactsController.cpp
     contacts/PeoplePickerController.cpp
     ContactCardShare.cpp

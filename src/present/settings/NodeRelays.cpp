@@ -2,7 +2,6 @@
 
 #include "present/settings/MyRelays.h"
 #include "i18n/LocalizationService.h"
-#include "core/base/Iso8601.h"
 #include "core/net/NodeClaimCode.h"
 #include "core/net/RelayLink.h"
 
@@ -21,10 +20,6 @@ std::string Who(const std::string& name, const std::string& account_id) {
 
 } // namespace
 
-std::string NodeRelayDay(const int64_t unix_ms) {
-  return FormatIso8601UnixMs(unix_ms).substr(0, 10);
-}
-
 NodeRelayFacts NodeRelayFactsFor(const NodeRelayStatus& status, const std::vector<IssuedInvite>& issued,
                                  const std::function<std::string(const std::string& account_id)>& name_of) {
   NodeRelayFacts facts{.relay_id = status.relay_id, .ours = status.ours, .registration = status.registration};
@@ -40,7 +35,7 @@ NodeRelayFacts NodeRelayFactsFor(const NodeRelayStatus& status, const std::vecto
         .account_id = invite.invitee_account_id,
         .name = name_of ? name_of(invite.invitee_account_id) : std::string(),
         .expires_at_ms = invite.expires_at,
-        .joined = invite.answer && invite.answer->state == "accepted",
+        .joined = invite.joined,
     });
   }
   return facts;

@@ -15,25 +15,21 @@ delivery choice; the old node blocks there are gone.
 xdg-open, gets the copy all the same). Waiting: the wallet's registration for the links (pp-ledger-apps) and
 PAYMENT.md's line (pp-specs), ND006.
 
-**On pp-cpp-comms v0.46.0, present's side built** (2026-12-21; the branch pins it, main does not):
+**nd2, nd3 and Share built** (2026-12-21) on pp-cpp-comms v0.47.0 with pp-node lib-v3.14.0, pp-cpp-core v7.12.0,
+pp-cpp-amp v9.12.0 and pp-cpp-mesh v14.6.0:
 
-- **nd2:** a node invite waiting for us and a payment line with **Pay…** are cards in the 1:1 chat
-  (`TranscriptActionCard`, which the group's card became; `present/chat/NodeChatCards`); answered, each is its line
-  in pp-cpp-comms' words. **Join**, **Not now** and **Pay…** reach Nodes by the node's key
-  (`NodesController::OnChatAction`); a linked device joins nothing. The paid time ending shows its date.
-  The owner's page says "Joined" from the invitee's answer. The card's glyph, side and tone wait for the view.
-- **nd3:** **Stop the service on a date…**: a pushed page (`node_end`, `NodeEndPage`) offers dates 30, 60 and 90 days
-  out, asks once more, and gives the node its end notice; or withdraws the date set. The page waits for the view.
-- **Share node link:** a pushed page (`node_share`, `NodeSharePage`): the node's link as text and a QR code, with
-  Copy.
+- **nd2:** the node invite and the invitee's pay lines are worded here from pp-cpp-comms' data
+  (`ReadNodeRelayLine`; `present/chat/NodeChatCards`), in the person's language: a card while it asks them to act
+  (`TranscriptActionCard`, which the group's card became: **Join** / **Not now**, **Pay…** with the amount), else its
+  line ("Ann joined your node", "Paid time ends in 3 days", "Tom's node stops on …"). The buttons reach Nodes by the
+  node's key (`NodesController::OnChatAction`); a linked device joins nothing. The owner's line is waiting, joined or
+  ended; **Not now** stays on the device that said it. The owner's page says "Joined" once the invitee registered at
+  the node.
+- **nd3:** **Stop the service on a date…** (`node_end`, `NodeEndPage`): dates 30, 60 and 90 days out, asked once
+  more, the end notice given to the node; or the date withdrawn.
+- **Share node link** (`node_share`, `NodeSharePage`): the node's link as text and a QR code, with Copy.
 
-No app release carries a comms with node_invite before its membership step is tagged: the invite's stored state
-changes format there, the owner's line becomes waiting, joined or ended (no "declined"; **Not now** stays on the
-device), and the branch takes that release with pp-node's next library tag (core v7.12.0, amp v9.12.0, mesh v14.6.0).
-
-The view's parts are built: the action card's look, the end page, the share page.
-
-Next: that pin batch (pp-cpp-comms v0.47.0 with its data read of these rows, so the app words them itself), then this
-project's PR without nd4 (Hongwei, 2026-12-21). nd4 comes in a later PR once the status call has reached pp-cpp-comms.
+Next: this project's PR without nd4 (Hongwei, 2026-12-21). nd4 comes in a later PR once the status call has reached
+pp-cpp-comms.
 
 Open, carried over from own-node-screens: a restored device lists none of the owner's nodes.

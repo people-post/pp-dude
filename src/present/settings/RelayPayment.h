@@ -3,6 +3,7 @@
 #include "messaging/hub/ConversationsFacade.h" // NodeRelayPayment, RelayOffer, RelayOfferSetOutcome
 #include "core/net/RelayPayment.h"             // RelayOffersAnswer, RelayLimits, RelayOfferSetResult
 #include "common/Error.h"
+#include "present/RelayWords.h" // RelayCreditsText
 
 #include <cstdint>
 #include <optional>
@@ -139,9 +140,6 @@ RelayPayView RelayPayViewFor(const NodeRelayPayment& payment, int64_t now_ms);
  * still pending. Otherwise (none yet, ended, made under an earlier offer, paid time over) a quote is asked for.
  */
 bool RelayPayStatusSuffices(const NodeRelayPayment& status, int64_t now_ms);
-
-/** "500 Credits": an amount in whole Credits. */
-std::string RelayCreditsText(uint64_t amount);
 
 /** What a refused quote, status or offer call says (an unreachable relay, a quote that does not match): never a code. */
 std::string RelayPaymentFailureText(const Error& error);
