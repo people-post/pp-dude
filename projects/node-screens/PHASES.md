@@ -3,7 +3,7 @@
 Ordering only; status in [CURRENT_STATE.md](CURRENT_STATE.md). One branch and PR per the project's convention, a
 commit per step.
 
-- [ ] **nd0 The seam.** The view types agreed and written in DESIGN § 5 (ND008).
+- [x] **nd0 The seam.** The view types agreed and written in DESIGN § 5 (ND008).
 - [ ] **nd1 The screens on today's data (pp-dude).** Me → Nodes and its badge; Nodes; My node (without Status, end
   date and paid-until per person); a friend's node; Add a node…; the price page; Pay with Copy; the fixes of DESIGN § 4.
   My relays keeps the https relays and the delivery choice.

@@ -69,12 +69,12 @@ card (amount, **Pay…**, state); lines the friend's app makes from what it read
 |-------------|--------|--------------|
 | Nodes list, rows, badge | `NodeRelays()`, `NodeRelayFactsFor`, `PendingRelayInvites`, `NodeRelayPayStatus`, `RelayPayViewFor` | the last pay status kept per node for the badge (app) |
 | Add a node… | `RelayAddKindOf`, `NodeClaimFlow`, `AddNodeRelay`, the offers and invite calls | the page (app) |
-| My node: state, people, price, share, remove | `RelayInvitesIssued`, `RevokeRelayInvites`, `SetNodeRelayOfferResult`, the link, `RemoveNodeRelay` | — |
+| My node: state, people, price, share, remove | `RelayInvitesIssued`, `RevokeRelayInvites`, `SetNodeRelayOfferResult`, the link, `RemoveNodeRelay` | — (**Remove access** ends a person's invites to every node of ours: `RevokeRelayInvites` takes an account, not a node; its confirm says so) |
 | My node: Status, paid until per person | — | ND003: pp-node, core, comms, then the app |
 | Stop the service on a date… | core `RelayPaymentClient::SetEnd` | ND007: the comms facade, then the app |
 | A friend's node | `NodeRelayOffersAnswer`, `NodeRelayPayStatus`, `RemoveNodeRelay` | — |
 | Pay | `NodeRelayPayQuote` / `NodeRelayPayStatus` (the request text) | Open wallet: ND006 |
-| Chat cards | the records in the table of ND004 | the transcript taking rows that are not messages (app); `keep` on `relay_invite` (comms, optional) |
+| Chat cards | the records in the table of ND004 | the transcript taking rows that are not messages; a kept answer per invite (app); `keep` on `relay_invite` (comms, optional) |
 
 ## 4. Found in review (2026-12-21)
 
@@ -92,10 +92,176 @@ Answered: a friend's **Pay** has no main-device check (`NodeRelays.cpp`), and ne
 Carried over: a restored device lists none of the owner's nodes (own-node-screens CURRENT_STATE, Open). "Payment
 seen" has no push; the friend's app reads it when a page or the chat opens.
 
-## 5. The seam
+## 5. The seam (ND008)
 
-To be filled with the view types agreed under ND008 before nd1 is written: the node row, the terms view, the action
-card, the Pay page's entry, and which present struct each takes.
+The view types the screens are written against. They live in the view module, `src/view/nodes/`, except the chat
+card, which is in `src/view/chat/`. Present fills them with words that are already final. The view never builds a
+sentence, never reads a relay record, and never picks a state from a string.
+
+### 5.1 Rules for every node view
+
+- **Keys, not indexes.** Every action gets back the key of what was tapped: the relay key, the account id, or the
+  card's row id. Today's `NodeRelaysActions` passes row indexes, and these go wrong when a list re-reads under a page
+  that is busy.
+- **Tone is an enum.** `NodeTone { Ok, Waiting, Due, Problem, Off }` picks the dot and chip colour. It replaces the
+  `state_kind` strings of the relay rows.
+- **Words come finished.** Every visible field is a `ui::String` worded by present, as in today's models. A field
+  that is `""` is not shown, and no flag is needed for that.
+- **One partial per shared block.** The terms block and the node header are RML partials, used with
+  `{{include:…}}`, each bound to one struct registered with `RegisterStruct`. The same markup then serves every page
+  that shows them.
+
+### 5.2 Shared types (`src/view/nodes/NodeViews.h`)
+
+```cpp
+enum class NodeTone { Ok, Waiting, Due, Problem, Off };
+
+/** Whose face a row shows: a contact's avatar (with the node mark), or the node glyph for one of ours. */
+struct NodeFace {
+  ui::String letter;
+  ui::String photo;
+  int tone = 0;
+  bool node_glyph = false; // our own node: the glyph instead of a person
+  bool mark = false;       // the avatar node mark (as on chats and contacts)
+};
+
+/** One node as a row: the Nodes list and the head of both node pages. */
+struct NodeRow {
+  std::string key;  // relay key; actions get it back; not shown
+  ui::String title; // "Home node", "Ann's node"
+  ui::String line;  // "Answering · 3 people", "Paid until 18 Jan", "Not answering"
+  NodeTone tone = NodeTone::Ok;
+  ui::String chip;  // "Answer", "Payment due", or ""
+  NodeFace face;
+};
+
+/** What a node keeps and asks for. One partial (views/node_terms.rml) on the price page, a friend's node and Pay. */
+struct NodeTerms {
+  ui::String price;   // "300 Credits a month", "Free for friends"
+  ui::String mailbox; // "Keeps your mail 7 days · up to 1000 messages"
+  ui::String store;
+  ui::String grace;
+  ui::String end;     // "Stops on 31 Jan"; "" when no end date is set
+  ui::String summary; // one line for a chat card: price · mailbox
+};
+
+/** A person on a node page: an invitee or member on ours, the owner on a friend's. */
+struct NodePerson {
+  std::string account; // actions get it back
+  ui::String name;
+  ui::String line;     // "Joined · invite until 20 Mar", "Waiting for their app to accept", "Owner"
+  NodeTone tone = NodeTone::Ok;
+  ui::String chip;     // "Paid" with ND003; else ""
+  NodeFace face;
+  bool can_message = false;
+  bool can_remove = false;
+};
+```
+
+`NodeTerms` replaces the four `relay_offer_*` and four `relay_pay_*` lines, which today are copied field by field
+into `RelayPaymentModel::State` twice.
+
+### 5.3 The pages
+
+| Page | How it opens | Model | Present gives it |
+|------|-----------|-------|------------------|
+| Nodes | a Settings section (`nodes`), shown on Me | `NodesModel` | `std::vector<NodeRow> mine, used`; `can_add` |
+| A node | a page pushed over what shows (`push_page`, key `node_page`), from Nodes or a chat | `NodePageModel` | see below |
+| Add a node… | pushed, key `node_add` | `NodeAddModel` | the draft, the stage (`Enter`, `Checking`, `Claiming`, `Done`), the error, `can_scan`; on Done for ours, the price and invite steps |
+| Price for friends | pushed, key `node_price` | `NodePriceModel` | today's offer fields, the review and the error (moved from `RelayPaymentModel`), plus `NodeTerms` |
+| Pay | pushed, key `node_pay`, from anywhere: Nodes, a node page, a chat card | `PayPageModel` | `PayRequestView` (below) |
+
+The pages are pushed rather than Settings subpages because Pay and a node page also open from a chat: a pushed page
+sits over any tab, and Back returns to where the person was (NV rules). Only the Nodes list belongs to Settings.
+
+**`NodePageModel`.** One view, `node_page.rml`. The head (`NodeRow`) and the terms (`NodeTerms`) are shared; the
+sections are gated by `role` (`Owner` or `Friend`).
+- **Owner:**
+  - `std::vector<ui::String> status`: the Status block, empty until ND003, so it isn't drawn;
+  - `std::vector<NodePerson> people`;
+  - `can_invite`, `can_price`, `can_share`, `can_end`, `can_remove`;
+  - `read_only` on a linked device, where it shows and changes nothing.
+- **Friend:**
+  - `NodePerson owner`;
+  - `you_line` and `you_tone`;
+  - `can_pay`, `can_leave`.
+- **Actions:** `message(account)`, `remove_person(account)`, `invite()`, `change_price()`, `share()`, `set_end()`,
+  `remove()`, `pay()`, `leave()`. The page knows its node, so no key is passed.
+
+**`PayPageModel`.** The wallet seam. The in-app wallet (FL003) later replaces this one model and view.
+
+```cpp
+struct PayRequestView {
+  ui::String amount;   // "500 Credits"
+  ui::String for_line; // "Tom's node · 1 month · plus the network fee"
+  ui::String account;  // "To account 1 204 553"
+  ui::String network;  // "Network pp-test-3"
+  ui::String before;   // "Pay before 23 Dec 10:30"
+  ui::String request;  // the pp-pay-v1: text; "" when nothing is owed
+  ui::String state;    // "Waiting for payment", "Payment seen · yours until 21 Jan"
+  NodeTone tone = NodeTone::Waiting;
+  bool can_open_wallet = false; // computers with ND006
+};
+```
+
+Actions are `copy()`, `open_wallet()` and `check_again()`. Present has one way in, `OpenPay(relay key)`. Every Pay
+button calls it, so the request is built in one place.
+
+### 5.4 The chat card (ND004, either way it is decided)
+
+The group invite card becomes the general card. There is no new card type per kind.
+
+```cpp
+enum class CardGlyph { Group, Node, Pay };
+
+struct TranscriptActionCard {
+  std::string row_id; // a message id, or an app row's id ("node:<relay key>:invite")
+  CardGlyph glyph = CardGlyph::Group;
+  bool ours = false;  // which side it sits on
+  std::string title;
+  std::string body;
+  std::optional<std::string> status_line; // replaces count_line; "Waiting for payment", "3 members"
+  NodeTone tone = NodeTone::Ok;           // the status line's colour
+  std::vector<std::string> action_labels;
+};
+```
+
+- **One event for every card:** `card_action('<row_id>', <i>)`. Present resolves it. A message-backed card (the
+  group invite) maps `i` to its stored `chat_actions`, as `send_chat_action` does today. An app row maps it to that
+  row's own verbs (Join, Not now, Pay…). Group invites move to the new event, and `send_chat_action` stays for AI
+  turns only.
+- **App rows** (ND004 as proposed: cards made from what each side keeps):
+  - The transcript takes a body plus a `TranscriptRowDress` that marks the row as `app_row`. An app row gets no
+    message menu, no reactions, no send mark and no "Via" line.
+  - The answered line ("You joined Tom's node") is a plain `TranscriptSystemLine` under the same row id.
+  - Present places the rows by time. The view needs no ordering of its own.
+- **If Hongwei keeps the stored message**, these view types don't change; only present fills them from a message.
+
+### 5.5 Me's badge
+
+`SettingsSectionRow` gets `int badge = 0`, drawn as the red count, the same as Chats' unread count. Present sets it
+on the `nodes` row from what the app holds (ND001's note).
+
+### 5.6 What goes
+
+- **`NodeRelaysModel`:** its rows, invites and pay hooks move to `NodesModel` and `NodePageModel`. The delivery
+  choice moves into `MyRelaysModel`, since it stays in Advanced.
+- **`RelayPaymentModel`:** it splits into `NodePriceModel` and `PayPageModel`, and the panel-at-a-time state goes.
+- **The node blocks of `settings_section_advanced_relays.rml`:** Your nodes, Relay invites, and the two panels.
+- **`TranscriptGroupCard`:** replaced by `TranscriptActionCard`. Its markup class `chat-group-invite` becomes
+  `chat-action-card`, with a glyph modifier.
+
+### 5.7 Tests the seam brings
+
+- **Partials:** the terms partial is the same markup on its three pages. A layout test includes each page and finds
+  the same block.
+- **Keys:** a node action routes by key after the list re-reads in a new order.
+- **Pay from everywhere:** Nodes, a node page and a chat card each reach `OpenPay` with the same key, and the page
+  shows one request.
+- **Cards:** the action card draws title, body, status line and actions for both sides. A group invite still accepts
+  through it. An app row has no message menu.
+- **Gating:** a linked device's node page shows no change buttons (`read_only`), and a friend's page never shows
+  owner sections.
 
 ## 6. Other repos
 

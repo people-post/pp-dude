@@ -52,6 +52,10 @@ stored as messages:
 | Payment: amount, **Pay…**, state | friend | `NodeRelayPayQuote` / `NodeRelayPayStatus` |
 | "Payment seen · yours until …", "Paid time ends in 3 days" + **Pay…**, "Tom's node stops on …" | friend | the last pay status read, the offers answer's end notice |
 
+One fact the app keeps for them, on the device: the answer to an invite (relay, Join or Not now, when), since the
+pending record goes once answered and the line under the card must stay. The cards are the device's:
+a linked or restored device shows them only when it holds the same records, as earlier chats do not move either.
+
 **Why:** the invite already reaches the friend: the owner's app sends it again each day until the friend's app says it
 kept it (`relay_invite_ack`), so the control lane's 61-minute window delays an offline friend's invite, it does not lose
 it. A stored message would add a wire kind, a time of sending both kinds, a dedupe and a pp-cpp-comms release, to show
@@ -93,13 +97,12 @@ date (already read from the offers answer).
 
 ## ND008 — The seam is agreed before the screens
 
-**Status:** Proposed (2026-12-21)
+**Status:** Accepted (2026-12-21); the types in DESIGN § 5
 
 `src/present/` keeps the facts, the rules and every word of state (`NodeRelayFactsFor`, `RelayPayViewFor`, the pay and
 offer rules); the view types take those, never an engine type, and one wording feeds the list row, the node pages, the
 chat cards and the Pay page. Engine calls block, so present runs them on a worker and pages read again on open and on
 `SetOnOurRelaysChanged`. The view types (a node row shared by the list and both node pages, one terms view, one action
-card for the chat cards with the group invite moved onto it, the Pay page's one entry) are proposed by the view and
-recorded in [DESIGN § 5](DESIGN.md#5-the-seam) once agreed, before nd1 is written.
+card for the chat cards with the group invite moved onto it, the Pay page's one entry) are the view's, recorded in [DESIGN § 5](DESIGN.md#5-the-seam-nd008), agreed before nd1 is written.
 
 **Why:** the screens will be rearranged again; behaviour that lives in one place under them does not move when they do.
