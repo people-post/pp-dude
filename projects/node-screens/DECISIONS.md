@@ -53,8 +53,10 @@ reached" card is: a payment card (amount, **Pay…**, state, updated in place), 
 finds it.
 
 The control-lane `relay_invite` and its ack and daily re-send go: no one uses node invites yet (Hongwei, 2026-12-21),
-so nothing is sent both ways and released apps are not kept in step for this feature. Whether the end and revoke
-notices stay on the control lane is pp-cpp-comms' choice.
+so nothing is sent both ways and released apps are not kept in step for this feature. The invite's renewal, end and
+revoke travel the same way, as hidden system messages in the direct chat (as group membership events do): a renewal
+refreshes the friend's record without a line; an end or a revoke drops it and marks the invite's message ended. The
+revoke to our own node is unchanged.
 
 **Why:** the group invite already does all of it: delivery to an offline friend, a card in both chats, the answer kept
 with the history. Every row in a chat stays a message, so the chat needs no rows of another kind and the app keeps no
