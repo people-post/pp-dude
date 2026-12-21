@@ -48,7 +48,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
-#include <thread>
 #include <SDL3/SDL.h>
 
 #include <filesystem>
@@ -865,6 +864,12 @@ bool SettingsController::RefreshAiLooksIfChanged() {
 
 void SettingsController::Tick() {
   RefreshAiLooksIfChanged();
+  if (choice_pop_at_ms_ != 0 && NowMs() >= choice_pop_at_ms_) {
+    choice_pop_at_ms_ = 0;
+    if (screen().security_page == "choice") {
+      OnCloseSecurityPage();
+    }
+  }
   if (debounce_deadline_ms_ == 0 || dirty_sections_.empty()) {
     return;
   }
@@ -1423,7 +1428,7 @@ void SettingsController::ShowChoice(const MenuAnchor at, const std::string& kind
   }
   // Phones (Kenneth 2026-11-04): a page pushed over the section, one row per value, the current one checked.
   log().info << "OpenChoicePage " << kind;
-  ++choice_pop_generation_;
+  choice_pop_at_ms_ = 0;
   screen().choice_page.Open(kind, title, foot, help_topic, std::move(options), std::move(apply));
   screen().security_page = "choice";
   screen().security_page_title = title.c_str();
@@ -1449,19 +1454,21 @@ void SettingsController::OnPickChoice(const std::string& id) {
   }
   // The value is applied (and its row's label updated) by now; the check shows on the picked row, then the page goes.
   model_.Dirty("choice_options");
-  const uint64_t generation = ++choice_pop_generation_;
-  // A short beat so the check is seen landing; a thread, so the wait also ends while nothing else wakes the loop.
-  // The beat can outlive this controller (the app's teardown, a test's fixture): `alive` is read on the UI thread,
-  // where this controller is destroyed, before `this` is touched. The generation alone cannot tell: a new controller
-  // at the same address counts its own generations, and one of them can match.
-  std::thread([this, alive = alive_, generation]() {
-    std::this_thread::sleep_for(std::chrono::milliseconds(SettingsChoicePage::kPopDelayMs));
-    AppRuntime::PostUI([this, alive, generation]() {
-      if (*alive && generation == choice_pop_generation_ && screen().security_page == "choice") {
-        OnCloseSecurityPage();
-      }
-    });
-  }).detach();
+  // A short beat so the check is seen landing, then Tick takes the page back. The loop's idle wait wakes for it
+  // (MsUntilTick); no thread, so nothing outlives this controller or the process.
+  choice_pop_at_ms_ = NowMs() + SettingsChoicePage::kPopDelayMs;
+}
+
+uint64_t SettingsController::NowMs() const {
+  return clock_for_test_ ? clock_for_test_() : SDL_GetTicks();
+}
+
+std::optional<int64_t> SettingsController::MsUntilTick() const {
+  if (choice_pop_at_ms_ == 0) {
+    return std::nullopt;
+  }
+  const uint64_t now = NowMs();
+  return now >= choice_pop_at_ms_ ? 0 : static_cast<int64_t>(choice_pop_at_ms_ - now);
 }
 
 void SettingsController::OnChooseTheme(const MenuAnchor at) {

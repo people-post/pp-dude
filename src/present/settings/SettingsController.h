@@ -160,6 +160,11 @@ public:
   bool ShowsRecoveryPhrase() const { return ShowsSecuritySection() && security_actions_.RecoveryPhraseShown(); }
   void OnShellLayoutSynced();
   void Tick();
+  /**
+   * How long until Tick has timed work (the picked choice page going back), for the loop's idle wake; empty = none.
+   * Tick runs on the Me tab only, so the app asks this there only.
+   */
+  std::optional<int64_t> MsUntilTick() const;
   /** The looks in use changed since the look buttons were made (a pack applied or dropped): made again, true. */
   bool RefreshAiLooksIfChanged();
   /** The look buttons and the lit one now (tests). */
@@ -213,6 +218,8 @@ public:
   /** Test seam: what the Service chooser does for a picked row id (a public forwarder; tests must not widen access with `#define private public`, which breaks the MSVC link). */
   void ChooseBackendForTest(const std::string& id) { ApplyBackendChoice(id); }
   /** Test seam: replaces the platform's quit (`can_quit` false = the platform has none: a "reopen the app" note instead). */
+  /** Test seam: the clock the choice page's beat runs on (milliseconds; default SDL_GetTicks). */
+  void SetClockForTest(std::function<uint64_t()> now_ms) { clock_for_test_ = std::move(now_ms); }
   void SetQuitForTest(bool can_quit, std::function<void()> quit) {
     quit_override_ = QuitOverride{can_quit, std::move(quit)};
   }
@@ -358,6 +365,8 @@ private:
   void MaybeShowSaveToast(const std::string& section_id);
   void ReportFailure(const Error& err) override;
   void ReportFailure(const std::string& technical_message);
+  /** The choice page's clock: SDL_GetTicks, or the test's. */
+  uint64_t NowMs() const;
   /** Sends a settings "?" question to PP 客服: the half-screen panel on phones, the support chat on the desktop. */
   void AskSupportAbout(const std::string& question);
   void DirtyAll(bool include_profile_nickname = true);
@@ -410,8 +419,9 @@ private:
   std::unordered_map<std::string, SettingsSectionHandler*> section_handlers_by_id_;
   /** Five quick taps on Help's version row toggle the advanced flag. */
   VersionTapCounter version_taps_;
-  /** Each pick schedules the page's way back; an older schedule finding a newer pick (or another page) does nothing. */
-  uint64_t choice_pop_generation_ = 0;
+  /** When a pick's choice page goes back (NowMs; 0 = none): Tick does it then. A choice page opening clears it. */
+  uint64_t choice_pop_at_ms_ = 0;
+  std::function<uint64_t()> clock_for_test_;
   /** Me → AI assistant (phones): the AI dot's stored look pref, saved back as it is with the switch and the size. */
   std::string ai_dot_look_pref_ = "auto";
   uint64_t ai_look_generation_ = UINT64_MAX; ///< ActiveMascotPackGeneration when the look buttons were made (none yet)

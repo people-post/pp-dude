@@ -870,6 +870,55 @@ TEST_F(SettingsRealViewTest, PickingAnotherServiceAsksToConfirmThenSavesAndQuits
   ResetActiveBackendForTest();
 }
 
+// A picked row's check shows for a short beat, then the page goes back: on the settings Tick once the beat is over, with
+// the loop's idle wake asked for it (MsUntilTick). No thread waits for it, so nothing outlives the controller or the
+// process (a detached sleeper used to post after the test program's exit had freed the logger).
+TEST_F(SettingsRealViewTest, APickedChoiceGoesBackOnTheTickAfterItsBeat) {
+  ResetActiveBackendForTest();
+  LatchActiveBackend(BackendEnv::Prod);
+  const std::string running = BackendEnvName(ActiveBackend());
+  host().UiState().backend_prod_available = BackendAvailable(BackendEnv::Prod);
+  host().UiState().backend_staging_available = BackendAvailable(BackendEnv::Staging);
+  host().UiState().backend_dev_available = BackendAvailable(BackendEnv::Dev);
+  host().PushToView(false);
+  uint64_t now_ms = 10'000;
+  settings.SetClockForTest([&now_ms]() { return now_ms; });
+
+  RealClick(ClickTarget("", "on_choose_backend()"));
+  ASSERT_EQ(Text("sp"), "choice");
+  EXPECT_FALSE(settings.MsUntilTick()) << "nothing timed before a pick";
+  ui::ElementList found;
+  real->QuerySelectorAll(found, "#settings-subpage-view .settings-choice-option");
+  const std::vector<SettingsChoicePage::Option> options = settings.BackendChoiceOptions();
+  ui::Element* row = nullptr;
+  size_t index = 0;
+  for (ui::Element* candidate : found) {
+    if (candidate->GetNumChildren() == 0) {
+      continue;
+    }
+    if (index < options.size() && options[index].id == running) {
+      row = candidate;
+    }
+    ++index;
+  }
+  ASSERT_NE(row, nullptr);
+  RealClick(row); // the running service: nothing changes, and the page still goes back
+
+  ASSERT_EQ(settings.MsUntilTick(), std::optional<int64_t>(SettingsChoicePage::kPopDelayMs));
+  now_ms += SettingsChoicePage::kPopDelayMs - 1;
+  EXPECT_EQ(settings.MsUntilTick(), std::optional<int64_t>(1));
+  settings.Tick();
+  context->Update();
+  EXPECT_EQ(Text("sp"), "choice") << "the check is still showing";
+
+  now_ms += 1;
+  EXPECT_EQ(settings.MsUntilTick(), std::optional<int64_t>(0));
+  settings.Tick();
+  EXPECT_TRUE(RunUntil([this]() { return Text("sp") != "choice"; }));
+  EXPECT_FALSE(settings.MsUntilTick()) << "done: the loop is not woken for it again";
+  ResetActiveBackendForTest();
+}
+
 // No quit on this platform: the confirmed switch is saved, an OK note says to reopen, and a banner stays until the saved
 // service is the running one again.
 TEST_F(SettingsRealViewTest, WithoutAQuitAConfirmedSwitchSaysToReopenAndPinsABanner) {
