@@ -12,6 +12,14 @@ namespace pp::messaging {
 class ConversationsFacade;
 }
 
+namespace pp::dude::present {
+class NodesController;
+}
+
+namespace pp::dude::view {
+struct NodeModels;
+}
+
 namespace pbr {
 
 using pp::messaging::ConversationsFacade;
@@ -47,5 +55,15 @@ std::function<void(std::function<void()> changed)> WatchRelayChanges(Conversatio
 pp::dude::present::NodesCommands NodesCommandsFor(ConversationsFacade& facade,
                                                   std::shared_ptr<RelayChangeWatchers> watchers,
                                                   std::function<Roe<std::string>(const std::string& text)> claim);
+
+/**
+ * The node screens' models (UI's, view/nodes): what the person does on them goes to the controller `nodes` gives at
+ * that moment (none, before it is made or after a reset: nothing happens). Made before the settings model binds them.
+ */
+std::unique_ptr<pp::dude::view::NodeModels> NodeModelsFor(std::function<pp::dude::present::NodesController*()> nodes);
+
+/** Where the node screens' controller shows what it made: `models`, and Me's badge on the Nodes row. */
+pp::dude::present::NodesViewPorts NodesViewPortsFor(pp::dude::view::NodeModels& models,
+                                                    std::function<void(int count)> badge);
 
 } // namespace pbr

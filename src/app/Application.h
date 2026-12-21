@@ -65,6 +65,7 @@ class PinGateController;
 
 namespace pp::dude::view {
 class EmojiPicker;
+struct NodeModels;
 } // namespace pp::dude::view
 
 namespace pp::dude::present {
@@ -313,6 +314,8 @@ private:
   std::function<Roe<std::string>(const std::string& text)> node_claim_;
   /** Me → Nodes and the node pages (projects/node-screens); made with the shell's presenters. */
   std::unique_ptr<NodesController> nodes_;
+  /** Their models (view/nodes), made once and bound into the settings model; their actions go to nodes_. */
+  std::unique_ptr<pp::dude::view::NodeModels> node_models_;
   std::unique_ptr<ContactsController> contacts_;
   std::unique_ptr<QrScanController> qr_scan_;
   std::unique_ptr<AvatarCropController> avatar_crop_;

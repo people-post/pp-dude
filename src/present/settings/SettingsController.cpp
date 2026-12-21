@@ -675,11 +675,11 @@ void SettingsController::ReloadFromDisk() {
   SyncBindingsFromSession();
 }
 
-bool SettingsController::RegisterModel(ui::Context* context) {
+bool SettingsController::RegisterModel(ui::Context* context, std::function<void(ui::DataModelConstructor&)> bind_more) {
   bindings().show_backend_switch = BackendSwitchVisible(kUiDemoBuild);
   bindings().stay_connected_available = CurrentViewPlatform() == ViewPlatform::Android;
   bindings().dev_tools_available = kDevToolsBuild;
-  return model_.RegisterModel(context, [this](ui::DataModelConstructor& ctor) {
+  return model_.RegisterModel(context, [this, bind_more = std::move(bind_more)](ui::DataModelConstructor& ctor) {
     cas_library_.model().Bind(ctor);
     profile_actions_.Bind(ctor);
     security_actions_.Bind(ctor);
@@ -689,6 +689,9 @@ bool SettingsController::RegisterModel(ui::Context* context) {
     my_relays_.payment_model().Bind(ctor);
     licences_.model().Bind(ctor);
     storage_manager_.Bind(ctor);
+    if (bind_more) {
+      bind_more(ctor);
+    }
   });
 }
 

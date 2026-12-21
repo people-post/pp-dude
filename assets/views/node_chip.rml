@@ -1,0 +1,7 @@
+<!-- A chip in its tone (under the alias `chip_of`: a NodeRow or NodePerson's `chip` and `tone`); "" draws nothing. -->
+<span class="node-chip" data-if="chip_of.chip != ''"
+      data-class-tone-ok="chip_of.tone == 'ok'"
+      data-class-tone-pending="chip_of.tone == 'pending'"
+      data-class-tone-attention="chip_of.tone == 'attention'"
+      data-class-tone-problem="chip_of.tone == 'problem'"
+      data-class-tone-quiet="chip_of.tone == 'quiet'">{{chip_of.chip}}</span>

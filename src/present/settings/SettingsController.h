@@ -39,7 +39,8 @@
 
 namespace ui {
 class Context;
-}
+class DataModelConstructor;
+} // namespace ui
 
 namespace pp::dude::present {
 
@@ -127,7 +128,11 @@ public:
   void BindPinPrompt(PinPromptPorts ports);
   SettingsCommands& Commands();
   const SettingsCommands& Commands() const;
-  bool RegisterModel(ui::Context* context);
+  /**
+   * The settings model in `context`. `bind_more`: models others own whose views live in it too (the node screens',
+   * UI's NodeModels), bound with its own parts.
+   */
+  bool RegisterModel(ui::Context* context, std::function<void(ui::DataModelConstructor&)> bind_more = {});
   /**
    * Me shown. `keep_place`: on phones the tab kept its stack (projects/nav-stacks NV002), so the section and page open
    * when it was left show again; otherwise it starts at the Settings home. Values are read again either way.

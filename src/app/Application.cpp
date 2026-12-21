@@ -115,6 +115,7 @@
 #include "present/settings/NodeClaim.h"
 #include "app/NodesWiring.h"
 #include "present/nodes/NodesController.h"
+#include "view/nodes/NodeModels.h"
 #include "present/settings/NodeRelays.h"
 #include "present/settings/OwnDevices.h"
 #include "present/settings/RelayPayment.h"
@@ -2231,11 +2232,14 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   settings_->BindShowMyQr([this]() { contacts_->OpenMyQr(); });
   settings_->BindOpenHomeEdit([this]() { chat_->OpenHomeEdit(); });
   // Me → Nodes (node-screens): the count on its row from what Nodes read; the views are UI's models (BindView).
+  if (!node_models_) {
+    node_models_ = NodeModelsFor([this]() { return nodes_.get(); });
+  }
   nodes_.reset();
   nodes_ = std::make_unique<NodesController>(
       NodesCommandsFor(facade, relay_watchers_, node_claim_),
       NodesAppPortsFor(shell_navigation, shared_feedback, facade, *people_picker_, *qr_scan_, *contacts_),
-      NodesViewPorts{.badge = [this](const int count) { settings_->SetSectionBadge("nodes", count); }});
+      NodesViewPortsFor(*node_models_, [this](const int count) { settings_->SetSectionBadge("nodes", count); }));
   settings_->BindNodes([this]() { nodes_->Refresh(); }, [this](const std::string& text) { nodes_->OpenAdd(text); });
   chat_->BindOpenSettingsSection([this](const std::string& section_id) { settings_->OpenSection(section_id); });
   // B216: the chats list's reconnect row and alert register through Me → Profile's action; a registration the user
@@ -3276,7 +3280,11 @@ void Application::WireAgentAndConfig() {
 }
 
 bool Application::MountPresenters(ui::Context* context) {
-  if (!settings_->RegisterModel(context)) {
+  if (!settings_->RegisterModel(context, [this](ui::DataModelConstructor& ctor) {
+        if (node_models_) {
+          node_models_->Bind(ctor);
+        }
+      })) {
     log().error << "SettingsController RegisterModel failed";
     return false;
   }

@@ -22,6 +22,10 @@ x-secure-focus	#30b0c799	#40c8e099	extra: the message field's border while typin
 success	#34c759	#30d158	§2.3
 success-tint	#34c7591f	#30d1582e	the transfer page's "code copied" box: pale green fill
 danger	#ff3b30	#ff453a	§2.3
+danger-tint	#ff3b301f	#ff453a2e	the node screens' Problem chip fill (StatusTone)
+warning	#ff9500	#ff9f0a	§2.3 orange: the node screens' Attention tone (asked to act)
+warning-tint	#ff95001f	#ff9f0a2e	the node screens' Attention chip fill
+gray-tint	#8e8e931f	#8e8e932e	the node screens' Quiet chip fill
 warn	#ff9500	#ff9f0a	§2.3
 warn-tint	#fff4e0	#2e2210	the Advanced page banner: pale amber
 warn-line	#ff950040	#ff9f0a4d	the Advanced page banner edges

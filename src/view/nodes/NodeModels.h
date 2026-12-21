@@ -1,0 +1,179 @@
+#pragma once
+
+#include "view/nodes/NodeViews.h"
+
+#include <functional>
+#include <string>
+
+namespace ui {
+class DataModelConstructor;
+}
+
+namespace pp::dude::view {
+
+/*
+ * The node screens' models (pp-dude projects/node-screens DESIGN § 5): one per page, each showing one of NodeViews.h's
+ * structs as it comes and giving back what the person did, by key. They bind into the settings model, where the Nodes
+ * section lives and the node pages are pushed. Their owner fills them; UI thread.
+ */
+
+/** What the Nodes section lets the person do. */
+struct NodesActions {
+  /** A row tapped: its node page (a relay key). */
+  std::function<void(const std::string& key)> open;
+  /** Add a node… */
+  std::function<void()> add;
+};
+
+/** Me → Nodes: `nodes` (NodesShown); events `open_node(key)`, `add_node()`. */
+class NodesModel {
+public:
+  explicit NodesModel(NodesActions actions);
+
+  void Bind(ui::DataModelConstructor& ctor);
+  void Show(NodesShown shown);
+  const NodesShown& shown() const { return shown_; }
+
+private:
+  NodesActions actions_;
+  NodesShown shown_;
+};
+
+/** What a node page lets the person do; the page knows its node, so most actions take nothing. */
+struct NodePageActions {
+  /** A person on the page: open the chat with them, or end their invites to our nodes. */
+  std::function<void(const std::string& account)> message;
+  std::function<void(const std::string& account)> remove_person;
+  // Ours.
+  std::function<void()> invite;
+  std::function<void()> change_price;
+  std::function<void()> share;
+  std::function<void()> set_end;
+  std::function<void()> remove;
+  // A friend's.
+  /** The waiting invite: Join (true) or Not now (false). */
+  std::function<void(bool join)> answer;
+  std::function<void()> pay;
+  std::function<void()> leave;
+};
+
+/**
+ * A node page (`node_page`): `node_page` (NodePageShown), `node_page_busy`; events `node_message(account)`,
+ * `node_remove_person(account)`, `node_invite()`, `node_change_price()`, `node_share()`, `node_set_end()`,
+ * `node_remove()`, `node_join()`, `node_not_now()`, `node_pay()`, `node_leave()`. Nothing runs while busy or read only.
+ */
+class NodePageModel {
+public:
+  explicit NodePageModel(NodePageActions actions);
+
+  void Bind(ui::DataModelConstructor& ctor);
+  void Show(NodePageShown shown);
+  /** A change is under way: the buttons wait. */
+  void SetBusy(bool busy);
+  const NodePageShown& shown() const { return shown_; }
+
+private:
+  /** Runs `action` unless the page waits or only shows. */
+  template <typename F>
+  void Run(F&& action);
+
+  NodePageActions actions_;
+  NodePageShown shown_;
+  bool busy_ = false;
+};
+
+/** What Add a node… lets the person do. */
+struct NodeAddActions {
+  /** Add with what the field holds (a node link or a claim code). */
+  std::function<void(const std::string& draft)> submit;
+  std::function<void()> scan;
+  /** Done on a node of ours: on to its price, or to the first invite. */
+  std::function<void()> price;
+  std::function<void()> invite;
+};
+
+/**
+ * Add a node… (`node_add`): `node_add` (NodeAddShown; `node_add.draft` is the field's text, two way); events
+ * `node_add_submit()`, `node_add_scan()`, `node_add_price()`, `node_add_invite()`.
+ */
+class NodeAddModel {
+public:
+  explicit NodeAddModel(NodeAddActions actions);
+
+  void Bind(ui::DataModelConstructor& ctor);
+  void Show(NodeAddShown shown);
+  const NodeAddShown& shown() const { return shown_; }
+
+private:
+  NodeAddActions actions_;
+  NodeAddShown shown_;
+};
+
+/** The three price fields as the person left them. */
+struct NodePriceDraft {
+  std::string price;
+  std::string network;
+  std::string account;
+};
+
+/** What the price page lets the person do. */
+struct NodePriceActions {
+  /** Show the fields back before they are signed. */
+  std::function<void(const NodePriceDraft& draft)> review;
+  /** Sign what was reviewed and send it to the node. */
+  std::function<void()> sign;
+  /** Back to the fields from the review. */
+  std::function<void()> edit;
+};
+
+/**
+ * The owner's price page (`node_price`): `node_price` (NodePriceShown; price, network and account two way); events
+ * `node_price_review()`, `node_price_sign()`, `node_price_edit()`. Nothing runs while busy.
+ */
+class NodePriceModel {
+public:
+  explicit NodePriceModel(NodePriceActions actions);
+
+  void Bind(ui::DataModelConstructor& ctor);
+  void Show(NodePriceShown shown);
+  const NodePriceShown& shown() const { return shown_; }
+
+private:
+  NodePriceActions actions_;
+  NodePriceShown shown_;
+};
+
+/** What the Pay page lets the person do. */
+struct PayPageActions {
+  /** Copy the request text, to paste into a wallet. */
+  std::function<void()> copy;
+  /** Hand the payment link to the wallet (ND006), which only prefills. */
+  std::function<void()> open_wallet;
+};
+
+/** Pay (`node_pay`): `node_pay` (PayRequestView); events `node_pay_copy()`, `node_pay_open_wallet()`. */
+class PayPageModel {
+public:
+  explicit PayPageModel(PayPageActions actions);
+
+  void Bind(ui::DataModelConstructor& ctor);
+  void Show(PayRequestView shown);
+  const PayRequestView& shown() const { return shown_; }
+
+private:
+  PayPageActions actions_;
+  PayRequestView shown_;
+};
+
+/** The node screens' models together: Bind registers their shared types once, then each model's fields. */
+struct NodeModels {
+  NodesModel nodes;
+  NodePageModel page;
+  NodeAddModel add;
+  NodePriceModel price;
+  PayPageModel pay;
+
+  void Bind(ui::DataModelConstructor& ctor);
+};
+
+} // namespace pp::dude::view

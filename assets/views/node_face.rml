@@ -1,0 +1,19 @@
+<!-- A node row's or a person's face (NodeFace, under the alias `face`): our node's glyph, a photo, or the letter on its
+     tone; the node mark as on chats and contacts. -->
+<span class="avatar-mark-host node-face">
+  <span class="node-face-frame"
+        data-class-node-face-frame--glyph="face.node_glyph"
+        data-class-avatar-tone-0="!face.node_glyph && face.photo == '' && face.tone == 0"
+        data-class-avatar-tone-1="!face.node_glyph && face.photo == '' && face.tone == 1"
+        data-class-avatar-tone-2="!face.node_glyph && face.photo == '' && face.tone == 2"
+        data-class-avatar-tone-3="!face.node_glyph && face.photo == '' && face.tone == 3"
+        data-class-avatar-tone-4="!face.node_glyph && face.photo == '' && face.tone == 4"
+        data-class-avatar-tone-5="!face.node_glyph && face.photo == '' && face.tone == 5"
+        data-class-avatar-tone-6="!face.node_glyph && face.photo == '' && face.tone == 6"
+        data-class-avatar-tone-7="!face.node_glyph && face.photo == '' && face.tone == 7">
+    <svg class="node-face-glyph" data-if="face.node_glyph" src="../icons/v2/server-fill.svg" width="18" height="18"></svg>
+    <img class="node-face-photo" data-if="!face.node_glyph && face.photo != ''" data-attr-src="face.photo"/>
+    <p class="avatar-letter node-face-letter" data-if="!face.node_glyph && face.photo == ''">{{face.letter}}</p>
+  </span>
+  <span class="node-mark" data-if="face.mark"><svg src="../icons/v2/server-fill.svg" width="8" height="8"></svg></span>
+</span>

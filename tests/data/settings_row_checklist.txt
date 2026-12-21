@@ -581,3 +581,22 @@ data-event-click="set_relay_delivery('all')"	1	-	advanced_relays	security_page =
 {{i18n:settings.node_relays.claiming}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && my_relays_can_add;;my_relay_adding;;my_relays_claiming	advanced_relays	
 {{i18n:settings.node_relays.delivery.first}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && node_relays_shown;;!node_relays_can_change_delivery;;node_relays_delivery == 'first'	advanced_relays	
 {{i18n:settings.node_relays.delivery.all}}	1	-	advanced_relays	security_page == 'relays';;my_relays_shown && node_relays_shown;;!node_relays_can_change_delivery;;node_relays_delivery == 'all'	advanced_relays	
+# Me → Nodes (node-screens ND001): a new page, its rows new.
+data-event-click="add_node()"	1	-	nodes	nodes.shown;;nodes.can_add	nodes	
+data-event-click="open_node(row.key)"	1	-	nodes	nodes.shown;;nodes.mine.size > 0	nodes	
+data-event-click="open_node(row.key)"	1	-	nodes	nodes.shown;;nodes.used.size > 0	nodes	
+{{chip_of.chip}}	1	-	nodes	nodes.shown;;nodes.mine.size > 0;;chip_of.chip != ''	nodes	
+{{chip_of.chip}}	1	-	nodes	nodes.shown;;nodes.used.size > 0;;chip_of.chip != ''	nodes	
+{{face.letter}}	1	-	nodes	nodes.shown;;nodes.mine.size > 0;;!face.node_glyph && face.photo == ''	nodes	
+{{face.letter}}	1	-	nodes	nodes.shown;;nodes.used.size > 0;;!face.node_glyph && face.photo == ''	nodes	
+{{i18n:nodes.list.add}}	1	-	nodes	nodes.shown;;nodes.can_add	nodes	
+{{i18n:nodes.list.empty}}	1	-	nodes	nodes.shown;;nodes.mine.size == 0 && nodes.used.size == 0	nodes	
+{{i18n:nodes.list.foot}}	1	-	nodes	nodes.shown	nodes	
+{{i18n:nodes.list.mine}}	1	-	nodes	nodes.shown;;nodes.mine.size > 0	nodes	
+{{i18n:nodes.list.reading}}	1	-	nodes	!nodes.shown	nodes	
+{{i18n:nodes.list.used}}	1	-	nodes	nodes.shown;;nodes.used.size > 0	nodes	
+{{nodes.note}}	1	-	nodes	nodes.shown;;nodes.note != ''	nodes	
+{{row.title}}	1	-	nodes	nodes.shown;;nodes.mine.size > 0	nodes	
+{{row.title}}	1	-	nodes	nodes.shown;;nodes.used.size > 0	nodes	
+{{tone_line.line}}	1	-	nodes	nodes.shown;;nodes.mine.size > 0;;tone_line.line != ''	nodes	
+{{tone_line.line}}	1	-	nodes	nodes.shown;;nodes.used.size > 0;;tone_line.line != ''	nodes	

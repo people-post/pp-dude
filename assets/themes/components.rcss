@@ -11022,6 +11022,70 @@ input.checkbox {
   height: 8dp;
 }
 
+/* The node screens (node-screens ND008): a node or person row's face, its state line with a dot in the tone, a chip.
+   The tones' colours are colors-*.rcss's `tone-*`. */
+.node-row {
+  align-items: center;
+}
+
+.node-face {
+  margin-right: 12dp;
+}
+
+.node-face-frame {
+  width: 32dp;
+  height: 32dp;
+  border-radius: 16dp;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.node-face-photo {
+  width: 32dp;
+  height: 32dp;
+}
+
+.node-line {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.node-dot {
+  width: 8dp;
+  height: 8dp;
+  border-radius: 4dp;
+  margin-right: 6dp;
+  flex-shrink: 0;
+}
+
+.node-chip {
+  flex-shrink: 0;
+  margin-left: 8dp;
+  padding: 2dp 8dp;
+  border-radius: 10dp;
+  font-size: 13dp;
+  line-height: 16dp;
+}
+
+/* Pay: the amount large; the request's long text breaks anywhere. */
+.node-pay-amount {
+  font-size: 22dp;
+  font-weight: bold;
+}
+
+.node-pay-request {
+  word-break: break-all;
+}
+
+.node-answer {
+  justify-content: flex-end;
+  gap: 8dp;
+  padding: 8dp 16dp;
+}
+
 /* The header's avatar sits in a 2dp tap margin: the mark keeps the same place on the avatar. */
 .chat-header-avatar-hit .node-mark {
   right: 0;

@@ -5694,4 +5694,73 @@ input.checkbox:checked {
   color: #000000;
 }
 
+/* The node screens' tones (StatusTone, node-screens ND008): words, a row's dot, a chip's fill. */
+.tone-ok {
+  color: #34c759;
+}
+
+.tone-pending {
+  color: #007aff;
+}
+
+.tone-attention {
+  color: #ff9500;
+}
+
+.tone-problem {
+  color: #ff3b30;
+}
+
+.tone-quiet {
+  color: #8e8e93;
+}
+
+.node-dot.tone-ok {
+  background-color: #34c759;
+}
+
+.node-dot.tone-pending {
+  background-color: #007aff;
+}
+
+.node-dot.tone-attention {
+  background-color: #ff9500;
+}
+
+.node-dot.tone-problem {
+  background-color: #ff3b30;
+}
+
+.node-dot.tone-quiet {
+  background-color: #8e8e93;
+}
+
+.node-chip.tone-ok {
+  background-color: #34c7591f;
+}
+
+.node-chip.tone-pending {
+  background-color: #007aff1f;
+}
+
+.node-chip.tone-attention {
+  background-color: #ff95001f;
+}
+
+.node-chip.tone-problem {
+  background-color: #ff3b301f;
+}
+
+.node-chip.tone-quiet {
+  background-color: #8e8e931f;
+}
+
+.node-face-frame--glyph {
+  background-color: #007aff1f;
+}
+
+.node-face-glyph {
+  image-color: #007aff;
+}
+
 }

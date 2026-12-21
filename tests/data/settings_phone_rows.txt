@@ -380,6 +380,16 @@ settings_section_help	{{i18n:settings.about.build}}
 settings_section_help	{{app_build}}
 settings_section_help	{{i18n:settings.about.tester_build}}
 settings_section_help	{{tester_build_number}}
+settings_section_nodes	{{i18n:nodes.list.reading}}
+settings_section_nodes	data-event-click="open_node(row.key)"
+settings_section_nodes	{{include:node_row}}
+settings_section_nodes	data-event-click="open_node(row.key)"
+settings_section_nodes	{{include:node_row}}
+settings_section_nodes	{{i18n:nodes.list.empty}}
+settings_section_nodes	data-event-click="add_node()"
+settings_section_nodes	{{i18n:nodes.list.add}}
+settings_section_nodes	{{nodes.note}}
+settings_section_nodes	{{i18n:nodes.list.foot}}
 settings_section_notifications	{{i18n:settings.notifications}}
 settings_section_notifications	data-class-settings-switch--on="show_notifications == 'on'"
 settings_section_notifications	data-event-click="toggle_show_notifications()"
