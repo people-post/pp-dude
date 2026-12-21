@@ -1,0 +1,9 @@
+# Node screens — current state
+
+2026-12-21: design proposed; ND001, ND003 and ND005–ND007 agreed by Hongwei; ND004 proposed as an amendment of his
+decision on the chat cards; ND002 and ND008 proposed. Nothing built. Under it: own-node-screens on1–on5 (the calls, the claim, the operator key,
+the message sign, the plain layout on My relays).
+
+Next: nd0, the view types at the seam.
+
+Open, carried over from own-node-screens: a restored device lists none of the owner's nodes.

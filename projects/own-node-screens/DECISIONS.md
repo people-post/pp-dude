@@ -4,7 +4,7 @@ Ids `ON…`. Status per entry; a later entry amends or supersedes an earlier one
 
 ## ON001 — Nodes live on My relays
 
-**Status:** Accepted (Hongwei, 2026-12-15)
+**Status:** Accepted (Hongwei, 2026-12-15). Superseded by [node-screens ND001](../node-screens/DECISIONS.md#nd001--nodes-leave-advanced) (2026-12-21): nodes leave Advanced for Me → Nodes.
 
 A person's node, a friend's node and the invites to nodes are sections of Me → My relays, after the https relays. The
 add field and its scan take a node's link as well as an https relay's.

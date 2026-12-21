@@ -46,6 +46,7 @@ One-line intent only. **Phase detail → each folder’s CURRENT_STATE.md.**
 | Project | Intent |
 |---------|--------|
 | [ai-centric-interface](ai-centric-interface/) | Intent taxonomy, agency, planner/tools |
+| [node-screens](node-screens/) | Nodes as a place of their own: Me → Nodes, a page per node, one add page, invites and payments in the 1:1 chat, one Pay page (ND001…; follows own-node-screens) |
 | [own-node-screens](own-node-screens/) | A person's own node: add it by link or QR, invite a friend and join, "via your node" on messages (first loop fl1) |
 | [in-app-reader](in-app-reader/) | Received files read in the app, not handed to another app: text, Markdown and PDF on the document page, pictures in a viewer (IR001…) |
 | [nav-stacks](nav-stacks/) | Phone navigation as iOS: one stack per tab, one bar per stack above its pages (NV001…) |
