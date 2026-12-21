@@ -18,8 +18,8 @@ struct NodeRelayInviteeFacts {
   /** Their name as this device shows it; empty: their Account ID is shown short. */
   std::string name;
   int64_t expires_at_ms = 0;
-  /** They kept the invite (`relay_invite_ack`). */
-  bool confirmed = false;
+  /** They joined: their answer to the invite is `accepted` (IssuedInvite::answer). */
+  bool joined = false;
 };
 
 /** What the page knows of one node relay (the app maps the hub's NodeRelays() and invites into it). */

@@ -41,6 +41,8 @@ struct NodesCommands {
   std::function<Roe<NodeRelayPayment>(const std::string& key, uint64_t periods)> pay;
   /** Our node's `pp-relay-v1:` link as text (Share node link). */
   std::function<Roe<std::string>(const std::string& key)> link_text;
+  /** Our node stops serving at `ends_at_ms` (Unix ms; 0 withdraws the date): its end notice, signed and given to it. */
+  std::function<Roe<RelayEndSetOutcome>(const std::string& key, int64_t ends_at_ms)> set_end;
   /**
    * Calls `changed` (any thread) when the list, an invite or a registration changes, in place of the one given before;
    * null: no more calls.
@@ -98,6 +100,7 @@ struct NodesViewPorts {
   std::function<void(const view::NodePageShown&)> page;
   std::function<void(const view::NodeAddShown&)> add;
   std::function<void(const view::NodePriceShown&)> price;
+  std::function<void(const view::NodeEndShown&)> end;
   std::function<void(const view::PayRequestView&)> pay;
   /** A call to a node is under way: the pages' buttons wait. */
   std::function<void(bool busy)> busy;

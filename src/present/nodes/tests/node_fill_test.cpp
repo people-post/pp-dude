@@ -37,7 +37,7 @@ NodeRelayFacts Ours(const uint8_t fill) {
       .ours = true,
       .registration = Registered(),
       .reach = NodeRelayFacts::Reach::Ok,
-      .invitees = {{.account_id = "bobaccountid", .name = "Bob", .expires_at_ms = kMarch1st2027, .confirmed = true},
+      .invitees = {{.account_id = "bobaccountid", .name = "Bob", .expires_at_ms = kMarch1st2027, .joined = true},
                    {.account_id = "carolaccountid", .expires_at_ms = kMarch1st2027}}};
 }
 
@@ -152,14 +152,14 @@ TEST(NodeFillTest, OurPageListsThePeopleAndOffersTheOwnersButtonsOnTheMainDevice
   EXPECT_EQ(page->head.key, key);
   ASSERT_EQ(page->people.size(), 2u);
   EXPECT_EQ(std::string(page->people[0].name.c_str()), "Bob");
-  EXPECT_EQ(std::string(page->people[0].line.c_str()), "Invited until 2027-03-01");
+  EXPECT_EQ(std::string(page->people[0].line.c_str()), "Joined · invite until 2027-03-01");
   EXPECT_EQ(page->people[0].account, "bobaccountid");
   EXPECT_EQ(std::string(page->people[1].name.c_str()), "carolacc") << "no name: the id short";
   EXPECT_EQ(page->people[1].tone, StatusTone::Pending);
   EXPECT_TRUE(page->people[1].can_remove);
   EXPECT_TRUE(page->can_invite && page->can_price && page->can_remove);
   EXPECT_FALSE(page->can_share) << "no link call in this build: nothing to share";
-  EXPECT_FALSE(page->can_end) << "the end date comes with the facade's end call (ND007)";
+  EXPECT_TRUE(page->can_end) << "the owner's, on the main device (ND007); the controller drops it without the call";
   EXPECT_TRUE(page->status.empty()) << "the status call is ND003";
   EXPECT_FALSE(page->read_only);
 
@@ -169,7 +169,7 @@ TEST(NodeFillTest, OurPageListsThePeopleAndOffersTheOwnersButtonsOnTheMainDevice
   EXPECT_TRUE(page->read_only);
   // The view gates each button on these flags alone (read_only adds only its note): a linked device changes nothing
   // but may still message the people and pay (ND005).
-  EXPECT_FALSE(page->can_invite || page->can_price || page->can_remove || page->people[0].can_remove);
+  EXPECT_FALSE(page->can_invite || page->can_price || page->can_end || page->can_remove || page->people[0].can_remove);
   EXPECT_TRUE(page->people[0].can_message);
 
   page = NodePageFor(facts, key, {.can_share_link = true}, kMarch1st2027 - kDay);

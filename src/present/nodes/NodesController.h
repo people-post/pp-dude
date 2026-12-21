@@ -1,6 +1,7 @@
 #pragma once
 
 #include "present/nodes/NodeAddPage.h"
+#include "present/nodes/NodeEndPage.h"
 #include "present/nodes/NodePayPage.h"
 #include "present/nodes/NodePricePage.h"
 #include "present/nodes/NodeWork.h"
@@ -43,6 +44,11 @@ public:
   void OpenAdd(const std::string& text = {});
   /** Pay… from anywhere (Nodes, a node page, a chat card): the one way into Pay. */
   void OpenPay(const std::string& key);
+  /**
+   * A chat card's button on a node (pp-cpp-comms' node invite and pay lines): Join, Not now, or Pay… for the node
+   * `key` names (the action's `relay_id`). False for an action of another kind. A linked device joins nothing (ND005).
+   */
+  bool OnChatAction(const std::string& type, const std::string& key);
 
   // The open node page (it knows its node).
   void Message(const std::string& account_id);
@@ -51,6 +57,8 @@ public:
   void Invite();
   void ChangePrice();
   void Share();
+  /** Stop the service on a date… (ND007). */
+  void SetEnd();
   /** Remove… (asks first). */
   void Remove();
   /** A waiting invite: Join, or Not now (asks first). */
@@ -61,6 +69,7 @@ public:
 
   NodeAddPage& add() { return add_; }
   NodePricePage& price() { return price_; }
+  NodeEndPage& end() { return end_; }
   NodePayPage& pay() { return pay_; }
 
 private:
@@ -74,6 +83,8 @@ private:
   void ReadPage();
   /** Runs `change` on a worker (none while one runs); then the list again and `done`, or why not. */
   void Change(std::function<Roe<void>()> change, const std::string& done);
+  /** Joins, or declines, the invite to the node `key` names. */
+  void AnswerNow(const std::string& key, bool join);
   void Invite(const std::string& key);
   std::string TitleOf(const std::string& key) const;
 
@@ -95,6 +106,7 @@ private:
   NodeWork change_work_;
   NodeAddPage add_;
   NodePricePage price_;
+  NodeEndPage end_;
   NodePayPage pay_;
   /** Cleared when this goes: an engine change after it does nothing. */
   std::shared_ptr<bool> alive_ = std::make_shared<bool>(true);

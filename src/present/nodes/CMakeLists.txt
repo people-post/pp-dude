@@ -4,6 +4,7 @@ pp_browser_add_feature_library(pp_dude_present_nodes
   SOURCES
     NodeAddPage.cpp
     NodeFill.cpp
+    NodeEndPage.cpp
     NodePayPage.cpp
     NodePricePage.cpp
     NodesController.cpp

@@ -58,7 +58,7 @@ struct NodePerson {
   /** Actions give it back. */
   std::string account;
   ui::String name;
-  /** "Joined · invite until 2027-03-20", "Waiting for their app to accept", "Owner". */
+  /** "Joined · invite until 2027-03-20", "Invited · waiting for them to join", "Owner". */
   ui::String line;
   StatusTone tone = StatusTone::Ok;
   /** "Paid" with ND003; else "". */
@@ -180,10 +180,30 @@ struct NodePriceShown {
   bool busy = false;
 };
 
+/**
+ * The owner's end date page (`node_end`, ND007): when the node stops serving, picked from a few dates and asked once
+ * more; or the date set before withdrawn.
+ */
+struct NodeEndShown {
+  ui::String title;
+  /** "Now: no end date" / "Now: stops on 2027-03-01". */
+  ui::String now;
+  /** The dates offered ("In 30 days · 2027-01-20"); `choose(i)` picks the i-th. */
+  std::vector<ui::String> choices;
+  /** What a date means for the people who use the node. */
+  ui::String note;
+  /** A date is set: "Keep it running" withdraws it. */
+  bool can_withdraw = false;
+  ui::String error;
+  /** A call to the node is under way (the buttons wait). */
+  bool busy = false;
+};
+
 /** Pushed node pages: present passes these as PaneSpec::key; ViewCatalog maps them to views/<key>.rml. */
 inline constexpr const char* kNodePageKey = "node_page";
 inline constexpr const char* kNodeAddKey = "node_add";
 inline constexpr const char* kNodePriceKey = "node_price";
 inline constexpr const char* kNodePayKey = "node_pay";
+inline constexpr const char* kNodeEndKey = "node_end";
 
 } // namespace pp::dude::view

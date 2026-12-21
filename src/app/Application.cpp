@@ -676,6 +676,12 @@ NodesAppPorts NodesAppPortsFor(const ShellNavigationPorts& navigation, const She
   app.choose_people = RelayInviteePicker(facade, picker);
   app.scan = [&scan](std::function<void(std::string)> done) { scan.Open(std::move(done)); };
   app.copy = CopyToClipboard;
+  // Share node link: copied, and said so; its QR page comes with the view's (DESIGN § 5).
+  app.share = [](const std::string& /*title*/, const std::string& text) {
+    if (CopyToClipboard(text)) {
+      UserFeedback::Ok(ViewText("nodes.share.copied"));
+    }
+  };
   if (ViewOnDesktop()) {
     app.open_link = PlatformOpenUrl; // a wallet registered for pp-pay-v1: links (ND006)
   }
@@ -3286,6 +3292,9 @@ bool Application::MountPresenters(ui::Context* context) {
   contacts_->BindStrangerAdder([this](const std::string& account_id) { return chat_->AddStranger(account_id); });
   people_picker_->BindContactsNotify(contacts_notify); // a member's profile from the member list
   chat_->BindContactsNotify(std::move(contacts_notify));
+  // A node card's Join, Not now and Pay… (node-screens ND004): the Nodes pages, by the node's key.
+  chat_->BindNodeActions(
+      [this](const std::string& type, const std::string& key) { return nodes_ && nodes_->OnChatAction(type, key); });
 
   PeoplePickerNotifyPorts chat_people_picker_notify;
   chat_people_picker_notify.open_free = [this]() { people_picker_->OpenFree(); };
@@ -3386,6 +3395,7 @@ bool Application::MountPresenters(ui::Context* context) {
       product_->BindAgentInbound({});
     }
     chat_->BindContactsNotify({});
+    chat_->BindNodeActions({});
     people_picker_->BindContactsNotify({});
     chat_->BindPeoplePickerNotify({});
     chat_->BindEmojiPickerNotify({});
@@ -4261,6 +4271,7 @@ void Application::Shutdown() {
     product_->BindAgentInbound({});
   }
   chat_->BindContactsNotify({});
+  chat_->BindNodeActions({});
   people_picker_->BindContactsNotify({});
   chat_->BindPeoplePickerNotify({});
   chat_->BindEmojiPickerNotify({});

@@ -40,7 +40,7 @@ NodeRelayFacts NodeRelayFactsFor(const NodeRelayStatus& status, const std::vecto
         .account_id = invite.invitee_account_id,
         .name = name_of ? name_of(invite.invitee_account_id) : std::string(),
         .expires_at_ms = invite.expires_at,
-        .confirmed = invite.confirmed,
+        .joined = invite.answer && invite.answer->state == "accepted",
     });
   }
   return facts;

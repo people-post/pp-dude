@@ -492,12 +492,12 @@ std::string CallRowRml(const TranscriptCallRow& row) {
   return html;
 }
 
-std::string GroupCardRml(const TranscriptGroupCard& card) {
+std::string ActionCardRml(const TranscriptActionCard& card) {
   std::string html =
       "<div class=\"chat-card chat-group-invite\"><h3 class=\"heading-3\">" + EscapeRml(card.title) + "</h3>";
   html += "<p class=\"text muted\">" + EscapeRml(card.body) + "</p>";
-  if (card.count_line) {
-    html += "<p class=\"text muted\">" + EscapeRml(*card.count_line) + "</p>";
+  if (card.status_line) {
+    html += "<p class=\"text muted\">" + EscapeRml(*card.status_line) + "</p>";
   }
   html += HydrateChatActions("", card.action_labels);
   html += "</div>";
@@ -904,7 +904,7 @@ std::string TranscriptBodyRml(const TranscriptBody& body) {
     std::string operator()(const TranscriptPrebuilt& b) const { return b.rml; }
     std::string operator()(const TranscriptSystemLine& b) const { return SystemLineRml(b.text); }
     std::string operator()(const TranscriptCallRow& b) const { return CallRowRml(b); }
-    std::string operator()(const TranscriptGroupCard& b) const { return GroupCardRml(b); }
+    std::string operator()(const TranscriptActionCard& b) const { return ActionCardRml(b); }
     std::string operator()(const TranscriptDeleted& b) const { return DeletedRml(b); }
     std::string operator()(const TranscriptUnsupported&) const { return UnsupportedRml(); }
     std::string operator()(const TranscriptContactCard& b) const { return ContactCardRml(b); }

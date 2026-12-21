@@ -591,6 +591,10 @@ void ChatController::BindContactsNotify(ContactsNotifyPorts ports) {
   contacts_notify_ = std::move(ports);
 }
 
+void ChatController::BindNodeActions(std::function<bool(const std::string& type, const std::string& key)> on_action) {
+  node_actions_ = std::move(on_action);
+}
+
 void ChatController::BindPeoplePickerNotify(PeoplePickerNotifyPorts ports) {
   people_picker_notify_ = std::move(ports);
 }
@@ -2546,6 +2550,9 @@ void ChatController::HandleLocalActionIn(const std::string& thread_id, const std
       }
       SendUserText(message, payload);
       return;
+    }
+    if (action_type && node_actions_ && node_actions_(*action_type, action_json->getString("relay_id").value_or(""))) {
+      return; // a node card's button: the Nodes pages take it
     }
     if (action_type && *action_type == "open_url") {
       // An article card's button: straight to the browser when the AI assistant wrote it (our own feed), else the

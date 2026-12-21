@@ -5,12 +5,18 @@
 
 #include <algorithm>
 #include <set>
+#include <string_view>
 #include <utility>
 #include "present/types/Names.h"
 
 namespace pp::dude::present {
 
 namespace {
+
+/** A node card's buttons: their payload's `type` (pp-cpp-comms docs/contracts/NODE_INVITE.md), with `relay_id`. */
+constexpr std::string_view kJoinAction = "accept_node_invite";
+constexpr std::string_view kNotNowAction = "decline_node_invite";
+constexpr std::string_view kPayAction = "pay_node_relay";
 
 /** At most this many people are invited from one Invite… (the picker stops ticking there). */
 constexpr size_t kMaxInviteesAtOnce = 10;
@@ -67,6 +73,7 @@ NodesController::NodesController(NodesCommands commands, NodesAppPorts app, Node
                               .price = [this](const std::string& key) { price_.Open(key, TitleOf(key)); },
                               .invite = [this](const std::string& key) { Invite(key); }}),
       price_(commands_, app_, view_),
+      end_(commands_, app_, view_),
       pay_(commands_, app_, view_, [this](const std::string& key, const NodeRelayPayment& payment) {
         last_pay_[key] = payment;
         ShowList();
@@ -141,6 +148,7 @@ void NodesController::Refresh() {
                                     for (const std::string& key : before) {
                                       if (!now.contains(key)) {
                                         price_.NodeGone(key);
+                                        end_.NodeGone(key);
                                         pay_.NodeGone(key);
                                       }
                                     }
@@ -192,6 +200,7 @@ void NodesController::ShowPage() {
   // A button whose call this build lacks is not offered.
   shown->can_invite = shown->can_invite && commands_.invite && app_.choose_people;
   shown->can_price = shown->can_price && commands_.set_offer && commands_.offers;
+  shown->can_end = shown->can_end && commands_.set_end && commands_.offers && view_.end;
   shown->can_remove = shown->can_remove && commands_.remove;
   shown->can_leave = shown->can_leave && commands_.remove;
   shown->can_pay = shown->can_pay && commands_.pay;
@@ -261,6 +270,30 @@ void NodesController::OpenAdd(const std::string& text) {
 
 void NodesController::OpenPay(const std::string& key) {
   pay_.Open(key, TitleOf(key));
+}
+
+bool NodesController::OnChatAction(const std::string& type, const std::string& key) {
+  const bool pay = type == kPayAction;
+  const bool join = type == kJoinAction;
+  if (!pay && !join && type != kNotNowAction) {
+    return false;
+  }
+  if (key.empty()) {
+    return true;
+  }
+  if (pay) {
+    OpenPay(key);
+    return true;
+  }
+  // The list says which device this is once read; before that, the engine's own answer stands.
+  if (listed_ && !facts_.editable) {
+    if (app_.failed) {
+      app_.failed(Tr("nodes.invite.main_device_answers"));
+    }
+    return true;
+  }
+  AnswerNow(key, join);
+  return true;
 }
 
 void NodesController::Message(const std::string& account_id) {
@@ -378,6 +411,13 @@ void NodesController::Share() {
                                    });
 }
 
+void NodesController::SetEnd() {
+  const NodeRelayFacts* relay = RelayOf(facts_, page_key_);
+  if (relay && relay->ours && facts_.editable) {
+    end_.Open(page_key_, TitleOf(page_key_));
+  }
+}
+
 void NodesController::Remove() {
   const NodeRelayFacts* relay = RelayOf(facts_, page_key_);
   if (!relay || !relay->ours || !facts_.editable || !commands_.remove || !app_.confirm) {
@@ -413,10 +453,7 @@ void NodesController::Answer(const bool join) {
     return;
   }
   if (join) {
-    Change(commands_.accept
-               ? std::function<Roe<void>()>([accept = commands_.accept, key = page_key_]() { return accept(key); })
-               : std::function<Roe<void>()>(),
-           Tr("settings.node_relays.pending.accepted"));
+    AnswerNow(page_key_, true);
     return;
   }
   if (!app_.confirm || !commands_.decline) {
@@ -427,10 +464,15 @@ void NodesController::Answer(const bool join) {
                   {{"name", invite->from_name.empty() ? invite->from_account_id.substr(0, 8) : invite->from_name}}),
                Tr("settings.node_relays.pending.decline_confirm_ok"), [this, key = page_key_](const bool ok) {
                  if (ok) {
-                   Change([decline = commands_.decline, key]() { return decline(key); },
-                          Tr("settings.node_relays.pending.declined"));
+                   AnswerNow(key, false);
                  }
                });
+}
+
+void NodesController::AnswerNow(const std::string& key, const bool join) {
+  const auto& call = join ? commands_.accept : commands_.decline;
+  Change(call ? std::function<Roe<void>()>([call, key]() { return call(key); }) : std::function<Roe<void>()>(),
+         Tr(join ? "settings.node_relays.pending.accepted" : "settings.node_relays.pending.declined"));
 }
 
 void NodesController::Pay() {

@@ -1,7 +1,7 @@
-// The node screens' controller (projects/node-screens nd1): Nodes read and shown with Me's badge, a node's page by
+// The node screens' controller (projects/node-screens nd1–nd3): Nodes read and shown with Me's badge, a node's page by
 // key, the actions by key after the list is read again in another order, a page closing when its node goes, Pay from
-// anywhere through one way in, the guided add, and the price page's review and sign; a linked device changes nothing
-// but Pay.
+// anywhere through one way in, the guided add, the price page's review and sign, a chat card's buttons, and the end
+// date; a linked device changes nothing but Pay.
 #include "present/nodes/NodesController.h"
 
 #include "i18n/LocalizationService.h"
@@ -32,7 +32,7 @@ NodeRelayFacts Ours(const uint8_t fill) {
       .ours = true,
       .registration = {.state = RelayRegistrationRecord::State::Registered, .expires_at = "2027-03-01T00:00:00.000Z"},
       .reach = NodeRelayFacts::Reach::Ok,
-      .invitees = {{.account_id = "account:bob", .name = "Bob", .expires_at_ms = kMarch1st2027, .confirmed = true},
+      .invitees = {{.account_id = "account:bob", .name = "Bob", .expires_at_ms = kMarch1st2027, .joined = true},
                    {.account_id = "account:carol", .name = "Carol", .expires_at_ms = kMarch1st2027}}};
 }
 
@@ -161,6 +161,7 @@ protected:
     view.add = [this](const pp::dude::view::NodeAddShown& shown) { add = shown; };
     view.price = [this](const pp::dude::view::NodePriceShown& shown) { price = shown; };
     view.pay = [this](const pp::dude::view::PayRequestView& shown) { pay = shown; };
+    view.end = [this](const pp::dude::view::NodeEndShown& shown) { end = shown; };
   }
 
   void TearDown() override {
@@ -194,6 +195,7 @@ protected:
   pp::dude::view::NodeAddShown add;
   pp::dude::view::NodePriceShown price;
   pp::dude::view::PayRequestView pay;
+  pp::dude::view::NodeEndShown end;
   std::unique_ptr<NodesController> controller;
 };
 
@@ -413,4 +415,139 @@ TEST_F(NodesControllerTest, AddingAClaimCodeClaimsThenOffersThePriceAndAnInvite)
   nodes_page.price().Sign();
   Settle();
   EXPECT_EQ(offers_set, std::vector<std::string>{IdOf(0x24).ToString() + ":300"});
+}
+
+// A chat card's Join, Not now and Pay… (ND004) name their node by the action's relay_id: the same key as the pages.
+TEST_F(NodesControllerTest, AChatCardsButtonsReachTheirNodeByKey) {
+  std::vector<std::string> answers;
+  commands.accept = [&](const std::string& key) -> Roe<void> {
+    std::lock_guard lock(mutex);
+    answers.push_back("join " + key);
+    return {};
+  };
+  commands.decline = [&](const std::string& key) -> Roe<void> {
+    std::lock_guard lock(mutex);
+    answers.push_back("not now " + key);
+    return {};
+  };
+  NodesController& nodes_page = Make();
+  nodes_page.Refresh();
+  Settle();
+  const std::string toms = IdOf(0x23).ToString();
+  EXPECT_TRUE(nodes_page.OnChatAction("accept_node_invite", toms));
+  Settle();
+  EXPECT_TRUE(nodes_page.OnChatAction("decline_node_invite", toms));
+  Settle();
+  EXPECT_EQ(answers, (std::vector<std::string>{"join " + toms, "not now " + toms}));
+  EXPECT_TRUE(asked.empty()) << "the card is the question: no dialog after it";
+
+  EXPECT_TRUE(nodes_page.OnChatAction("pay_node_relay", IdOf(0x22).ToString()));
+  Settle();
+  ASSERT_FALSE(pushed.empty());
+  EXPECT_EQ(pushed.back(), "node_pay");
+  EXPECT_EQ(std::string(pay.request.c_str()), "pp-pay-v1:request");
+
+  EXPECT_FALSE(nodes_page.OnChatAction("accept_group_invite", toms)) << "not a node's: the chat's own";
+}
+
+TEST_F(NodesControllerTest, ALinkedDeviceJoinsNothingFromAChatCard) {
+  bool joined = false;
+  commands.accept = [&](const std::string&) -> Roe<void> {
+    joined = true;
+    return {};
+  };
+  facts.editable = false;
+  NodesController& nodes_page = Make();
+  nodes_page.Refresh();
+  Settle();
+  EXPECT_TRUE(nodes_page.OnChatAction("accept_node_invite", IdOf(0x23).ToString()));
+  Settle();
+  EXPECT_FALSE(joined);
+  EXPECT_EQ(failures, std::vector<std::string>{"Answer this invite on your main device."});
+}
+
+// ND007: Stop the service on a date… on our node: a date picked, asked once more, given to the node; a refusal stays
+// on the page in words.
+TEST_F(NodesControllerTest, TheEndDateIsPickedAskedAndGivenToTheNode) {
+  std::vector<std::string> ends;
+  RelayEndSetOutcome outcome = RelayEndSetOutcome::kRefused;
+  commands.set_end = [&](const std::string& key, const int64_t ends_at_ms) -> Roe<RelayEndSetOutcome> {
+    std::lock_guard lock(mutex);
+    ends.push_back(key + "@" + std::to_string(ends_at_ms));
+    return outcome;
+  };
+  NodesController& nodes_page = Make();
+  nodes_page.Refresh();
+  Settle();
+  const std::string ours = IdOf(0x21).ToString();
+  nodes_page.Open(ours);
+  Settle();
+  EXPECT_TRUE(page.can_end);
+  nodes_page.SetEnd();
+  Settle();
+  ASSERT_FALSE(pushed.empty());
+  EXPECT_EQ(pushed.back(), "node_end");
+  const int end_page = static_cast<int>(pushed.size());
+  EXPECT_EQ(std::string(end.now.c_str()), "Now: no end date");
+  ASSERT_EQ(end.choices.size(), 3u);
+  EXPECT_EQ(std::string(end.choices[0].c_str()), "In 30 days · " + NodeRelayDay(kNow + 30 * kDay));
+  EXPECT_FALSE(end.can_withdraw);
+
+  nodes_page.end().Choose(0);
+  Settle();
+  EXPECT_EQ(ends, std::vector<std::string>{ours + "@" + std::to_string(kNow + 30 * kDay)});
+  EXPECT_FALSE(std::string(end.error.c_str()).empty()) << "refused: why, in words";
+  EXPECT_NE(std::find(open_pages.begin(), open_pages.end(), end_page), open_pages.end()) << "the page stays";
+
+  outcome = RelayEndSetOutcome::kTaken;
+  nodes_page.end().Choose(2);
+  Settle();
+  ASSERT_EQ(ends.size(), 2u);
+  EXPECT_EQ(ends[1], ours + "@" + std::to_string(kNow + 90 * kDay));
+  EXPECT_EQ(std::find(open_pages.begin(), open_pages.end(), end_page), open_pages.end()) << "taken: the page closes";
+}
+
+TEST_F(NodesControllerTest, AnEndDateSetIsShownAndCanBeWithdrawn) {
+  std::vector<int64_t> ends;
+  commands.set_end = [&](const std::string&, const int64_t ends_at_ms) -> Roe<RelayEndSetOutcome> {
+    std::lock_guard lock(mutex);
+    ends.push_back(ends_at_ms);
+    return RelayEndSetOutcome::kTaken;
+  };
+  commands.offers = [](const std::string&) -> Roe<RelayOffersAnswer> {
+    RelayOffersAnswer answer;
+    answer.end = RelayEndNotice{.ends_at = kMarch1st2027};
+    return answer;
+  };
+  NodesController& nodes_page = Make();
+  nodes_page.Refresh();
+  Settle();
+  nodes_page.Open(IdOf(0x21).ToString());
+  Settle();
+  nodes_page.SetEnd();
+  Settle();
+  EXPECT_EQ(std::string(end.now.c_str()), "Now: stops on 2027-03-01");
+  ASSERT_TRUE(end.can_withdraw);
+  nodes_page.end().Withdraw();
+  Settle();
+  EXPECT_EQ(ends, std::vector<int64_t>{0}) << "0 withdraws the notice";
+}
+
+TEST_F(NodesControllerTest, AFriendsNodeAndALinkedDeviceOfferNoEndDate) {
+  commands.set_end = [](const std::string&, int64_t) -> Roe<RelayEndSetOutcome> { return RelayEndSetOutcome::kTaken; };
+  NodesController& nodes_page = Make();
+  nodes_page.Refresh();
+  Settle();
+  nodes_page.Open(IdOf(0x22).ToString());
+  Settle();
+  EXPECT_FALSE(page.can_end) << "Ann's node: hers to end";
+  facts.editable = false;
+  nodes_page.Refresh();
+  Settle();
+  nodes_page.Open(IdOf(0x21).ToString());
+  Settle();
+  EXPECT_FALSE(page.can_end);
+  nodes_page.SetEnd();
+  Settle();
+  EXPECT_TRUE(std::find(pushed.begin(), pushed.end(), "node_end") == pushed.end());
 }

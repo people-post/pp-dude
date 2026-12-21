@@ -103,8 +103,12 @@ TEST(NodeRelaysTest, TheFacadesListBecomesThePagesFactsByTheNamesThisDeviceShows
       .polled = true,
       .reachable = true};
   const std::vector<pp::dude::present::IssuedInvite> issued = {
-      {.invitee_account_id = "bobaccountid", .expires_at = kMarch1st2027, .confirmed = true},
-      {.invitee_account_id = "carolaccountid", .expires_at = kMarch1st2027}};
+      {.invitee_account_id = "bobaccountid",
+       .expires_at = kMarch1st2027,
+       .answer = pp::delivery::FactField{.state = "accepted", .version = 1}},
+      {.invitee_account_id = "carolaccountid",
+       .expires_at = kMarch1st2027,
+       .answer = pp::delivery::FactField{.state = "declined", .version = 1}}};
   const NodeRelayFacts mine = pp::dude::present::NodeRelayFactsFor(ours, issued, name_of);
   EXPECT_EQ(mine.relay_id, IdOf(0x21));
   EXPECT_TRUE(mine.ours);
@@ -115,9 +119,9 @@ TEST(NodeRelaysTest, TheFacadesListBecomesThePagesFactsByTheNamesThisDeviceShows
   EXPECT_EQ(mine.invitees[0].account_id, "bobaccountid");
   EXPECT_EQ(mine.invitees[0].name, "Bob");
   EXPECT_EQ(mine.invitees[0].expires_at_ms, kMarch1st2027);
-  EXPECT_TRUE(mine.invitees[0].confirmed);
+  EXPECT_TRUE(mine.invitees[0].joined);
   EXPECT_EQ(mine.invitees[1].name, "") << "no name here: the view shows the id short";
-  EXPECT_FALSE(mine.invitees[1].confirmed);
+  EXPECT_FALSE(mine.invitees[1].joined) << "declined reads as not joined";
 
   const pp::dude::present::NodeRelayStatus anns{.relay_id = IdOf(0x22), .owner = "annaccountid", .polled = true};
   const NodeRelayFacts friends = pp::dude::present::NodeRelayFactsFor(anns, {}, name_of);

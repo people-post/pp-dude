@@ -151,7 +151,7 @@ struct NodeTerms {
 struct NodePerson {
   std::string account; // actions get it back
   ui::String name;
-  ui::String line;     // "Joined · invite until 20 Mar", "Waiting for their app to accept", "Owner"
+  ui::String line;     // "Joined · invite until 20 Mar", "Invited · waiting for them to join", "Owner"
   StatusTone tone = StatusTone::Ok;
   ui::String chip;     // "Paid" with ND003; else ""
   NodeFace face;
@@ -217,7 +217,7 @@ The group invite card becomes the general card. There is no new card type per ki
 enum class CardGlyph { Group, Node, Pay };
 
 struct TranscriptActionCard {
-  std::string row_id; // the message id
+  std::string message_id;
   CardGlyph glyph = CardGlyph::Group;
   bool ours = false;  // which side it sits on
   std::string title;
@@ -228,12 +228,12 @@ struct TranscriptActionCard {
 };
 ```
 
-- **One event for every card:** `card_action('<row_id>', <i>)`. Present maps `i` to the message's `chat_actions`, as
-  `send_chat_action` does today. Group invites, node invites and payment cards all use it; `send_chat_action` stays
-  for AI turns only.
+- **One event for every card:** the chat's action event, with the message id and `i`; present maps `i` to the
+  message's `chat_actions` (by its payload's `type`) as it does for a group's card. A node card's types go to
+  `NodesController::OnChatAction` by the action's `relay_id`.
 - **Every card is a message** (ND004): the node invite is sent, the payment rows are kept locally as the "group owner
   can't be reached" card is. The transcript needs no rows of another kind; an answered card is its message marked
-  answered (no actions), so a `card_action` on it does nothing.
+  answered (no actions), so a tap on it does nothing.
 
 ### 5.5 Me's badge
 

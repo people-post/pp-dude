@@ -1,6 +1,7 @@
 #pragma once
 
 #include "view/ChatWidgetTypes.h"
+#include "view/types/StatusTone.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -216,13 +217,24 @@ struct TranscriptCallRow {
   TranscriptRoute route = TranscriptRoute::None;
   std::string clock;
 };
-/** A group's card (an invitation, the owner unreachable): its heading, words and buttons. */
-struct TranscriptGroupCard {
+/** What an action card is about: its glyph. */
+enum class CardGlyph { Group, Node, Pay };
+/**
+ * A message that asks the person to act (node-screens ND004, DESIGN § 5.4): a group's invitation or its owner
+ * unreachable, a node invite, a node payment. Its heading, words, a status line and buttons; one card for every kind.
+ * Answered, it gives way to a line (no card, no buttons).
+ */
+struct TranscriptActionCard {
   std::string message_id;
+  CardGlyph glyph = CardGlyph::Group;
+  /** Ours (we sent it): drawn on our side. */
+  bool ours = false;
   std::string title;
   std::string body;
-  /** How many are in it and what joining shares (an invitation that says); none: no such line. */
-  std::optional<std::string> count_line;
+  /** A line under the words: how many are in a group and what joining shares; none: no such line. */
+  std::optional<std::string> status_line;
+  /** The status line's colour. */
+  StatusTone tone = StatusTone::Ok;
   std::vector<std::string> action_labels;
 };
 struct TranscriptDeleted {
@@ -322,7 +334,7 @@ struct TranscriptTextBubble {
 };
 
 using TranscriptBody =
-    std::variant<TranscriptPrebuilt, TranscriptSystemLine, TranscriptCallRow, TranscriptGroupCard, TranscriptDeleted,
+    std::variant<TranscriptPrebuilt, TranscriptSystemLine, TranscriptCallRow, TranscriptActionCard, TranscriptDeleted,
                  TranscriptUnsupported, TranscriptContactCard, TranscriptTxCard, TranscriptPictureCard,
                  TranscriptVideoCard, TranscriptFileCard, TranscriptWaitingCard, TranscriptTextBubble>;
 

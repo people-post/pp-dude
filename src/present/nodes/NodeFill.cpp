@@ -209,10 +209,10 @@ view::NodePerson InviteePersonFor(const NodeRelayInviteeFacts& invitee, const bo
   return view::NodePerson{
       .account = invitee.account_id,
       .name = who.c_str(),
-      .line = (invitee.confirmed ? Tr("nodes.person.invited_until", {{"date", NodeRelayDay(invitee.expires_at_ms)}})
-                                 : Tr("nodes.person.waiting"))
+      .line = (invitee.joined ? Tr("nodes.person.joined_until", {{"date", NodeRelayDay(invitee.expires_at_ms)}})
+                              : Tr("nodes.person.waiting"))
                   .c_str(),
-      .tone = invitee.confirmed ? StatusTone::Ok : StatusTone::Pending,
+      .tone = invitee.joined ? StatusTone::Ok : StatusTone::Pending,
       .face = PersonFace(invitee.name, invitee.account_id, false),
       .can_message = true,
       .can_remove = editable,
@@ -292,6 +292,7 @@ std::optional<view::NodePageShown> NodePageFor(const NodesFacts& facts, const st
     shown.can_invite = facts.editable;
     shown.can_price = facts.editable;
     shown.can_share = page.can_share_link;
+    shown.can_end = facts.editable;
     shown.can_remove = facts.editable;
     return shown;
   }

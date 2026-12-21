@@ -143,7 +143,14 @@ NodesCommands NodesCommandsFor(ConversationsFacade& facade, std::shared_ptr<Rela
     }
     return periods == 0 ? facade.NodeRelayPayStatus(*id) : facade.NodeRelayPayQuote(*id, periods);
   };
-  // link_text: the facade's NodeRelayLinkText comes with pp-cpp-comms v0.46.0; until then Share is not offered.
+  commands.link_text = [&facade](const std::string& key) -> Roe<std::string> {
+    auto id = RelayOfKey(key);
+    return id ? facade.NodeRelayLinkText(*id) : Roe<std::string>(id.error());
+  };
+  commands.set_end = [&facade](const std::string& key, const int64_t ends_at_ms) -> Roe<RelayEndSetOutcome> {
+    auto id = RelayOfKey(key);
+    return id ? facade.SetNodeRelayEnd(*id, ends_at_ms) : Roe<RelayEndSetOutcome>(id.error());
+  };
   commands.watch = WatchRelayChanges(facade, std::move(watchers), "nodes");
   return commands;
 }
@@ -170,7 +177,7 @@ std::unique_ptr<pp::dude::view::NodeModels> NodeModelsFor(std::function<pp::dude
           .invite = on([](NodesController& c) { c.Invite(); }),
           .change_price = on([](NodesController& c) { c.ChangePrice(); }),
           .share = on([](NodesController& c) { c.Share(); }),
-          .set_end = {}, // ND007: with the node's end call
+          .set_end = on([](NodesController& c) { c.SetEnd(); }),
           .remove = on([](NodesController& c) { c.Remove(); }),
           .answer = on([](NodesController& c, const bool join) { c.Answer(join); }),
           .pay = on([](NodesController& c) { c.Pay(); }),
