@@ -37,33 +37,28 @@ PAYMENT.md wants before pricing (until then: the app's own invite list).
 
 **Why:** the owner runs the node from the app (HN005); without it the app can only say when it last reached the node.
 
-## ND004 — Invites and payments in the 1:1 chat, as cards of what each side keeps
+## ND004 — A node invite is a chat message, as a group invite is
 
-**Status:** Proposed (2026-12-21). Amends Hongwei's decision of 2026-12-21 (invites and payments in the 1:1 chat
-through a stored, thread-bound invite message, both kinds sent for a while and deduplicated by relay id); needs his OK.
+**Status:** Accepted (Hongwei, 2026-12-21). Replaces the control-lane invite; no compatibility kept with it.
 
-The cards are made by the app from what each side already keeps, placed in the 1:1 thread by their time, and never
-stored as messages:
+The owner's invite to a node is a message in the 1:1 chat, built as the group invite is: a system message with its
+payload (the signed invite and the node's link), sent, held and retried as any message, kept in both chats. The
+friend's app takes the invite into its waiting invites from the message and adds **Not now** / **Join**; the answer
+is kept on the message (as a group invite's is), which then reads as a line ("You joined Tom's node"). The owner's copy
+reads "You invited Ann" with its delivery state.
 
-| Card | Side | Made from |
-|------|------|-----------|
-| Invite: "You invited Ann · sent / received" | owner | pp-cpp-comms' `RelayInvitesIssued` (`IssuedInvite`: issued at, ends at, `confirmed` once the friend's app kept it) |
-| Invite: "Tom invited you to his node", price, **Not now** / **Join**; a line once answered | friend | `PendingRelayInvites` (`ReceivedInvite`), the node's offers; joined = the node is in the list |
-| Payment: amount, **Pay…**, state | friend | `NodeRelayPayQuote` / `NodeRelayPayStatus` |
-| "Payment seen · yours until …", "Paid time ends in 3 days" + **Pay…**, "Tom's node stops on …" | friend | the last pay status read, the offers answer's end notice |
+The friend's app writes the payment lines into the same chat itself, kept and never sent, as the "group owner can't be
+reached" card is: a payment card (amount, **Pay…**, state, updated in place), "Payment seen · yours until …",
+"Paid time ends in 3 days" + **Pay…**, "Tom's node stops on …", each when a read of the node's pay status or offers
+finds it.
 
-One fact the app keeps for them, on the device: the answer to an invite (relay, Join or Not now, when), since the
-pending record goes once answered and the line under the card must stay. The cards are the device's:
-a linked or restored device shows them only when it holds the same records, as earlier chats do not move either.
+The control-lane `relay_invite` and its ack and daily re-send go: no one uses node invites yet (Hongwei, 2026-12-21),
+so nothing is sent both ways and released apps are not kept in step for this feature. Whether the end and revoke
+notices stay on the control lane is pp-cpp-comms' choice.
 
-**Why:** the invite already reaches the friend: the owner's app sends it again each day until the friend's app says it
-kept it (`relay_invite_ack`), so the control lane's 61-minute window delays an offline friend's invite, it does not lose
-it. A stored message would add a wire kind, a time of sending both kinds, a dedupe and a pp-cpp-comms release, to show
-what both apps hold already. The one gain it keeps, a quicker invite to a friend who was offline, is had by asking
-pp-cpp-comms to send `relay_invite` with the relay's full window (`ControlSend::keep`, no wire change).
-
-**Fallback** if the cards must travel as messages (say, to show on a device that never held the invite): the stored
-message as decided.
+**Why:** the group invite already does all of it: delivery to an offline friend, a card in both chats, the answer kept
+with the history. Every row in a chat stays a message, so the chat needs no rows of another kind and the app keeps no
+facts of its own beside them.
 
 ## ND005 — One Pay page
 

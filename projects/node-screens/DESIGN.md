@@ -58,10 +58,11 @@ One page (ND005): amount and fee note, account, network, pay before, the request
 
 ### The chat cards (ND004)
 
-On the group invite card's pattern: a title, a body, a status line, actions. Owner: "You invited Ann · sent /
-received". Friend: "Tom invited you to his node", the price, **Not now** / **Join**, a line once answered; a payment
-card (amount, **Pay…**, state); lines the friend's app makes from what it read: "Payment seen · yours until …",
-"Paid time ends in 3 days" + **Pay…**, "Tom's node stops on …". Placed by their time among the thread's messages.
+Every one is a message in the 1:1 chat, drawn on the group invite card's pattern: a title, a body, a status line,
+actions. The invite is sent: the owner's copy says "You invited Ann" and its delivery; the friend's says "Tom invited
+you to his node", the price, **Not now** / **Join**, then a line once answered. The payment rows are the friend's
+app's own, kept and not sent: a payment card (amount, **Pay…**, state), "Payment seen · yours until …", "Paid time
+ends in 3 days" + **Pay…**, "Tom's node stops on …".
 
 ## 3. Under each screen
 
@@ -74,7 +75,7 @@ card (amount, **Pay…**, state); lines the friend's app makes from what it read
 | Stop the service on a date… | core `RelayPaymentClient::SetEnd` | ND007: the comms facade, then the app |
 | A friend's node | `NodeRelayOffersAnswer`, `NodeRelayPayStatus`, `RemoveNodeRelay` | — |
 | Pay | `NodeRelayPayQuote` / `NodeRelayPayStatus` (the request text) | Open wallet: ND006 |
-| Chat cards | the records in the table of ND004 | the transcript taking rows that are not messages; a kept answer per invite (app); `keep` on `relay_invite` (comms, optional) |
+| Chat cards | the group invite's message, card and kept answer; the "owner can't be reached" local card | ND004 in pp-cpp-comms: the node invite as a message, the local payment lines; then the app |
 
 ## 4. Found in review (2026-12-21)
 
@@ -208,7 +209,7 @@ struct PayRequestView {
 Actions are `copy()`, `open_wallet()` and `check_again()`. Present has one way in, `OpenPay(relay key)`. Every Pay
 button calls it, so the request is built in one place.
 
-### 5.4 The chat card (ND004, either way it is decided)
+### 5.4 The chat card (ND004)
 
 The group invite card becomes the general card. There is no new card type per kind.
 
@@ -216,8 +217,7 @@ The group invite card becomes the general card. There is no new card type per ki
 enum class CardGlyph { Group, Node, Pay };
 
 struct TranscriptActionCard {
-  std::string row_id; // a message id, or an app row's: "node:<relay key>:invite",
-                      // "node:<relay key>:pay:<quote id or period start>"
+  std::string row_id; // the message id
   CardGlyph glyph = CardGlyph::Group;
   bool ours = false;  // which side it sits on
   std::string title;
@@ -228,17 +228,12 @@ struct TranscriptActionCard {
 };
 ```
 
-- **One event for every card:** `card_action('<row_id>', <i>)`. Present resolves it. A message-backed card (the
-  group invite) maps `i` to its stored `chat_actions`, as `send_chat_action` does today. An app row maps it to that
-  row's own verbs (Join, Not now, Pay…). Group invites move to the new event, and `send_chat_action` stays for AI
-  turns only.
-- **App rows** (ND004 as proposed: cards made from what each side keeps):
-  - The transcript takes a body plus a `TranscriptRowDress` that marks the row as `app_row`. An app row gets no
-    message menu, no reactions, no send mark and no "Via" line.
-  - The answered line ("You joined Tom's node") is a plain `TranscriptSystemLine` under the same row id; a
-    `card_action` on that id after the answer does nothing.
-  - Present places the rows by time. The view needs no ordering of its own.
-- **If Hongwei keeps the stored message**, these view types don't change; only present fills them from a message.
+- **One event for every card:** `card_action('<row_id>', <i>)`. Present maps `i` to the message's `chat_actions`, as
+  `send_chat_action` does today. Group invites, node invites and payment cards all use it; `send_chat_action` stays
+  for AI turns only.
+- **Every card is a message** (ND004): the node invite is sent, the payment rows are kept locally as the "group owner
+  can't be reached" card is. The transcript needs no rows of another kind; an answered card is its message marked
+  answered (no actions), so a `card_action` on it does nothing.
 
 ### 5.5 Me's badge
 
@@ -262,7 +257,7 @@ on the `nodes` row from what the app holds (ND001's note).
 - **Pay from everywhere:** Nodes, a node page and a chat card each reach `OpenPay` with the same key, and the page
   shows one request.
 - **Cards:** the action card draws title, body, status line and actions for both sides. A group invite still accepts
-  through it. An app row has no message menu.
+  through it, and so does a node invite.
 - **Gating:** a linked device's node page shows no change buttons (`read_only`), and a friend's page never shows
   owner sections.
 
@@ -272,6 +267,6 @@ on the `nodes` row from what the app holds (ND001's note).
 |------|------|-------|
 | The `status` call (ND003) | pp-node, then pp-cpp-core's client, then the pp-cpp-comms facade | each tags; the app pins after the comms release |
 | The end notice on the facade (ND007) | pp-cpp-comms | a comms release; the app pins |
-| `relay_invite` sent with the relay's full window (ND004) | pp-cpp-comms | optional; any comms release |
+| The node invite as a chat message, the local payment lines; the control-lane invite removed (ND004) | pp-cpp-comms | a comms release before nd2; the app pins |
 | The wallet as `pp-pay-v1:` handler; one line in PAYMENT.md (ND006) | pp-ledger-apps; pp-specs | any time |
 | CLAIM.md and STORE.md headers say "not built"; first-loop CURRENT_STATE lists hn3 and RP009–RP011 as missing | pp-specs | doc fixes; pp-node main has them |
