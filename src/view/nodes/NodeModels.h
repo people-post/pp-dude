@@ -60,7 +60,8 @@ struct NodePageActions {
 /**
  * A node page (`node_page`): `node_page` (NodePageShown), `node_page_busy`; events `node_message(account)`,
  * `node_remove_person(account)`, `node_invite()`, `node_change_price()`, `node_share()`, `node_set_end()`,
- * `node_remove()`, `node_join()`, `node_not_now()`, `node_pay()`, `node_leave()`. Nothing runs while busy or read only.
+ * `node_remove()`, `node_join()`, `node_not_now()`, `node_pay()`, `node_leave()`. Nothing runs while busy. What a
+ * linked device may do is in the `can_*` flags (Pay and Message stay; ND005); `read_only` only adds its note.
  */
 class NodePageModel {
 public:
@@ -73,7 +74,7 @@ public:
   const NodePageShown& shown() const { return shown_; }
 
 private:
-  /** Runs `action` unless the page waits or only shows. */
+  /** Runs `action` unless the page waits. */
   template <typename F>
   void Run(F&& action);
 

@@ -376,16 +376,25 @@ TEST_F(NodePagesTest, OurNodesPageGivesBackThePersonsAccountAndHidesItsButtonsOn
   EXPECT_EQ(removes, 1);
   EXPECT_EQ(Button("Share node link"), nullptr) << "not offered";
 
+  // A linked device: present clears what changes the node (NodePageFor); Message stays, and the note shows.
   NodePageShown page = OwnerPage();
   page.status = {"Version 11.4", "Up 12 days"};
   page.read_only = true;
+  page.can_invite = page.can_price = page.can_remove = false;
+  for (NodePerson& person : page.people) {
+    person.can_remove = false;
+  }
   models.page.Show(page);
   Frames();
   EXPECT_TRUE(Shows("Status"));
   EXPECT_TRUE(Shows("Up 12 days"));
   EXPECT_EQ(Button("Invite a contact…"), nullptr);
   EXPECT_EQ(Button("Remove this node"), nullptr);
+  EXPECT_EQ(Button("Change the price…"), nullptr);
+  EXPECT_TRUE(ShownWithText("Remove access", "button").empty());
   EXPECT_TRUE(Shows("Change this on your main device."));
+  Click("Message");
+  EXPECT_EQ(messaged, (std::vector<std::string>{"acct-ann", "acct-ann"})) << "messaging changes nothing";
 
   models.page.Show(OwnerPage());
   models.page.SetBusy(true);
@@ -417,6 +426,24 @@ TEST_F(NodePagesTest, AFriendsNodeAnswersTheInviteAndPays) {
   Click("Message");
   EXPECT_EQ(messaged, std::vector<std::string>{"acct-tom"});
   EXPECT_EQ(Button("Leave this node"), nullptr) << "not offered";
+}
+
+// ND005: a linked device keeps Pay on a friend's node; only what changes the node goes (Join, Leave).
+TEST_F(NodePagesTest, ALinkedDeviceStillPaysForAFriendsNode) {
+  NodePageShown page;
+  page.role = NodeRole::Friend;
+  page.head = Row("relay-ann", "Ann's node", "Paid time has ended", StatusTone::Attention, "Payment due");
+  page.owner = Person("acct-ann", "Ann", "Owner");
+  page.you_line = "Paid time has ended";
+  page.read_only = true;
+  page.can_pay = true;
+  models.page.Show(page);
+  Load(kNodePageKey);
+  EXPECT_TRUE(Shows("Change this on your main device."));
+  EXPECT_EQ(Button("Leave this node"), nullptr);
+  EXPECT_EQ(Button("Join"), nullptr);
+  Click("Pay…");
+  EXPECT_EQ(pays, 1);
 }
 
 TEST_F(NodePagesTest, AddGivesBackWhatTheFieldHoldsAndShowsTheAddedNode) {

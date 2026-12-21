@@ -47,7 +47,7 @@ NodePageModel::NodePageModel(NodePageActions actions) : actions_(std::move(actio
 
 template <typename F>
 void NodePageModel::Run(F&& action) {
-  if (!busy_ && !shown_.read_only) {
+  if (!busy_) {
     std::forward<F>(action)();
   }
 }

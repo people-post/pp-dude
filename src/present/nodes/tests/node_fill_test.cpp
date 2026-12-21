@@ -167,7 +167,10 @@ TEST(NodeFillTest, OurPageListsThePeopleAndOffersTheOwnersButtonsOnTheMainDevice
   page = NodePageFor(facts, key, {}, kMarch1st2027 - kDay);
   ASSERT_TRUE(page);
   EXPECT_TRUE(page->read_only);
+  // The view gates each button on these flags alone (read_only adds only its note): a linked device changes nothing
+  // but may still message the people and pay (ND005).
   EXPECT_FALSE(page->can_invite || page->can_price || page->can_remove || page->people[0].can_remove);
+  EXPECT_TRUE(page->people[0].can_message);
 
   page = NodePageFor(facts, key, {.can_share_link = true}, kMarch1st2027 - kDay);
   ASSERT_TRUE(page);

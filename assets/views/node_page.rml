@@ -1,6 +1,7 @@
 <!-- A node's page (`node_page`, NodePageModel), pushed over Nodes or from a chat card: the head and the terms for both;
      ours: status, people, invite, price, share, end, remove; a friend's: its owner, where we stand, join, pay, leave.
-     A linked device only shows (no buttons). -->
+     What a linked device may do is in the can_* flags (it keeps Pay and Message: ND005); read_only only adds its
+     note. -->
 <div class="settings-detail-panel stack" data-model="settings">
   <div class="settings-detail-view stack">
     <div class="settings-detail-body nav-bar-scroll stack">
@@ -25,7 +26,7 @@
 {{include:node_person}}
             </div>
             <p class="text muted group-foot" data-if="node_page.people.size == 0">{{i18n:nodes.page.no_people}}</p>
-            <button class="group-row" type="button" data-if="node_page.can_invite && !node_page.read_only && !node_page_busy"
+            <button class="group-row" type="button" data-if="node_page.can_invite && !node_page_busy"
                     data-event-click="node_invite()">
               <span class="group-row-body">
                 <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.page.invite}}</span></span>
@@ -36,7 +37,7 @@
           <div data-alias-terms="node_page.terms">
 {{include:node_terms}}
           </div>
-          <div class="group-card" data-if="!node_page.read_only">
+          <div class="group-card" data-if="node_page.can_price || node_page.can_share || node_page.can_end">
             <button class="group-row" type="button" data-if="node_page.can_price && !node_page_busy"
                     data-event-click="node_change_price()">
               <span class="group-row-body">
@@ -57,7 +58,7 @@
               </span>
             </button>
           </div>
-          <div class="group-card" data-if="node_page.can_remove && !node_page.read_only">
+          <div class="group-card" data-if="node_page.can_remove">
             <button class="group-row group-row--danger" type="button" data-if="!node_page_busy" data-event-click="node_remove()">
               <span class="group-row-body">
                 <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.page.remove}}</span></span>
@@ -87,11 +88,11 @@
                 </span>
               </span>
             </div>
-            <div class="row node-answer" data-if="node_page.can_answer && !node_page.read_only && !node_page_busy">
+            <div class="row node-answer" data-if="node_page.can_answer && !node_page_busy">
               <button class="btn btn-secondary" type="button" data-event-click="node_not_now()">{{i18n:nodes.page.not_now}}</button>
               <button class="btn" type="button" data-event-click="node_join()">{{i18n:nodes.page.join}}</button>
             </div>
-            <button class="group-row" type="button" data-if="node_page.can_pay && !node_page.read_only && !node_page_busy"
+            <button class="group-row" type="button" data-if="node_page.can_pay && !node_page_busy"
                     data-event-click="node_pay()">
               <span class="group-row-body">
                 <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.page.pay}}</span></span>
@@ -103,7 +104,7 @@
           <div data-alias-terms="node_page.terms">
 {{include:node_terms}}
           </div>
-          <div class="group-card" data-if="node_page.can_leave && !node_page.read_only">
+          <div class="group-card" data-if="node_page.can_leave">
             <button class="group-row group-row--danger" type="button" data-if="!node_page_busy" data-event-click="node_leave()">
               <span class="group-row-body">
                 <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.page.leave}}</span></span>
