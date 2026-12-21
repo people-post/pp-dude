@@ -207,6 +207,24 @@ void SettingsController::BindOpenHomeEdit(std::function<void()> open) {
   open_home_edit_ = std::move(open);
 }
 
+void SettingsController::BindNodes(std::function<void()> refresh, std::function<void(const std::string&)> open_add) {
+  refresh_nodes_ = std::move(refresh);
+  open_node_add_ = std::move(open_add);
+}
+
+void SettingsController::SetSectionBadge(const std::string& id, const int count) {
+  if (section_badges_[id] == count) {
+    return;
+  }
+  section_badges_[id] = count;
+  for (SectionListRow& section : screen().sections) {
+    if (section.id == id) {
+      section.badge = count;
+      model_.Dirty("sections");
+    }
+  }
+}
+
 void SettingsController::ReconnectAccount(std::function<void(bool ok)> done) {
   profile_actions_.Register(/*quiet_success=*/true, std::move(done));
 }
@@ -329,8 +347,12 @@ void SettingsController::InitSections() {
   // while the tester switch is on (five taps on the version).
   for (const SettingsPage* page :
        ListedSettingsPages(ui_state_.show_advanced_settings == "on", ui_state_.show_tester_options == "on")) {
-    screen().sections.push_back(
-        {.id = page->id, .title = ViewText(page->title_key).c_str(), .subtitle = "", .group = page->home_group});
+    const auto badge = section_badges_.find(page->id);
+    screen().sections.push_back({.id = page->id,
+                                 .title = ViewText(page->title_key).c_str(),
+                                 .subtitle = "",
+                                 .group = page->home_group,
+                                 .badge = badge == section_badges_.end() ? 0 : badge->second});
   }
 }
 
@@ -1114,6 +1136,9 @@ void SettingsController::OnSelectSection(const std::string& section_id) {
   if (opened && SettingsPageHas(*opened, SettingsPageAction::RefreshBannerTip)) {
     RefreshBannerTip();
     RefreshNotificationTips();
+  }
+  if (opened && SettingsPageHas(*opened, SettingsPageAction::RefreshNodes) && refresh_nodes_) {
+    refresh_nodes_();
   }
   storage_manager_.Reset();
   if (opened && SettingsPageHas(*opened, SettingsPageAction::EnterStorage)) {
@@ -1928,6 +1953,20 @@ bool SettingsController::OfferNodeRelayLink(const std::string& text) {
   const RelayAddKind kind = RelayAddKindOf(text);
   if (kind == RelayAddKind::kHttps) {
     return false;
+  }
+  if (open_node_add_) {
+    // Nodes is on Me for everyone (node-screens ND001, ND002): its add page takes the text.
+    const auto open_nodes = [this, text]() {
+      OnSelectSection("nodes");
+      open_node_add_(text);
+    };
+    if (ChromeSnapshot().nav_tab != NavTab::Me) {
+      SelectMeToOpen();
+      AppRuntime::PostUI(open_nodes); // OnNavTabActivated clears the selection: open on the next UI turn
+      return true;
+    }
+    open_nodes();
+    return true;
   }
   const bool listed = std::any_of(screen().sections.begin(), screen().sections.end(),
                                   [](const SectionListRow& section) { return section.id == "advanced"; });

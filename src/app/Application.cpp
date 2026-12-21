@@ -113,6 +113,8 @@
 #include "messaging/hub/ConversationsHub.h"
 #include "present/settings/MyRelays.h"
 #include "present/settings/NodeClaim.h"
+#include "app/NodesWiring.h"
+#include "present/nodes/NodesController.h"
 #include "present/settings/NodeRelays.h"
 #include "present/settings/OwnDevices.h"
 #include "present/settings/RelayPayment.h"
@@ -176,6 +178,7 @@
 #include "view/shell/ShellHost.h"
 #include "view/shell/ShellSetupPorts.h"
 #include "view/shell/ShellHostPorts.h"
+#include "view/Clipboard.h"
 #include "view/UserFeedback.h"
 #include "core/people/ContactTypes.h"
 #include "core/people/PeerDisplayLabel.h"
@@ -513,9 +516,12 @@ Roe<void> RunOnUiAndWait(const std::function<Roe<void>()>& task) {
  * My relays' claim of a new node (own-node-screens on5, ON007): the account and its key from the hub, the operator key
  * of the node derived from its recovery seed and the node's PeerId, or the profile's sealed one for an account with
  * none (ON008, ON009), the node added as a pasted link is. Only the main device claims (My relays' `editable`).
- * The node is reached over Amp by pp-cpp-comms' `NodeClaimTransport`, on the code's address hints.
+ * The node is reached over Amp by pp-cpp-comms' `NodeClaimTransport`, on the code's address hints. Returns the claim for
+ * the node screens too (the link it added).
  */
-void WireNodeClaimCommand(SettingsCommands& commands, ConversationsFacade& facade, OperatorKeyStore& operator_keys) {
+std::function<Roe<std::string>(const std::string&)> WireNodeClaimCommand(SettingsCommands& commands,
+                                                                         ConversationsFacade& facade,
+                                                                         OperatorKeyStore& operator_keys) {
   NodeClaimPorts ports;
   ports.main_device = [&facade]() {
     const auto ours = facade.OurRelays();
@@ -572,10 +578,12 @@ void WireNodeClaimCommand(SettingsCommands& commands, ConversationsFacade& facad
     }
     return {};
   };
+  return [flow](const std::string& text) { return flow->Claim(text); };
 }
 
 /** Me → My relays (multi-relay R3): the facade's relays, as the page shows them. */
-void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facade) {
+void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facade,
+                          const std::shared_ptr<RelayChangeWatchers>& watchers) {
   commands.my_relays = [&facade]() -> Roe<MyRelaysView> {
     auto status = facade.OurRelays();
     if (!status) {
@@ -601,9 +609,7 @@ void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facad
   };
   commands.remove_my_relay = [&facade](const std::string& origin) { return facade.RemoveOurRelay(origin); };
   commands.make_relay_preferred = [&facade](const std::string& origin) { return facade.MakeOurRelayPreferred(origin); };
-  commands.watch_my_relays = [&facade](std::function<void()> changed) {
-    facade.SetOnOurRelaysChanged(std::move(changed));
-  };
+  commands.watch_my_relays = WatchRelayChanges(facade, watchers, "my_relays");
   // Your nodes (own-node-screens on1): the node relays, by the names this device shows; only the main device changes
   // them, as the https relays.
   commands.node_relays = [&facade]() -> Roe<NodeRelaysView> {
@@ -691,10 +697,13 @@ void WireMyRelaysCommands(SettingsCommands& commands, ConversationsFacade& facad
  * card could go to (ContactCardCandidates: an Account ID, not blocked, not us or PP support), in the contacts page's
  * order; the ticked ones go back as Account IDs.
  */
-void WireRelayInviteePicker(SettingsCommands& commands, ConversationsFacade& facade, PeoplePickerController& picker) {
-  commands.choose_relay_invitees = [&facade, &picker](const std::string& title, const std::string& button,
-                                                      const std::string& limit, const size_t max,
-                                                      std::function<void(std::vector<std::string>)> done) {
+using RelayInviteeChooser =
+    std::function<bool(const std::string& title, const std::string& button, const std::string& limit, size_t max,
+                       std::function<void(std::vector<std::string> account_ids)> done)>;
+
+RelayInviteeChooser RelayInviteePicker(ConversationsFacade& facade, PeoplePickerController& picker) {
+  return [&facade, &picker](const std::string& title, const std::string& button, const std::string& limit,
+                            const size_t max, std::function<void(std::vector<std::string>)> done) {
     const auto people = [&facade]() {
       std::vector<ForwardTarget> found = ContactCardCandidates(FacadeContactCardPorts(&facade), std::string());
       std::stable_sort(found.begin(), found.end(),
@@ -723,6 +732,43 @@ void WireRelayInviteePicker(SettingsCommands& commands, ConversationsFacade& fac
     });
     return true;
   };
+}
+
+/**
+ * Me → Nodes and the node pages (projects/node-screens) over the shell: pages pushed by their view keys, a person's
+ * chat, the people picker, the in-app scan, the clipboard and the shell's pills and questions. Share node link waits
+ * for pp-cpp-comms' link text, and Pay's wallet link for nd5: neither is offered yet.
+ */
+NodesAppPorts NodesAppPortsFor(const ShellNavigationPorts& navigation, const ShellFeedbackPorts& feedback,
+                               ConversationsFacade& facade, PeoplePickerController& picker, QrScanController& scan,
+                               ContactsController& contacts) {
+  NodesAppPorts app;
+  app.push_page = [push = navigation.push_page](const char* key) { return push(PaneSpec{.key = key}); };
+  app.page_open = navigation.has_transient;
+  app.close_page = navigation.close_transient;
+  app.message = [&facade, &contacts](const std::string& account_id) {
+    auto found = facade.FindContactByIdentity(account_id, mesh::ContactIdKind::Account);
+    if (!found || !found->has_value()) {
+      UserFeedback::Fail(ViewText("nodes.message.not_a_contact"));
+      return;
+    }
+    contacts.MessageContact((*found)->id);
+  };
+  app.choose_people = RelayInviteePicker(facade, picker);
+  app.scan = [&scan](std::function<void(std::string)> done) { scan.Open(std::move(done)); };
+  app.copy = CopyToClipboard;
+  app.ok = UserFeedback::Ok;
+  app.failed = UserFeedback::Fail;
+  app.confirm = [confirm = feedback.show_confirm](const std::string& title, const std::string& message,
+                                                  const std::string& ok_label, std::function<void(bool)> on_result) {
+    confirm(title, message, std::move(on_result), ok_label);
+  };
+  app.confirm_with_checkbox = [confirm = feedback.show_confirm_with_checkbox](
+                                  const std::string& title, const std::string& message, const std::string& checkbox,
+                                  const std::string& ok_label, std::function<void(bool, bool)> on_result) {
+    confirm(title, message, checkbox, false, std::move(on_result), ok_label);
+  };
+  return app;
 }
 
 /**
@@ -1935,9 +1981,12 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     return facade.RemoveOwnDevice(peer_id);
   };
   settings_commands.make_main_device = [&facade](const std::string& peer_id) { return facade.MakeMainDevice(peer_id); };
-  WireMyRelaysCommands(settings_commands, facade);
-  WireNodeClaimCommand(settings_commands, facade, *operator_keys_);
-  WireRelayInviteePicker(settings_commands, facade, *people_picker_);
+  if (!relay_watchers_) {
+    relay_watchers_ = std::make_shared<RelayChangeWatchers>();
+  }
+  WireMyRelaysCommands(settings_commands, facade, relay_watchers_);
+  node_claim_ = WireNodeClaimCommand(settings_commands, facade, *operator_keys_);
+  settings_commands.choose_relay_invitees = RelayInviteePicker(facade, *people_picker_);
   settings_commands.scan_relay_link = [this](std::function<void(std::string)> done) {
     qr_scan_->Open(std::move(done)); // the in-app scan (SCANNING.md); the page reads the text as a pasted link
   };
@@ -2181,6 +2230,13 @@ void Application::WireShellPresenters(const SettingsToolPorts& settings_tool_por
   chat_->BindShellFeedback(shared_feedback);
   settings_->BindShowMyQr([this]() { contacts_->OpenMyQr(); });
   settings_->BindOpenHomeEdit([this]() { chat_->OpenHomeEdit(); });
+  // Me → Nodes (node-screens): the count on its row from what Nodes read; the views are UI's models (BindView).
+  nodes_.reset();
+  nodes_ = std::make_unique<NodesController>(
+      NodesCommandsFor(facade, relay_watchers_, node_claim_),
+      NodesAppPortsFor(shell_navigation, shared_feedback, facade, *people_picker_, *qr_scan_, *contacts_),
+      NodesViewPorts{.badge = [this](const int count) { settings_->SetSectionBadge("nodes", count); }});
+  settings_->BindNodes([this]() { nodes_->Refresh(); }, [this](const std::string& text) { nodes_->OpenAdd(text); });
   chat_->BindOpenSettingsSection([this](const std::string& section_id) { settings_->OpenSection(section_id); });
   // B216: the chats list's reconnect row and alert register through Me → Profile's action; a registration the user
   // asks for never overlaps the automatic renewal (it waits for the one in flight).
@@ -2926,6 +2982,10 @@ void Application::WireUnlockPinAndFlow() {
   const auto receiving_foreground = [this]() {
     chats_receiving_.Foreground(ChatsReceivingWatch::Clock::now(), util::MonotonicNowMs());
     SyncChatsReceiving();
+    if (nodes_) {
+      nodes_->Refresh(); // a payment made in the wallet meanwhile, a node gone quiet (one read runs at a time)
+      nodes_->pay().Returned();
+    }
   };
   receiving_foreground_listener_ = PlatformLifecycleEvents::AddWillEnterForegroundListener(receiving_foreground);
   receiving_active_listener_ = PlatformLifecycleEvents::AddDidEnterForegroundListener(receiving_foreground);
@@ -3381,6 +3441,8 @@ bool Application::MountPresenters(ui::Context* context) {
     contacts_->BindSessionStore(nullptr);
     settings_->BindShowMyQr({});
     settings_->BindOpenHomeEdit({});
+    settings_->BindNodes({}, {});
+    nodes_.reset();
     chat_->BindShellNavigation({});
     chat_->BindShellFeedback({});
     chat_->BindReaderPages({});
@@ -3639,6 +3701,9 @@ void Application::WireHubCallbacks() {
     }
     RefreshAccountState(); // the account state and the network gates, for every path that made messaging ready
     contacts_->Refresh();
+    if (nodes_) {
+      nodes_->Refresh(); // Me's Nodes badge (invites to answer, payments due), and the engine's changes from now on
+    }
     RefreshWindowTitle(); // an account was opened (start, new account, link, restore): its name is in the title strip
     // A chat database too old to upgrade was reset when it opened (D105): say so once.
     if (TakeChatStoreResetNotice(store_.Snapshot().profile_data_dir)) {

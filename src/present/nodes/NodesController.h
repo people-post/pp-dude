@@ -27,6 +27,12 @@ public:
   NodesController(const NodesController&) = delete;
   NodesController& operator=(const NodesController&) = delete;
 
+  /**
+   * The views, when they come after this (the app makes the controller before the Me models exist). The pages keep
+   * referring to the ports this holds, so they see the new ones; what was read shows at once.
+   */
+  void BindView(NodesViewPorts view);
+
   /** Reads the list again (Nodes opened, a change, the app in front again). */
   void Refresh();
 
@@ -59,6 +65,8 @@ public:
 
 private:
   int64_t Now() const;
+  /** Asks the engine to say when the relays change (again: each read). */
+  void Watch();
   bool PageShown() const;
   void ShowList();
   void ShowPage();
@@ -75,6 +83,7 @@ private:
 
   NodesFacts facts_;
   bool listed_ = false;
+  bool watching_ = false;
   LastPayByNode last_pay_;
   /** The open node page's node, and what it read of it. */
   std::string page_key_;

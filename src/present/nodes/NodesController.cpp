@@ -71,21 +71,29 @@ NodesController::NodesController(NodesCommands commands, NodesAppPorts app, Node
         last_pay_[key] = payment;
         ShowList();
         ShowPage();
-      }) {
-  if (commands_.watch) {
-    std::weak_ptr<bool> alive = alive_;
-    commands_.watch([this, alive]() {
-      AppRuntime::PostUI([this, alive]() {
-        if (auto live = alive.lock(); live && *live) {
-          Refresh();
-        }
-      });
-    });
-  }
-}
+      }) {}
 
 NodesController::~NodesController() {
   *alive_ = false;
+  if (watching_ && commands_.watch) {
+    commands_.watch(nullptr);
+  }
+}
+
+void NodesController::Watch() {
+  if (!commands_.watch) {
+    return;
+  }
+  // Set again at every read, as My relays does: the engine under the ports may be new (a profile reset).
+  watching_ = true;
+  std::weak_ptr<bool> alive = alive_;
+  commands_.watch([this, alive]() {
+    AppRuntime::PostUI([this, alive]() {
+      if (auto live = alive.lock(); live && *live) {
+        Refresh();
+      }
+    });
+  });
 }
 
 int64_t NodesController::Now() const {
@@ -106,41 +114,52 @@ std::string NodesController::TitleOf(const std::string& key) const {
   return {};
 }
 
+void NodesController::BindView(NodesViewPorts view) {
+  view_ = std::move(view);
+  if (listed_) {
+    ShowList();
+    ShowPage();
+  }
+}
+
 void NodesController::Refresh() {
   if (!commands_.facts) {
     return;
   }
-  list_work_.Run<Roe<NodesFacts>>([facts = commands_.facts]() { return facts(); }, [this](Roe<NodesFacts> read) {
-    // Messaging not up (or no account yet): nothing to show, and nothing to report.
-    const std::set<std::string> before = KeysOf(facts_);
-    listed_ = static_cast<bool>(read);
-    facts_ = read ? std::move(*read) : NodesFacts{};
-    const std::set<std::string> now = KeysOf(facts_);
-    for (auto pay = last_pay_.begin(); pay != last_pay_.end();) {
-      pay = now.contains(pay->first) ? std::next(pay) : last_pay_.erase(pay);
-    }
-    // A page on a node the list no longer has (removed, declined, ended on another device) closes.
-    for (const std::string& key : before) {
-      if (!now.contains(key)) {
-        price_.NodeGone(key);
-        pay_.NodeGone(key);
-      }
-    }
-    if (!page_key_.empty() && !now.contains(page_key_)) {
-      if (PageShown() && app_.close_page) {
-        app_.close_page(page_id_);
-      }
-      page_key_.clear();
-      page_id_ = 0;
-      page_offers_.reset();
-    }
-    ShowList();
-    ShowPage();
-    const size_t ours = OursCount(facts_);
-    for (const NodeRelayFacts& relay : facts_.relays) {
-      add_.Listed(relay.relay_id.ToString(), NodeRowFor(relay, ours, nullptr, Now()), relay.ours);
-    }
-  });
+  Watch();
+  list_work_.Run<Roe<NodesFacts>>([facts = commands_.facts]() { return facts(); },
+                                  [this](Roe<NodesFacts> read) {
+                                    // Messaging not up (or no account yet): nothing to show, and nothing to report.
+                                    const std::set<std::string> before = KeysOf(facts_);
+                                    listed_ = static_cast<bool>(read);
+                                    facts_ = read ? std::move(*read) : NodesFacts{};
+                                    const std::set<std::string> now = KeysOf(facts_);
+                                    for (auto pay = last_pay_.begin(); pay != last_pay_.end();) {
+                                      pay = now.contains(pay->first) ? std::next(pay) : last_pay_.erase(pay);
+                                    }
+                                    // A page on a node the list no longer has (removed, declined, ended on another device) closes.
+                                    for (const std::string& key : before) {
+                                      if (!now.contains(key)) {
+                                        price_.NodeGone(key);
+                                        pay_.NodeGone(key);
+                                      }
+                                    }
+                                    if (!page_key_.empty() && !now.contains(page_key_)) {
+                                      if (PageShown() && app_.close_page) {
+                                        app_.close_page(page_id_);
+                                      }
+                                      page_key_.clear();
+                                      page_id_ = 0;
+                                      page_offers_.reset();
+                                    }
+                                    ShowList();
+                                    ShowPage();
+                                    const size_t ours = OursCount(facts_);
+                                    for (const NodeRelayFacts& relay : facts_.relays) {
+                                      add_.Listed(relay.relay_id.ToString(), NodeRowFor(relay, ours, nullptr, Now()),
+                                                  relay.ours);
+                                    }
+                                  });
 }
 
 void NodesController::ShowList() {
@@ -276,29 +295,27 @@ void NodesController::RemovePerson(const std::string& account_id) {
   if (!relay || !relay->ours || !facts_.editable || !commands_.revoke || !app_.confirm_with_checkbox) {
     return;
   }
-  const auto invitee = std::find_if(relay->invitees.begin(), relay->invitees.end(),
-                                    [&account_id](const NodeRelayInviteeFacts& person) {
-                                      return person.account_id == account_id;
-                                    });
+  const auto invitee =
+      std::find_if(relay->invitees.begin(), relay->invitees.end(),
+                   [&account_id](const NodeRelayInviteeFacts& person) { return person.account_id == account_id; });
   if (invitee == relay->invitees.end()) {
     return;
   }
   const std::string who = InviteePersonFor(*invitee, true).name.c_str();
   // The engine ends every invite of ours to them, on each node of ours: the question says so.
-  app_.confirm_with_checkbox(
-      Tr("nodes.remove_person.title", {{"name", who}}),
-      Tr(OursCount(facts_) > 1 ? "settings.node_relays.revoke_confirm_message.all_nodes"
-                               : "settings.node_relays.revoke_confirm_message",
-         {{"name", who}}),
-      Tr("settings.node_relays.revoke_delete_mail"), Tr("nodes.remove_person.ok"),
-      [this, account_id](const bool ok, const bool delete_mail) {
-        if (!ok) {
-          return;
-        }
-        auto revoke = commands_.revoke;
-        Change([revoke, account_id, delete_mail]() { return revoke(account_id, delete_mail); },
-               Tr("nodes.remove_person.done"));
-      });
+  app_.confirm_with_checkbox(Tr("nodes.remove_person.title", {{"name", who}}),
+                             Tr(OursCount(facts_) > 1 ? "settings.node_relays.revoke_confirm_message.all_nodes"
+                                                      : "settings.node_relays.revoke_confirm_message",
+                                {{"name", who}}),
+                             Tr("settings.node_relays.revoke_delete_mail"), Tr("nodes.remove_person.ok"),
+                             [this, account_id](const bool ok, const bool delete_mail) {
+                               if (!ok) {
+                                 return;
+                               }
+                               auto revoke = commands_.revoke;
+                               Change([revoke, account_id, delete_mail]() { return revoke(account_id, delete_mail); },
+                                      Tr("nodes.remove_person.done"));
+                             });
 }
 
 void NodesController::Invite() {
@@ -311,27 +328,27 @@ void NodesController::Invite(const std::string& key) {
     return;
   }
   std::weak_ptr<bool> alive = alive_;
-  const bool opened = app_.choose_people(
-      Tr("settings.node_relays.invite.pick"), Tr("settings.node_relays.invite_button"),
-      Tr("settings.node_relays.invite_limit"), kMaxInviteesAtOnce,
-      [this, alive, key](std::vector<std::string> account_ids) {
-        if (auto live = alive.lock(); !live || !*live || account_ids.empty()) {
-          return;
-        }
-        const size_t count = account_ids.size();
-        Change(
-            [invite = commands_.invite, key, account_ids = std::move(account_ids)]() {
-              // Each is its own invite: one refused stops the rest (the page shows who was invited).
-              for (const std::string& account_id : account_ids) {
-                if (auto invited = invite(account_id, key); !invited) {
-                  return invited;
-                }
-              }
-              return Roe<void>();
-            },
-            count == 1 ? Tr("settings.node_relays.invite.sent")
-                       : Tr("settings.node_relays.invited_n", {{"count", std::to_string(count)}}));
-      });
+  const bool opened =
+      app_.choose_people(Tr("settings.node_relays.invite.pick"), Tr("settings.node_relays.invite_button"),
+                         Tr("settings.node_relays.invite_limit"), kMaxInviteesAtOnce,
+                         [this, alive, key](std::vector<std::string> account_ids) {
+                           if (auto live = alive.lock(); !live || !*live || account_ids.empty()) {
+                             return;
+                           }
+                           const size_t count = account_ids.size();
+                           Change(
+                               [invite = commands_.invite, key, account_ids = std::move(account_ids)]() {
+                                 // Each is its own invite: one refused stops the rest (the page shows who was invited).
+                                 for (const std::string& account_id : account_ids) {
+                                   if (auto invited = invite(account_id, key); !invited) {
+                                     return invited;
+                                   }
+                                 }
+                                 return Roe<void>();
+                               },
+                               count == 1 ? Tr("settings.node_relays.invite.sent")
+                                          : Tr("settings.node_relays.invited_n", {{"count", std::to_string(count)}}));
+                         });
   if (!opened && app_.ok) {
     app_.ok(Tr("settings.node_relays.invite_none")); // no empty picker
   }
@@ -382,8 +399,8 @@ void NodesController::Leave() {
     return;
   }
   app_.confirm(Tr("nodes.leave.title"),
-               Tr("settings.node_relays.remove_confirm_message", {{"relay", TitleOf(page_key_)}}),
-               Tr("nodes.leave.ok"), [this, key = page_key_](const bool ok) {
+               Tr("settings.node_relays.remove_confirm_message", {{"relay", TitleOf(page_key_)}}), Tr("nodes.leave.ok"),
+               [this, key = page_key_](const bool ok) {
                  if (ok) {
                    Change([remove = commands_.remove, key]() { return remove(key); }, Tr("nodes.leave.done"));
                  }
@@ -396,9 +413,9 @@ void NodesController::Answer(const bool join) {
     return;
   }
   if (join) {
-    Change(commands_.accept ? std::function<Roe<void>()>(
-                                  [accept = commands_.accept, key = page_key_]() { return accept(key); })
-                            : std::function<Roe<void>()>(),
+    Change(commands_.accept
+               ? std::function<Roe<void>()>([accept = commands_.accept, key = page_key_]() { return accept(key); })
+               : std::function<Roe<void>()>(),
            Tr("settings.node_relays.pending.accepted"));
     return;
   }
@@ -406,9 +423,8 @@ void NodesController::Answer(const bool join) {
     return;
   }
   app_.confirm(Tr("settings.node_relays.pending.decline_confirm_title"),
-               Tr("settings.node_relays.pending.text", {{"name", invite->from_name.empty()
-                                                                     ? invite->from_account_id.substr(0, 8)
-                                                                     : invite->from_name}}),
+               Tr("settings.node_relays.pending.text",
+                  {{"name", invite->from_name.empty() ? invite->from_account_id.substr(0, 8) : invite->from_name}}),
                Tr("settings.node_relays.pending.decline_confirm_ok"), [this, key = page_key_](const bool ok) {
                  if (ok) {
                    Change([decline = commands_.decline, key]() { return decline(key); },

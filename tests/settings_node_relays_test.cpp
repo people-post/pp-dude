@@ -248,6 +248,7 @@ protected:
         "<p data-for=\"invite : node_relay_invites\" class=\"pending\">{{invite.text}} · {{invite.until}}</p>"
         "<button id=\"all\" data-event-click=\"set_relay_delivery('all')\">x</button>"
         "<button id=\"first\" data-event-click=\"set_relay_delivery('first')\">x</button>"
+        "<p data-for=\"row : sections\" class=\"section\">{{row.id}}:{{row.badge}}</p>"
         "<p id=\"sp\">{{security_page}}</p>"
         "<p id=\"can_add\">{{my_relays_can_add}}</p>"
         "<p id=\"adding\">{{my_relay_adding}}</p>"
@@ -598,6 +599,45 @@ TEST_F(SettingsNodeRelaysTest, AClaimCodeScannedBesideMeOpensMyRelaysWithItFille
   EXPECT_TRUE(claims.empty()) << "the person sets it up";
   Click("add");
   EXPECT_EQ(claims, std::vector<std::string>{kClaimCode});
+}
+
+// Me → Nodes (node-screens ND001, ND002): with the node screens bound, a node's link or claim code scanned beside Me
+// opens Nodes' add page with it (Advanced or not), and Nodes reads the list as it opens; the count on Nodes' row stays
+// when the list of sections is made again.
+TEST_F(SettingsNodeRelaysTest, WithNodesBoundAScannedNodesTextOpensNodesAddAndTheRowKeepsItsCount) {
+  int refreshes = 0;
+  std::vector<std::string> opened;
+  settings.BindNodes([&refreshes]() { ++refreshes; }, [&opened](const std::string& text) { opened.push_back(text); });
+  const auto listed = [this](const std::string& row) {
+    const std::vector<std::string> rows = All(".section");
+    return std::ranges::find(rows, row) != rows.end();
+  };
+  settings.SetSectionBadge("nodes", 2); // before the list is made: it shows when it is
+  Settle();
+  Click("toggle_adv"); // the sections are listed (again)
+  EXPECT_TRUE(listed("nodes:2")) << testing::PrintToString(All(".section"));
+  EXPECT_TRUE(listed("advanced:0"));
+  settings.SetSectionBadge("nodes", 3);
+  Settle();
+  EXPECT_TRUE(listed("nodes:3")) << "the shown row follows";
+  Click("toggle_adv"); // listed again, without Advanced
+  EXPECT_TRUE(listed("nodes:3")) << "the count stays";
+  EXPECT_FALSE(listed("advanced:0"));
+
+  EXPECT_FALSE(settings.OfferNodeRelayLink(kHttpsLink)) << "not a node's text: the contact scan goes on";
+  nav_tab = NavTab::Sessions; // scanned from Chats
+  EXPECT_TRUE(settings.OfferNodeRelayLink(kClaimCode));
+  Settle();
+  EXPECT_EQ(nav_tab, NavTab::Me);
+  EXPECT_EQ(opened, std::vector<std::string>{kClaimCode});
+  EXPECT_EQ(refreshes, 1) << "Nodes opened: the list is read";
+  EXPECT_TRUE(claims.empty()) << "the person sets it up";
+  EXPECT_TRUE(toasts.empty()) << "no Advanced note";
+
+  settings.SetSectionBadge("nodes", 0);
+  Settle();
+  EXPECT_TRUE(listed("nodes:0"));
+  settings.BindNodes({}, {});
 }
 
 // on4 (plain): Invite… on ours opens the people picker in the page's words; each ticked person is invited to that

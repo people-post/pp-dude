@@ -41,7 +41,10 @@ struct NodesCommands {
   std::function<Roe<NodeRelayPayment>(const std::string& key, uint64_t periods)> pay;
   /** Our node's `pp-relay-v1:` link as text (Share node link). */
   std::function<Roe<std::string>(const std::string& key)> link_text;
-  /** Calls `changed` (any thread) when the list, an invite or a registration changes. */
+  /**
+   * Calls `changed` (any thread) when the list, an invite or a registration changes, in place of the one given before;
+   * null: no more calls.
+   */
   std::function<void(std::function<void()> changed)> watch;
 };
 

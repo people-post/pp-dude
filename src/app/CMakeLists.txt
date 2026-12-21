@@ -16,6 +16,7 @@ set(PP_BROWSER_APP_SOURCES
   ConfigApplyBridge.cpp
   ContactsShellBridge.cpp
   ChatShellBridge.cpp
+  NodesWiring.cpp
   PeoplePickerShellBridge.cpp
   StorageManagerBridge.cpp
 )

@@ -50,26 +50,24 @@ void NodePricePage::Open(const std::string& key, const std::string& title) {
   if (!Shown()) {
     page_id_ = app_.push_page ? app_.push_page(view::kNodePriceKey) : 0;
   }
-  work_.Run<Roe<RelayOffersAnswer>>([read, key]() { return read(key); },
-                                    [this](Roe<RelayOffersAnswer> answer) {
-                                      if (!answer) {
-                                        shown_.error = RelayPaymentFailureText(answer.error()).c_str();
-                                        Show();
-                                        return;
-                                      }
-                                      answer_ = std::move(*answer);
-                                      held_ = FriendsOffer(answer_.offers);
-                                      ShowTerms();
-                                      const RelayOfferDraft draft =
-                                          RelayOfferDraftOf(held_, ReadableNetworksOf(answer_));
-                                      shown_.now =
-                                          Tr("settings.relay_offer.now", {{"price", RelayOfferPriceText(held_)}})
-                                              .c_str();
-                                      shown_.price = draft.price.c_str();
-                                      shown_.network = draft.network.c_str();
-                                      shown_.account = draft.account.c_str();
-                                      Show();
-                                    });
+  work_.Run<Roe<RelayOffersAnswer>>(
+      [read, key]() { return read(key); },
+      [this](Roe<RelayOffersAnswer> answer) {
+        if (!answer) {
+          shown_.error = RelayPaymentFailureText(answer.error()).c_str();
+          Show();
+          return;
+        }
+        answer_ = std::move(*answer);
+        held_ = FriendsOffer(answer_.offers);
+        ShowTerms();
+        const RelayOfferDraft draft = RelayOfferDraftOf(held_, ReadableNetworksOf(answer_));
+        shown_.now = Tr("settings.relay_offer.now", {{"price", RelayOfferPriceText(held_)}}).c_str();
+        shown_.price = draft.price.c_str();
+        shown_.network = draft.network.c_str();
+        shown_.account = draft.account.c_str();
+        Show();
+      });
 }
 
 void NodePricePage::Review(const RelayOfferDraft& draft) {

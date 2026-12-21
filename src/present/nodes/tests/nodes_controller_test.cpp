@@ -200,8 +200,8 @@ protected:
 } // namespace
 
 TEST_F(NodesControllerTest, NodesShowsTheListAndMesBadge) {
-  facts.pending = {{.relay_id = IdOf(0x23), .from_account_id = "account:tom", .from_name = "Tom",
-                    .expires_at_ms = kMarch1st2027}};
+  facts.pending = {
+      {.relay_id = IdOf(0x23), .from_account_id = "account:tom", .from_name = "Tom", .expires_at_ms = kMarch1st2027}};
   Make().Refresh();
   Settle();
   ASSERT_TRUE(nodes.shown);
@@ -209,6 +209,31 @@ TEST_F(NodesControllerTest, NodesShowsTheListAndMesBadge) {
   EXPECT_EQ(nodes.used.size(), 2u);
   EXPECT_EQ(badge, 1) << "Tom's invite to answer";
   EXPECT_TRUE(nodes.can_add);
+}
+
+// The app makes the controller before Me's models: views bound later show what was read, and an engine change reads
+// the list again.
+TEST_F(NodesControllerTest, ViewsBoundLaterShowWhatWasReadAndAChangeReadsAgain) {
+  std::function<void()> changed;
+  commands.watch = [&changed](std::function<void()> callback) { changed = std::move(callback); };
+  const NodesViewPorts later = view;
+  view = {};
+  NodesController& nodes_page = Make();
+  nodes_page.Refresh();
+  Settle();
+  EXPECT_FALSE(nodes.shown) << "no views yet";
+  nodes_page.BindView(later);
+  EXPECT_TRUE(nodes.shown);
+  EXPECT_EQ(badge, 0);
+
+  ASSERT_TRUE(changed);
+  facts.pending = {
+      {.relay_id = IdOf(0x23), .from_account_id = "account:tom", .from_name = "Tom", .expires_at_ms = kMarch1st2027}};
+  changed();
+  Settle();
+  EXPECT_EQ(badge, 1) << "Tom's invite, read after the change";
+  controller.reset();
+  EXPECT_FALSE(changed) << "gone: it asks for no more calls";
 }
 
 TEST_F(NodesControllerTest, AnActionNamesItsPersonByKeyAfterTheListIsReadAgainInAnotherOrder) {

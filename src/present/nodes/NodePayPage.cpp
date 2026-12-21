@@ -17,11 +17,7 @@ constexpr uint64_t kQuotePeriods = 1;
 
 NodePayPage::NodePayPage(const NodesCommands& commands, const NodesAppPorts& app, const NodesViewPorts& view,
                          std::function<void(const std::string&, const NodeRelayPayment&)> on_status)
-    : commands_(commands),
-      app_(app),
-      view_(view),
-      on_status_(std::move(on_status)),
-      work_([this](const bool busy) {
+    : commands_(commands), app_(app), view_(view), on_status_(std::move(on_status)), work_([this](const bool busy) {
         if (view_.busy) {
           view_.busy(busy);
         }
@@ -75,8 +71,7 @@ void NodePayPage::CheckAgain() {
         if (on_status_) {
           on_status_(key, *payment);
         }
-        const view::PayRequestView shown =
-            PayRequestFor(*payment, title_, Now(), static_cast<bool>(app_.open_link));
+        const view::PayRequestView shown = PayRequestFor(*payment, title_, Now(), static_cast<bool>(app_.open_link));
         request_ = shown.request.c_str();
         if (view_.pay) {
           view_.pay(shown);

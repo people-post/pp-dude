@@ -22,6 +22,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -68,6 +69,7 @@ class EmojiPicker;
 
 namespace pp::dude::present {
 class SettingsController;
+class NodesController;
 } // namespace pp::dude::present
 
 namespace pp::dude::present {
@@ -126,6 +128,7 @@ namespace pbr {
 
 class MascotPackController;
 class BackgroundRefreshTasks;
+class RelayChangeWatchers;
 
 class Application : public Module {
 public:
@@ -304,6 +307,12 @@ private:
   std::unique_ptr<CallController> call_;
   std::unique_ptr<CallUiBackend> call_ui_;
   std::unique_ptr<SettingsController> settings_;
+  /** The engine's one relay-change callback, fanned out to My relays and the node screens. */
+  std::shared_ptr<RelayChangeWatchers> relay_watchers_;
+  /** The owner's claim of a new node (NodeClaimFlow): the link it added. Set with the settings commands. */
+  std::function<Roe<std::string>(const std::string& text)> node_claim_;
+  /** Me → Nodes and the node pages (projects/node-screens); made with the shell's presenters. */
+  std::unique_ptr<NodesController> nodes_;
   std::unique_ptr<ContactsController> contacts_;
   std::unique_ptr<QrScanController> qr_scan_;
   std::unique_ptr<AvatarCropController> avatar_crop_;

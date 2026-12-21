@@ -26,6 +26,8 @@ const std::vector<SettingsPage>& SettingsPages() {
        1,
        {"security", nullptr},
        Bit(SettingsPageAction::RefreshDevices)},
+      // Nodes, outside Advanced and for everyone (node-screens ND001); no handler: the node screens' own controller.
+      {"nodes", "settings_section_nodes", "nodes.title", 2, {nullptr}, Bit(SettingsPageAction::RefreshNodes)},
       {"notifications",
        "settings_section_notifications",
        "settings.notifications.title",

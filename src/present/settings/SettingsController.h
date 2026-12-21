@@ -28,6 +28,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -114,6 +115,13 @@ public:
   void BindSimulateChatsLink(std::function<void(const std::string& state)> simulate);
   /** Phones: Me -> Appearance -> Home widgets opens the Edit Home sheet (ChatController). */
   void BindOpenHomeEdit(std::function<void()> open);
+  /**
+   * Me → Nodes (node-screens ND001): `refresh` reads the node relays again when the section opens; `open_add` opens Add
+   * a node… with a node's text (a link or a claim code scanned or pasted elsewhere) in its field.
+   */
+  void BindNodes(std::function<void()> refresh, std::function<void(const std::string& text)> open_add);
+  /** The count beside section `id`'s row on Me (0: none). */
+  void SetSectionBadge(const std::string& id, int count);
   void BindUnlockEnsure(UnlockEnsurePorts ports);
   /** B2: settings asks for the PIN on the PIN gate (Application fills from PinGateController). */
   void BindPinPrompt(PinPromptPorts ports);
@@ -468,6 +476,10 @@ private:
   std::function<void()> open_ui_perf_test_;
   std::function<void(const std::string& state)> simulate_chats_link_; // "online" / "connecting" / "offline"
   std::function<void()> open_home_edit_;
+  std::function<void()> refresh_nodes_;
+  std::function<void(const std::string& text)> open_node_add_;
+  /** Each row's badge by section id, kept across InitSections. */
+  std::map<std::string, int> section_badges_;
   UnlockEnsurePorts unlock_ensure_;
   PinPromptPorts pin_prompt_;
   SettingsCasLibrary cas_library_{commands_, shell_feedback_, unlock_ensure_,
