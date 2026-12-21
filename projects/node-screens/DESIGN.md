@@ -69,7 +69,7 @@ card (amount, **Pay…**, state); lines the friend's app makes from what it read
 |-------------|--------|--------------|
 | Nodes list, rows, badge | `NodeRelays()`, `NodeRelayFactsFor`, `PendingRelayInvites`, `NodeRelayPayStatus`, `RelayPayViewFor` | the last pay status kept per node for the badge (app) |
 | Add a node… | `RelayAddKindOf`, `NodeClaimFlow`, `AddNodeRelay`, the offers and invite calls | the page (app) |
-| My node: state, people, price, share, remove | `RelayInvitesIssued`, `RevokeRelayInvites`, `SetNodeRelayOfferResult`, the link, `RemoveNodeRelay` | — (**Remove access** ends a person's invites to every node of ours: `RevokeRelayInvites` takes an account, not a node; its confirm says so) |
+| My node: state, people, price, share, remove | `RelayInvitesIssued`, `RevokeRelayInvites`, `SetNodeRelayOfferResult`, the link, `RemoveNodeRelay` | — (**Remove access** ends a person's invites to every node of ours: `RevokeRelayInvites` takes an account, not a node; its confirm says so: "Remove Ann from your nodes?" with the delete-mail choice) |
 | My node: Status, paid until per person | — | ND003: pp-node, core, comms, then the app |
 | Stop the service on a date… | core `RelayPaymentClient::SetEnd` | ND007: the comms facade, then the app |
 | A friend's node | `NodeRelayOffersAnswer`, `NodeRelayPayStatus`, `RemoveNodeRelay` | — |
@@ -103,8 +103,11 @@ sentence, never reads a relay record, and never picks a state from a string.
 - **Keys, not indexes.** Every action gets back the key of what was tapped: the relay key, the account id, or the
   card's row id. Today's `NodeRelaysActions` passes row indexes, and these go wrong when a list re-reads under a page
   that is busy.
-- **Tone is an enum.** `NodeTone { Ok, Waiting, Due, Problem, Off }` picks the dot and chip colour. It replaces the
-  `state_kind` strings of the relay rows.
+- **Tone is an enum.** `StatusTone` (`src/view/types/StatusTone.h`) picks the dot, chip and status-line colour; it
+  replaces the `state_kind` strings of the relay rows:
+  `enum class StatusTone { Ok, Pending, Attention, Problem, Quiet };`. Ok is green, Pending muted (accent), Attention
+  orange (a payment due, an invite to answer), Problem red, Quiet grey (off, left). One RCSS family,
+  `tone-ok|pending|attention|problem|quiet`, serves rows, chips and card status lines.
 - **Words come finished.** Every visible field is a `ui::String` worded by present, as in today's models. A field
   that is `""` is not shown, and no flag is needed for that.
 - **One partial per shared block.** The terms block and the node header are RML partials, used with
@@ -114,8 +117,6 @@ sentence, never reads a relay record, and never picks a state from a string.
 ### 5.2 Shared types (`src/view/nodes/NodeViews.h`)
 
 ```cpp
-enum class NodeTone { Ok, Waiting, Due, Problem, Off };
-
 /** Whose face a row shows: a contact's avatar (with the node mark), or the node glyph for one of ours. */
 struct NodeFace {
   ui::String letter;
@@ -130,7 +131,7 @@ struct NodeRow {
   std::string key;  // relay key; actions get it back; not shown
   ui::String title; // "Home node", "Ann's node"
   ui::String line;  // "Answering · 3 people", "Paid until 18 Jan", "Not answering"
-  NodeTone tone = NodeTone::Ok;
+  StatusTone tone = StatusTone::Ok;
   ui::String chip;  // "Answer", "Payment due", or ""
   NodeFace face;
 };
@@ -150,7 +151,7 @@ struct NodePerson {
   std::string account; // actions get it back
   ui::String name;
   ui::String line;     // "Joined · invite until 20 Mar", "Waiting for their app to accept", "Owner"
-  NodeTone tone = NodeTone::Ok;
+  StatusTone tone = StatusTone::Ok;
   ui::String chip;     // "Paid" with ND003; else ""
   NodeFace face;
   bool can_message = false;
@@ -199,7 +200,7 @@ struct PayRequestView {
   ui::String before;   // "Pay before 23 Dec 10:30"
   ui::String request;  // the pp-pay-v1: text; "" when nothing is owed
   ui::String state;    // "Waiting for payment", "Payment seen · yours until 21 Jan"
-  NodeTone tone = NodeTone::Waiting;
+  StatusTone tone = StatusTone::Pending;
   bool can_open_wallet = false; // computers with ND006
 };
 ```
@@ -215,13 +216,14 @@ The group invite card becomes the general card. There is no new card type per ki
 enum class CardGlyph { Group, Node, Pay };
 
 struct TranscriptActionCard {
-  std::string row_id; // a message id, or an app row's id ("node:<relay key>:invite")
+  std::string row_id; // a message id, or an app row's: "node:<relay key>:invite",
+                      // "node:<relay key>:pay:<quote id or period start>"
   CardGlyph glyph = CardGlyph::Group;
   bool ours = false;  // which side it sits on
   std::string title;
   std::string body;
   std::optional<std::string> status_line; // replaces count_line; "Waiting for payment", "3 members"
-  NodeTone tone = NodeTone::Ok;           // the status line's colour
+  StatusTone tone = StatusTone::Ok;       // the status line's colour (src/view/types; not src/view/nodes)
   std::vector<std::string> action_labels;
 };
 ```
@@ -233,7 +235,8 @@ struct TranscriptActionCard {
 - **App rows** (ND004 as proposed: cards made from what each side keeps):
   - The transcript takes a body plus a `TranscriptRowDress` that marks the row as `app_row`. An app row gets no
     message menu, no reactions, no send mark and no "Via" line.
-  - The answered line ("You joined Tom's node") is a plain `TranscriptSystemLine` under the same row id.
+  - The answered line ("You joined Tom's node") is a plain `TranscriptSystemLine` under the same row id; a
+    `card_action` on that id after the answer does nothing.
   - Present places the rows by time. The view needs no ordering of its own.
 - **If Hongwei keeps the stored message**, these view types don't change; only present fills them from a message.
 

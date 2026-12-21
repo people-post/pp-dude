@@ -101,7 +101,8 @@ date (already read from the offers answer).
 
 `src/present/` keeps the facts, the rules and every word of state (`NodeRelayFactsFor`, `RelayPayViewFor`, the pay and
 offer rules); the view types take those, never an engine type, and one wording feeds the list row, the node pages, the
-chat cards and the Pay page. Engine calls block, so present runs them on a worker and pages read again on open and on
+chat cards and the Pay page. Present's fillers (`src/present/nodes/`) are pure: facts in, the view's structs out, no engine call, so they are tested
+without a hub; present includes the view's types, never the other way. Engine calls block, so present runs them on a worker and pages read again on open and on
 `SetOnOurRelaysChanged`. The view types (a node row shared by the list and both node pages, one terms view, one action
 card for the chat cards with the group invite moved onto it, the Pay page's one entry) are the view's, recorded in [DESIGN § 5](DESIGN.md#5-the-seam-nd008), agreed before nd1 is written.
 
