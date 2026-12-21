@@ -704,6 +704,7 @@
     "nodes.share.title": "你的节点链接",
     "nodes.share.copied": "节点链接已复制。发给你邀请的人，或粘贴到另一台设备上。",
     "nodes.end.title": "在某一天停止服务",
+    "nodes.end.pick": "选择日期",
     "nodes.end.none": "现在：没有结束日期",
     "nodes.end.now": "现在：将于 {date} 停止",
     "nodes.end.choice": "{days} 天后 · {date}",

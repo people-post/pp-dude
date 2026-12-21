@@ -174,6 +174,36 @@ void NodePriceModel::Show(NodePriceShown shown) {
   DirtyNodeField("node_price");
 }
 
+NodeEndModel::NodeEndModel(NodeEndActions actions) : actions_(std::move(actions)) {}
+
+void NodeEndModel::Bind(ui::DataModelConstructor& ctor) {
+  if (auto end = ctor.RegisterStruct<NodeEndShown>()) {
+    end.RegisterMember("title", &NodeEndShown::title);
+    end.RegisterMember("now", &NodeEndShown::now);
+    end.RegisterMember("choices", &NodeEndShown::choices);
+    end.RegisterMember("note", &NodeEndShown::note);
+    end.RegisterMember("can_withdraw", &NodeEndShown::can_withdraw);
+    end.RegisterMember("error", &NodeEndShown::error);
+    end.RegisterMember("busy", &NodeEndShown::busy);
+  }
+  ctor.Bind("node_end", &shown_);
+  ctor.BindEventCallback("node_end_choose", DataEvent<int>([this](const int index) {
+                           if (!shown_.busy && index >= 0 && static_cast<size_t>(index) < shown_.choices.size()) {
+                             Call(actions_.choose, index);
+                           }
+                         }));
+  ctor.BindEventCallback("node_end_withdraw", DataEvent<>([this] {
+                           if (!shown_.busy && shown_.can_withdraw) {
+                             Call(actions_.withdraw);
+                           }
+                         }));
+}
+
+void NodeEndModel::Show(NodeEndShown shown) {
+  shown_ = std::move(shown);
+  DirtyNodeField("node_end");
+}
+
 PayPageModel::PayPageModel(PayPageActions actions) : actions_(std::move(actions)) {}
 
 void PayPageModel::Bind(ui::DataModelConstructor& ctor) {
@@ -202,6 +232,7 @@ void NodeModels::Bind(ui::DataModelConstructor& ctor) {
   add.Bind(ctor);
   price.Bind(ctor);
   pay.Bind(ctor);
+  end.Bind(ctor);
 }
 
 } // namespace pp::dude::view

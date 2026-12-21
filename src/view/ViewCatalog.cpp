@@ -88,6 +88,7 @@ const std::unordered_map<std::string, std::string>& KnownKeys() {
       {"node_add", "views/node_add.rml"},
       {"node_price", "views/node_price.rml"},
       {"node_pay", "views/node_pay.rml"},
+      {"node_end", "views/node_end.rml"},
       {"node_face", "views/node_face.rml"},
       {"node_tone_line", "views/node_tone_line.rml"},
       {"node_chip", "views/node_chip.rml"},

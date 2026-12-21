@@ -3078,6 +3078,10 @@ input.checkbox:checked {
   color: #000000;
 }
 
+.shell-chat-overlay .chat-group-invite .chat-action-card-glyph {
+  image-color: #007aff;
+}
+
 .shell-chat-overlay .chat-group-invite .chat-suggestion {
   border-top: 1dp #7878801f;
   background-color: transparent;
@@ -5274,6 +5278,10 @@ input.checkbox:checked {
 .shell-body--rail .chat-group-invite {
   background-color: #ffffff;
   color: #000000;
+}
+
+.shell-body--rail .chat-group-invite .chat-action-card-glyph {
+  image-color: #007aff;
 }
 
 .shell-body--rail .chat-group-invite .chat-suggestion {

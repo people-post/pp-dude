@@ -22,7 +22,4 @@ void BindNodeViewTypes(ui::DataModelConstructor& ctor);
 /** Marks `field` of the settings model changed: a node model's Show and SetBusy. */
 void DirtyNodeField(const char* field);
 
-/** `ok`, `pending`, `attention`, `problem`, `quiet`: the `tone-*` RCSS family's suffix. */
-const char* StatusToneWord(StatusTone tone);
-
 } // namespace pp::dude::view

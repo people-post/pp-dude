@@ -144,6 +144,31 @@ private:
   NodePriceShown shown_;
 };
 
+/** What the end date page lets the owner do; both ask once more before the node is told. */
+struct NodeEndActions {
+  /** The `index`-th date offered. */
+  std::function<void(int index)> choose;
+  /** Withdraws the date set ("Keep it running"). */
+  std::function<void()> withdraw;
+};
+
+/**
+ * Stop the service on a date… (`node_end`, ND007): `node_end` (NodeEndShown); events `node_end_choose(i)`,
+ * `node_end_withdraw()`. Nothing runs while busy.
+ */
+class NodeEndModel {
+public:
+  explicit NodeEndModel(NodeEndActions actions);
+
+  void Bind(ui::DataModelConstructor& ctor);
+  void Show(NodeEndShown shown);
+  const NodeEndShown& shown() const { return shown_; }
+
+private:
+  NodeEndActions actions_;
+  NodeEndShown shown_;
+};
+
 /** What the Pay page lets the person do. */
 struct PayPageActions {
   /** Copy the request text, to paste into a wallet. */
@@ -173,6 +198,7 @@ struct NodeModels {
   NodeAddModel add;
   NodePriceModel price;
   PayPageModel pay;
+  NodeEndModel end;
 
   void Bind(ui::DataModelConstructor& ctor);
 };

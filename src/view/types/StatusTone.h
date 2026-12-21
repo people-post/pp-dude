@@ -19,4 +19,21 @@ enum class StatusTone {
   Quiet,
 };
 
+/** `ok`, `pending`, `attention`, `problem`, `quiet`: the `tone-*` RCSS family's suffix. */
+inline const char* StatusToneWord(const StatusTone tone) {
+  switch (tone) {
+    case StatusTone::Ok:
+      return "ok";
+    case StatusTone::Pending:
+      return "pending";
+    case StatusTone::Attention:
+      return "attention";
+    case StatusTone::Problem:
+      return "problem";
+    case StatusTone::Quiet:
+      return "quiet";
+  }
+  return "quiet";
+}
+
 } // namespace pp::dude::view

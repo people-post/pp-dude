@@ -15015,6 +15015,27 @@ input.checkbox {
   line-height: 20dp;
 }
 
+/* A node's or a payment's card (node-screens ND004): its glyph before the heading, its status line in its tone (the
+   tone-* colours, colors-*.rcss). A group's card has neither. */
+.shell-chat-overlay .chat-group-invite .chat-action-card-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.shell-chat-overlay .chat-group-invite .chat-action-card-glyph {
+  flex-shrink: 0;
+  width: 18dp;
+  height: 18dp;
+  margin-right: 6dp;
+}
+
+.shell-chat-overlay .chat-group-invite .chat-action-card-status {
+  margin: 0 0 4dp 0;
+  font-size: 13dp;
+  line-height: 18dp;
+}
+
 .shell-chat-overlay .chat-group-invite .chat-suggestion {
   display: block;
   width: 100%;

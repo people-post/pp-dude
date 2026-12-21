@@ -110,7 +110,9 @@ protected:
             NodePriceModel({.review = [this](const NodePriceDraft& draft) { reviewed = draft; },
                             .sign = [this] { ++signs; },
                             .edit = {}}),
-            PayPageModel({.copy = [this] { ++copies; }, .open_wallet = [this] { ++wallets; }})} {}
+            PayPageModel({.copy = [this] { ++copies; }, .open_wallet = [this] { ++wallets; }}),
+            NodeEndModel(
+                {.choose = [this](int index) { chosen.push_back(index); }, .withdraw = [this] { ++withdraws; }})} {}
 
   void SetUp() override {
     ViewCatalog::ClearCache();
@@ -250,6 +252,8 @@ protected:
   int signs = 0;
   int copies = 0;
   int wallets = 0;
+  std::vector<int> chosen;
+  int withdraws = 0;
   NodeModels models;
 };
 
@@ -260,7 +264,7 @@ NodePageShown OwnerPage() {
   page.head.face.node_glyph = true;
   page.terms = Terms();
   page.people = {Person("acct-ann", "Ann", "Joined · invite until 2027-03-20"),
-                 Person("acct-leo", "Leo", "Waiting for their app to accept")};
+                 Person("acct-leo", "Leo", "Invited · waiting for them to join")};
   page.people[0].can_message = true;
   page.people[0].can_remove = true;
   page.people[1].tone = StatusTone::Pending;
@@ -293,7 +297,12 @@ TEST_F(NodePagesTest, EveryNodeViewBindsWithoutADataError) {
   pay.amount = "500 Credits";
   pay.request = "pp-pay-v1:eyJ…";
   models.pay.Show(pay);
-  for (const char* key : {"settings_section_nodes", kNodePageKey, kNodeAddKey, kNodePriceKey, kNodePayKey}) {
+  NodeEndShown end;
+  end.now = "Now: no end date";
+  end.choices = {"In 30 days · 2027-01-20"};
+  models.end.Show(end);
+  for (const char* key :
+       {"settings_section_nodes", kNodePageKey, kNodeAddKey, kNodePriceKey, kNodePayKey, kNodeEndKey}) {
     SCOPED_TRACE(key);
     Load(key);
     EXPECT_EQ(DataErrors(), std::vector<std::string>{});
@@ -541,6 +550,44 @@ TEST_F(NodePagesTest, PayCopiesTheRequestAndOpensTheWalletOnlyWhereOneTakesIt) {
   Frames();
   EXPECT_EQ(Button("Copy payment request"), nullptr) << "nothing owed";
   EXPECT_TRUE(Shows("Payment seen"));
+}
+
+// ND007: a date is picked by its place in the list; "Keep it running" only while a date is set; busy hides both.
+TEST_F(NodePagesTest, EndDateGivesBackThePickedDatesPlaceAndWithdrawsOnlyASetDate) {
+  NodeEndShown end;
+  end.now = "Now: no end date";
+  end.choices = {"In 30 days · 2027-01-20", "In 60 days · 2027-02-19", "In 90 days · 2027-03-21"};
+  end.note = "The people who use your node see the date in their app.";
+  models.end.Show(end);
+  Load(kNodeEndKey);
+  EXPECT_TRUE(Shows("Now: no end date"));
+  EXPECT_TRUE(Shows("Pick a date"));
+  EXPECT_TRUE(Shows("see the date in their app"));
+  EXPECT_EQ(Button("Keep it running"), nullptr) << "no date set";
+  Click("In 60 days");
+  Click("In 30 days");
+  EXPECT_EQ(chosen, (std::vector<int>{1, 0}));
+
+  end.now = "Now: stops on 2027-01-20";
+  end.can_withdraw = true;
+  models.end.Show(end);
+  Frames();
+  Click("Keep it running");
+  EXPECT_EQ(withdraws, 1);
+
+  end.busy = true;
+  models.end.Show(end);
+  Frames();
+  EXPECT_EQ(Button("Keep it running"), nullptr) << "the buttons wait";
+  EXPECT_EQ(Button("In 30 days"), nullptr);
+  EXPECT_TRUE(Shows("Asking the node…"));
+
+  end = NodeEndShown{};
+  end.error = "Your node refused this date.";
+  models.end.Show(end);
+  Frames();
+  EXPECT_FALSE(Shows("Pick a date")) << "no dates, no head";
+  EXPECT_TRUE(Shows("Your node refused this date."));
 }
 
 } // namespace

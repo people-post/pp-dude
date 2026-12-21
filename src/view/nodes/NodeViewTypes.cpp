@@ -9,22 +9,6 @@
 
 namespace pp::dude::view {
 
-const char* StatusToneWord(const StatusTone tone) {
-  switch (tone) {
-    case StatusTone::Ok:
-      return "ok";
-    case StatusTone::Pending:
-      return "pending";
-    case StatusTone::Attention:
-      return "attention";
-    case StatusTone::Problem:
-      return "problem";
-    case StatusTone::Quiet:
-      return "quiet";
-  }
-  return "quiet";
-}
-
 void DirtyNodeField(const char* field) {
   DataModelHost::Instance().Dirty(kNodesDataModel, field);
 }

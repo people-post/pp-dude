@@ -708,6 +708,7 @@
     "nodes.share.title": "Your node's link",
     "nodes.share.copied": "Node link copied. Send it to someone you invite, or paste it on another device.",
     "nodes.end.title": "Stop the service on a date",
+    "nodes.end.pick": "Pick a date",
     "nodes.end.none": "Now: no end date",
     "nodes.end.now": "Now: stops on {date}",
     "nodes.end.choice": "In {days} days · {date}",

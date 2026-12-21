@@ -200,6 +200,10 @@ std::unique_ptr<pp::dude::view::NodeModels> NodeModelsFor(std::function<pp::dude
           .copy = on([](NodesController& c) { c.pay().Copy(); }),
           .open_wallet = on([](NodesController& c) { c.pay().OpenWallet(); }),
       }),
+      .end = NodeEndModel({
+          .choose = on([](NodesController& c, const int index) { c.end().Choose(static_cast<size_t>(index)); }),
+          .withdraw = on([](NodesController& c) { c.end().Withdraw(); }),
+      }),
   });
 }
 
@@ -212,6 +216,7 @@ pp::dude::present::NodesViewPorts NodesViewPortsFor(pp::dude::view::NodeModels& 
       .page = [&models](const NodePageShown& shown) { models.page.Show(shown); },
       .add = [&models](const NodeAddShown& shown) { models.add.Show(shown); },
       .price = [&models](const NodePriceShown& shown) { models.price.Show(shown); },
+      .end = [&models](const NodeEndShown& shown) { models.end.Show(shown); },
       .pay = [&models](const PayRequestView& shown) { models.pay.Show(shown); },
       .busy = [&models](const bool busy) { models.page.SetBusy(busy); },
   };
