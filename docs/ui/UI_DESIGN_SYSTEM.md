@@ -331,7 +331,8 @@ Me → **Nodes** (`settings_section_nodes.rml`, page `nodes`, outside Advanced: 
 [DESIGN § 5](../../projects/node-screens/DESIGN.md)): our nodes, then the friends' we use or are invited to, each a row
 (face, title, a state line with a dot in its tone, a chip such as **Answer** or **Payment due**), and **Add a node…** on
 the main device. Me's row carries a count (invites to answer, payments due). A row pushes the node's page; Add, the
-owner's price and Pay are pages pushed in turn (`node_page`, `node_add`, `node_price`, `node_pay`).
+owner's price, Pay, the end date and Share are pages pushed in turn (`node_page`, `node_add`, `node_price`, `node_pay`,
+`node_end`, `node_share`).
 
 - **The seam.** Present fills `view/nodes/NodeViews.h`'s structs with final words ("" is not drawn); each page has one
   model (`view/nodes/NodeModels.h`) that shows its struct as it comes and gives back keys (a relay key, an account),
@@ -349,6 +350,15 @@ owner's price and Pay are pages pushed in turn (`node_page`, `node_add`, `node_p
 - **Pay** is the one page every Pay button opens: amount, what for, account and network, the deadline, the request
   text with **Copy payment request**, and **Open wallet** where a wallet takes `pp-pay-v1:` links (ND006: it only
   prefills). The in-app wallet later replaces this page alone.
+- **End date** (`node_end`, ND007): where it stands, the dates offered as rows (present asks once more), what a date
+  means for the people on the node, and **Keep it running** only while a date is set.
+- **Share node link** (`node_share`): the link's QR code under "Your node's link", sized for the window
+  (`NodeShareModel::QrSide`, page-wide on a phone), the link as selectable text, **Copy link**; "Getting the link…"
+  while it is read, and why when that failed.
+- **In a chat** (ND004, DESIGN § 5.4): a message that asks us to act is one card for a group's invite, a node invite
+  and a payment due (`chat-action-card--group|node|pay`, `--ours` on ours). A node's and a payment's card has a glyph
+  before the heading (`server-fill`, `creditcard-fill`) and its status line in its tone (`tone-*`); a group's keeps its
+  plain heading and muted line. Answered, a card gives way to a line.
 
 ## RCSS file layout
 
