@@ -3126,6 +3126,10 @@ input.checkbox:checked {
   color: #ffffff;
 }
 
+.shell-chat-overlay .chat-group-invite .chat-action-card-glyph {
+  image-color: #0a84ff;
+}
+
 .shell-chat-overlay .chat-group-invite .chat-suggestion {
   border-top: 1dp #7878803d;
   background-color: transparent;
@@ -5345,6 +5349,10 @@ input.checkbox:checked {
   color: #ffffff;
 }
 
+.shell-body--rail .chat-group-invite .chat-action-card-glyph {
+  image-color: #0a84ff;
+}
+
 .shell-body--rail .chat-group-invite .chat-suggestion {
   border-top: 1dp #7878803d;
   background-color: transparent;
@@ -5761,6 +5769,75 @@ input.checkbox:checked {
 
 .qr-full-digits {
   color: #000000;
+}
+
+/* The node screens' tones (StatusTone, node-screens ND008): words, a row's dot, a chip's fill. */
+.tone-ok {
+  color: #30d158;
+}
+
+.tone-pending {
+  color: #0a84ff;
+}
+
+.tone-attention {
+  color: #ff9f0a;
+}
+
+.tone-problem {
+  color: #ff453a;
+}
+
+.tone-quiet {
+  color: #8e8e93;
+}
+
+.node-dot.tone-ok {
+  background-color: #30d158;
+}
+
+.node-dot.tone-pending {
+  background-color: #0a84ff;
+}
+
+.node-dot.tone-attention {
+  background-color: #ff9f0a;
+}
+
+.node-dot.tone-problem {
+  background-color: #ff453a;
+}
+
+.node-dot.tone-quiet {
+  background-color: #8e8e93;
+}
+
+.node-chip.tone-ok {
+  background-color: #30d1582e;
+}
+
+.node-chip.tone-pending {
+  background-color: #0a84ff2e;
+}
+
+.node-chip.tone-attention {
+  background-color: #ff9f0a2e;
+}
+
+.node-chip.tone-problem {
+  background-color: #ff453a2e;
+}
+
+.node-chip.tone-quiet {
+  background-color: #8e8e932e;
+}
+
+.node-face-frame--glyph {
+  background-color: #0a84ff2e;
+}
+
+.node-face-glyph {
+  image-color: #0a84ff;
 }
 
 }

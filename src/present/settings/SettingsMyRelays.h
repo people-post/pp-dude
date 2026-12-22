@@ -2,7 +2,6 @@
 
 #include "present/settings/SettingsCommands.h"
 #include "present/settings/SettingsPortsViews.h"
-#include "present/settings/SettingsNodeRelays.h"
 #include "view/settings/MyRelaysModel.h"
 #include "view/shell/ShellFeedbackPorts.h"
 #include "common/Error.h"
@@ -20,31 +19,26 @@ namespace pp::dude::present {
  * Me → My relays (multi-relay R3, MR006, MR008): the relays of ours, preferred first, each with its registration and
  * reachability, or that it is not used (it does not match its link; MyRelaysViewFor decides; this renders), and Copy
  * link (its relay link, on every device). On the main device: Add relay… (a relay link field, its problem shown under
- * it), Make preferred, Remove… (asks first); the org's origin's mismatch on any device. After them Your nodes
- * (SettingsNodeRelays, own-node-screens on1); the one Add field takes a node's link and a new node's claim code too,
- * and the kind of what it holds picks the add (ON003, ON007). It fills MyRelaysModel; the ports are the controller's, read when used. UI thread (the
- * list is read and changed on a worker).
+ * it), Make preferred, Remove… (asks first), and how contacts deliver to us (first relay / every relay, NR009); the
+ * org's origin's mismatch on any device. A node's link or claim code in the field goes to Me → Nodes (node-screens
+ * ND002). It fills MyRelaysModel; the ports are the controller's, read when used. UI thread (the list is read and
+ * changed on a worker).
  */
 class SettingsMyRelays {
 public:
+  /** `node_text`: hands a node's link or claim code to Nodes' add page; false when it was not taken. */
   SettingsMyRelays(const SettingsCommands& commands, const ShellFeedbackPorts& feedback,
-                   std::function<void(const Error&)> report_failure);
+                   std::function<void(const Error&)> report_failure,
+                   std::function<bool(const std::string& text)> node_text);
   ~SettingsMyRelays();
 
-  /** What the settings model binds: My relays', and Your nodes' after them. */
+  /** What the settings model binds. */
   MyRelaysModel& model() { return model_; }
-  view::RelayPaymentModel& payment_model() { return nodes_.payment_model(); }
-  NodeRelaysModel& nodes_model() { return nodes_.model(); }
   /** Reads the list again and shows it (and follows its changes from now on). */
   void Refresh();
-  /**
-   * Opens Add relay… with `text` in its field, not yet added (a node's link scanned elsewhere: ON003). The person adds
-   * it; on a device that cannot add, the field stays closed.
-   */
-  void StartAddWith(const std::string& text);
 
 private:
-  void Show(Roe<MyRelaysView> listed, Roe<NodeRelaysView> nodes);
+  void Show(Roe<MyRelaysView> listed);
   void Watch();
   void StartAdd();
   void CancelAdd();
@@ -57,6 +51,7 @@ private:
   void Remove(int index);
   /** The relay's link to the clipboard, and says so. */
   void CopyLink(int index);
+  void SetDelivery(const std::string& mode);
   /** Runs `change` for the relay `origin` names on a worker (none while one runs); then the list again and `done`. */
   void Change(const std::string& origin, std::function<Roe<void>(const std::string& origin)> change,
               const std::string& done);
@@ -65,12 +60,9 @@ private:
   const SettingsCommands& commands_;
   const ShellFeedbackPorts& feedback_;
   std::function<void(const Error&)> report_failure_;
-  /** Your nodes, after the https relays (read with them; one watch covers both). */
-  SettingsNodeRelays nodes_{commands_, feedback_, report_failure_, [this]() { Refresh(); }};
+  std::function<bool(const std::string& text)> node_text_;
 
   MyRelaysView view_;
-  /** StartAddWith's text: the field opens with it once the lists are read (when either has room). */
-  std::string pending_draft_;
   MyRelaysModel model_;
   bool watching_ = false;
   /** Bumped per read: only the latest read's answer is shown. */

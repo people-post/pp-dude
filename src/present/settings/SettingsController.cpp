@@ -207,6 +207,24 @@ void SettingsController::BindOpenHomeEdit(std::function<void()> open) {
   open_home_edit_ = std::move(open);
 }
 
+void SettingsController::BindNodes(std::function<void()> refresh, std::function<void(const std::string&)> open_add) {
+  refresh_nodes_ = std::move(refresh);
+  open_node_add_ = std::move(open_add);
+}
+
+void SettingsController::SetSectionBadge(const std::string& id, const int count) {
+  if (section_badges_[id] == count) {
+    return;
+  }
+  section_badges_[id] = count;
+  for (SectionListRow& section : screen().sections) {
+    if (section.id == id) {
+      section.badge = count;
+      model_.Dirty("sections");
+    }
+  }
+}
+
 void SettingsController::ReconnectAccount(std::function<void(bool ok)> done) {
   profile_actions_.Register(/*quiet_success=*/true, std::move(done));
 }
@@ -329,8 +347,12 @@ void SettingsController::InitSections() {
   // while the tester switch is on (five taps on the version).
   for (const SettingsPage* page :
        ListedSettingsPages(ui_state_.show_advanced_settings == "on", ui_state_.show_tester_options == "on")) {
-    screen().sections.push_back(
-        {.id = page->id, .title = ViewText(page->title_key).c_str(), .subtitle = "", .group = page->home_group});
+    const auto badge = section_badges_.find(page->id);
+    screen().sections.push_back({.id = page->id,
+                                 .title = ViewText(page->title_key).c_str(),
+                                 .subtitle = "",
+                                 .group = page->home_group,
+                                 .badge = badge == section_badges_.end() ? 0 : badge->second});
   }
 }
 
@@ -653,20 +675,21 @@ void SettingsController::ReloadFromDisk() {
   SyncBindingsFromSession();
 }
 
-bool SettingsController::RegisterModel(ui::Context* context) {
+bool SettingsController::RegisterModel(ui::Context* context, std::function<void(ui::DataModelConstructor&)> bind_more) {
   bindings().show_backend_switch = BackendSwitchVisible(kUiDemoBuild);
   bindings().stay_connected_available = CurrentViewPlatform() == ViewPlatform::Android;
   bindings().dev_tools_available = kDevToolsBuild;
-  return model_.RegisterModel(context, [this](ui::DataModelConstructor& ctor) {
+  return model_.RegisterModel(context, [this, bind_more = std::move(bind_more)](ui::DataModelConstructor& ctor) {
     cas_library_.model().Bind(ctor);
     profile_actions_.Bind(ctor);
     security_actions_.Bind(ctor);
     own_devices_.model().Bind(ctor);
     my_relays_.model().Bind(ctor);
-    my_relays_.nodes_model().Bind(ctor);
-    my_relays_.payment_model().Bind(ctor);
     licences_.model().Bind(ctor);
     storage_manager_.Bind(ctor);
+    if (bind_more) {
+      bind_more(ctor);
+    }
   });
 }
 
@@ -1114,6 +1137,9 @@ void SettingsController::OnSelectSection(const std::string& section_id) {
   if (opened && SettingsPageHas(*opened, SettingsPageAction::RefreshBannerTip)) {
     RefreshBannerTip();
     RefreshNotificationTips();
+  }
+  if (opened && SettingsPageHas(*opened, SettingsPageAction::RefreshNodes) && refresh_nodes_) {
+    refresh_nodes_();
   }
   storage_manager_.Reset();
   if (opened && SettingsPageHas(*opened, SettingsPageAction::EnterStorage)) {
@@ -1925,29 +1951,20 @@ void SettingsController::OpenSection(const std::string& section_id) {
 }
 
 bool SettingsController::OfferNodeRelayLink(const std::string& text) {
-  const RelayAddKind kind = RelayAddKindOf(text);
-  if (kind == RelayAddKind::kHttps) {
+  // Nodes is on Me for everyone (node-screens ND001, ND002): its add page takes a node's link or claim code.
+  if (RelayAddKindOf(text) == RelayAddKind::kHttps || !open_node_add_) {
     return false;
   }
-  const bool listed = std::any_of(screen().sections.begin(), screen().sections.end(),
-                                  [](const SectionListRow& section) { return section.id == "advanced"; });
-  if (!listed) {
-    // My relays is a page of Advanced.
-    UserFeedback::Note(ViewText(kind == RelayAddKind::kNodeClaim ? "settings.node_relays.scan.advanced_off.claim"
-                                                                 : "settings.node_relays.scan.advanced_off"));
-    return true;
-  }
-  const auto open = [this, text]() {
-    OnSelectSection("advanced");
-    OpenSecurityPage("relays");
-    my_relays_.StartAddWith(text);
+  const auto open_nodes = [this, text]() {
+    OnSelectSection("nodes");
+    open_node_add_(text);
   };
   if (ChromeSnapshot().nav_tab != NavTab::Me) {
     SelectMeToOpen();
-    AppRuntime::PostUI(open); // OnNavTabActivated clears the selection: open on the next UI turn (as OpenSection)
+    AppRuntime::PostUI(open_nodes); // OnNavTabActivated clears the selection: open on the next UI turn
     return true;
   }
-  open();
+  open_nodes();
   return true;
 }
 

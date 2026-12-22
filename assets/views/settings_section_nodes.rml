@@ -1,0 +1,31 @@
+      <!-- Me → Nodes (node-screens ND001): our node(s), the friends' we use or are invited to, Add a node… A row opens its
+           node page (`node_page`). The org's relay is not here: Advanced keeps the https relays. -->
+      <div class="settings-section settings-section--grouped stack nodes-section">
+        <p class="text muted group-foot" data-if="!nodes.shown">{{i18n:nodes.list.reading}}</p>
+        <div class="stack" data-if="nodes.shown">
+          <p class="text group-head" data-if="nodes.mine.size > 0">{{i18n:nodes.list.mine}}</p>
+          <div class="group-card" data-if="nodes.mine.size > 0">
+            <button data-for="row : nodes.mine" class="group-row" type="button" data-event-click="open_node(row.key)">
+{{include:node_row}}
+              <svg class="group-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
+            </button>
+          </div>
+          <p class="text group-head" data-if="nodes.used.size > 0">{{i18n:nodes.list.used}}</p>
+          <div class="group-card" data-if="nodes.used.size > 0">
+            <button data-for="row : nodes.used" class="group-row" type="button" data-event-click="open_node(row.key)">
+{{include:node_row}}
+              <svg class="group-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
+            </button>
+          </div>
+          <p class="text muted settings-help group-foot" data-if="nodes.mine.size == 0 && nodes.used.size == 0">{{i18n:nodes.list.empty}}</p>
+          <div class="group-card" data-if="nodes.can_add">
+            <button class="group-row" type="button" data-event-click="add_node()">
+              <span class="group-row-body">
+                <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.list.add}}</span></span>
+              </span>
+            </button>
+          </div>
+          <p class="text muted settings-help group-foot" data-if="nodes.note != ''">{{nodes.note}}</p>
+          <p class="text muted settings-help group-foot">{{i18n:nodes.list.foot}}</p>
+        </div>
+      </div>

@@ -1,6 +1,7 @@
 #include "present/chat/ChatActionLabel.h"
 
 #include "common/ValueJson.h"
+#include "delivery/types/NodeRelayLines.h"
 #include "view/ViewSystem.h"
 
 #include <array>
@@ -11,13 +12,17 @@
 namespace pp::dude::present {
 namespace {
 
-constexpr std::array<std::pair<std::string_view, std::string_view>, 6> kLabelKeys{{
+constexpr std::array<std::pair<std::string_view, std::string_view>, 9> kLabelKeys{{
     {"accept_group_invite", "chat.group_action.accept"},
     {"decline_group_invite", "chat.group_action.decline"},
     {"block_group_inviter", "chat.group_action.block"},
     {"fork_group", "chat.group_action.fork"},
     {"message_group_owner", "chat.group_action.message_owner"},
     {"dismiss_owner_advisory", "chat.group_action.dismiss"},
+    // A node invite's and a node payment's (pp-cpp-comms' NodeRelayLines): they carry no words; these are theirs.
+    {delivery::node_relay_line::kJoinActionType, "node_invite.action.join"},
+    {delivery::node_relay_line::kNotNowActionType, "node_invite.action.not_now"},
+    {delivery::node_relay_line::kPayActionType, "node_pay.action.pay"},
 }};
 
 } // namespace

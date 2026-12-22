@@ -1,0 +1,59 @@
+<!-- Pay (`node_pay`, PayPageModel; node-screens ND005): the one page every Pay button opens. What is owed, to which
+     account on which network, before when; the request as text with Copy, and Open wallet where a wallet takes
+     `pp-pay-v1:` links (ND006: it only prefills). The in-app wallet later replaces this page alone. Back leaves. -->
+<div class="settings-detail-panel stack" data-model="settings">
+  <div class="settings-detail-view stack">
+    <div class="settings-detail-body nav-bar-scroll stack">
+      <div class="settings-section settings-section--grouped stack node-pay">
+        <div class="group-card" data-if="node_pay.amount != ''">
+          <div class="group-row group-row--static">
+            <span class="group-row-body">
+              <span class="group-row-label">
+                <span class="group-row-text node-pay-amount">{{node_pay.amount}}</span>
+                <span class="group-row-sub" data-if="node_pay.for_line != ''">{{node_pay.for_line}}</span>
+              </span>
+            </span>
+          </div>
+          <div class="group-row group-row--static" data-if="node_pay.account != '' || node_pay.network != ''">
+            <span class="group-row-body">
+              <span class="group-row-label">
+                <span class="group-row-sub" data-if="node_pay.account != ''">{{node_pay.account}}</span>
+                <span class="group-row-sub" data-if="node_pay.network != ''">{{node_pay.network}}</span>
+              </span>
+            </span>
+          </div>
+          <div class="group-row group-row--static" data-if="node_pay.before != ''">
+            <span class="group-row-body"><span class="group-row-label"><span class="group-row-sub">{{node_pay.before}}</span></span></span>
+          </div>
+        </div>
+        <p class="text group-foot node-line" data-if="node_pay.state != ''">
+          <span class="node-dot"
+                data-class-tone-ok="node_pay.tone == 'ok'"
+                data-class-tone-pending="node_pay.tone == 'pending'"
+                data-class-tone-attention="node_pay.tone == 'attention'"
+                data-class-tone-problem="node_pay.tone == 'problem'"
+                data-class-tone-quiet="node_pay.tone == 'quiet'"></span>{{node_pay.state}}
+        </p>
+        <div class="stack" data-if="node_pay.request != ''">
+          <p class="text group-head">{{i18n:nodes.pay.request}}</p>
+          <div class="group-card">
+            <div class="group-row group-row--static">
+              <span class="group-row-body"><span class="group-row-label"><span class="group-row-sub node-pay-request">{{node_pay.request}}</span></span></span>
+            </div>
+            <button class="group-row" type="button" data-event-click="node_pay_copy()">
+              <span class="group-row-body">
+                <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.pay.copy}}</span></span>
+              </span>
+            </button>
+            <button class="group-row" type="button" data-if="node_pay.can_open_wallet" data-event-click="node_pay_open_wallet()">
+              <span class="group-row-body">
+                <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.pay.open_wallet}}</span></span>
+              </span>
+            </button>
+          </div>
+          <p class="text muted settings-help group-foot">{{i18n:nodes.pay.foot}}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

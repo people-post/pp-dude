@@ -1,0 +1,9 @@
+<!-- One node as a row's body (NodeRow, under the alias `row`): the Nodes list and the head of both node pages. -->
+<span class="group-row-body node-row">
+  <span data-alias-face="row.face">{{include:node_face}}</span>
+  <span class="group-row-label" data-alias-tone_line="row">
+    <span class="group-row-text">{{row.title}}</span>
+{{include:node_tone_line}}
+  </span>
+  <span data-alias-chip_of="row">{{include:node_chip}}</span>
+</span>

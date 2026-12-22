@@ -1,0 +1,48 @@
+<!-- Price for friends (`node_price`, NodePriceModel; first-loop FL011), pushed over our node's page: the price, the
+     network and the account paid to, typed, shown back, then signed; what the node keeps below. Back leaves. -->
+<div class="settings-detail-panel stack" data-model="settings">
+  <div class="settings-detail-view stack">
+    <div class="settings-detail-body nav-bar-scroll stack">
+      <div class="settings-section settings-section--grouped stack node-price">
+        <p class="text group-head" data-if="node_price.title != ''">{{node_price.title}}</p>
+        <p class="text muted group-foot" data-if="node_price.now != ''">{{node_price.now}}</p>
+        <div class="stack" data-if="!node_price.reviewing">
+          <div class="group-card">
+            <label class="settings-field group-row group-row--field">
+              <span class="group-row-body group-row-body--field">
+                <span class="settings-label group-row-text">{{i18n:nodes.price.price}}</span>
+                <input class="field" type="text" data-value="node_price.price" placeholder="0"/>
+              </span>
+            </label>
+            <label class="settings-field group-row group-row--field">
+              <span class="group-row-body group-row-body--field">
+                <span class="settings-label group-row-text">{{i18n:nodes.price.network}}</span>
+                <input class="field" type="text" data-value="node_price.network"/>
+              </span>
+            </label>
+            <label class="settings-field group-row group-row--field">
+              <span class="group-row-body group-row-body--field">
+                <span class="settings-label group-row-text">{{i18n:nodes.price.account}}</span>
+                <input class="field" type="text" data-value="node_price.account"/>
+              </span>
+            </label>
+          </div>
+          <p class="text muted group-foot" data-if="node_price.networks != ''">{{node_price.networks}}</p>
+          <p class="text muted settings-help group-foot" data-if="node_price.error == ''">{{i18n:nodes.price.hint}}</p>
+        </div>
+        <p class="text group-foot" data-if="node_price.reviewing">{{node_price.review}}</p>
+        <p class="text error group-foot" data-if="node_price.error != ''">{{node_price.error}}</p>
+        <p class="text muted group-foot" data-if="node_price.busy">{{i18n:nodes.price.busy}}</p>
+        <div class="settings-actions row" data-if="!node_price.busy">
+          <button class="btn" type="button" data-if="!node_price.reviewing" data-event-click="node_price_review()">{{i18n:nodes.price.review}}</button>
+          <button class="btn" type="button" data-if="node_price.reviewing" data-event-click="node_price_sign()">{{i18n:nodes.price.sign}}</button>
+          <button class="btn btn-secondary" type="button" data-if="node_price.reviewing" data-event-click="node_price_edit()">{{i18n:nodes.price.edit}}</button>
+        </div>
+        <p class="text group-head">{{i18n:nodes.price.keeps}}</p>
+        <div data-alias-terms="node_price.terms">
+{{include:node_terms}}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

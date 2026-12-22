@@ -3,6 +3,7 @@
 #include "messaging/hub/ConversationsFacade.h" // NodeRelayPayment, RelayOffer, RelayOfferSetOutcome
 #include "core/net/RelayPayment.h"             // RelayOffersAnswer, RelayLimits, RelayOfferSetResult
 #include "common/Error.h"
+#include "present/RelayWords.h" // RelayCreditsText
 
 #include <cstdint>
 #include <optional>

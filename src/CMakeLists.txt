@@ -82,6 +82,7 @@ if(NOT PP_HEADLESS)
   add_library(pp_feature INTERFACE)
   target_link_libraries(pp_feature INTERFACE
     pp_dude_present_settings
+    pp_dude_present_nodes
     pp_dude_present_document
     pp_dude_ai_hub
     pp_live_hub

@@ -3143,6 +3143,10 @@ input.checkbox:checked {
   color: {{label}};
 }
 
+.shell-chat-overlay .chat-group-invite .chat-action-card-glyph {
+  image-color: {{accent}};
+}
+
 .shell-chat-overlay .chat-group-invite .chat-suggestion {
   border-top: 1dp {{fill-2}};
   background-color: transparent;
@@ -5381,6 +5385,10 @@ input.checkbox:checked {
   color: {{label}};
 }
 
+.shell-body--rail .chat-group-invite .chat-action-card-glyph {
+  image-color: {{accent}};
+}
+
 .shell-body--rail .chat-group-invite .chat-suggestion {
   border-top: 1dp {{fill-2}};
   background-color: transparent;
@@ -5797,6 +5805,75 @@ input.checkbox:checked {
 
 .qr-full-digits {
   color: {{x-qr-ink}};
+}
+
+/* The node screens' tones (StatusTone, node-screens ND008): words, a row's dot, a chip's fill. */
+.tone-ok {
+  color: {{success}};
+}
+
+.tone-pending {
+  color: {{accent}};
+}
+
+.tone-attention {
+  color: {{warning}};
+}
+
+.tone-problem {
+  color: {{danger}};
+}
+
+.tone-quiet {
+  color: {{gray}};
+}
+
+.node-dot.tone-ok {
+  background-color: {{success}};
+}
+
+.node-dot.tone-pending {
+  background-color: {{accent}};
+}
+
+.node-dot.tone-attention {
+  background-color: {{warning}};
+}
+
+.node-dot.tone-problem {
+  background-color: {{danger}};
+}
+
+.node-dot.tone-quiet {
+  background-color: {{gray}};
+}
+
+.node-chip.tone-ok {
+  background-color: {{success-tint}};
+}
+
+.node-chip.tone-pending {
+  background-color: {{accent-tint}};
+}
+
+.node-chip.tone-attention {
+  background-color: {{warning-tint}};
+}
+
+.node-chip.tone-problem {
+  background-color: {{danger-tint}};
+}
+
+.node-chip.tone-quiet {
+  background-color: {{gray-tint}};
+}
+
+.node-face-frame--glyph {
+  background-color: {{accent-tint}};
+}
+
+.node-face-glyph {
+  image-color: {{accent}};
 }
 
 }

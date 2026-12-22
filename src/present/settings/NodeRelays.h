@@ -1,5 +1,6 @@
 #pragma once
 
+#include "present/RelayWords.h" // NodeRelayDay
 #include "present/settings/SettingsPortsViews.h"
 #include "core/net/OurRelaysStore.h"
 #include "messaging/hub/ConversationsFacade.h" // NodeRelayStatus, IssuedInvite: what the facade lists
@@ -18,8 +19,8 @@ struct NodeRelayInviteeFacts {
   /** Their name as this device shows it; empty: their Account ID is shown short. */
   std::string name;
   int64_t expires_at_ms = 0;
-  /** They kept the invite (`relay_invite_ack`). */
-  bool confirmed = false;
+  /** They joined: registered at our node (IssuedInvite::joined, read there). */
+  bool joined = false;
 };
 
 /** What the page knows of one node relay (the app maps the hub's NodeRelays() and invites into it). */
@@ -28,6 +29,8 @@ struct NodeRelayFacts {
   /** Ours: its certificate names this account. Else whose it is (`owner_name`, empty: the owner's id short). */
   bool ours = false;
   std::string owner_name;
+  /** A friend's relay: the owner's Account ID (Message on its page); empty for ours. */
+  std::string owner_account_id;
   RelayRegistrationRecord registration;
   enum class Reach { Unknown, Ok, Failed };
   Reach reach = Reach::Unknown;
@@ -43,17 +46,7 @@ struct PendingRelayInviteFacts {
   int64_t expires_at_ms = 0;
 };
 
-/**
- * Me → My relays, its node relays (node-relay NR4): ours and the friends' we were invited to, after the https relays.
- * On the main device (`editable`) each may be removed, ours invited to (who is invited shows under it, each revocable),
- * another added while there are fewer than four, and the delivery chosen (`first` / `all`, NR009); elsewhere it shows.
- */
-NodeRelaysView NodeRelaysViewFor(const std::vector<NodeRelayFacts>& relays, bool delivery_all, bool editable);
-
-/** Invites to others' relays waiting for the person, newest last. */
-std::vector<PendingRelayInviteView> PendingRelayInvitesViewFor(const std::vector<PendingRelayInviteFacts>& invites);
-
-/** What My relays' one Add field was given, by the kind of what it holds (own-node-screens ON003, ON007). */
+/** What an add field or a scan was given, by its kind (own-node-screens ON003, ON007; node-screens ND002). */
 enum class RelayAddKind {
   /** Anything else: an https relay's link (`https://host#…`), checked by the https add. */
   kHttps,
@@ -80,8 +73,5 @@ NodeRelayFacts NodeRelayFactsFor(const NodeRelayStatus& status, const std::vecto
  * written) as one general line: never a raw code or an engine's message.
  */
 std::string NodeRelayFailureText(const Error& error);
-
-/** "2027-03-01" of a Unix ms time (UTC: the day an invite or registration ends). */
-std::string NodeRelayDay(int64_t unix_ms);
 
 } // namespace pp::dude::present

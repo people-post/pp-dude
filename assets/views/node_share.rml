@@ -1,0 +1,32 @@
+<!-- Share node link (`node_share`, NodeShareModel; node-screens DESIGN § 2), pushed over our node's page: the link as a
+     QR code to scan from another device and as text to send, and Copy link. While the link is read it says so; a read
+     that failed says why. Back leaves. -->
+<div class="settings-detail-panel stack" data-model="settings">
+  <div class="settings-detail-view stack">
+    <div class="settings-detail-body nav-bar-scroll stack">
+      <div class="settings-section settings-section--grouped stack node-share">
+        <p class="text muted group-foot" data-if="node_share.busy">{{i18n:nodes.share.reading}}</p>
+        <p class="text error group-foot" data-if="node_share.error != ''">{{node_share.error}}</p>
+        <div class="stack" data-if="node_share.link != '' && !node_share.busy">
+          <p class="text group-head">{{i18n:nodes.share.title}}</p>
+          <div class="group-card node-share-code">
+            <svg class="me-invite-qr-code qr-code" viewBox="0 0 100 100" width="200" height="200"
+                 data-style-width="node_share.qr_size" data-style-height="node_share.qr_size"
+                 data-rml="node_share.qr_svg_rml"></svg>
+          </div>
+          <div class="group-card">
+            <div class="group-row group-row--static">
+              <span class="group-row-body"><span class="group-row-label"><span class="group-row-sub node-share-link" selectable="text">{{node_share.link}}</span></span></span>
+            </div>
+            <button class="group-row" type="button" data-event-click="node_share_copy()">
+              <span class="group-row-body">
+                <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.share.copy}}</span></span>
+              </span>
+            </button>
+          </div>
+          <p class="text muted settings-help group-foot">{{i18n:nodes.share.hint}}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

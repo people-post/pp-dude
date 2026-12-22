@@ -28,6 +28,7 @@
 
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -38,7 +39,8 @@
 
 namespace ui {
 class Context;
-}
+class DataModelConstructor;
+} // namespace ui
 
 namespace pp::dude::present {
 
@@ -114,12 +116,23 @@ public:
   void BindSimulateChatsLink(std::function<void(const std::string& state)> simulate);
   /** Phones: Me -> Appearance -> Home widgets opens the Edit Home sheet (ChatController). */
   void BindOpenHomeEdit(std::function<void()> open);
+  /**
+   * Me → Nodes (node-screens ND001): `refresh` reads the node relays again when the section opens; `open_add` opens Add
+   * a node… with a node's text (a link or a claim code scanned or pasted elsewhere) in its field (OfferNodeRelayLink).
+   */
+  void BindNodes(std::function<void()> refresh, std::function<void(const std::string& text)> open_add);
+  /** The count beside section `id`'s row on Me (0: none). */
+  void SetSectionBadge(const std::string& id, int count);
   void BindUnlockEnsure(UnlockEnsurePorts ports);
   /** B2: settings asks for the PIN on the PIN gate (Application fills from PinGateController). */
   void BindPinPrompt(PinPromptPorts ports);
   SettingsCommands& Commands();
   const SettingsCommands& Commands() const;
-  bool RegisterModel(ui::Context* context);
+  /**
+   * The settings model in `context`. `bind_more`: models others own whose views live in it too (the node screens',
+   * UI's NodeModels), bound with its own parts.
+   */
+  bool RegisterModel(ui::Context* context, std::function<void(ui::DataModelConstructor&)> bind_more = {});
   /**
    * Me shown. `keep_place`: on phones the tab kept its stack (projects/nav-stacks NV002), so the section and page open
    * when it was left show again; otherwise it starts at the Settings home. Values are read again either way.
@@ -186,9 +199,9 @@ public:
   /** Me → `section_id` from elsewhere in the app (Home's Security widget opens "security"). */
   void OpenSection(const std::string& section_id);
   /**
-   * Text scanned elsewhere (the Scan beside Me), offered here first (own-node-screens ON003, ON007): a node's link or a
-   * new node's claim code opens Me → Advanced → My relays with Add relay…'s field holding it, for the person to add (where
-   * Advanced is not listed, a note says where to turn it on). False for any other text: it is neither.
+   * Text scanned or pasted elsewhere (the Scan beside Me, My relays' field), offered here first (node-screens ND002): a
+   * node's link or a new node's claim code opens Me → Nodes → Add a node… with it in the field, for the person to add.
+   * False for any other text, or when the node screens are not bound.
    */
   bool OfferNodeRelayLink(const std::string& text);
   /**
@@ -468,13 +481,18 @@ private:
   std::function<void()> open_ui_perf_test_;
   std::function<void(const std::string& state)> simulate_chats_link_; // "online" / "connecting" / "offline"
   std::function<void()> open_home_edit_;
+  std::function<void()> refresh_nodes_;
+  std::function<void(const std::string& text)> open_node_add_;
+  /** Each row's badge by section id, kept across InitSections. */
+  std::map<std::string, int> section_badges_;
   UnlockEnsurePorts unlock_ensure_;
   PinPromptPorts pin_prompt_;
   SettingsCasLibrary cas_library_{commands_, shell_feedback_, unlock_ensure_,
                                   [this](const Error& err) { ReportFailure(err); }};
   SettingsSecurityActions security_actions_{*this, commands_, shell_feedback_, unlock_ensure_, pin_prompt_};
   SettingsOwnDevices own_devices_{commands_, shell_feedback_, [this](const Error& err) { ReportFailure(err); }};
-  SettingsMyRelays my_relays_{commands_, shell_feedback_, [this](const Error& err) { ReportFailure(err); }};
+  SettingsMyRelays my_relays_{commands_, shell_feedback_, [this](const Error& err) { ReportFailure(err); },
+                              [this](const std::string& text) { return OfferNodeRelayLink(text); }};
   SettingsLicences licences_;
   LegalTexts legal_texts_;
   SettingsProfileActions profile_actions_{*this, commands_, unlock_ensure_};

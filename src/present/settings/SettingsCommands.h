@@ -10,7 +10,6 @@
 #include "config/SessionStore.h"
 #include "core/net/BlobQuota.h"
 #include "core/net/ClientCompat.h"
-#include "messaging/hub/ConversationsFacade.h" // NodeRelayPayment, RelayOffer: a node relay's payment calls
 #include "common/Error.h"
 #include "present/document/Document.h"
 #include "present/settings/SettingsPortsViews.h"
@@ -193,61 +192,10 @@ struct SettingsCommands {
    */
   std::function<void(std::function<void(std::string text)> done)> scan_relay_link;
   /**
-   * My relays' Your nodes (own-node-screens on1, node-relay NR4): our node relays, each with its state and, on ours, who
-   * is invited; the delivery choice. Changes to them are our-relays changes too (watch_my_relays). Blocks: a worker.
+   * How contacts deliver to us (NR009): to every relay (`all`), else to the first that takes it; My relays shows it
+   * (MyRelaysView::delivery_all). A worker.
    */
-  std::function<Roe<NodeRelaysView>()> node_relays;
-  /**
-   * Adds the node relay a `pp-relay-v1:` link in `text` names: checked over Amp, then registered with (ours, or one we
-   * hold its owner's invite to). Blocks: a worker. An error says why (MyRelaysFailureText).
-   */
-  std::function<Roe<void>(const std::string& text)> add_node_relay;
-  /**
-   * Claims the new node whose claim code (`pp-node-claim-v1:`) is in `text`, then adds it as ours (own-node-screens
-   * ON007, NodeClaimFlow). Blocks: a worker. An error says why (NodeClaimFailureText). Null: no claim in this build.
-   */
-  std::function<Roe<void>(const std::string& text)> claim_node;
-  /** Removes a node relay of ours (`relay:…`); one we own revokes its invites. A worker. */
-  std::function<Roe<void>(const std::string& relay_id)> remove_node_relay;
-  /** How contacts deliver to us: to every relay (`all`), else to the first that takes it. A worker. */
   std::function<Roe<void>(bool all)> set_relay_delivery_all;
-  /** Ends every invite of ours to `account_id` (`delete_mail`: their mail waiting there goes too). A worker. */
-  std::function<Roe<void>(const std::string& account_id, bool delete_mail)> revoke_relay_invites;
-  /**
-   * Invite… on a node of ours (own-node-screens on4, NR008): the people picker over the saved contacts who can be invited
-   * (with an Account ID, not blocked, not us or PP support), in the contacts page's order, with up to `max` ticked. The
-   * words are the caller's. `done` gets the ticked ones' Account IDs on the UI thread once the picker closed; nothing
-   * when it is cancelled. False (and no picker): nobody can be invited. Null: no picker in this build (no Invite…).
-   */
-  std::function<bool(const std::string& title, const std::string& button, const std::string& limit, size_t max,
-                     std::function<void(std::vector<std::string> account_ids)> done)>
-      choose_relay_invitees;
-  /** Invites `account_id` to our node relay `relay_id` (NR008): they get it as a notice in our chat. A worker. */
-  std::function<Roe<void>(const std::string& account_id, const std::string& relay_id)> invite_to_node_relay;
-  /** Takes the invite to `relay_id`: the relay is checked over Amp and added, as a link is. A worker. */
-  std::function<Roe<void>(const std::string& relay_id)> accept_relay_invite;
-  /** Lets the invite to `relay_id` go (nothing is added). A worker. */
-  std::function<Roe<void>(const std::string& relay_id)> decline_relay_invite;
-  /**
-   * Paying a node relay (pp-specs PAYMENT.md; first-loop FL003, FL011). The offers relay `relay_id` serves (ours, a
-   * friend's, or one we are invited to), checked under its owner's key, with what the relay says of itself: the ledger
-   * networks it reads, its limits and its provider's end notice (NODE_RELAY_RECORDS.md). A worker.
-   */
-  std::function<Roe<RelayOffersAnswer>(const std::string& relay_id)> node_relay_offers;
-  /**
-   * Our relay's new offer to friends: `terms` (limits, price a month) with `pay_to` where a price is paid; the hub
-   * signs it as of now and sends it. The relay's refusal is the outcome, with why and, for limits above its own, its
-   * limits. A worker.
-   */
-  std::function<Roe<RelayOfferSetResult>(const std::string& relay_id, const RelayOffer& terms,
-                                         const std::optional<RelayPayTo>& pay_to)>
-      set_node_relay_offer;
-  /**
-   * On a friend's relay, or one we are invited to: a quote for `periods` (1 to 12) months, or with 0 the status of our
-   * newest; each checked against the owner's offer, with the payment request text when something is left to pay. A
-   * worker.
-   */
-  std::function<Roe<NodeRelayPayment>(const std::string& relay_id, uint64_t periods)> node_relay_pay;
 
   /** Current app Support discovery (enabled + account_id); nullopt when off/unavailable. */
   std::function<std::optional<ClientCompatSupport>()> load_support_discovery;
