@@ -17,8 +17,9 @@ set(_pp_probe_libs
   sodium
 )
 
-# call_probe needs AmpDirectChatTransport (--with-chat); skip in headless (no messaging).
-if(TARGET pp_messaging_hub OR TARGET pp_messaging)
+# call_probe needs AmpDirectChatTransport (--with-chat); skip in headless (no messaging). pp-cpp-comms makes
+# pp_messaging_hub wherever it makes pp_messaging (its messaging module, not headless).
+if(TARGET pp_messaging_hub)
   add_executable(pp-call-probe
     call_probe/main.cpp
     call_probe/ProductStackHarness.cpp
@@ -39,15 +40,8 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
   if(TARGET pp_calls_hub)
     target_link_libraries(pp-call-probe PRIVATE pp_calls_hub pp_broadcast_hub)
   endif()
-  if(TARGET pp_messaging_hub)
-    # The mesh's reach inputs, hop policy feed and network reaction are the app's (feature/product, CR029 move 2d).
-    target_link_libraries(pp-call-probe PRIVATE pp_messaging_hub pp_dude_product)
-  else()
-    target_sources(pp-call-probe PRIVATE
-      ${PP_CPP_COMMS_DIR}/modules/net_binding/AmpDirectChatTransport.cpp
-      ${PP_CPP_COMMS_DIR}/modules/delivery/PeerPort.cpp)
-    target_link_libraries(pp-call-probe PRIVATE pp_messaging pp_calls pp_broadcast pp_pricing)
-  endif()
+  # The mesh's reach inputs, hop policy feed and network reaction are the app's (feature/product, CR029 move 2d).
+  target_link_libraries(pp-call-probe PRIVATE pp_messaging_hub pp_dude_product)
   pp_browser_apply_warnings(pp-call-probe)
   set_target_properties(pp-call-probe PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${_pp_node_tools_out}")
   install(TARGETS pp-call-probe RUNTIME DESTINATION bin)
