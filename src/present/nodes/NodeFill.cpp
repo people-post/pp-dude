@@ -134,18 +134,36 @@ std::string StatusRefusedText(const Error& error) {
   return Tr("nodes.status.not_read", {{"why", NodeRelayFailureText(error)}});
 }
 
-/** A member's line on our node's page: until when they are in (paid, on a priced node), or that access was removed. */
-std::pair<std::string, StatusTone> MemberLine(const RelayOwnerMember& member) {
+/**
+ * A member's line on our node's page at `now_ms`. On a priced node (a payment that is not free) it says what they paid:
+ * paid until a day still ahead, a payment on its way, paid time that ended, or nothing paid yet; otherwise until when
+ * the registration runs, or that it ended. A revoked member: access removed.
+ */
+std::pair<std::string, StatusTone> MemberLine(const RelayOwnerMember& member, const int64_t now_ms) {
   if (member.standing == RelayMemberStanding::kRevoked) {
     return {Tr("nodes.person.removed"), StatusTone::Quiet};
+  }
+  if (member.payment && member.payment->state != RelayPayState::kFree) {
+    const RelayPayQuote& pay = *member.payment;
+    if (pay.paid_until > now_ms) {
+      return {Tr("nodes.person.paid_until", {{"date", NodeRelayDay(pay.paid_until)}}), StatusTone::Ok};
+    }
+    if (pay.state == RelayPayState::kPending) {
+      return {Tr("nodes.person.pay_pending"), StatusTone::Pending};
+    }
+    if (pay.paid_until > 0) {
+      return {Tr("nodes.person.paid_ended", {{"date", NodeRelayDay(pay.paid_until)}}), StatusTone::Attention};
+    }
+    return {Tr("nodes.person.not_paid"), StatusTone::Pending};
   }
   if (!member.expires_at) {
     return {Tr("nodes.person.joined"), StatusTone::Ok};
   }
   const std::string day = NodeRelayDay(*member.expires_at);
-  return {member.payment ? Tr("nodes.person.paid_until", {{"date", day}})
-                         : Tr("nodes.person.registered_until", {{"date", day}}),
-          StatusTone::Ok};
+  if (*member.expires_at > now_ms) {
+    return {Tr("nodes.person.registered_until", {{"date", day}}), StatusTone::Ok};
+  }
+  return {Tr("nodes.person.registered_ended", {{"date", day}}), StatusTone::Attention};
 }
 
 bool AsksAPrice(const NodeRelayPayment& payment) {
@@ -401,10 +419,15 @@ std::vector<view::NodeStatusLine> NodeStatusLines(const NodeOwnerFacts& owner) {
     if (store.full.value_or(false)) {
       line = Tr("nodes.status.store_full", {{"store", line}});
       tone = StatusTone::Problem;
-    } else if (store.budget_bytes && *store.budget_bytes > 0 && *store.bytes >= *store.budget_bytes / 10 * 9) {
+    } else if (store.budget_bytes && *store.budget_bytes > 0 &&
+               *store.bytes >= *store.budget_bytes - *store.budget_bytes / 10) {
       tone = StatusTone::Attention; // 90% of what it may hold
     }
     add(line, tone);
+  }
+  if (owner.members_error) {
+    add(Tr("nodes.status.members_not_read", {{"why", NodeRelayFailureText(*owner.members_error)}}),
+        StatusTone::Problem);
   }
   return lines;
 }
@@ -453,7 +476,7 @@ std::optional<view::NodePageShown> NodePageFor(const NodesFacts& facts, const st
     for (const NodeRelayInviteeFacts& invitee : relay->invitees) {
       view::NodePerson person = InviteePersonFor(invitee, facts.editable);
       if (const RelayOwnerMember* member = member_of(invitee.account_id)) {
-        const auto [line, tone] = MemberLine(*member);
+        const auto [line, tone] = MemberLine(*member, now_ms);
         person.line = line.c_str();
         person.tone = tone;
       }
@@ -470,7 +493,7 @@ std::optional<view::NodePageShown> NodePageFor(const NodesFacts& facts, const st
         }
         const auto name = owner->names.find(member.account_id);
         const std::string known = name == owner->names.end() ? std::string() : name->second;
-        const auto [line, tone] = MemberLine(member);
+        const auto [line, tone] = MemberLine(member, now_ms);
         shown.people.push_back(view::NodePerson{.account = member.account_id,
                                                 .name = Who(known, member.account_id).c_str(),
                                                 .line = line.c_str(),

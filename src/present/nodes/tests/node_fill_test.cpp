@@ -295,6 +295,10 @@ TEST(NodeFillTest, OurNodesStatusSaysItsVersionUptimeReachPeopleAndStorage) {
                                                                     StatusTone::Quiet, StatusTone::Ok}));
   owner.status->store->bytes = 9'500'000'000;
   EXPECT_EQ(NodeStatusLines(owner).back().tone, StatusTone::Attention) << "storage at 95% of what it may hold";
+  owner.status->store->bytes = 9'000'000'000;
+  EXPECT_EQ(NodeStatusLines(owner).back().tone, StatusTone::Attention) << "90% exactly";
+  owner.status->store->bytes = 8'999'999'999;
+  EXPECT_EQ(NodeStatusLines(owner).back().tone, StatusTone::Ok);
   owner.status->store->bytes = 1'500'000'000;
 
   owner.status->update_due = true;
@@ -313,6 +317,11 @@ TEST(NodeFillTest, OurNodesStatusSaysItsVersionUptimeReachPeopleAndStorage) {
             (std::vector<StatusTone>{StatusTone::Attention, StatusTone::Quiet, StatusTone::Attention,
                                      StatusTone::Pending, StatusTone::Quiet, StatusTone::Problem}))
       << "what needs the owner stands out";
+
+  owner.members_error = AppError::Internal("no answer");
+  EXPECT_EQ(Texts(NodeStatusLines(owner)).back().rfind("Members not read: ", 0), 0u) << "not dropped silently";
+  EXPECT_EQ(NodeStatusLines(owner).back().tone, StatusTone::Problem);
+  owner.members_error.reset();
 
   owner.status = RelayOwnerStatus{.checked_at = kMarch1st2027};
   EXPECT_TRUE(NodeStatusLines(owner).empty()) << "a node that says nothing of itself has no lines";
@@ -333,10 +342,11 @@ TEST(NodeFillTest, OurPagePeopleShowUntilWhenTheyAreInAndWhoJoinedByTheLink) {
   LoadLocales();
   NodesFacts facts{.relays = {Ours(0x22)}, .editable = true};
   const std::string key = IdOf(0x22).ToString();
-  RelayOwnerMember bob{.account_id = "bobaccountid",
-                       .standing = RelayMemberStanding::kMember,
-                       .expires_at = kMarch1st2027 + 30 * kDay,
-                       .payment = RelayPayQuote{.state = RelayPayState::kCredited}};
+  RelayOwnerMember bob{
+      .account_id = "bobaccountid",
+      .standing = RelayMemberStanding::kMember,
+      .expires_at = kMarch1st2027 + 60 * kDay,
+      .payment = RelayPayQuote{.state = RelayPayState::kCredited, .paid_until = kMarch1st2027 + 30 * kDay}};
   RelayOwnerMember dave{
       .account_id = "daveaccountid", .standing = RelayMemberStanding::kMember, .expires_at = kMarch1st2027 + 10 * kDay};
   RelayOwnerMember erin{.account_id = "erinaccountid", .standing = RelayMemberStanding::kRevoked};
@@ -362,6 +372,43 @@ TEST(NodeFillTest, OurPagePeopleShowUntilWhenTheyAreInAndWhoJoinedByTheLink) {
   ASSERT_EQ(page->people.size(), 4u);
   EXPECT_EQ(std::string(page->people[2].line.c_str()), "Access removed");
   EXPECT_EQ(page->people[2].tone, StatusTone::Quiet);
+}
+
+TEST(NodeFillTest, OurPagePeopleOnAPricedNodeShowWhatTheyPaidAndWhatEnded) {
+  LoadLocales();
+  NodesFacts facts{.relays = {Ours(0x22)}, .editable = true};
+  facts.relays[0].invitees.clear();
+  const std::string key = IdOf(0x22).ToString();
+  const auto member = [](const char* id, std::optional<int64_t> expires_at, std::optional<RelayPayQuote> payment) {
+    return RelayOwnerMember{.account_id = id,
+                            .standing = RelayMemberStanding::kMember,
+                            .expires_at = expires_at,
+                            .payment = std::move(payment)};
+  };
+  const int64_t ahead = kMarch1st2027 + 10 * kDay;
+  const int64_t past = kMarch1st2027 - 10 * kDay;
+  NodeOwnerFacts owner{
+      .status = AStatus(),
+      .members = std::vector<RelayOwnerMember>{
+          member("a-never-paid", ahead, RelayPayQuote{.state = RelayPayState::kNone}),
+          member("b-paying", ahead, RelayPayQuote{.state = RelayPayState::kPending, .admitted_until = ahead}),
+          member("c-paid-ended", ahead, RelayPayQuote{.state = RelayPayState::kCredited, .paid_until = past}),
+          member("d-free", ahead, RelayPayQuote{.state = RelayPayState::kFree}),
+          member("e-registration-ended", past, std::nullopt),
+      }};
+  std::optional<pp::dude::view::NodePageShown> page = NodePageFor(facts, key, {.owner = &owner}, kMarch1st2027);
+  ASSERT_TRUE(page);
+  std::vector<std::string> lines;
+  std::vector<StatusTone> tones;
+  for (const auto& person : page->people) {
+    lines.emplace_back(person.line.c_str());
+    tones.push_back(person.tone);
+  }
+  EXPECT_EQ(lines, (std::vector<std::string>{"Not paid yet", "Payment on its way", "Paid time ended 2027-02-19",
+                                             "Joined · until 2027-03-11", "Joined · ended 2027-02-19"}))
+      << "a payment is never read as paid; a date gone by never as still in";
+  EXPECT_EQ(tones, (std::vector<StatusTone>{StatusTone::Pending, StatusTone::Pending, StatusTone::Attention,
+                                            StatusTone::Ok, StatusTone::Attention}));
 }
 
 TEST(NodeFillTest, ASizeIsWordedInItsLargestUnit) {

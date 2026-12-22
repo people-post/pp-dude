@@ -76,21 +76,22 @@ view::PayRequestView PayRequestRefused(const Error& error);
 
 /**
  * What our node says of itself to its owner (ND003), read when its page opens: its status and who it holds. Each part
- * is absent until read; `error` is why the status could not be read.
+ * is absent until read; `error` is why the status could not be read, `members_error` why its members could not.
  */
 struct NodeOwnerFacts {
   std::optional<RelayOwnerStatus> status;
   std::optional<Error> error;
   /** Every registration the node holds (RelayOwnerMember: standing, until when, payment), the owner's included. */
   std::optional<std::vector<RelayOwnerMember>> members;
+  std::optional<Error> members_error;
   /** A member's name as this device shows it, by Account ID; absent: their Account ID short. */
   std::map<std::string, std::string> names;
 };
 
 /**
  * Our node's Status block: version and whether an update is due, how long it has been up, how it is reached and why
- * not, when it stops, what it holds, its storage, each in its tone (what needs the owner stands out). One line,
- * "update your node" or why not, when it could not be read.
+ * not, when it stops, what it holds, its storage, each in its tone (what needs the owner stands out), and why its
+ * members could not be read. One line, "update your node" or why not, when it could not be read.
  */
 std::vector<view::NodeStatusLine> NodeStatusLines(const NodeOwnerFacts& owner);
 

@@ -84,6 +84,8 @@ NodeOwnerFacts ReadOwnerFacts(ConversationsFacade& facade, const std::string& ke
       owner.names[member.account_id] = ContactNameOf(facade, member.account_id);
     }
     owner.members = std::move(members->members);
+  } else {
+    owner.members_error = members.error(); // the status stands; the people show without their lines
   }
   return owner;
 }
