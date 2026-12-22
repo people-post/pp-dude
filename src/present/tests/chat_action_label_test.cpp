@@ -35,6 +35,18 @@ TEST_F(ChatActionLabelTest, GroupCardActionsAreLocalizedByPayloadType) {
   EXPECT_EQ(ChatActionLabel(owner_actions[2]), "知道了");
 }
 
+TEST_F(ChatActionLabelTest, NodeCardActionsAreWordedInTodaysLanguage) {
+  // pp-cpp-comms words them when it writes the row; the card shows them in the language the app has now.
+  const auto action = [](const char* type) {
+    return TranscriptChatAction{.label = "Old words",
+                                .message = {},
+                                .payload = std::string(R"({"type":")") + type + R"(","relay_id":"relay:00"})"};
+  };
+  EXPECT_EQ(ChatActionLabel(action("accept_node_invite")), "加入");
+  EXPECT_EQ(ChatActionLabel(action("decline_node_invite")), "暂不");
+  EXPECT_EQ(ChatActionLabel(action("pay_node_relay")), "付款…");
+}
+
 TEST_F(ChatActionLabelTest, UnknownOrMissingTypeKeepsTheStoredLabel) {
   EXPECT_EQ(ChatActionLabel({.label = "Open", .message = "m", .payload = R"({"type":"something_else"})"}), "Open");
   EXPECT_EQ(ChatActionLabel({.label = "Open", .message = "m", .payload = "not json"}), "Open");

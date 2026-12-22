@@ -100,6 +100,18 @@ TEST_F(PinWordingTest, ThePinPageWordsForNoPinAndOwnPinInBothLanguages) {
       {"settings.security.recovery.set_pin_first", "Set a PIN first to see your recovery phrase",
        "先设一个 PIN 码，才能查看恢复短语"},
       {"settings.help.topic.pin", "PIN", "PIN 码"},
+      // A forgotten PIN: this device's data goes, the recovery phrase brings the account, contacts and groups back
+      // (the account locker), never the chats (AT_REST_ENCRYPTION § Account recovery).
+      {"pin.forgot_explain",
+       "A forgotten PIN can't be recovered, and no one can reset it for you. Delete the app and set it up again with "
+       "your recovery phrase: your account, contacts and groups come back, but not your chats. Without the phrase, you "
+       "start over as a new account.",
+       "PIN 码没法找回，也没有人能帮你重置。删掉 App "
+       "重新安装，用恢复短语找回：账号、联系人和群会回来，聊天记录不会。没有恢复短语，就只能作为新账号重新开始。"},
+      {"pin.forget_warning",
+       "A forgotten PIN can't be recovered. You'd lose the chats on this device; your recovery phrase brings back your "
+       "account, contacts and groups.",
+       "PIN 码忘了找不回，这台设备上的聊天记录会丢失；用恢复短语能找回账号、联系人和群。"},
   };
   for (const Words& w : words) {
     LocalizationService::Instance().SetPreferredLanguage("en");

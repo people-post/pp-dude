@@ -174,6 +174,38 @@ TEST(DropHintShellTest, TheWakeForTheHintsSecondIsArmedByNotifyFrameEnd) {
   ui::SetRenderInterface(nullptr);
 }
 
+// A presenter's timed work outside the shell (Settings' picked choice page going back) adds its own idle wake: the
+// nearest one due arms the loop's wait, one that has nothing pending asks for none.
+TEST(DropHintShellTest, AnAddedIdleWakeArmsTheWaitForItsNearestDeadline) {
+  ShellHost host;
+  std::optional<int64_t> first = 400;
+  std::optional<int64_t> second;
+  host.AddIdleWake([&first]() { return first; });
+  host.AddIdleWake([&second]() { return second; });
+  ui::SetRenderInterface(nullptr);
+  NullRender renderer;
+  ui::SetRenderInterface(&renderer);
+  ASSERT_TRUE(ui::Initialise());
+  ui::Context* context = ui::CreateContext("idle-wake-test", {400, 300});
+  ASSERT_NE(context, nullptr);
+  context->Update();
+  host.NotifyFrameEnd(context);
+  EXPECT_LE(context->GetNextUpdateDelay(), 0.4 + 1e-6);
+  EXPECT_GT(context->GetNextUpdateDelay(), 0.0);
+  second = 150;
+  context->Update();
+  host.NotifyFrameEnd(context);
+  EXPECT_LE(context->GetNextUpdateDelay(), 0.15 + 1e-6) << "the nearest of them";
+  first.reset();
+  second.reset();
+  context->Update();
+  host.NotifyFrameEnd(context);
+  EXPECT_GT(context->GetNextUpdateDelay(), 60.0) << "nothing pending: no wake";
+  ui::RemoveContext("idle-wake-test");
+  ui::Shutdown();
+  ui::SetRenderInterface(nullptr);
+}
+
 constexpr const char* kContext = "drop-hint-render-test";
 
 class DropHintRenderTest : public testing::TestWithParam<ColumnLayout> {

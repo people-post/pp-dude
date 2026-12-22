@@ -20,7 +20,8 @@ namespace pp::dude::storage {
  */
 // 9: the signed-format cutover (release-compatibility SIGNED_FORMATS § 2.4–2.5): roster statements and changes v4 /
 // v2, relay grants v2 (`relay_grants.ext_b64`). A milestone: the floor moves with it, and an older file starts clean.
-inline constexpr int kSqliteThreadProfileUserVersion = 9;
+// 10: `call_participants.removal_n`, a guest's removals from a call (MC007; CallParticipant::removal_n). Step 9 → 10.
+inline constexpr int kSqliteThreadProfileUserVersion = 10;
 inline constexpr int kSqliteThreadProfileFloorVersion = 9;
 // thread.db 5: `messages.relays`, the relays that carried a message (ThreadMessage::relays). Step 4 → 5 adds it.
 inline constexpr int kSqliteThreadUserVersion = 5;

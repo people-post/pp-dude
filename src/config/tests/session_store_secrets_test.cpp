@@ -120,5 +120,18 @@ TEST_F(SessionStoreSecretsTest, ApplyOverlaysStoredKeysAndNotifies) {
   EXPECT_EQ(notified_, before + 1) << "no change, no second notification";
 }
 
+// What the startup line goes by: ready only with a store set and its vault unlocked; locked, Apply does nothing.
+TEST_F(SessionStoreSecretsTest, SecretsAreReadyOnlyWithAnUnlockedStore) {
+  secrets_.ready = false;
+  secrets_.stored.llm_api_key = "sk-stored";
+  EXPECT_FALSE(store_.ConfigSecretsReady());
+  ASSERT_TRUE(static_cast<bool>(store_.ApplyConfigSecrets()));
+  EXPECT_TRUE(store_.Snapshot().config.llm.api_key.empty()) << "locked: nothing overlaid";
+  secrets_.ready = true;
+  EXPECT_TRUE(store_.ConfigSecretsReady());
+  store_.SetConfigSecrets(nullptr);
+  EXPECT_FALSE(store_.ConfigSecretsReady()) << "no store";
+}
+
 } // namespace
 } // namespace pp::dude::config

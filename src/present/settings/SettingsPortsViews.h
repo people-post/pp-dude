@@ -113,75 +113,8 @@ struct MyRelaysView {
    * (MR008): its line says the account copy and the assistant are paused (any device). Empty otherwise.
    */
   std::string org_identity_mismatch;
-};
-
-/** Someone we invited to a relay of ours (node-relay NR008). */
-struct NodeRelayInviteeView {
-  std::string account_id;
-  /**
-   * Revoke's question: they no longer get mail through our relays. Revoking ends their invites to every node of ours,
-   * so with more than one of ours it says so.
-   */
-  std::string revoke_question;
-  /** "Ann · invited until 2027-03-01", "Ann · waiting for them to accept". */
-  std::string text;
-  bool can_revoke = false;
-};
-
-/**
- * One node relay of ours (a pp-node-plus reached over Amp; NR4): our own, or a friend's we were invited to. Never the
- * preferred relay: it is listed after the https ones.
- */
-struct NodeRelayRowView {
-  /** Its relay id (`relay:…`): what the actions name. */
-  std::string relay_id;
-  /** "Your relay (Abc123de)", "Ann's relay". */
-  std::string label;
-  std::string state;
-  /** `ok`, `pending`, `payment` or `error`. */
-  std::string state_kind;
-  std::string reach;
-  bool reach_failed = false;
-  /** Ours (its certificate names this account): we invite to it. */
-  bool ours = false;
-  bool can_remove = false;
-  bool can_invite = false;
-  /** Price for friends… (ours, the main device; first-loop FL011). */
-  bool can_price = false;
-  /** What to pay… (a friend's relay: FL003). */
-  bool can_pay = false;
-  std::vector<NodeRelayInviteeView> invitees;
-};
-
-/** An invite to someone else's relay, waiting for the person (accept: the relay is added; decline: it goes). */
-struct PendingRelayInviteView {
-  std::string relay_id;
-  std::string from_account_id;
-  /** "Ann invited you to their relay". */
-  std::string text;
-  /** "Valid until 2027-03-01". */
-  std::string until;
-};
-
-/** Our node relays, and how contacts deliver to us (NR009). */
-struct NodeRelaysView {
-  std::vector<NodeRelayRowView> relays;
-  bool editable = false;
-  /** Room for another (at most 4, the card's amp_relays bound). */
-  bool can_add = false;
-  /** Delivery: `all` (every relay) when true, else `first`. */
+  /** How contacts deliver to us (NR009): to every relay, else to the first that takes it. */
   bool delivery_all = false;
-  bool can_change_delivery = false;
-  /**
-   * On the main device of an account with no recovery phrase (minted before M023): its node key, which certifies the
-   * nodes it claims, is a random key on this device with no backup (own-node-screens ON008), and Your nodes says so.
-   */
-  bool key_without_backup = false;
-  /**
-   * Invites to friends' relays waiting for the person (own-node-screens on4): on the main device each is accepted (the
-   * relay is added) or declined; elsewhere they show.
-   */
-  std::vector<PendingRelayInviteView> pending;
 };
 
 } // namespace pp::dude::present

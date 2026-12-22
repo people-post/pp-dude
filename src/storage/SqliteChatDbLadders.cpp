@@ -51,6 +51,22 @@ Roe<void> AddMessageRelaysColumn(const SqliteMigrationContext& context) {
   return SqliteThreadExecSql(context.db, "ALTER TABLE messages ADD COLUMN relays TEXT;");
 }
 
+/**
+ * profile.db 9 → 10: `call_participants.removal_n` (MC007: odd removed, even let back in, 0 neither). Every row of a
+ * version-9 file has 0; comms counts a `removed` row stored with 0 as 1.
+ */
+Roe<void> AddCallRemovalCountColumn(const SqliteMigrationContext& context) {
+  auto has = SqliteColumnExists(context.db, "call_participants", "removal_n");
+  if (!has) {
+    return has.error();
+  }
+  if (*has) {
+    return {};
+  }
+  return SqliteThreadExecSql(context.db,
+                             "ALTER TABLE call_participants ADD COLUMN removal_n INTEGER NOT NULL DEFAULT 0;");
+}
+
 std::filesystem::path ResetNotePath(const std::string& profile_data_dir) {
   return std::filesystem::path(profile_data_dir) / "chat_store_reset";
 }
@@ -59,7 +75,13 @@ std::filesystem::path ResetNotePath(const std::string& profile_data_dir) {
 
 const SqliteSchemaLadder& ProfileDbLadder() {
   static const SqliteSchemaLadder ladder{
-      "profile.db", kSqliteThreadProfileFloorVersion, kSqliteThreadProfileUserVersion, CreateProfileDb, {},
+      "profile.db",
+      kSqliteThreadProfileFloorVersion,
+      kSqliteThreadProfileUserVersion,
+      CreateProfileDb,
+      {
+          {9, AddCallRemovalCountColumn},
+      },
   };
   return ladder;
 }

@@ -127,7 +127,8 @@ bool ShellFeedback::ExpireBanner(ShellState& state, const float now_ms) {
 }
 
 void ShellFeedback::ShowAlert(ShellState& state, const std::string& title, const std::string& message,
-                              std::function<void()> on_ok, const std::string& ok_label) {
+                              std::function<void()> on_ok, const std::string& ok_label, const std::string& alt_label,
+                              std::function<void()> on_alt) {
   state.dialog.active = true;
   state.dialog.kind = OverlayKind::Alert;
   state.dialog.title = ui::String(title.c_str());
@@ -135,8 +136,12 @@ void ShellFeedback::ShowAlert(ShellState& state, const std::string& title, const
   state.dialog.ok_label = ui::String(ok_label.c_str());
   state.dialog.cancel_label = {};
   state.dialog.show_cancel = false;
-  state.dialog.alt_label = {};
-  state.dialog.on_alt = {};
+  state.dialog.alt_label = ui::String(alt_label.c_str());
+  state.dialog.on_alt = [on_alt = std::move(on_alt)](bool) {
+    if (on_alt) {
+      on_alt();
+    }
+  };
   state.dialog.show_checkbox = false;
   state.dialog.note_line = {};
   state.dialog.note_open = false;

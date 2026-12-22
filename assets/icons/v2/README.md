@@ -21,6 +21,7 @@ Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause
 | close | 07-SetPrivacyHelp; §8.9 | drawn | `close.svg` |
 | compose | 02-chatlist, 05-WideChats, WideChats; §8.1 | drawn | - |
 | copy | 04-contact-detail, 05-WideContacts, 07-SetProfile, WideContacts | drawn | `copy.svg` |
+| creditcard-fill | a node payment card in a chat (node-screens ND004) | drawn | - |
 | database | 07-Me | drawn | - |
 | delete-left | PIN gate number pad (backspace key), DEV/PLAN-pin-gate-redesign.md; the emoji keyboard's delete key | drawn | - |
 | face-id | PIN gate number pad (face unlock key, Face ID devices), DEV/PLAN-pin-gate-redesign.md C | drawn | - |

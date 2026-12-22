@@ -151,6 +151,7 @@ std::string MyRelaysFailureText(const Error& error) {
       {"relay_needs_app_upgrade", "settings.node_relays.error.upgrade"},
       {"relay_not_ours", "settings.node_relays.error.not_ours"},
       {"relay_invite_none", "settings.node_relays.error.no_invite"},
+      {"relay_invite_ended", "settings.node_relays.error.invite_ended"},
       {"relay_invitee_not_a_contact", "settings.node_relays.error.not_a_contact"},
   };
   const auto key = kKeys.find(error.message);

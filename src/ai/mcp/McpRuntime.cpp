@@ -43,9 +43,9 @@ void McpRuntime::Stop() {
     promoted->Stop();
     promoted.reset();
   }
-  for (std::unique_ptr<McpClient>& client : custom) {
-    if (client) {
-      client->Stop();
+  for (CustomServer& server : custom) {
+    if (server.client) {
+      server.client->Stop();
     }
   }
   custom.clear();
@@ -57,9 +57,9 @@ bool McpRuntime::Start(const AppConfig& config, const AppConfig& defaults, const
     promoted->Stop();
     promoted.reset();
   }
-  for (std::unique_ptr<McpClient>& client : custom) {
-    if (client) {
-      client->Stop();
+  for (CustomServer& server : custom) {
+    if (server.client) {
+      server.client->Stop();
     }
   }
   custom.clear();
@@ -80,7 +80,7 @@ bool McpRuntime::Start(const AppConfig& config, const AppConfig& defaults, const
     }
     auto client = std::make_unique<McpClient>();
     if (StartMcpClient(*client, entry, request_timeout_s)) {
-      custom.push_back(std::move(client));
+      custom.push_back({entry.id, std::move(client)});
     } else {
       all_started = false;
     }
@@ -93,12 +93,12 @@ McpClient* McpRuntime::PromotedPtr() {
   return promoted && promoted->IsRunning() ? promoted.get() : nullptr;
 }
 
-std::vector<McpClient*> McpRuntime::CustomPtrs() const {
+std::vector<McpServerRef> McpRuntime::Custom() const {
   std::lock_guard lock(mu_);
-  std::vector<McpClient*> out;
-  for (const std::unique_ptr<McpClient>& client : custom) {
-    if (client && client->IsRunning()) {
-      out.push_back(client.get());
+  std::vector<McpServerRef> out;
+  for (const CustomServer& server : custom) {
+    if (server.client && server.client->IsRunning()) {
+      out.push_back({server.id, server.client.get()});
     }
   }
   return out;

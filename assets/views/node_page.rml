@@ -1,0 +1,123 @@
+<!-- A node's page (`node_page`, NodePageModel), pushed over Nodes or from a chat card: the head and the terms for both;
+     ours: status, people, invite, price, share, end, remove; a friend's: its owner, where we stand, join, pay, leave.
+     What a linked device may do is in the can_* flags (it keeps Pay and Message: ND005); read_only only adds its
+     note. -->
+<div class="settings-detail-panel stack" data-model="settings">
+  <div class="settings-detail-view stack">
+    <div class="settings-detail-body nav-bar-scroll stack">
+      <div class="settings-section settings-section--grouped stack node-page">
+        <div class="group-card">
+          <div class="group-row group-row--static" data-alias-row="node_page.head">
+{{include:node_row}}
+          </div>
+        </div>
+
+        <!-- Ours. -->
+        <div class="stack" data-if="node_page.role == 'owner'">
+          <p class="text group-head" data-if="node_page.status.size > 0">{{i18n:nodes.page.status}}</p>
+          <div class="group-card" data-if="node_page.status.size > 0">
+            <div data-for="status_line : node_page.status" class="group-row group-row--static">
+              <span class="group-row-body"><span class="group-row-label" data-alias-tone_line="status_line">
+{{include:node_tone_line}}
+              </span></span>
+            </div>
+          </div>
+          <p class="text group-head">{{i18n:nodes.page.people}}</p>
+          <div class="group-card">
+            <div data-for="person : node_page.people">
+{{include:node_person}}
+            </div>
+            <p class="text muted group-foot" data-if="node_page.people.size == 0">{{i18n:nodes.page.no_people}}</p>
+            <button class="group-row" type="button" data-if="node_page.can_invite && !node_page_busy"
+                    data-event-click="node_invite()">
+              <span class="group-row-body">
+                <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.page.invite}}</span></span>
+              </span>
+            </button>
+          </div>
+          <p class="text group-head">{{i18n:nodes.page.price}}</p>
+          <div data-alias-terms="node_page.terms">
+{{include:node_terms}}
+          </div>
+          <div class="group-card" data-if="node_page.can_price || node_page.can_share || node_page.can_end">
+            <button class="group-row" type="button" data-if="node_page.can_price && !node_page_busy"
+                    data-event-click="node_change_price()">
+              <span class="group-row-body">
+                <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.page.change_price}}</span></span>
+                <svg class="group-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
+              </span>
+            </button>
+            <button class="group-row" type="button" data-if="node_page.can_share && !node_page_busy"
+                    data-event-click="node_share()">
+              <span class="group-row-body">
+                <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.page.share}}</span></span>
+              </span>
+            </button>
+            <button class="group-row" type="button" data-if="node_page.can_end && !node_page_busy"
+                    data-event-click="node_set_end()">
+              <span class="group-row-body">
+                <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.page.end}}</span></span>
+              </span>
+            </button>
+          </div>
+          <div class="group-card" data-if="node_page.can_remove">
+            <button class="group-row group-row--danger" type="button" data-if="!node_page_busy" data-event-click="node_remove()">
+              <span class="group-row-body">
+                <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.page.remove}}</span></span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- A friend's. -->
+        <div class="stack" data-if="node_page.role == 'friend'">
+          <div class="group-card" data-alias-person="node_page.owner">
+{{include:node_person}}
+          </div>
+          <p class="text group-head">{{i18n:nodes.page.you}}</p>
+          <div class="group-card">
+            <div class="group-row group-row--static" data-if="node_page.you_line != ''">
+              <span class="group-row-body">
+                <span class="group-row-label">
+                  <span class="group-row-text node-line">
+                    <span class="node-dot"
+                          data-class-tone-ok="node_page.you_tone == 'ok'"
+                          data-class-tone-pending="node_page.you_tone == 'pending'"
+                          data-class-tone-attention="node_page.you_tone == 'attention'"
+                          data-class-tone-problem="node_page.you_tone == 'problem'"
+                          data-class-tone-quiet="node_page.you_tone == 'quiet'"></span>{{node_page.you_line}}
+                  </span>
+                </span>
+              </span>
+            </div>
+            <div class="row node-answer" data-if="node_page.can_answer && !node_page_busy">
+              <button class="btn btn-secondary" type="button" data-event-click="node_not_now()">{{i18n:nodes.page.not_now}}</button>
+              <button class="btn" type="button" data-event-click="node_join()">{{i18n:nodes.page.join}}</button>
+            </div>
+            <button class="group-row" type="button" data-if="node_page.can_pay && !node_page_busy"
+                    data-event-click="node_pay()">
+              <span class="group-row-body">
+                <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.page.pay}}</span></span>
+                <svg class="group-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
+              </span>
+            </button>
+          </div>
+          <p class="text group-head">{{i18n:nodes.page.terms}}</p>
+          <div data-alias-terms="node_page.terms">
+{{include:node_terms}}
+          </div>
+          <div class="group-card" data-if="node_page.can_leave">
+            <button class="group-row group-row--danger" type="button" data-if="!node_page_busy" data-event-click="node_leave()">
+              <span class="group-row-body">
+                <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.page.leave}}</span></span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <p class="text muted settings-help group-foot" data-if="node_page.read_only">{{i18n:nodes.page.read_only}}</p>
+        <p class="text muted group-foot" data-if="node_page_busy">{{i18n:nodes.page.busy}}</p>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,14 +1,18 @@
-// Settings "?" (Kenneth 2026-11-04): only beside the hard settings, not in every page's bar. A tap asks a ready question
-// about that setting: on phones the AI answers it in the ask-AI panel as a one-off (DEV/PLAN-ui-batch5-ask-ai.md 原话
-// 11–13; the panel keeps "Ask PP Support"), on the desktop it goes to PP 客服 as before.
+// Settings "?" (Kenneth 2026-11-04): only beside the hard settings, not in every page's bar. A tap shows this app's own
+// answer in a small alert (Hongwei 2026-12-20: the answers are fixed); "Ask PP Support" in it sends a ready question
+// about that setting to PP 客服: on phones in the half-screen panel, on the desktop in its chat.
 #include "i18n/LocalizationService.h"
 #include "present/settings/SettingsController.h"
 #include "present/settings/SettingsCommands.h"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <functional>
+#include <regex>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -57,6 +61,7 @@ TEST_F(SettingsHelpQuestionTest, TheHardSettingsHaveOneBesideThem) {
     const char* key;
   } expected[] = {
       {"settings_section_security.rml", "settings.security.recovery"},
+      {"settings_section_security.rml", "settings.help.topic.pin"},
       {"settings_section_devices.rml", "settings.security.transfer_row"},
       {"settings_section_devices.rml", "settings.help.topic.account_copy"},
       {"settings_section_advanced.rml", "settings.network.help_network"},
@@ -81,9 +86,39 @@ TEST_F(SettingsHelpQuestionTest, TheHardSettingsHaveOneBesideThem) {
   EXPECT_EQ(ReadAsset("views/settings_section_help.rml").find("open_diagnostics_help()"), std::string::npos);
 }
 
-// My relays ("?" right after its label, phone row and desktop heading): the ready question names the setting in the
-// UI language and goes to the PP 客服 half-screen panel on a phone.
-TEST_F(SettingsHelpQuestionTest, TheMyRelaysQuestionIsAskedInTheUiLanguage) {
+// Every "?" in the settings markup has an answer on the device, in both languages; none goes straight to PP 客服.
+TEST_F(SettingsHelpQuestionTest, EveryQuestionMarkHasAnAnswerInBothLanguages) {
+  const std::vector<std::string> topics = SettingHelpTopics();
+  std::set<std::string> in_markup = {
+      "settings.network.direct_connections"}; // the choice page's "?" (choice_help_topic)
+  const std::regex click(R"(ask_setting_help\('([a-z0-9_.]+)'\))");
+  for (const auto& entry :
+       std::filesystem::directory_iterator(std::filesystem::path(PP_BROWSER_ASSETS_DIR) / "views")) {
+    const std::string rml = ReadAsset("views/" + entry.path().filename().string());
+    for (std::sregex_iterator it(rml.begin(), rml.end(), click), end; it != end; ++it) {
+      in_markup.insert((*it)[1].str());
+    }
+  }
+  for (const auto& key : in_markup) {
+    EXPECT_NE(std::find(topics.begin(), topics.end(), key), topics.end()) << key << " has no answer";
+  }
+  for (const auto& key : topics) {
+    EXPECT_TRUE(in_markup.count(key)) << key << " is answered but has no \"?\"";
+    LocalizationService::Instance().SetPreferredLanguage("en");
+    const std::string en = SettingHelpAnswer(key);
+    LocalizationService::Instance().SetPreferredLanguage("zh-Hans");
+    const std::string zh = SettingHelpAnswer(key);
+    EXPECT_FALSE(en.empty()) << key;
+    EXPECT_FALSE(zh.empty()) << key;
+    EXPECT_NE(en, zh) << key << " is not translated";
+    EXPECT_LE(en.size(), 400u) << key << ": a few sentences, not an article";
+  }
+  EXPECT_TRUE(SettingHelpAnswer("settings.no_such_label").empty());
+}
+
+// My relays ("?" right after its label, phone row and desktop heading): the answer shows in an alert titled with the
+// setting; only "Ask PP Support" asks, with the ready question in the UI language, in the half-screen panel on a phone.
+TEST_F(SettingsHelpQuestionTest, TheAnswerShowsFirstAndOnlyAskPpSupportAsks) {
   const std::string rml = ReadAsset("views/settings_section_advanced.rml");
   const std::string click = "data-event-click=\"ask_setting_help('settings.relays.title')\"";
   size_t count = 0;
@@ -97,15 +132,41 @@ TEST_F(SettingsHelpQuestionTest, TheMyRelaysQuestionIsAskedInTheUiLanguage) {
     to_panel.push_back(question);
     return true;
   };
+  struct Shown {
+    std::string title, message, ok, alt;
+    std::function<void()> on_alt;
+  };
+  std::vector<Shown> shown;
+  ShellFeedbackPorts feedback;
+  feedback.show_alert_with_action =
+      [&shown](const std::string& title, const std::string& message, const std::string& ok, const std::string& alt,
+               std::function<void()> on_alt) { shown.push_back({title, message, ok, alt, std::move(on_alt)}); };
   SettingsController settings;
   settings.BindCommands(commands);
+  settings.BindShellFeedback(feedback);
+
   LocalizationService::Instance().SetPreferredLanguage("en");
   settings.OnAskSettingHelp("settings.relays.title");
+  ASSERT_EQ(shown.size(), 1u);
+  EXPECT_EQ(shown[0].title, "My relays");
+  EXPECT_EQ(shown[0].message, SettingHelpAnswer("settings.relays.title"));
+  EXPECT_EQ(shown[0].ok, "OK");
+  EXPECT_EQ(shown[0].alt, "Ask PP Support");
+  EXPECT_TRUE(to_panel.empty()) << "nothing goes to PP 客服 until the user asks";
+  shown[0].on_alt();
   LocalizationService::Instance().SetPreferredLanguage("zh-Hans");
   settings.OnAskSettingHelp("settings.relays.title");
+  ASSERT_EQ(shown.size(), 2u);
+  EXPECT_EQ(shown[1].title, "我的中继");
+  shown[1].on_alt();
   ASSERT_EQ(to_panel.size(), 2u);
   EXPECT_EQ(to_panel[0], "What does “My relays” do?");
   EXPECT_EQ(to_panel[1], "「我的中继」是什么意思？");
+
+  // A settings label without an answer still asks PP 客服 at once.
+  settings.OnAskSettingHelp("settings.help.title");
+  EXPECT_EQ(shown.size(), 2u);
+  EXPECT_EQ(to_panel.size(), 3u);
 }
 
 // The crash-report switch is off the Help page, phone and desktop (2026-11-19): its upload endpoint does not exist yet

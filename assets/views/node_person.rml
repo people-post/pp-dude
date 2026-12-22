@@ -1,0 +1,26 @@
+<!-- A person on a node page (NodePerson, under the alias `person`): face, name, their state, a chip; Message and Remove
+     access below when offered (the page binds node_message / node_remove_person). -->
+<div class="stack node-person">
+  <div class="group-row group-row--static">
+    <span class="group-row-body node-row">
+      <span data-alias-face="person.face">{{include:node_face}}</span>
+      <span class="group-row-label" data-alias-tone_line="person">
+        <span class="group-row-text">{{person.name}}</span>
+{{include:node_tone_line}}
+      </span>
+      <span data-alias-chip_of="person">{{include:node_chip}}</span>
+    </span>
+  </div>
+  <button class="group-row" type="button" data-if="person.can_message && !node_page_busy"
+          data-event-click="node_message(person.account)">
+    <span class="group-row-body">
+      <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.page.message}}</span></span>
+    </span>
+  </button>
+  <button class="group-row group-row--danger" type="button" data-if="person.can_remove && !node_page_busy"
+          data-event-click="node_remove_person(person.account)">
+    <span class="group-row-body">
+      <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.page.remove_person}}</span></span>
+    </span>
+  </button>
+</div>

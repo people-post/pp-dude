@@ -236,6 +236,9 @@ std::vector<IDekConsumer*> CallsParticipant::DekConsumers() {
 void CallsParticipant::OnMessagingBuilt() {
   // Delivery is messaging's (the session's messaging part); the profile, the registry and the mesh are the session's.
   stack_.BuildSessions(MakeCallStackDeps(session_.Hub(), session_, *session_.Profile(), mesh_));
+  // A device of an account was unlinked (a worker): each live call it is in moves its key on.
+  session_.Hub().SetOnAccountDevicesRemoved(
+      [this](const std::string& account_id) { stack_.OnAccountDevicesRemoved(account_id); });
 }
 
 void CallsParticipant::OnPolicyPrefs(const HubPolicyPrefs& prefs) {
@@ -247,6 +250,7 @@ void CallsParticipant::OnTeardownStarting() {
 }
 
 void CallsParticipant::OnMessagingDropped() {
+  session_.Hub().SetOnAccountDevicesRemoved(nullptr);
   stack_.ResetSessions();
 }
 

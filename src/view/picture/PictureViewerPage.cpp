@@ -163,6 +163,14 @@ ui::Element* PictureViewerPage::FindSurface() {
   return nullptr;
 }
 
+bool PictureViewerPage::YieldsFingers() {
+  if (!covered_ || !covered_()) {
+    return false;
+  }
+  touch_.Clear(); // a drag or pinch under the dialog ends here; the next finger after it starts afresh
+  return true;
+}
+
 void PictureViewerPage::SyncPaused() {
   // No picture (a note instead): every finger passes through untouched, to the buttons.
   touch_.SetPaused(!IsOpen() || !frame_);

@@ -1,0 +1,19 @@
+<!-- What a node keeps and asks for (NodeTerms, under the alias `terms`): the price page, a friend's node, an owner's
+     Price for friends. Each line only when it has words. -->
+<div class="group-card node-terms">
+  <div class="group-row group-row--static" data-if="terms.price != ''">
+    <span class="group-row-body"><span class="group-row-label"><span class="group-row-text">{{terms.price}}</span></span></span>
+  </div>
+  <div class="group-row group-row--static" data-if="terms.mailbox != ''">
+    <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{terms.mailbox}}</span></span></span>
+  </div>
+  <div class="group-row group-row--static" data-if="terms.store != ''">
+    <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{terms.store}}</span></span></span>
+  </div>
+  <div class="group-row group-row--static" data-if="terms.grace != ''">
+    <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{terms.grace}}</span></span></span>
+  </div>
+  <div class="group-row group-row--static" data-if="terms.end != ''">
+    <span class="group-row-body"><span class="group-row-label"><span class="group-row-text settings-row-sentence">{{terms.end}}</span></span></span>
+  </div>
+</div>

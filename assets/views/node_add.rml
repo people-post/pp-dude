@@ -1,0 +1,51 @@
+<!-- Add a node… (`node_add`, NodeAddModel; node-screens ND002), pushed over Nodes: one field for a node link or a claim
+     code, and Scan; then checking or claiming; done: the node as a row, and on a node of ours its price and first
+     invite. Back leaves. -->
+<div class="settings-detail-panel stack" data-model="settings">
+  <div class="settings-detail-view stack">
+    <div class="settings-detail-body nav-bar-scroll stack">
+      <div class="settings-section settings-section--grouped stack node-add">
+        <div class="stack" data-if="node_add.stage == 'enter'">
+          <div class="group-card">
+            <label class="settings-field group-row group-row--field">
+              <span class="group-row-body group-row-body--field">
+                <span class="settings-label group-row-text">{{i18n:nodes.add.field}}</span>
+                <input class="field" type="text" data-value="node_add.draft"/>
+                <span class="group-field-hint" data-if="node_add.draft == ''">{{i18n:nodes.add.placeholder}}</span>
+              </span>
+            </label>
+          </div>
+          <p class="text error group-foot" data-if="node_add.error != ''">{{node_add.error}}</p>
+          <p class="text muted settings-help group-foot" data-if="node_add.error == ''">{{i18n:nodes.add.hint}}</p>
+          <div class="settings-actions row">
+            <button class="btn" type="button" data-event-click="node_add_submit()">{{i18n:nodes.add.ok}}</button>
+            <button class="btn btn-secondary" type="button" data-if="node_add.can_scan" data-event-click="node_add_scan()">{{i18n:nodes.add.scan}}</button>
+          </div>
+        </div>
+        <p class="text muted group-foot" data-if="node_add.stage == 'checking'">{{i18n:nodes.add.checking}}</p>
+        <p class="text muted group-foot" data-if="node_add.stage == 'claiming'">{{i18n:nodes.add.claiming}}</p>
+        <div class="stack" data-if="node_add.stage == 'done'">
+          <p class="text group-head">{{i18n:nodes.add.done}}</p>
+          <div class="group-card">
+            <div class="group-row group-row--static" data-alias-row="node_add.added">
+{{include:node_row}}
+            </div>
+          </div>
+          <div class="group-card" data-if="node_add.can_price || node_add.can_invite">
+            <button class="group-row" type="button" data-if="node_add.can_price" data-event-click="node_add_price()">
+              <span class="group-row-body">
+                <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.add.price}}</span></span>
+                <svg class="group-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
+              </span>
+            </button>
+            <button class="group-row" type="button" data-if="node_add.can_invite" data-event-click="node_add_invite()">
+              <span class="group-row-body">
+                <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.add.invite}}</span></span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
