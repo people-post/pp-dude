@@ -219,7 +219,7 @@ protected:
   bool LineInTone(const std::string& words, const char* tone) {
     for (ui::Element* line : ShownByClass("node-line")) {
       std::string said = Text(line);
-      said.erase(said.find_last_not_of(" \n") + 1); // the markup's line break after the words
+      said.erase(said.find_last_not_of(" \r\n") + 1); // the markup's line break after the words (CRLF on Windows)
       if (said == words) {
         return line->GetNumChildren() > 0 && line->GetChild(0)->IsClassSet("node-dot") &&
                line->GetChild(0)->IsClassSet(tone);
