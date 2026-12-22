@@ -83,8 +83,11 @@ reads as unknown.
 |------|----------|------|---------|-------|
 | — | — | none at release 1: every area is empty | — | — |
 
-Adding a type: a row here (the next free id, the critical bit only if an older reader must refuse the object), the
-objects that carry it, its value's layout, and its vectors. Ids are never reused.
+Never assigned: ids **0x0001** and **0x7fff**, with their critical forms 0x8001 and 0xffff. Vectors and tests use
+them as the unknown entry (pp-specs' `ext_area_vectors.json` and others), so they stay unknown to every reader.
+
+Adding a type: a row here (the next free id, from 0x0002; the critical bit only if an older reader must refuse the
+object), the objects that carry it, its value's layout, and its vectors. Ids are never reused.
 
 ## Algorithm ids
 
