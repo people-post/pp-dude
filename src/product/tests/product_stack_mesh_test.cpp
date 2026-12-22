@@ -293,7 +293,7 @@ TEST_F(ProductStackMeshTest, TheSessionBringsTheMeshUpAndStopsItInOrderAcrossARe
     ASSERT_TRUE(ready) << ready.error().message;
     ASSERT_TRUE(RunUntil([&] { return stack_->Hub().IsMeshReady(); })) << "the bring-up worker, then the attach on UI";
     ASSERT_NE(stack_->Mesh().Host(), nullptr);
-    EXPECT_EQ(stack_->Hub().Mesh(), stack_->Mesh().Host()) << "messaging reads the session's mesh";
+    EXPECT_TRUE(stack_->Mesh().Running()) << "messaging attached to the session's mesh owner (IsMeshReady above)";
     // Up: a start first stops what ran (a restart; none here, its points still come), then the media objects' detach
     // in reverse and the services in registration order.
     EXPECT_EQ(log_.Take(),

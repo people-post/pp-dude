@@ -504,7 +504,7 @@ void SessionMesh::RegisterMeshDirectoryEndpoints() {
   if (messaging == nullptr || !mesh_.HasDirectoryCache()) {
     return;
   }
-  RegisterDirectoryNodes(messaging->Network(), DirectoryNodes());
+  net_binding::RegisterDirectoryNodes(messaging->Network(), DirectoryNodes());
 }
 
 void SessionMesh::ConfigureMeshQueries() {

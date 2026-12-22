@@ -46,9 +46,9 @@ struct AmpPeerAnnounceTransport::Impl {
   std::atomic<bool> stopped{true};
   /** The port pushes open on (Attach replaces it from the app's thread; pushes read it from any). */
   mutable std::mutex port_mutex;
-  std::shared_ptr<pp::delivery::PeerPort> port;
+  std::shared_ptr<pp::peer_rpc::PeerPort> port;
 
-  std::shared_ptr<pp::delivery::PeerPort> Port() const {
+  std::shared_ptr<pp::peer_rpc::PeerPort> Port() const {
     std::lock_guard lock(port_mutex);
     return port;
   }
@@ -123,7 +123,7 @@ struct AmpPeerAnnounceTransport::Impl {
   }
 };
 
-AmpPeerAnnounceTransport::AmpPeerAnnounceTransport(std::shared_ptr<pp::delivery::PeerPort> port, PeerAnnounceFeed& feed,
+AmpPeerAnnounceTransport::AmpPeerAnnounceTransport(std::shared_ptr<pp::peer_rpc::PeerPort> port, PeerAnnounceFeed& feed,
                                                    WorkerPost post_worker, ResolvePublisherKey resolve_key)
     : impl_(std::make_shared<Impl>()), feed_(feed) {
   impl_->feed = &feed_;
@@ -172,7 +172,7 @@ void AmpPeerAnnounceTransport::Stop() {
   server_->Stop();
 }
 
-void AmpPeerAnnounceTransport::Attach(std::shared_ptr<pp::delivery::PeerPort> port) {
+void AmpPeerAnnounceTransport::Attach(std::shared_ptr<pp::peer_rpc::PeerPort> port) {
   {
     std::lock_guard lock(impl_->port_mutex);
     impl_->port = port;
@@ -194,7 +194,7 @@ void AmpPeerAnnounceTransport::SetOnTipIngested(OnTipIngested cb) {
 
 bool AmpPeerAnnounceTransport::IsPeerReachable(const std::string& peer_identity_value) const {
   // The port's link-state reads: what the io lane published, never waiting for its turn (#816).
-  const std::shared_ptr<pp::delivery::PeerPort> port = impl_->Port();
+  const std::shared_ptr<pp::peer_rpc::PeerPort> port = impl_->Port();
   return PortCanReach(port, peer_identity_value);
 }
 

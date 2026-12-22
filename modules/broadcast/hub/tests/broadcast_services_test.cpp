@@ -24,8 +24,8 @@ protected:
     auto keys = MlDsa::GenerateKeyPair();
     ASSERT_TRUE(keys);
     keys_ = *keys;
-    ports_a_ = pp::delivery::AmpPeerPorts(*harness_->runtime_a);
-    ports_b_ = pp::delivery::AmpPeerPorts(*harness_->runtime_b);
+    ports_a_ = pp::peer_rpc::AmpPeerPorts(*harness_->runtime_a);
+    ports_b_ = pp::peer_rpc::AmpPeerPorts(*harness_->runtime_b);
   }
 
   void TearDown() override {
@@ -69,8 +69,8 @@ protected:
 
   std::unique_ptr<mesh::test::AmpMeshHarness> harness_;
   // Amp's ports on the harness's runtimes (comms' AmpPeerPorts): each side's node.
-  std::unique_ptr<pp::delivery::PeerPorts> ports_a_;
-  std::unique_ptr<pp::delivery::PeerPorts> ports_b_;
+  std::unique_ptr<pp::peer_rpc::PeerPorts> ports_a_;
+  std::unique_ptr<pp::peer_rpc::PeerPorts> ports_b_;
   MlDsaKeyPair keys_;
   std::unique_ptr<BroadcastServices> a_;
   std::unique_ptr<BroadcastServices> b_;
@@ -126,7 +126,7 @@ TEST_F(BroadcastServicesTest, AfterARewireThePushIsServedOnTheNewPorts) {
   a_ = Make(true, true);
   b_ = Make(false, false);
   // B's services move onto new ports (a rewire detaches a mesh's old ones): A's push still lands.
-  auto rewired = pp::delivery::AmpPeerPorts(*harness_->runtime_b);
+  auto rewired = pp::peer_rpc::AmpPeerPorts(*harness_->runtime_b);
   b_->Attach(*rewired);
   auto topic = MakePeerAnnounceTopicId("publisher-a", "live");
   ASSERT_TRUE(topic);

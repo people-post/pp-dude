@@ -257,7 +257,7 @@ struct AmpBroadcastTransport::Impl {
   }
 };
 
-AmpBroadcastTransport::AmpBroadcastTransport(std::shared_ptr<pp::delivery::PeerPort> port, WorkerPost post_worker)
+AmpBroadcastTransport::AmpBroadcastTransport(std::shared_ptr<pp::peer_rpc::PeerPort> port, WorkerPost post_worker)
     : impl_(std::make_shared<Impl>()), port_(std::move(port)) {
   std::weak_ptr<Impl> weak = impl_;
   server_ = BroadcastRpcServer(
@@ -297,7 +297,7 @@ void AmpBroadcastTransport::Stop() {
   server_->Stop();
 }
 
-void AmpBroadcastTransport::Attach(std::shared_ptr<pp::delivery::PeerPort> port) {
+void AmpBroadcastTransport::Attach(std::shared_ptr<pp::peer_rpc::PeerPort> port) {
   port_ = std::move(port);
   if (started_) {
     (void)server_->Attach(port_);

@@ -79,7 +79,7 @@ private:
   ProductMesh& mesh_;
   ProductStack& session_;
   /** The broadcast protocols' ports: the mesh connectivity's (pp-cpp-comms' MeshPeerPorts; its current wiring's). */
-  std::unique_ptr<pp::delivery::PeerPorts> ports_;
+  std::unique_ptr<pp::peer_rpc::PeerPorts> ports_;
   std::unique_ptr<BroadcastServices> services_;
   // Borrows the services: declared after them, goes first.
   std::unique_ptr<BroadcastHub> broadcast_;

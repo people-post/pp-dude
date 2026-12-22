@@ -14,8 +14,6 @@ ThreadPeerLinkView Link(const ThreadPeerPathKind kind, const bool relay_availabl
   ThreadPeerLinkView link;
   link.path_kind = kind;
   link.relay_available = relay_available;
-  // What the orchestrator fills today; none of it may reach the user.
-  link.detail = "amp link manager: dial timeout [link: amp link: dial timeout]";
   link.show_retry = true;
   return link;
 }

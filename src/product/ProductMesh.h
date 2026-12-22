@@ -79,7 +79,7 @@ mesh::DirectAudience EffectiveDirectAudience(const MeshConfig& mesh, bool mobile
  * Threads: Start on the session's bring-up worker (the reachability probe may block), the rest where the session runs
  * them; the reads any thread.
  */
-class ProductMesh : public HubMeshOwner, public Module {
+class ProductMesh : public net_binding::HubMeshOwner, public Module {
 public:
   /** What a mesh start needs, as the session knows it now. */
   struct StartRequest {

@@ -26,6 +26,6 @@ StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(const StatusbarFacts& fac
 StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(const StatusbarFacts& facts);
 
 /** The status bar's ports from the messaging ports: their facts built into snapshots, their buttons as they are. */
-StatusbarPorts MakeStatusbarPorts(MessagingShellPorts ports);
+StatusbarPorts MakeStatusbarPorts(net_binding::MessagingShellPorts ports);
 
 } // namespace pp::dude::present

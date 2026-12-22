@@ -12,7 +12,7 @@
 namespace pp::broadcast {
 
 struct AmpBroadcastRpcClient::State {
-  std::shared_ptr<pp::delivery::PeerPort> port;
+  std::shared_ptr<pp::peer_rpc::PeerPort> port;
   std::atomic<bool> stopped{false};
 };
 
@@ -76,7 +76,7 @@ void RoundTripAsync(const std::shared_ptr<State>& state, const std::string& peer
 
 } // namespace
 
-AmpBroadcastRpcClient::AmpBroadcastRpcClient(std::shared_ptr<pp::delivery::PeerPort> port)
+AmpBroadcastRpcClient::AmpBroadcastRpcClient(std::shared_ptr<pp::peer_rpc::PeerPort> port)
     : state_(std::make_shared<State>()) {
   state_->port = std::move(port);
 }

@@ -451,14 +451,14 @@ Roe<void> ProductStackHarness::AttachChat() {
     chat_->Stop();
     chat_.reset();
   }
-  peer_ports_ = pp::delivery::MeshPeerPorts(*mesh_connectivity_);
-  std::shared_ptr<pp::delivery::PeerPort> port =
-      peer_ports_->Port(kRpcChatProtocolId, AmpDirectChatTransport::OpenPolicy());
+  peer_ports_ = pp::peer_rpc::MeshPeerPorts(*mesh_connectivity_);
+  std::shared_ptr<pp::peer_rpc::PeerPort> port =
+      peer_ports_->Port(kRpcChatProtocolId, pp::net_binding::AmpDirectChatTransport::OpenPolicy());
   if (!port) {
     return Error("chat port unavailable (the mesh is not wired)");
   }
   // Sends name the peer's PeerId (AmpDialKeyForAccount): the transport opens by PeerId only.
-  chat_ = std::make_unique<AmpDirectChatTransport>(
+  chat_ = std::make_unique<pp::net_binding::AmpDirectChatTransport>(
       std::move(port), [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); });
   chat_->SetInboundHandler([this](RelayEnvelope env, std::string /*from_peer_id*/) { OnChatInbound(std::move(env)); });
   chat_->Start();
@@ -1206,7 +1206,7 @@ Roe<void> ProductStackHarness::EnableBroadcast(
   // Same serving wiring as the app's broadcast services (BroadcastParticipant): the connectivity's port (comms'
   // MeshPeerPorts).
   if (!peer_ports_) {
-    peer_ports_ = pp::delivery::MeshPeerPorts(*mesh_connectivity_);
+    peer_ports_ = pp::peer_rpc::MeshPeerPorts(*mesh_connectivity_);
   }
   broadcast_server_ = std::make_unique<AmpBroadcastTransport>(
       peer_ports_->Port(kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()),
