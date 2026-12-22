@@ -540,6 +540,35 @@ jobs:
           wait "$xvfb_pid" 2>/dev/null || true
           test "$code" -eq 124
 
+      # A fresh profile unlocked by --pin at startup: the app must keep running, and the log must show neither the
+      # engine's reentry line nor a failed secrets apply. It runs in a network namespace with only loopback, so
+      # nothing can leave the runner; the script checks that before it starts the app. The step uses sudo, so it runs
+      # only on the job's literal ubuntu-24.04 leg and only on a GitHub-hosted runner, never on a self-hosted one. The
+      # PIN and the profile are throwaway values made here.
+      - name: Smoke run with a PIN, no network (Linux)
+        if: env.PP_RUN_PLATFORM == 'true' && matrix.os == 'ubuntu-24.04' && runner.environment == 'github-hosted'
+        run: |
+          dir=$(mktemp -d)
+          cat > "$dir/run.sh" <<'EOF'
+          set -u
+          dir=$1 app=$2
+          test "$(ip -o link show | wc -l)" -eq 1 || { echo "the namespace has more than loopback"; exit 1; }
+          if timeout 3 bash -c 'echo > /dev/tcp/1.1.1.1/443' 2>/dev/null; then echo "an outward connect worked"; exit 1; fi
+          export HOME="$dir/home" XDG_CONFIG_HOME="$dir/home/.config" XDG_DATA_HOME="$dir/home/.local/share" DISPLAY=:98
+          mkdir -p "$HOME"
+          Xvfb :98 -screen 0 1280x720x24 &
+          xvfb_pid=$!
+          sleep 1
+          timeout 5 "$app" --profile smoke --pin 1234 --log-file "$dir/app.log"
+          code=$?
+          kill "$xvfb_pid" 2>/dev/null; wait "$xvfb_pid" 2>/dev/null
+          cat "$dir/app.log"
+          test "$code" -eq 124 || { echo "the app exited with $code"; exit 1; }
+          ! grep -E "inside a DEK consumer|config secrets not applied" "$dir/app.log"
+          EOF
+          sudo unshare --net -- sh -c "ip link set lo up && exec setpriv --reuid=$(id -u) --regid=$(id -g) --init-groups \
+            bash '$dir/run.sh' '$dir' '$PWD/build/src/app/pp-dude'"
+
       - name: ccache stats (post-build)
         if: env.PP_RUN_PLATFORM == 'true' && (always())
         shell: bash

@@ -2,10 +2,14 @@
 
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/ProfileSecretsEngine.h"
+#include "common/Logger.h"
 
 #include <filesystem>
+#include <algorithm>
 #include <functional>
 #include <gtest/gtest.h>
+#include <memory>
+#include <mutex>
 #include <string>
 #include <utility>
 #include <vector>
@@ -17,6 +21,37 @@ namespace {
 ByteVector Dek(const uint8_t fill) {
   return ByteVector(kDataEncryptionKeySize, fill);
 }
+
+/** The store's log lines (a logger's handlers cannot be taken off: one for the process, emptied per test). */
+class StoreLogCapture : public logging::Handler {
+public:
+  static StoreLogCapture& Start() {
+    static const std::shared_ptr<StoreLogCapture> capture = [] {
+      auto made = std::make_shared<StoreLogCapture>();
+      logging::getLogger("ConfigSecretsStore").addHandler(made);
+      return made;
+    }();
+    capture->Clear();
+    return *capture;
+  }
+  void emit(logging::Level, const std::string&, const std::string& message) override {
+    std::lock_guard<std::mutex> lock(mutex_);
+    lines_.push_back(message);
+  }
+  void Clear() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    lines_.clear();
+  }
+  bool Has(const std::string& needle) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return std::any_of(lines_.begin(), lines_.end(),
+                       [&](const std::string& line) { return line.find(needle) != std::string::npos; });
+  }
+
+private:
+  mutable std::mutex mutex_;
+  std::vector<std::string> lines_;
+};
 
 /** Holds what the store posts until the test runs it (the app's UI queue). */
 struct HeldPosts {
@@ -135,6 +170,19 @@ TEST_F(ConfigSecretsStoreFileTest, AKeyArrivingRunsTheCallbackOnlyAfterTheUnlock
   EXPECT_EQ(ready_calls, 1);
   EXPECT_TRUE(dek_read) << "after the unlock, the engine answers";
   engine_.UnregisterDekConsumer(&store);
+}
+
+// The callback may only run through `post` (never inside SetDek): one set without a post would never run, so the
+// miswire is logged where it is made, not found at the first unlock.
+TEST_F(ConfigSecretsStoreFileTest, ACallbackWithoutAPostIsLoggedAndNeverRunsInsideSetDek) {
+  ConfigSecretsStore store(engine_);
+  auto& capture = StoreLogCapture::Start();
+  int ready_calls = 0;
+  store.SetOnReady([&] { ++ready_calls; }, {});
+  EXPECT_TRUE(capture.Has("a callback without a post")) << "the miswire is reported";
+  ASSERT_TRUE(static_cast<bool>(store.SetDek(Dek(3))));
+  EXPECT_EQ(ready_calls, 0) << "still never run inside SetDek";
+  EXPECT_TRUE(store.Ready());
 }
 
 } // namespace
