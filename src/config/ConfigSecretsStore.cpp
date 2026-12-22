@@ -4,6 +4,7 @@
 #include "core/crypto/FileCipher.h"
 #include "core/crypto/ProfileSecretsEngine.h"
 #include "common/AtomicFileWrite.h"
+#include "common/Logger.h"
 #include "core/types/PlatformLimits.h"
 #include "common/ValueJson.h"
 
@@ -29,6 +30,10 @@ ConfigSecretsStore::~ConfigSecretsStore() {
 }
 
 void ConfigSecretsStore::SetOnReady(std::function<void()> callback, PostTask post) {
+  if (callback && !post) {
+    // A miswire: with nothing to post through, the callback would never run (it may not run inside SetDek).
+    logging::getLogger("ConfigSecretsStore").error << "SetOnReady: a callback without a post; it will never run";
+  }
   on_ready_ = std::move(callback);
   post_ = std::move(post);
 }
