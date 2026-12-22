@@ -1,6 +1,6 @@
 #pragma once
 
-#include "messaging/hub/HubMeshOwner.h"
+#include "net_binding/HubMeshOwner.h"
 #include "product/MeshConnectivityWiring.h"
 #include "core/people/IdentityStore.h"
 #include "core/people/LastGoodRelayStore.h"

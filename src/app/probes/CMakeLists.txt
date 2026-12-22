@@ -44,7 +44,7 @@ if(TARGET pp_messaging_hub OR TARGET pp_messaging)
     target_link_libraries(pp-call-probe PRIVATE pp_messaging_hub pp_dude_product)
   else()
     target_sources(pp-call-probe PRIVATE
-      ${PP_CPP_COMMS_DIR}/modules/delivery/AmpDirectChatTransport.cpp
+      ${PP_CPP_COMMS_DIR}/modules/net_binding/AmpDirectChatTransport.cpp
       ${PP_CPP_COMMS_DIR}/modules/delivery/PeerPort.cpp)
     target_link_libraries(pp-call-probe PRIVATE pp_messaging pp_calls pp_broadcast pp_pricing)
   endif()

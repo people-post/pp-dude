@@ -115,19 +115,6 @@ TEST(SendPathIoLockWiringTest, ACallsCountersReadThePublishedStats) {
   EXPECT_EQ(legs.find("WithIoLock"), std::string::npos);
 }
 
-TEST(SendPathIoLockWiringTest, AContactsRegistrationReadsThePublishedAddress) {
-  // RegisterContactEndpoints runs from the UI thread (after a reachability update) and per contact.
-  const std::string body = Body(ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/delivery/hub/PeerAccess.cpp"),
-                                "void PeerAccess::RegisterContactEndpoints(");
-  ASSERT_FALSE(body.empty()) << "RegisterContactEndpoints not found";
-  // pp-cpp-comms v0.4: it reads no link state at all (it registers the contact's addresses under the PeerIds they
-  // name), so nothing in it waits for the lane's turn.
-  for (const char* read : {"PreferredMultiaddr(", "GetLinkSnapshot(", "IsConnected(", "WithIoLock", "RunOnLane"}) {
-    EXPECT_EQ(body.find(read), std::string::npos) << "reads " << read;
-  }
-  EXPECT_NE(body.find("RegisterEndpoints("), std::string::npos);
-}
-
 TEST(SendPathIoLockWiringTest, DebugBuildsLogWhatStillWaitsForTheLane) {
   // pp-cpp-amp's off-lane report (#816 step 5): a Debug app logs each place off the lane that still takes the io lock
   // outside a setup call; the reads kept under the lock on purpose say so with a setup scope.

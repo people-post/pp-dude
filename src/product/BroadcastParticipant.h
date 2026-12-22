@@ -6,7 +6,7 @@
 #include "product/ProductMesh.h"
 #include "broadcast/PeerAnnounceTypes.h"
 #include "common/Lifetime.h"
-#include "delivery/PeerPort.h"
+#include "net_binding/PeerPort.h"
 
 #include <functional>
 #include <memory>
