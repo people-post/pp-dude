@@ -13,6 +13,7 @@ if(NOT PP_HEADLESS)
     pp_conversation
     pp_account
     pp_messaging
+    pp_net_binding
     pp_live
     pp_calls
     pp_broadcast

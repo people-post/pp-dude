@@ -188,7 +188,7 @@
 #include "common/Utilities.h"
 #include "messaging/hub/MessagingCompatPorts.h"
 #include "messaging/hub/MessagingContactsPorts.h"
-#include "messaging/hub/MessagingShellPorts.h"
+#include "net_binding/MessagingShellPorts.h"
 #include "present/shell/StatusbarText.h"
 #include "product/MessagingPeoplePickerPorts.h"
 #include "messaging/hub/MessagingUiPorts.h"

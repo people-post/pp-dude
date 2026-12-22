@@ -4,7 +4,7 @@
 // (pp-cpp-comms' AmpPeerPorts: no mesh, no reach — a peer's registered address), driven by hand, and the wire the
 // transports must keep as released peers see it.
 
-#include "delivery/PeerPort.h"
+#include "peer_rpc/PeerPort.h"
 #include "broadcast/hub/BroadcastRpc.h"
 
 #include "amp/L3/AmpChannelLimits.h"

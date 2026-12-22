@@ -1,7 +1,7 @@
 #pragma once
 
-#include "delivery/PeerPort.h"
-#include "delivery/PeerRpc.h"
+#include "peer_rpc/PeerPort.h"
+#include "peer_rpc/PeerRpc.h"
 
 #include "amp/L3/ChannelPolicy.h"
 #include "amp/link/ProtocolPort.h"

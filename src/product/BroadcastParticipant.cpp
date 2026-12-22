@@ -224,7 +224,7 @@ Roe<ThreadMessage> SendReplyDm(IThreadStore* threads, ConversationsHub& hub, con
   if (!thread) {
     return thread.error();
   }
-  messaging->WarmPeerForThread(thread->id);
+  messaging->NoteChatOpened(thread->id);
   return messaging->SendUserMessage(thread->id, text);
 }
 

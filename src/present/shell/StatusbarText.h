@@ -1,6 +1,6 @@
 #pragma once
 
-#include "messaging/hub/MessagingShellPorts.h"
+#include "net_binding/MessagingShellPorts.h"
 #include "view/shell/StatusbarSnapshots.h"
 
 #include <string>
