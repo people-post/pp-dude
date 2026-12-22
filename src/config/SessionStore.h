@@ -30,6 +30,8 @@ public:
   void SetConfigSecrets(IConfigSecrets* secrets);
   /** After unlock: overlay the stored keys onto the live config and tell listeners when that changed it. */
   Roe<void> ApplyConfigSecrets();
+  /** The typed keys can be read (the vault is unlocked): ApplyConfigSecrets then overlays them, else it does nothing. */
+  bool ConfigSecretsReady() const { return config_secrets_ != nullptr && config_secrets_->Ready(); }
 
   /** Writes config.json, and the user's promoted MCP to the profile's services.json (profile-model PM011). */
   Roe<void> SaveConfig(const AppConfig& config);

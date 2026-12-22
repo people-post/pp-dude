@@ -540,8 +540,9 @@ jobs:
           wait "$xvfb_pid" 2>/dev/null || true
           test "$code" -eq 124
 
-      # A fresh profile unlocked by --pin at startup: the app must keep running, and the log must show neither the
-      # engine's reentry line nor a failed secrets apply. It runs in a network namespace with only loopback, so
+      # A fresh profile unlocked by --pin at startup: the app must keep running, its log must show the secrets applied
+      # (an INFO line: --startup-timing raises the log to INFO), and neither the engine's reentry line nor a failed
+      # apply. It runs in a network namespace with only loopback, so
       # nothing can leave the runner; the script checks that before it starts the app. The step uses sudo, so it runs
       # only on the job's literal ubuntu-24.04 leg and only on a GitHub-hosted runner, never on a self-hosted one. The
       # PIN and the profile are throwaway values made here.
@@ -559,12 +560,14 @@ jobs:
           Xvfb :98 -screen 0 1280x720x24 &
           xvfb_pid=$!
           sleep 1
-          timeout 5 "$app" --profile smoke --pin 1234 --log-file "$dir/app.log"
+          timeout 5 "$app" --profile smoke --pin 1234 --startup-timing --log-file "$dir/app.log"
           code=$?
           kill "$xvfb_pid" 2>/dev/null; wait "$xvfb_pid" 2>/dev/null
+          test -s "$dir/app.log" || { echo "the app wrote no log"; exit 1; }
           cat "$dir/app.log"
           test "$code" -eq 124 || { echo "the app exited with $code"; exit 1; }
-          ! grep -E "inside a DEK consumer|config secrets not applied" "$dir/app.log"
+          grep -q "config secrets applied at startup" "$dir/app.log" || { echo "the unlock never applied the secrets"; exit 1; }
+          if grep -E "inside a DEK consumer|config secrets not applied" "$dir/app.log"; then exit 1; fi
           EOF
           sudo unshare --net -- sh -c "ip link set lo up && exec setpriv --reuid=$(id -u) --regid=$(id -g) --init-groups \
             bash '$dir/run.sh' '$dir' '$PWD/build/src/app/pp-dude'"
