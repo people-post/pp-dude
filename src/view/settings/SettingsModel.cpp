@@ -82,6 +82,7 @@ void SettingsModel::Bind(ui::DataModelConstructor& ctor) {
     section_handle.RegisterMember("title", &SettingsSectionRow::title);
     section_handle.RegisterMember("subtitle", &SettingsSectionRow::subtitle);
     section_handle.RegisterMember("group", &SettingsSectionRow::group);
+    section_handle.RegisterMember("badge", &SettingsSectionRow::badge);
   }
   if (auto mcp_handle = ctor.RegisterStruct<McpServerRow>()) {
     mcp_handle.RegisterMember("id", &McpServerRow::id);

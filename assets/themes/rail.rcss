@@ -1156,6 +1156,25 @@
   line-height: 20dp;
 }
 
+.shell-body--rail .chat-group-invite .chat-action-card-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.shell-body--rail .chat-group-invite .chat-action-card-glyph {
+  flex-shrink: 0;
+  width: 18dp;
+  height: 18dp;
+  margin-right: 6dp;
+}
+
+.shell-body--rail .chat-group-invite .chat-action-card-status {
+  margin: 0 0 4dp 0;
+  font-size: 13dp;
+  line-height: 18dp;
+}
+
 .shell-body--rail .chat-group-invite .chat-suggestion {
   display: block;
   width: 100%;

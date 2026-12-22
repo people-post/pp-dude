@@ -10,6 +10,7 @@
 #include <SDL3/SDL_events.h>
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -35,6 +36,8 @@ public:
 
   void BindShellNavigation(ShellNavigationPorts ports);
   void BindFlowCoordinator(FlowCoordinatorPorts ports);
+  /** True while the shell's dialog is open: the viewer leaves the fingers to it ("Open in another app" asks in one). */
+  void BindCovered(std::function<bool()> covered);
   bool RegisterModel(ui::Context* context);
   /** Where OpenPhoto reads and decodes. */
   void BindPhotoPorts(ProfilePhotoPorts ports);

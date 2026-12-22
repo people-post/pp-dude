@@ -131,7 +131,7 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
                             # feed cn|en, items[] of title / category (the site) / time_ms / url); plaintext, refetched when over
                             # 3 h old while the widget is on; device-only, never synced; optional
   threads/
-    profile.db              # thread catalog, outbox, chat_targets (PSK + preview_enc encrypted; user_version 9, floor 9 — § Schema
+    profile.db              # thread catalog, outbox, chat_targets (PSK + preview_enc encrypted; user_version 10, floor 9 — § Schema
                             # versions; restart_pending: a public session kept through a chat reset — Reset chats, or a profile.db below its floor — starts its next epoch on the next send);
                             # thread_local_prefs (pin / mute / archive per thread — device-only, plaintext)
                             # removed_message_ids (sender, message_id, removed_at unix ms; PRIMARY KEY (sender, message_id)) — per sender
@@ -192,6 +192,8 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
                             # for itself. Additive table — ACCOUNT_CARD § Relay grants
                             # call_sessions, call_participants, pending_call_invites, call_media_keys — the calls a profile took part in, who was
                             # in each, invites not yet answered, and the media keys of a call under way (V011; SqliteCallSessionStore; keys under the DEK)
+                            # call_participants.removal_n (10): a guest's removals from the call (MC007: odd removed, even let back in, 0 neither);
+                            # only rises: a write keeps the larger of the stored and the written
                             # control_lane_seen — control-lane messages already applied, pruned past their retention (SqliteControlLaneSeenStore)
                             # device_sessions — device-pair sessions with their own numbering (M021; PSK columns under the DEK; SqlitePeerSessionStore)
                             # group_member_seq — per member, the newest roster sequence seen (SqliteGroupRosterStore)
@@ -425,7 +427,7 @@ its data directory, the same format.
 | Below the floor | Too old to upgrade: the store is reset — `profile.db`: the whole chat store (`threads/`, as Me → Storage → Reset chats; the account, contacts and settings stay) but its public sessions, which Reset chats keeps too: the `e2e_public` sessions with a key (account and device pair, `SessionsAChatResetKeeps`) are read from the old file before it goes — straight from its tables, whatever columns its version has, their keys still sealed (the AAD names the profile, not the file) — and written into the new one `restart_pending`; if that fails, none are kept and the reset goes on; a `thread.db`: that chat's messages (its place in the catalog stays). An error line is logged and `chat_store_reset` is written beside `threads/`; the app takes it once after start-up and says "your chats were reset" |
 | Newer than this build's | Left alone and shut; the app shows the start-up recovery ("This data is from a newer version of the app": update the app, or Reset chats…) |
 
-Today: `profile.db` 9 (floor 9: the signed-format cutover, release-compatibility SIGNED_FORMATS § 2.4–2.5, moved it with roster statements v4, roster changes v2 and relay grants v2), `thread.db` 5 (floor 4; 4 → 5 adds `messages.relays`). **Release 1 is every store's start** ([release-compatibility RC017](../../projects/release-compatibility/DECISIONS.md#rc017--p0s-decisions-a-clean-local-start-the-currency-id-fixed-two-features-after-release-1)): every tester deletes the app and installs release 1, so each floor is release 1's schema and no step from before it is kept (the baseline, the Account ID and the account card steps went with it); a pre-release file is below the floor. A store still creates a table that is new to it (`CREATE TABLE IF NOT EXISTS`, at the current shape); any change to a table that may already exist is a ladder step, never an `ALTER` on open.
+Today: `profile.db` 10 (floor 9: the signed-format cutover, release-compatibility SIGNED_FORMATS § 2.4–2.5, moved it with roster statements v4, roster changes v2 and relay grants v2; 9 → 10 adds `call_participants.removal_n`), `thread.db` 5 (floor 4; 4 → 5 adds `messages.relays`). **Release 1 is every store's start** ([release-compatibility RC017](../../projects/release-compatibility/DECISIONS.md#rc017--p0s-decisions-a-clean-local-start-the-currency-id-fixed-two-features-after-release-1)): every tester deletes the app and installs release 1, so each floor is release 1's schema and no step from before it is kept (the baseline, the Account ID and the account card steps went with it); a pre-release file is below the floor. A store still creates a table that is new to it (`CREATE TABLE IF NOT EXISTS`, at the current shape); any change to a table that may already exist is a ladder step, never an `ALTER` on open.
 
 A card of our own account is kept in `peer_cards` only from our own devices (`self`, `sibling`), or as `OwnCards` got it
 back from our relays' directories after checking it against our own account keys (`recovered`,

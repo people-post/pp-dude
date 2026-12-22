@@ -187,6 +187,11 @@ public:
   /** App-wired hook so messaging tool registration stays in Application (no ui→hub registration edge). */
   void BindRegisterMessagingTools(std::function<void(ToolRegistry&)> hook);
   void BindContactsNotify(ContactsNotifyPorts ports);
+  /**
+   * A node card's button (Join, Not now, Pay…): `on_action(type, relay key)` takes it, true when it was one of its
+   * kinds (NodesController::OnChatAction).
+   */
+  void BindNodeActions(std::function<bool(const std::string& type, const std::string& key)> on_action);
   void BindPeoplePickerNotify(PeoplePickerNotifyPorts ports);
   void BindEmojiPickerNotify(EmojiPickerNotifyPorts ports);
   /** Append a normalized emoji glyph to the composer draft (used by emoji picker).
@@ -790,6 +795,7 @@ private:
   std::unordered_map<std::string, int64_t> muted_mention_alert_ms_; // util::MonotonicNowMs
   std::function<void(ToolRegistry&)> register_messaging_tools_;
   ContactsNotifyPorts contacts_notify_;
+  std::function<bool(const std::string& type, const std::string& key)> node_actions_;
   PeoplePickerNotifyPorts people_picker_notify_;
   EmojiPickerNotifyPorts emoji_picker_notify_;
   ShellSetupPorts shell_setup_;

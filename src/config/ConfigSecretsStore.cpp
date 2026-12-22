@@ -4,6 +4,7 @@
 #include "core/crypto/FileCipher.h"
 #include "core/crypto/ProfileSecretsEngine.h"
 #include "common/AtomicFileWrite.h"
+#include "common/Logger.h"
 #include "core/types/PlatformLimits.h"
 #include "common/ValueJson.h"
 
@@ -28,8 +29,13 @@ ConfigSecretsStore::~ConfigSecretsStore() {
   ClearDek();
 }
 
-void ConfigSecretsStore::SetOnReady(std::function<void()> callback) {
+void ConfigSecretsStore::SetOnReady(std::function<void()> callback, PostTask post) {
+  if (callback && !post) {
+    // A miswire: with nothing to post through, the callback would never run (it may not run inside SetDek).
+    logging::getLogger("ConfigSecretsStore").error << "SetOnReady: a callback without a post; it will never run";
+  }
   on_ready_ = std::move(callback);
+  post_ = std::move(post);
 }
 
 std::string ConfigSecretsStore::PathFor(const std::string& profile_data_dir) {
@@ -47,8 +53,8 @@ Roe<void> ConfigSecretsStore::SetDek(ByteVector dek) {
     }
     dek_ = std::move(dek);
   }
-  if (on_ready_) {
-    on_ready_();
+  if (on_ready_ && post_) {
+    post_(on_ready_); // inside the engine's fan-out: the callback runs after it
   }
   return {};
 }

@@ -48,7 +48,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
-#include <thread>
 #include <SDL3/SDL.h>
 
 #include <filesystem>
@@ -208,6 +207,24 @@ void SettingsController::BindOpenHomeEdit(std::function<void()> open) {
   open_home_edit_ = std::move(open);
 }
 
+void SettingsController::BindNodes(std::function<void()> refresh, std::function<void(const std::string&)> open_add) {
+  refresh_nodes_ = std::move(refresh);
+  open_node_add_ = std::move(open_add);
+}
+
+void SettingsController::SetSectionBadge(const std::string& id, const int count) {
+  if (section_badges_[id] == count) {
+    return;
+  }
+  section_badges_[id] = count;
+  for (SectionListRow& section : screen().sections) {
+    if (section.id == id) {
+      section.badge = count;
+      model_.Dirty("sections");
+    }
+  }
+}
+
 void SettingsController::ReconnectAccount(std::function<void(bool ok)> done) {
   profile_actions_.Register(/*quiet_success=*/true, std::move(done));
 }
@@ -330,8 +347,12 @@ void SettingsController::InitSections() {
   // while the tester switch is on (five taps on the version).
   for (const SettingsPage* page :
        ListedSettingsPages(ui_state_.show_advanced_settings == "on", ui_state_.show_tester_options == "on")) {
-    screen().sections.push_back(
-        {.id = page->id, .title = ViewText(page->title_key).c_str(), .subtitle = "", .group = page->home_group});
+    const auto badge = section_badges_.find(page->id);
+    screen().sections.push_back({.id = page->id,
+                                 .title = ViewText(page->title_key).c_str(),
+                                 .subtitle = "",
+                                 .group = page->home_group,
+                                 .badge = badge == section_badges_.end() ? 0 : badge->second});
   }
 }
 
@@ -654,20 +675,21 @@ void SettingsController::ReloadFromDisk() {
   SyncBindingsFromSession();
 }
 
-bool SettingsController::RegisterModel(ui::Context* context) {
+bool SettingsController::RegisterModel(ui::Context* context, std::function<void(ui::DataModelConstructor&)> bind_more) {
   bindings().show_backend_switch = BackendSwitchVisible(kUiDemoBuild);
   bindings().stay_connected_available = CurrentViewPlatform() == ViewPlatform::Android;
   bindings().dev_tools_available = kDevToolsBuild;
-  return model_.RegisterModel(context, [this](ui::DataModelConstructor& ctor) {
+  return model_.RegisterModel(context, [this, bind_more = std::move(bind_more)](ui::DataModelConstructor& ctor) {
     cas_library_.model().Bind(ctor);
     profile_actions_.Bind(ctor);
     security_actions_.Bind(ctor);
     own_devices_.model().Bind(ctor);
     my_relays_.model().Bind(ctor);
-    my_relays_.nodes_model().Bind(ctor);
-    my_relays_.payment_model().Bind(ctor);
     licences_.model().Bind(ctor);
     storage_manager_.Bind(ctor);
+    if (bind_more) {
+      bind_more(ctor);
+    }
   });
 }
 
@@ -865,6 +887,12 @@ bool SettingsController::RefreshAiLooksIfChanged() {
 
 void SettingsController::Tick() {
   RefreshAiLooksIfChanged();
+  if (choice_pop_at_ms_ != 0 && NowMs() >= choice_pop_at_ms_) {
+    choice_pop_at_ms_ = 0;
+    if (screen().security_page == "choice") {
+      OnCloseSecurityPage();
+    }
+  }
   if (debounce_deadline_ms_ == 0 || dirty_sections_.empty()) {
     return;
   }
@@ -1109,6 +1137,9 @@ void SettingsController::OnSelectSection(const std::string& section_id) {
   if (opened && SettingsPageHas(*opened, SettingsPageAction::RefreshBannerTip)) {
     RefreshBannerTip();
     RefreshNotificationTips();
+  }
+  if (opened && SettingsPageHas(*opened, SettingsPageAction::RefreshNodes) && refresh_nodes_) {
+    refresh_nodes_();
   }
   storage_manager_.Reset();
   if (opened && SettingsPageHas(*opened, SettingsPageAction::EnterStorage)) {
@@ -1423,7 +1454,7 @@ void SettingsController::ShowChoice(const MenuAnchor at, const std::string& kind
   }
   // Phones (Kenneth 2026-11-04): a page pushed over the section, one row per value, the current one checked.
   log().info << "OpenChoicePage " << kind;
-  ++choice_pop_generation_;
+  choice_pop_at_ms_ = 0;
   screen().choice_page.Open(kind, title, foot, help_topic, std::move(options), std::move(apply));
   screen().security_page = "choice";
   screen().security_page_title = title.c_str();
@@ -1449,19 +1480,21 @@ void SettingsController::OnPickChoice(const std::string& id) {
   }
   // The value is applied (and its row's label updated) by now; the check shows on the picked row, then the page goes.
   model_.Dirty("choice_options");
-  const uint64_t generation = ++choice_pop_generation_;
-  // A short beat so the check is seen landing; a thread, so the wait also ends while nothing else wakes the loop.
-  // The beat can outlive this controller (the app's teardown, a test's fixture): `alive` is read on the UI thread,
-  // where this controller is destroyed, before `this` is touched. The generation alone cannot tell: a new controller
-  // at the same address counts its own generations, and one of them can match.
-  std::thread([this, alive = alive_, generation]() {
-    std::this_thread::sleep_for(std::chrono::milliseconds(SettingsChoicePage::kPopDelayMs));
-    AppRuntime::PostUI([this, alive, generation]() {
-      if (*alive && generation == choice_pop_generation_ && screen().security_page == "choice") {
-        OnCloseSecurityPage();
-      }
-    });
-  }).detach();
+  // A short beat so the check is seen landing, then Tick takes the page back. The loop's idle wait wakes for it
+  // (MsUntilTick); no thread, so nothing outlives this controller or the process.
+  choice_pop_at_ms_ = NowMs() + SettingsChoicePage::kPopDelayMs;
+}
+
+uint64_t SettingsController::NowMs() const {
+  return clock_for_test_ ? clock_for_test_() : SDL_GetTicks();
+}
+
+std::optional<int64_t> SettingsController::MsUntilTick() const {
+  if (choice_pop_at_ms_ == 0) {
+    return std::nullopt;
+  }
+  const uint64_t now = NowMs();
+  return now >= choice_pop_at_ms_ ? 0 : static_cast<int64_t>(choice_pop_at_ms_ - now);
 }
 
 void SettingsController::OnChooseTheme(const MenuAnchor at) {
@@ -1795,11 +1828,70 @@ std::string SettingHelpQuestion(const std::string& label_key) {
   return ViewText("settings.help.question", {{"title", title}});
 }
 
+namespace {
+
+/** A settings "?" topic (the label key it passes) and the key of its answer. */
+struct SettingHelpTopic {
+  const char* label_key;
+  const char* answer_key;
+};
+
+// Hongwei 2026-12-20: these answers are fixed, so the device shows them; PP 客服 only when the user still asks.
+constexpr SettingHelpTopic kSettingHelpTopics[] = {
+    {"settings.relays.title", "settings.help.answer.relays"},
+    {"settings.network.help_network", "settings.help.answer.help_network"},
+    {"settings.network.circuit_relay", "settings.help.answer.circuit_relay"},
+    {"settings.network.media_relay", "settings.help.answer.media_relay"},
+    {"settings.network.dht", "settings.help.answer.dht"},
+    {"settings.network.prefer_contacts", "settings.help.answer.prefer_contacts"},
+    {"settings.network.trusted_relays", "settings.help.answer.trusted_relays"},
+    {"settings.network.reachable_without_relay", "settings.help.answer.reachable_without_relay"},
+    {"settings.network.direct_connections", "settings.help.answer.direct_connections"},
+    {"settings.help.topic.mcp", "settings.help.answer.mcp"},
+    {"settings.security.transfer_row", "settings.help.answer.link_device"},
+    {"settings.help.topic.account_copy", "settings.help.answer.account_copy"},
+    {"settings.stay_connected", "settings.help.answer.stay_connected"},
+    {"settings.help.topic.pin", "settings.help.answer.pin"},
+    {"settings.security.recovery", "settings.help.answer.recovery"},
+};
+
+} // namespace
+
+std::string SettingHelpAnswer(const std::string& label_key) {
+  for (const auto& topic : kSettingHelpTopics) {
+    if (label_key == topic.label_key) {
+      const std::string answer = ViewText(topic.answer_key);
+      return answer == topic.answer_key ? std::string() : answer;
+    }
+  }
+  return {};
+}
+
+std::vector<std::string> SettingHelpTopics() {
+  std::vector<std::string> keys;
+  for (const auto& topic : kSettingHelpTopics) {
+    keys.emplace_back(topic.label_key);
+  }
+  return keys;
+}
+
 void SettingsController::OnAskSettingHelp(const std::string& label_key) {
   const std::string question = SettingHelpQuestion(label_key);
   if (question.empty()) {
     return;
   }
+  const std::string answer = SettingHelpAnswer(label_key);
+  if (answer.empty() || !shell_feedback_.show_alert_with_action) {
+    AskSupportAbout(question);
+    return;
+  }
+  // The answer on the device first; "Ask PP Support" is there for whoever still has a question. OK only closes it.
+  shell_feedback_.show_alert_with_action(ViewText(label_key), answer, ViewText("common.ok"),
+                                         ViewText("settings.help.ask_support"),
+                                         [this, question]() { AskSupportAbout(question); });
+}
+
+void SettingsController::AskSupportAbout(const std::string& question) {
   // Kenneth 2026-11-18 (DEV/PLAN-help-to-support-panel.md): on phones PP 客服 answers it, in the half-screen sheet
   // over this page (the PP 客服 chat itself); no AI first.
   if (commands_.ask_support_panel && commands_.ask_support_panel(question)) {
@@ -1859,29 +1951,20 @@ void SettingsController::OpenSection(const std::string& section_id) {
 }
 
 bool SettingsController::OfferNodeRelayLink(const std::string& text) {
-  const RelayAddKind kind = RelayAddKindOf(text);
-  if (kind == RelayAddKind::kHttps) {
+  // Nodes is on Me for everyone (node-screens ND001, ND002): its add page takes a node's link or claim code.
+  if (RelayAddKindOf(text) == RelayAddKind::kHttps || !open_node_add_) {
     return false;
   }
-  const bool listed = std::any_of(screen().sections.begin(), screen().sections.end(),
-                                  [](const SectionListRow& section) { return section.id == "advanced"; });
-  if (!listed) {
-    // My relays is a page of Advanced.
-    UserFeedback::Note(ViewText(kind == RelayAddKind::kNodeClaim ? "settings.node_relays.scan.advanced_off.claim"
-                                                                 : "settings.node_relays.scan.advanced_off"));
-    return true;
-  }
-  const auto open = [this, text]() {
-    OnSelectSection("advanced");
-    OpenSecurityPage("relays");
-    my_relays_.StartAddWith(text);
+  const auto open_nodes = [this, text]() {
+    OnSelectSection("nodes");
+    open_node_add_(text);
   };
   if (ChromeSnapshot().nav_tab != NavTab::Me) {
     SelectMeToOpen();
-    AppRuntime::PostUI(open); // OnNavTabActivated clears the selection: open on the next UI turn (as OpenSection)
+    AppRuntime::PostUI(open_nodes); // OnNavTabActivated clears the selection: open on the next UI turn
     return true;
   }
-  open();
+  open_nodes();
   return true;
 }
 

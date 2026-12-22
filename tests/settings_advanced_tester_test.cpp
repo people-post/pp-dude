@@ -3,7 +3,6 @@
 // (DEV/PLAN-advanced-switch-and-tester-mode.md). Driven through the real model: events dispatched on a small document
 // bound to the settings model, the session store on a temporary profile.
 #include "common/runtime/AppRuntime.h"
-#include "present/settings/NodeRelays.h"
 #include "present/settings/SettingsCommands.h"
 #include "config/Config.h"
 #include "config/SessionStore.h"
@@ -870,6 +869,55 @@ TEST_F(SettingsRealViewTest, PickingAnotherServiceAsksToConfirmThenSavesAndQuits
   ResetActiveBackendForTest();
 }
 
+// A picked row's check shows for a short beat, then the page goes back: on the settings Tick once the beat is over, with
+// the loop's idle wake asked for it (MsUntilTick). No thread waits for it, so nothing outlives the controller or the
+// process (a detached sleeper used to post after the test program's exit had freed the logger).
+TEST_F(SettingsRealViewTest, APickedChoiceGoesBackOnTheTickAfterItsBeat) {
+  ResetActiveBackendForTest();
+  LatchActiveBackend(BackendEnv::Prod);
+  const std::string running = BackendEnvName(ActiveBackend());
+  host().UiState().backend_prod_available = BackendAvailable(BackendEnv::Prod);
+  host().UiState().backend_staging_available = BackendAvailable(BackendEnv::Staging);
+  host().UiState().backend_dev_available = BackendAvailable(BackendEnv::Dev);
+  host().PushToView(false);
+  uint64_t now_ms = 10'000;
+  settings.SetClockForTest([&now_ms]() { return now_ms; });
+
+  RealClick(ClickTarget("", "on_choose_backend()"));
+  ASSERT_EQ(Text("sp"), "choice");
+  EXPECT_FALSE(settings.MsUntilTick()) << "nothing timed before a pick";
+  ui::ElementList found;
+  real->QuerySelectorAll(found, "#settings-subpage-view .settings-choice-option");
+  const std::vector<SettingsChoicePage::Option> options = settings.BackendChoiceOptions();
+  ui::Element* row = nullptr;
+  size_t index = 0;
+  for (ui::Element* candidate : found) {
+    if (candidate->GetNumChildren() == 0) {
+      continue;
+    }
+    if (index < options.size() && options[index].id == running) {
+      row = candidate;
+    }
+    ++index;
+  }
+  ASSERT_NE(row, nullptr);
+  RealClick(row); // the running service: nothing changes, and the page still goes back
+
+  ASSERT_EQ(settings.MsUntilTick(), std::optional<int64_t>(SettingsChoicePage::kPopDelayMs));
+  now_ms += SettingsChoicePage::kPopDelayMs - 1;
+  EXPECT_EQ(settings.MsUntilTick(), std::optional<int64_t>(1));
+  settings.Tick();
+  context->Update();
+  EXPECT_EQ(Text("sp"), "choice") << "the check is still showing";
+
+  now_ms += 1;
+  EXPECT_EQ(settings.MsUntilTick(), std::optional<int64_t>(0));
+  settings.Tick();
+  EXPECT_TRUE(RunUntil([this]() { return Text("sp") != "choice"; }));
+  EXPECT_FALSE(settings.MsUntilTick()) << "done: the loop is not woken for it again";
+  ResetActiveBackendForTest();
+}
+
 // No quit on this platform: the confirmed switch is saved, an OK note says to reopen, and a banner stays until the saved
 // service is the running one again.
 TEST_F(SettingsRealViewTest, WithoutAQuitAConfirmedSwitchSaysToReopenAndPinsABanner) {
@@ -993,82 +1041,11 @@ TEST_F(SettingsRealViewTest, TheMyRelaysRowIsUnderServiceItsHelpMarkOnlyAsksAndI
   AppRuntime::Shutdown();
 }
 
-// My relays' real markup (own-node-screens on1): Your nodes after the https relays, a card per node with its state and
-// who is invited; Add relay… while the node list has room though the https list is full; Revoke (inside the invitee
-// list, naming both indices) and Remove reach their handlers, which ask first.
-TEST_F(SettingsRealViewTest, MyRelaysShowsYourNodesAndTheirActionsReachTheirHandlers) {
+// My relays' delivery choice (NR009), with the real markup: on the main device both options are rows to tap and a tap
+// reaches the command; on a linked device only the chosen option shows, as a plain line, and "Only your main device…"
+// stays.
+TEST_F(SettingsRealViewTest, MyRelaysDeliveryIsTwoRowsToTapOnTheMainDeviceAndOnlyTheChosenLineElsewhere) {
   AppRuntime::Initialize(); // the lists are read on a worker
-  MyRelaysView https;
-  https.editable = true;
-  https.relays = {MyRelayRowView{
-      .origin = "https://a.example.org", .label = "a.example.org", .state = "Registered", .state_kind = "ok"}};
-  NodeRelaysView nodes;
-  nodes.editable = true;
-  nodes.can_add = true;
-  nodes.can_change_delivery = true;
-  nodes.relays = {NodeRelayRowView{.relay_id = "relay:ours",
-                                   .label = "Your node (abcdefgh)",
-                                   .state = "Registering…",
-                                   .state_kind = "pending",
-                                   .reach = "Reachable",
-                                   .ours = true,
-                                   .can_remove = true,
-                                   .can_invite = true,
-                                   .invitees = {{.account_id = "bobaccountid",
-                                                 .revoke_question = "Bob can no longer get mail through your relays.",
-                                                 .text = "Bob · invited until 2027-03-01",
-                                                 .can_revoke = true}}}};
-  commands.my_relays = [https]() -> Roe<MyRelaysView> { return https; };
-  commands.node_relays = [nodes]() -> Roe<NodeRelaysView> { return nodes; };
-  std::vector<std::string> asked;
-  ports.show_confirm = [&asked](const std::string&, const std::string& message, std::function<void(bool)>,
-                                const std::string&) { asked.push_back(message); };
-  ports.show_confirm_with_checkbox = [&asked](const std::string&, const std::string& message, const std::string&, bool,
-                                              std::function<void(bool, bool)>,
-                                              const std::string&) { asked.push_back(message); };
-  settings.BindShellFeedback(ports);
-  settings.BindCommands(commands);
-  RealClick(ClickTarget("", "open_security_page('relays')"));
-  ASSERT_EQ(Text("sp"), "relays");
-  ASSERT_TRUE(RunUntil([this]() { return ClickTarget("#settings-subpage-view", "remove_node_relay(") != nullptr; }));
-  ui::Element* page = real->GetElementById("settings-subpage-view");
-  ASSERT_NE(page, nullptr);
-  const std::string shown = page->GetInnerRML().c_str();
-  for (const char* text : {"Your node (abcdefgh)", "Registering…", "Reachable", "Bob · invited until 2027-03-01",
-                           "To the first relay that takes it", "To every relay"}) {
-    EXPECT_NE(shown.find(text), std::string::npos) << text;
-  }
-  EXPECT_LT(shown.find("a.example.org"), shown.find("Your node (abcdefgh)")) << "the https relays first";
-  EXPECT_NE(ClickTarget("#settings-subpage-view", "start_add_my_relay()"), nullptr) << "the node list has room";
-
-  RealClick(ClickTarget("#settings-subpage-view", "revoke_node_relay_invite("));
-  RealClick(ClickTarget("#settings-subpage-view", "remove_node_relay("));
-  ASSERT_EQ(asked.size(), 2u);
-  EXPECT_EQ(asked[0], "Bob can no longer get mail through your relays.");
-  EXPECT_EQ(asked[1], "Mail will no longer reach you through Your node (abcdefgh). Your contacts learn your new list.");
-  AppRuntime::Shutdown();
-}
-
-// On a linked device (not the main one) My relays' Your nodes only shows: the delivery choice is a plain line with the
-// chosen option, not rows to tap; no Remove… or Revoke…; "Only your main device…" stays. The main device gets the rows,
-// and, for an account with no recovery phrase, the line that its node key has no backup.
-TEST_F(SettingsRealViewTest, OnALinkedDeviceYourNodesOnlyShowsAndNothingLooksTappable) {
-  AppRuntime::Initialize(); // the lists are read on a worker
-  const auto relays = [](const bool main) {
-    MyRelaysView https;
-    https.editable = main;
-    https.relays = {MyRelayRowView{
-        .origin = "https://a.example.org", .label = "a.example.org", .state = "Registered", .state_kind = "ok"}};
-    return https;
-  };
-  const auto nodes = [](const bool main) {
-    NodeRelayFacts ours{.relay_id = RelayId::FromRaw(std::vector<uint8_t>(pp::core::kRelayIdBytes, 0x21)).value(),
-                        .ours = true,
-                        .invitees = {{.account_id = "bobaccountid", .name = "Bob"}}};
-    NodeRelaysView view = NodeRelaysViewFor({ours}, true, main);
-    view.key_without_backup = main; // an account with no recovery phrase: its main device says so
-    return view;
-  };
   const auto visible = [this](const std::string& event) {
     ui::ElementList found;
     real->QuerySelectorAll(found, "#settings-subpage-view [data-event-click^=\"" + event + "\"]");
@@ -1088,23 +1065,32 @@ TEST_F(SettingsRealViewTest, OnALinkedDeviceYourNodesOnlyShowsAndNothingLooksTap
     }
     return false;
   };
+  std::atomic<int> set_all{-1};
   for (const bool main : {true, false}) {
     SCOPED_TRACE(main ? "the main device" : "a linked device");
-    commands.my_relays = [relays, main]() -> Roe<MyRelaysView> { return relays(main); };
-    commands.node_relays = [nodes, main]() -> Roe<NodeRelaysView> { return nodes(main); };
+    commands.my_relays = [main]() -> Roe<MyRelaysView> {
+      MyRelaysView view;
+      view.editable = main;
+      view.relays = {MyRelayRowView{
+          .origin = "https://a.example.org", .label = "a.example.org", .state = "Registered", .state_kind = "ok"}};
+      return view;
+    };
+    commands.set_relay_delivery_all = [&set_all](const bool all) -> Roe<void> {
+      set_all = all ? 1 : 0;
+      return {};
+    };
     settings.BindCommands(commands);
     RealClick(ClickTarget("", "open_security_page('relays')"));
     ASSERT_EQ(Text("sp"), "relays");
-    ASSERT_TRUE(RunUntil([&]() { return text_shown("To every relay"); }));
-    EXPECT_EQ(visible("set_relay_delivery("), main ? 2 : 0);
-    EXPECT_EQ(visible("remove_node_relay("), main ? 1 : 0);
-    EXPECT_EQ(visible("revoke_node_relay_invite("), main ? 1 : 0);
-    EXPECT_EQ(text_shown("To the first relay that takes it"), main) << "elsewhere only the chosen option shows";
+    ASSERT_TRUE(RunUntil([&]() { return text_shown("To the first relay that takes it"); }));
+    EXPECT_EQ(visible("set_my_relays_delivery("), main ? 2 : 0);
+    EXPECT_EQ(text_shown("To every relay"), main) << "elsewhere only the chosen option shows";
     EXPECT_EQ(text_shown("Only your main device can change your relays.", "p"), !main);
-    EXPECT_EQ(text_shown("Your account has no recovery phrase, so your node key is only on this device and has no "
-                         "backup. If you lose this device, reset your nodes and set them up again.",
-                         "p"),
-              main);
+    if (main) {
+      RealClick(ClickTarget("#settings-subpage-view", "set_my_relays_delivery('all')"));
+      ASSERT_TRUE(RunUntil([&]() { return set_all.load() != -1; }));
+      EXPECT_EQ(set_all.load(), 1);
+    }
     Click("close_sub");
     AppRuntime::RunUITasks();
     context->Update();

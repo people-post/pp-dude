@@ -22,6 +22,8 @@ struct SettingsSectionRow {
   std::string subtitle;
   /** The Home list group (SettingsPage::home_group). */
   int group = 0;
+  /** A count beside the chevron (Nodes: invites to answer and payments due); 0 draws none. */
+  int badge = 0;
 };
 
 /** One MCP server of Me → Integrations. */

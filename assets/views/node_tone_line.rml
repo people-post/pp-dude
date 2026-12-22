@@ -1,0 +1,10 @@
+<!-- A state line in its tone (under the alias `tone_line`: a NodeRow or NodePerson's `line` and `tone`): a dot in the
+     tone, then the words. -->
+<span class="group-row-sub node-line" data-if="tone_line.line != ''">
+  <span class="node-dot"
+        data-class-tone-ok="tone_line.tone == 'ok'"
+        data-class-tone-pending="tone_line.tone == 'pending'"
+        data-class-tone-attention="tone_line.tone == 'attention'"
+        data-class-tone-problem="tone_line.tone == 'problem'"
+        data-class-tone-quiet="tone_line.tone == 'quiet'"></span>{{tone_line.line}}
+</span>

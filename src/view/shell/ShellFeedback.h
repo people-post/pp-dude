@@ -28,8 +28,13 @@ struct ShellFeedback {
   static bool ExpireBanner(ShellState& state, float now_ms);
   /** Steady-clock milliseconds: the one clock toasts, banners and ShellHost::Update share. */
   static float NowMs();
+  /**
+   * With a non-empty `alt_label` a second button sits beside OK: it calls `on_alt`. OK and the scrim tap only close
+   * the card (and call `on_ok`).
+   */
   static void ShowAlert(ShellState& state, const std::string& title, const std::string& message,
-                        std::function<void()> on_ok = {}, const std::string& ok_label = {});
+                        std::function<void()> on_ok = {}, const std::string& ok_label = {},
+                        const std::string& alt_label = {}, std::function<void()> on_alt = {});
   static void ShowConfirm(ShellState& state, const std::string& title, const std::string& message,
                           std::function<void(bool)> on_result, const std::string& ok_label = {},
                           bool destructive = false, const std::string& note_line = {},

@@ -43,6 +43,7 @@ TEST(SettingsPagesTest, OpeningAPageDoesWhatTheOldSectionDid) {
       {"privacy", static_cast<unsigned>(SettingsPageAction::RefreshBlockedCount)},
       {"security", 0},
       {"devices", static_cast<unsigned>(SettingsPageAction::RefreshDevices)},
+      {"nodes", static_cast<unsigned>(SettingsPageAction::RefreshNodes)},
       {"notifications", static_cast<unsigned>(SettingsPageAction::RefreshBannerTip)},
       {"appearance", 0},
       {"storage", static_cast<unsigned>(SettingsPageAction::EnterStorage)},
@@ -67,6 +68,10 @@ TEST(SettingsPagesTest, EveryHandlerAPageNamesExists) {
     handlers.insert(section->Id());
   }
   for (const SettingsPage& page : SettingsPages()) {
+    if (std::string(page.id) == "nodes") {
+      EXPECT_TRUE(HandlerIdsOf(page).empty()); // the node screens' own controller (present/nodes), no section handler
+      continue;
+    }
     EXPECT_FALSE(HandlerIdsOf(page).empty()) << page.id;
     for (const std::string& id : HandlerIdsOf(page)) {
       EXPECT_EQ(handlers.count(id), 1u) << page.id << " names the unknown handler " << id;
@@ -117,7 +122,7 @@ std::vector<std::string> ListedIds(const bool advanced, const bool tester) {
 }
 
 TEST(SettingsPagesTest, AdvancedFollowsItsSwitchAndTestOptionsFollowTheTesterSwitch) {
-  const std::vector<std::string> base = {"profile",       "privacy",    "security", "devices",
+  const std::vector<std::string> base = {"profile",       "privacy",    "security", "devices", "nodes",
                                          "notifications", "appearance", "storage",  "help"};
   EXPECT_EQ(ListedIds(false, false), base);
   auto with_advanced = base;

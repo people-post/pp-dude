@@ -5,6 +5,7 @@
 
 #include "present/chat/ChatActionLabel.h"
 #include "present/chat/DeliveryNoticeText.h"
+#include "present/chat/NodeChatCards.h"
 #include "view/chat/MessageTimeLabel.h"
 #include "present/GroupEventText.h"
 #include "present/MessageForward.h"
@@ -224,6 +225,9 @@ TranscriptBody SystemBody(const TranscriptRow& entry, const TranscriptFacts& fac
     }
     // A feature's message: its own line, names included, else the message's text.
     const auto line = facts.control_line ? facts.control_line(message) : std::nullopt;
+    if (auto row = NodeChatRowOf(message, facts.member_name, util::NowUnixMs())) {
+      return *row; // a node's invite or pay line: worded here, from its data
+    }
     return TranscriptSystemLine{line.value_or(StoredSystemText(message))};
   }
 
@@ -242,7 +246,7 @@ TranscriptBody SystemBody(const TranscriptRow& entry, const TranscriptFacts& fac
       }
       return TranscriptSystemLine{StoredSystemText(message)};
     }
-    TranscriptGroupCard card;
+    TranscriptActionCard card;
     card.message_id = message.id;
     card.title = invite && !invite->group_title.empty()
                      ? invite->group_title
@@ -255,8 +259,8 @@ TranscriptBody SystemBody(const TranscriptRow& entry, const TranscriptFacts& fac
     if (invite && invite->member_count > 0) {
       // G019 3 / 4: how many are in it (never who), and what joining shares.
       const std::string count = std::to_string(invite->member_count);
-      card.count_line = ViewText("chat.group_invite.member_count", {{"count", count}}) + " " +
-                        ViewText("chat.group_invite.shares_profile", {{"count", count}});
+      card.status_line = ViewText("chat.group_invite.member_count", {{"count", count}}) + " " +
+                         ViewText("chat.group_invite.shares_profile", {{"count", count}});
     }
     card.action_labels = ChatActionLabels(message.chat_actions);
     return card;
@@ -265,7 +269,7 @@ TranscriptBody SystemBody(const TranscriptRow& entry, const TranscriptFacts& fac
     if (GroupMembershipCodec::IsOwnerUnreachableResolved(message)) {
       return TranscriptSystemLine{StoredSystemText(message)};
     }
-    TranscriptGroupCard card;
+    TranscriptActionCard card;
     card.message_id = message.id;
     card.title = ViewText("chat.group_owner_unreachable.title");
     card.body = ViewText("chat.group_owner_unreachable.body");

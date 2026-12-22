@@ -492,12 +492,40 @@ std::string CallRowRml(const TranscriptCallRow& row) {
   return html;
 }
 
-std::string GroupCardRml(const TranscriptGroupCard& card) {
-  std::string html =
-      "<div class=\"chat-card chat-group-invite\"><h3 class=\"heading-3\">" + EscapeRml(card.title) + "</h3>";
+/**
+ * A message that asks the person to act (DESIGN § 5.4): one card for a group's, a node's and a payment's. Its kind is a
+ * class (`chat-action-card--group|node|pay`); a node's or a payment's has a glyph before the heading and its status line
+ * in its tone (`tone-*`), a group's keeps the look it had (no glyph, a muted line). `--ours` on a card we sent.
+ */
+std::string ActionCardRml(const TranscriptActionCard& card) {
+  const char* kind = "group";
+  const char* glyph = nullptr;
+  switch (card.glyph) {
+    case CardGlyph::Group:
+      break;
+    case CardGlyph::Node:
+      kind = "node";
+      glyph = "../icons/v2/server-fill.svg";
+      break;
+    case CardGlyph::Pay:
+      kind = "pay";
+      glyph = "../icons/v2/creditcard-fill.svg";
+      break;
+  }
+  std::string html = std::string("<div class=\"chat-card chat-group-invite chat-action-card chat-action-card--") +
+                     kind + (card.ours ? " chat-action-card--ours" : "") + "\">";
+  if (glyph) {
+    html += std::string("<div class=\"chat-action-card-head\"><svg class=\"chat-action-card-glyph\" src=\"") + glyph +
+            "\" width=\"18\" height=\"18\"></svg><h3 class=\"heading-3\">" + EscapeRml(card.title) + "</h3></div>";
+  } else {
+    html += "<h3 class=\"heading-3\">" + EscapeRml(card.title) + "</h3>";
+  }
   html += "<p class=\"text muted\">" + EscapeRml(card.body) + "</p>";
-  if (card.count_line) {
-    html += "<p class=\"text muted\">" + EscapeRml(*card.count_line) + "</p>";
+  if (card.status_line && !glyph) {
+    html += "<p class=\"text muted\">" + EscapeRml(*card.status_line) + "</p>";
+  } else if (card.status_line) {
+    html += std::string("<p class=\"text chat-action-card-status tone-") + StatusToneWord(card.tone) + "\">" +
+            EscapeRml(*card.status_line) + "</p>";
   }
   html += HydrateChatActions("", card.action_labels);
   html += "</div>";
@@ -904,7 +932,7 @@ std::string TranscriptBodyRml(const TranscriptBody& body) {
     std::string operator()(const TranscriptPrebuilt& b) const { return b.rml; }
     std::string operator()(const TranscriptSystemLine& b) const { return SystemLineRml(b.text); }
     std::string operator()(const TranscriptCallRow& b) const { return CallRowRml(b); }
-    std::string operator()(const TranscriptGroupCard& b) const { return GroupCardRml(b); }
+    std::string operator()(const TranscriptActionCard& b) const { return ActionCardRml(b); }
     std::string operator()(const TranscriptDeleted& b) const { return DeletedRml(b); }
     std::string operator()(const TranscriptUnsupported&) const { return UnsupportedRml(); }
     std::string operator()(const TranscriptContactCard& b) const { return ContactCardRml(b); }

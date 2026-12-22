@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS call_participants (
   on_hold INTEGER NOT NULL DEFAULT 0,
   video_paused INTEGER NOT NULL DEFAULT 0,
   brought_by TEXT NOT NULL DEFAULT '',
+  removal_n INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (call_id, identity)
 );
 CREATE INDEX IF NOT EXISTS idx_call_participants_state ON call_participants(call_id, state);
@@ -444,18 +445,21 @@ Roe<void> SqliteCallSessionStore::UpsertParticipant(const CallParticipant& parti
   sqlite3_stmt* stmt = nullptr;
   const char* sql =
       "INSERT INTO call_participants (call_id, identity, state, audio_muted, video_enabled, joined_at, left_at, "
-      "on_hold, video_paused, brought_by) "
-      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+      "on_hold, video_paused, brought_by, removal_n) "
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
       "ON CONFLICT(call_id, identity) DO UPDATE SET state=excluded.state, audio_muted=excluded.audio_muted, "
       "video_enabled=excluded.video_enabled, on_hold=excluded.on_hold, video_paused=excluded.video_paused, "
       // V062: who brought a guest is kept once known (a later write of the row without it leaves it).
       "brought_by=CASE WHEN excluded.brought_by = '' THEN call_participants.brought_by ELSE excluded.brought_by END, "
+      // MC007: a guest's removal count only rises (a write without it, or an older one, keeps the stored).
+      "removal_n=MAX(call_participants.removal_n, excluded.removal_n), "
       // Sticky SoftMigrate initiator: keep the earliest non-null joined_at — within a stay. Coming back
       // after leaving starts a new stay with the new stamp (B102, #410: the first stay's stamp won, so the
       // roster of whoever let them back in carried it, and those who stayed took the rejoin for a stale
-      // roster). Stale rosters never get here: the roster merge wants a stamp newer than the one kept.
+      // roster). Stale rosters never get here: the roster merge wants a stamp newer than the one kept. A removed
+      // guest invited afresh starts a new stay too.
       "joined_at=CASE "
-      "WHEN call_participants.state = 'left' AND excluded.state IN ('joined', 'invited', 'ringing') "
+      "WHEN call_participants.state IN ('left', 'removed') AND excluded.state IN ('joined', 'invited', 'ringing') "
       "THEN excluded.joined_at "
       "WHEN excluded.joined_at IS NULL THEN call_participants.joined_at "
       "WHEN call_participants.joined_at IS NULL THEN excluded.joined_at "
@@ -477,6 +481,7 @@ Roe<void> SqliteCallSessionStore::UpsertParticipant(const CallParticipant& parti
   sqlite3_bind_int(stmt, 8, participant.media.on_hold ? 1 : 0);
   sqlite3_bind_int(stmt, 9, participant.media.video_paused ? 1 : 0);
   sqlite3_bind_text(stmt, 10, participant.brought_by.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_int64(stmt, 11, static_cast<sqlite3_int64>(participant.removal_n));
   if (sqlite3_step(stmt) != SQLITE_DONE) {
     sqlite3_finalize(stmt);
     sqlite3_close(*db);
@@ -494,7 +499,8 @@ Roe<std::vector<CallParticipant>> SqliteCallSessionStore::ListParticipants(const
   }
   const ReadStatement read(
       std::move(*db),
-      "SELECT identity, state, audio_muted, video_enabled, joined_at, left_at, on_hold, video_paused, brought_by "
+      "SELECT identity, state, audio_muted, video_enabled, joined_at, left_at, on_hold, video_paused, brought_by, "
+      "removal_n "
       "FROM call_participants WHERE call_id = ? ORDER BY identity ASC;");
   if (!read) {
     return Error("Failed to prepare call participant list: " + read.PrepareError());
@@ -515,6 +521,7 @@ Roe<std::vector<CallParticipant>> SqliteCallSessionStore::ListParticipants(const
     row.media.on_hold = sqlite3_column_int(stmt, 6) != 0;
     row.media.video_paused = sqlite3_column_int(stmt, 7) != 0;
     row.brought_by = ColumnText(stmt, 8);
+    row.removal_n = sqlite3_column_int64(stmt, 9);
     rows.push_back(std::move(row));
   }
   if (rc != SQLITE_DONE) {

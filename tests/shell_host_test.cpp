@@ -407,6 +407,34 @@ TEST(ShellHostTest, ThreeButtonDialogRoutesEachChoiceAndCancelDoesNothing) {
   EXPECT_TRUE(state.dialog.active) << "no middle button, nothing to press";
 }
 
+// An alert's second button runs its action and closes the card; OK (and the scrim, which is OK) only closes it.
+TEST(ShellHostTest, AnAlertsSecondButtonRunsItsActionAndOkDoesNot) {
+  pbr::ShellState state{};
+  int ok = 0;
+  int alt = 0;
+  const auto show = [&]() {
+    pbr::ShellFeedback::ShowAlert(state, "Title", "Message", [&ok]() { ++ok; }, "OK", "Ask", [&alt]() { ++alt; });
+  };
+  show();
+  EXPECT_FALSE(state.dialog.show_cancel);
+  EXPECT_EQ(std::string(state.dialog.alt_label.c_str()), "Ask");
+  pbr::ShellFeedback::DialogOk(state);
+  EXPECT_EQ(ok, 1);
+  EXPECT_EQ(alt, 0);
+  EXPECT_FALSE(state.dialog.active);
+
+  show();
+  pbr::ShellFeedback::DialogAlt(state);
+  EXPECT_EQ(alt, 1);
+  EXPECT_EQ(ok, 1) << "the second button is not OK";
+  EXPECT_FALSE(state.dialog.active);
+
+  // A plain alert carries no second button over.
+  pbr::ShellFeedback::ShowAlert(state, "Title", "Message");
+  EXPECT_TRUE(state.dialog.alt_label.empty());
+  pbr::ShellFeedback::DialogOk(state);
+}
+
 // iPad window / full screen: a bottom safe-area inset must not leave a black band under the wide layout.
 TEST(ShellHostTest, ExpandedLayoutRunsToTheWindowBottom) {
   const pbr::ShellConfig config{};

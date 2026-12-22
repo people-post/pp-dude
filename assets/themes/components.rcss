@@ -11022,6 +11022,82 @@ input.checkbox {
   height: 8dp;
 }
 
+/* The node screens (node-screens ND008): a node or person row's face, its state line with a dot in the tone, a chip.
+   The tones' colours are colors-*.rcss's `tone-*`. */
+.node-row {
+  align-items: center;
+}
+
+.node-face {
+  margin-right: 12dp;
+}
+
+.node-face-frame {
+  width: 32dp;
+  height: 32dp;
+  border-radius: 16dp;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.node-face-photo {
+  width: 32dp;
+  height: 32dp;
+}
+
+.node-line {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.node-dot {
+  width: 8dp;
+  height: 8dp;
+  border-radius: 4dp;
+  margin-right: 6dp;
+  flex-shrink: 0;
+}
+
+.node-chip {
+  flex-shrink: 0;
+  margin-left: 8dp;
+  padding: 2dp 8dp;
+  border-radius: 10dp;
+  font-size: 13dp;
+  line-height: 16dp;
+}
+
+/* Pay: the amount large; the request's long text breaks anywhere. */
+.node-pay-amount {
+  font-size: 22dp;
+  font-weight: bold;
+}
+
+.node-pay-request {
+  word-break: break-all;
+}
+
+/* Share node link: the code centred in its card, the link wrapped anywhere (it has no spaces). */
+.settings-section .group-card.node-share-code {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  padding: 16dp 0;
+}
+
+.node-share-link {
+  word-break: break-all;
+}
+
+.node-answer {
+  justify-content: flex-end;
+  gap: 8dp;
+  padding: 8dp 16dp;
+}
+
 /* The header's avatar sits in a 2dp tap margin: the mark keeps the same place on the avatar. */
 .chat-header-avatar-hit .node-mark {
   right: 0;
@@ -14949,6 +15025,27 @@ input.checkbox {
   margin: 2dp 0 4dp 0;
   font-size: 15dp;
   line-height: 20dp;
+}
+
+/* A node's or a payment's card (node-screens ND004): its glyph before the heading, its status line in its tone (the
+   tone-* colours, colors-*.rcss). A group's card has neither. */
+.shell-chat-overlay .chat-group-invite .chat-action-card-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.shell-chat-overlay .chat-group-invite .chat-action-card-glyph {
+  flex-shrink: 0;
+  width: 18dp;
+  height: 18dp;
+  margin-right: 6dp;
+}
+
+.shell-chat-overlay .chat-group-invite .chat-action-card-status {
+  margin: 0 0 4dp 0;
+  font-size: 13dp;
+  line-height: 18dp;
 }
 
 .shell-chat-overlay .chat-group-invite .chat-suggestion {

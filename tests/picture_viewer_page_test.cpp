@@ -509,5 +509,29 @@ TEST_F(PictureViewerPageTest, TheLeftEdgeStripIsLeftToTheSwipeBack) {
   EXPECT_TRUE(feed(Finger(SDL_EVENT_FINGER_DOWN, 2, ShellSwipeBackGesture::kEdgeSwipeWidthDp + 4, 400, 2000)));
 }
 
+// A dialog over the viewer ("Open in another app" asks in one) gets the fingers: the page lets go of the ones it was
+// following and takes none until the dialog closes, so the dialog's buttons answer (as PictureViewerController feeds).
+TEST_F(PictureViewerPageTest, WhileADialogCoversThePageItsFingersGoToTheDialog) {
+  bool covered = false;
+  page.BindCovered([&covered]() { return covered; });
+  ASSERT_TRUE(page.Open(Picture(40, 20), {}));
+  ASSERT_NE(Mount(), nullptr);
+  const auto feed = [this](const SDL_Event& e) {
+    return !page.YieldsFingers() && FeedSurfaceTouch(page.touch(), e, page.CurrentTouchSpace(context));
+  };
+  EXPECT_TRUE(feed(Finger(SDL_EVENT_FINGER_DOWN, 1, 195, 400, 1000)));
+  EXPECT_TRUE(page.touch().Tracking());
+
+  covered = true;
+  EXPECT_FALSE(feed(Finger(SDL_EVENT_FINGER_MOTION, 1, 195, 460, 1016))) << "the drag under the dialog ends";
+  EXPECT_FALSE(page.touch().Tracking());
+  EXPECT_FALSE(feed(Finger(SDL_EVENT_FINGER_DOWN, 2, 195, 400, 2000))) << "a tap on the dialog is the dialog's";
+  EXPECT_FALSE(feed(Finger(SDL_EVENT_FINGER_UP, 2, 195, 400, 2060)));
+  EXPECT_FALSE(page.touch().Tracking());
+
+  covered = false;
+  EXPECT_TRUE(feed(Finger(SDL_EVENT_FINGER_DOWN, 3, 195, 400, 3000))) << "the picture's again once it closes";
+  EXPECT_TRUE(feed(Finger(SDL_EVENT_FINGER_UP, 3, 195, 400, 3060)));
+}
 } // namespace
 } // namespace pbr

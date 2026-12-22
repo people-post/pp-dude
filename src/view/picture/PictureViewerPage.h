@@ -67,6 +67,8 @@ public:
 
   void BindShellNavigation(ShellNavigationPorts ports);
   void BindFlowCoordinator(FlowCoordinatorPorts ports);
+  /** True while the shell draws something over the page that its fingers belong to (its dialog). */
+  void BindCovered(std::function<bool()> covered) { covered_ = std::move(covered); }
   bool RegisterModel(ui::Context* context);
 
   /** A layer can be pushed (the shell is bound). */
@@ -86,6 +88,11 @@ public:
   /** Where the picture's element is, for the touch side (`context` is the one the finger event came to). */
   TouchSpace CurrentTouchSpace(ui::Context* context);
   SurfaceTouch& touch() { return touch_; }
+  /**
+   * Whether a finger now belongs to what covers the page (BindCovered), not to the picture: then the page forgets the
+   * fingers it was following, and its owner hands the event to the UI library, so the dialog's buttons answer.
+   */
+  bool YieldsFingers();
 
   /** Once per frame, before Context::Update: layout changes, summed finger movement, double taps, the element's view. */
   void Tick();
@@ -116,6 +123,7 @@ private:
   PictureViewerActions actions_;
   ShellNavigationPorts navigation_;
   FlowCoordinatorPorts flow_;
+  std::function<bool()> covered_;
   ui::Context* context_ = nullptr;
   int layer_id_ = -1;
 

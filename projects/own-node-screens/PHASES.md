@@ -12,4 +12,4 @@ Ordering only; status in [CURRENT_STATE.md](CURRENT_STATE.md).
   #1047's rearrangement; an invite line in the chat and its engine notice (pp-cpp-comms) come with it.
 - [x] **on5 The owner's claim.** After pp-cpp-core's claim release ([CLAIM.md](https://github.com/people-post/pp-specs/blob/main/contracts/relay/CLAIM.md)):
   the add field takes a claim code (ON007); the app sends `claim` and keeps the link its reply carries.
-- [ ] **on6 The arrangement.** The layouts arranged over the same calls (design § 4).
+- **on6 The arrangement.** Moved to [node-screens](../node-screens/) (2026-12-21).

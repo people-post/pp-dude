@@ -1,0 +1,31 @@
+<!-- Stop the service on a date… (`node_end`, NodeEndModel; node-screens ND007), pushed over our node's page: where it
+     stands now, a few dates to pick (each asked once more), what a date means for the people on it, and "Keep it
+     running" while a date is set. Back leaves. -->
+<div class="settings-detail-panel stack" data-model="settings">
+  <div class="settings-detail-view stack">
+    <div class="settings-detail-body nav-bar-scroll stack">
+      <div class="settings-section settings-section--grouped stack node-end">
+        <p class="text muted group-foot" data-if="node_end.now != ''">{{node_end.now}}</p>
+        <p class="text group-head" data-if="node_end.choices.size > 0">{{i18n:nodes.end.pick}}</p>
+        <div class="group-card" data-if="node_end.choices.size > 0 && !node_end.busy">
+          <button data-for="choice, choice_index : node_end.choices" class="group-row" type="button"
+                  data-event-click="node_end_choose(choice_index)">
+            <span class="group-row-body">
+              <span class="group-row-label"><span class="group-row-text">{{choice}}</span></span>
+            </span>
+          </button>
+        </div>
+        <p class="text muted settings-help group-foot" data-if="node_end.note != ''">{{node_end.note}}</p>
+        <div class="group-card" data-if="node_end.can_withdraw && !node_end.busy">
+          <button class="group-row" type="button" data-event-click="node_end_withdraw()">
+            <span class="group-row-body">
+              <span class="group-row-label"><span class="group-row-text">{{i18n:nodes.end.withdraw_ok}}</span></span>
+            </span>
+          </button>
+        </div>
+        <p class="text error group-foot" data-if="node_end.error != ''">{{node_end.error}}</p>
+        <p class="text muted group-foot" data-if="node_end.busy">{{i18n:nodes.page.busy}}</p>
+      </div>
+    </div>
+  </div>
+</div>
