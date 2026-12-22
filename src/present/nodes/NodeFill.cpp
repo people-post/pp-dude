@@ -107,6 +107,22 @@ std::string ReachText(const RelayOwnerReach& reach) {
   return {};
 }
 
+/** How the node is reached, as a tone: reached is well, still checking is pending, not reached needs the owner. */
+StatusTone ReachTone(const RelayReachAnswer answer) {
+  switch (answer) {
+    case RelayReachAnswer::kDirect:
+    case RelayReachAnswer::kPublicNode:
+      return StatusTone::Ok;
+    case RelayReachAnswer::kChecking:
+      return StatusTone::Pending;
+    case RelayReachAnswer::kNotReachable:
+      return StatusTone::Attention;
+    case RelayReachAnswer::kNotKnown:
+      break;
+  }
+  return StatusTone::Quiet;
+}
+
 /** The status could not be read: an older node is to be updated; else why, in words. */
 std::string StatusRefusedText(const Error& error) {
   if (IsRelayUpgradeRequired(error)) {
@@ -336,50 +352,59 @@ view::PayRequestView PayRequestRefused(const Error& error) {
   return view::PayRequestView{.state = RelayPaymentFailureText(error).c_str(), .tone = StatusTone::Problem};
 }
 
-std::vector<ui::String> NodeStatusLines(const NodeOwnerFacts& owner) {
-  std::vector<ui::String> lines;
+std::vector<view::NodeStatusLine> NodeStatusLines(const NodeOwnerFacts& owner) {
+  std::vector<view::NodeStatusLine> lines;
+  const auto add = [&lines](const std::string& line, const StatusTone tone) {
+    lines.push_back(view::NodeStatusLine{.line = line.c_str(), .tone = tone});
+  };
   if (!owner.status) {
     if (owner.error) {
-      lines.push_back(StatusRefusedText(*owner.error).c_str());
+      // An older node is the owner's to update; any other refusal is a fault.
+      add(StatusRefusedText(*owner.error),
+          IsRelayUpgradeRequired(*owner.error) ? StatusTone::Attention : StatusTone::Problem);
     }
     return lines;
   }
   const RelayOwnerStatus& status = *owner.status;
+  const bool update_due = status.update_due.value_or(false);
   if (status.version) {
-    lines.push_back((status.update_due.value_or(false)
-                         ? Tr("nodes.status.version_update_due", {{"version", *status.version}})
-                         : Tr("nodes.status.version", {{"version", *status.version}}))
-                        .c_str());
-  } else if (status.update_due.value_or(false)) {
-    lines.push_back(Tr("nodes.status.update_due").c_str());
+    add(update_due ? Tr("nodes.status.version_update_due", {{"version", *status.version}})
+                   : Tr("nodes.status.version", {{"version", *status.version}}),
+        update_due ? StatusTone::Attention : StatusTone::Ok);
+  } else if (update_due) {
+    add(Tr("nodes.status.update_due"), StatusTone::Attention);
   }
   if (status.started_at && status.checked_at >= *status.started_at) {
-    lines.push_back(
-        Tr("nodes.status.up_for", {{"duration", DurationText(status.checked_at - *status.started_at)}}).c_str());
+    add(Tr("nodes.status.up_for", {{"duration", DurationText(status.checked_at - *status.started_at)}}),
+        StatusTone::Quiet);
   }
   if (status.reach) {
     if (const std::string reach = ReachText(*status.reach); !reach.empty()) {
-      lines.push_back(reach.c_str());
+      add(reach, ReachTone(status.reach->answer));
     }
   }
   if (status.ends_at) {
-    lines.push_back(Tr("nodes.status.ends_on", {{"date", NodeRelayDay(*status.ends_at)}}).c_str());
+    add(Tr("nodes.status.ends_on", {{"date", NodeRelayDay(*status.ends_at)}}), StatusTone::Pending);
   }
   if (status.in_use && status.in_use->accounts) {
     const uint64_t accounts = *status.in_use->accounts;
-    lines.push_back((accounts == 1 ? Tr("nodes.status.accounts.one")
-                                   : Tr("nodes.status.accounts", {{"count", std::to_string(accounts)}}))
-                        .c_str());
+    add(accounts == 1 ? Tr("nodes.status.accounts.one")
+                      : Tr("nodes.status.accounts", {{"count", std::to_string(accounts)}}),
+        StatusTone::Quiet);
   }
   if (status.store && status.store->on.value_or(true) && status.store->bytes) {
     const RelayOwnerStore& store = *status.store;
     std::string line = store.budget_bytes ? Tr("nodes.status.store_of", {{"used", ByteSizeText(*store.bytes)},
                                                                          {"budget", ByteSizeText(*store.budget_bytes)}})
                                           : Tr("nodes.status.store", {{"used", ByteSizeText(*store.bytes)}});
+    StatusTone tone = StatusTone::Ok;
     if (store.full.value_or(false)) {
       line = Tr("nodes.status.store_full", {{"store", line}});
+      tone = StatusTone::Problem;
+    } else if (store.budget_bytes && *store.budget_bytes > 0 && *store.bytes >= *store.budget_bytes / 10 * 9) {
+      tone = StatusTone::Attention; // 90% of what it may hold
     }
-    lines.push_back(line.c_str());
+    add(line, tone);
   }
   return lines;
 }

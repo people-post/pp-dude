@@ -18,6 +18,7 @@ namespace {
 using namespace pp::dude::present;
 using pp::dude::view::NodeAddStage;
 using pp::dude::view::NodeRole;
+using pp::dude::view::StatusTone;
 
 constexpr int64_t kMarch1st2027 = 1803859200000; // 2027-03-01T00:00:00Z
 constexpr int64_t kDay = 24LL * 60 * 60 * 1000;
@@ -613,7 +614,7 @@ TEST_F(NodesControllerTest, OurNodesPageReadsItsStatusEachTimeItOpens) {
   Settle();
   EXPECT_EQ(owner_reads, std::vector<std::string>{ours});
   ASSERT_EQ(page.status.size(), 1u);
-  EXPECT_EQ(std::string(page.status[0].c_str()), "Version 11.4.0");
+  EXPECT_EQ(std::string(page.status[0].line.c_str()), "Version 11.4.0");
   EXPECT_TRUE(std::any_of(page.people.begin(), page.people.end(), [](const auto& person) {
     return std::string(person.name.c_str()) == "Dave";
   })) << "who joined by the link shows among the people";
@@ -639,6 +640,7 @@ TEST_F(NodesControllerTest, AnOlderNodesPageAsksToUpdateIt) {
   nodes_page.Open(IdOf(0x21).ToString());
   Settle();
   ASSERT_EQ(page.status.size(), 1u);
-  EXPECT_EQ(std::string(page.status[0].c_str()), "Update your node to see its status.");
+  EXPECT_EQ(std::string(page.status[0].line.c_str()), "Update your node to see its status.");
+  EXPECT_EQ(page.status[0].tone, StatusTone::Attention) << "the owner's to do";
   EXPECT_EQ(page.people.size(), Ours(0x21).invitees.size()) << "the people as the app knows them";
 }

@@ -267,12 +267,20 @@ RelayOwnerStatus AStatus() {
   return status;
 }
 
-std::vector<std::string> Texts(const std::vector<ui::String>& lines) {
+std::vector<std::string> Texts(const std::vector<pp::dude::view::NodeStatusLine>& lines) {
   std::vector<std::string> texts;
   for (const auto& line : lines) {
-    texts.emplace_back(line.c_str());
+    texts.emplace_back(line.line.c_str());
   }
   return texts;
+}
+
+std::vector<StatusTone> Tones(const std::vector<pp::dude::view::NodeStatusLine>& lines) {
+  std::vector<StatusTone> tones;
+  for (const auto& line : lines) {
+    tones.push_back(line.tone);
+  }
+  return tones;
 }
 
 } // namespace
@@ -283,6 +291,11 @@ TEST(NodeFillTest, OurNodesStatusSaysItsVersionUptimeReachPeopleAndStorage) {
   EXPECT_EQ(Texts(NodeStatusLines(owner)),
             (std::vector<std::string>{"Version 11.4.0", "Up for 3 days", "Reached directly from the internet",
                                       "2 accounts registered", "Storage: 1.5 GB of 10 GB"}));
+  EXPECT_EQ(Tones(NodeStatusLines(owner)), (std::vector<StatusTone>{StatusTone::Ok, StatusTone::Quiet, StatusTone::Ok,
+                                                                    StatusTone::Quiet, StatusTone::Ok}));
+  owner.status->store->bytes = 9'500'000'000;
+  EXPECT_EQ(NodeStatusLines(owner).back().tone, StatusTone::Attention) << "storage at 95% of what it may hold";
+  owner.status->store->bytes = 1'500'000'000;
 
   owner.status->update_due = true;
   owner.status->started_at = kMarch1st2027 - 90 * 60 * 1000;
@@ -296,6 +309,10 @@ TEST(NodeFillTest, OurNodesStatusSaysItsVersionUptimeReachPeopleAndStorage) {
                 "Version 11.4.0 · update due", "Up for 1 hour",
                 "Not reachable from the internet: the internet provider shares one address among many homes",
                 "Stops on 2027-03-31", "2 accounts registered", "Storage: 1.5 GB of 10 GB · full"}));
+  EXPECT_EQ(Tones(NodeStatusLines(owner)),
+            (std::vector<StatusTone>{StatusTone::Attention, StatusTone::Quiet, StatusTone::Attention,
+                                     StatusTone::Pending, StatusTone::Quiet, StatusTone::Problem}))
+      << "what needs the owner stands out";
 
   owner.status = RelayOwnerStatus{.checked_at = kMarch1st2027};
   EXPECT_TRUE(NodeStatusLines(owner).empty()) << "a node that says nothing of itself has no lines";
@@ -305,8 +322,10 @@ TEST(NodeFillTest, AnOlderNodeAsksToBeUpdatedInPlaceOfItsStatus) {
   LoadLocales();
   NodeOwnerFacts owner{.error = AppError::Auth(Err::Auth::RelayUpgradeRequired, "relay_upgrade_required")};
   EXPECT_EQ(Texts(NodeStatusLines(owner)), (std::vector<std::string>{"Update your node to see its status."}));
+  EXPECT_EQ(NodeStatusLines(owner)[0].tone, StatusTone::Attention) << "the owner's to do";
   owner.error = AppError::Auth(Err::Auth::OwnerOnly, "owner_only");
   EXPECT_EQ(Texts(NodeStatusLines(owner)), (std::vector<std::string>{"This node doesn't name you as its owner."}));
+  EXPECT_EQ(NodeStatusLines(owner)[0].tone, StatusTone::Problem);
   EXPECT_TRUE(NodeStatusLines(NodeOwnerFacts{}).empty()) << "not read yet";
 }
 

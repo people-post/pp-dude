@@ -89,9 +89,10 @@ struct NodeOwnerFacts {
 
 /**
  * Our node's Status block: version and whether an update is due, how long it has been up, how it is reached and why
- * not, when it stops, what it holds, its storage. One line, "update your node" or why not, when it could not be read.
+ * not, when it stops, what it holds, its storage, each in its tone (what needs the owner stands out). One line,
+ * "update your node" or why not, when it could not be read.
  */
-std::vector<ui::String> NodeStatusLines(const NodeOwnerFacts& owner);
+std::vector<view::NodeStatusLine> NodeStatusLines(const NodeOwnerFacts& owner);
 
 /** What a node page needs beyond the list. */
 struct NodePageFacts {

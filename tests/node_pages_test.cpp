@@ -215,6 +215,19 @@ protected:
     return out;
   }
 
+  /** The shown state line (a row's, a person's or a Status line) that says `words` has its dot in `tone`. */
+  bool LineInTone(const std::string& words, const char* tone) {
+    for (ui::Element* line : ShownByClass("node-line")) {
+      std::string said = Text(line);
+      said.erase(said.find_last_not_of(" \n") + 1); // the markup's line break after the words
+      if (said == words) {
+        return line->GetNumChildren() > 0 && line->GetChild(0)->IsClassSet("node-dot") &&
+               line->GetChild(0)->IsClassSet(tone);
+      }
+    }
+    return false;
+  }
+
   /** The words of the shown text under `element`. */
   static std::string Text(ui::Element* element) {
     std::string out;
@@ -392,7 +405,9 @@ TEST_F(NodePagesTest, OurNodesPageGivesBackThePersonsAccountAndHidesItsButtonsOn
 
   // A linked device: present clears what changes the node (NodePageFor); Message stays, and the note shows.
   NodePageShown page = OwnerPage();
-  page.status = {"Version 11.4", "Up 12 days"};
+  page.status = {{.line = "Version 11.4.0 · update due", .tone = StatusTone::Attention},
+                 {.line = "Up 12 days", .tone = StatusTone::Quiet},
+                 {.line = "Storage: 10 GB of 10 GB · full", .tone = StatusTone::Problem}};
   page.read_only = true;
   page.can_invite = page.can_price = page.can_remove = false;
   for (NodePerson& person : page.people) {
@@ -402,6 +417,10 @@ TEST_F(NodePagesTest, OurNodesPageGivesBackThePersonsAccountAndHidesItsButtonsOn
   Frames();
   EXPECT_TRUE(Shows("Status"));
   EXPECT_TRUE(Shows("Up 12 days"));
+  // Each line in its tone: the dot before its words.
+  EXPECT_TRUE(LineInTone("Version 11.4.0 · update due", "tone-attention"));
+  EXPECT_TRUE(LineInTone("Up 12 days", "tone-quiet"));
+  EXPECT_TRUE(LineInTone("Storage: 10 GB of 10 GB · full", "tone-problem"));
   EXPECT_EQ(Button("Invite a contact…"), nullptr);
   EXPECT_EQ(Button("Remove this node"), nullptr);
   EXPECT_EQ(Button("Change the price…"), nullptr);
