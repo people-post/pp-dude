@@ -28,8 +28,9 @@ ConfigSecretsStore::~ConfigSecretsStore() {
   ClearDek();
 }
 
-void ConfigSecretsStore::SetOnReady(std::function<void()> callback) {
+void ConfigSecretsStore::SetOnReady(std::function<void()> callback, PostTask post) {
   on_ready_ = std::move(callback);
+  post_ = std::move(post);
 }
 
 std::string ConfigSecretsStore::PathFor(const std::string& profile_data_dir) {
@@ -47,8 +48,8 @@ Roe<void> ConfigSecretsStore::SetDek(ByteVector dek) {
     }
     dek_ = std::move(dek);
   }
-  if (on_ready_) {
-    on_ready_();
+  if (on_ready_ && post_) {
+    post_(on_ready_); // inside the engine's fan-out: the callback runs after it
   }
   return {};
 }

@@ -766,14 +766,16 @@ Application::Application() {
   operator_keys_ = std::make_unique<OperatorKeyStore>(*secrets_);
   secrets_->RegisterDekConsumer(operator_keys_.get());
   store_.SetConfigSecrets(config_secrets_.get());
-  config_secrets_->SetOnReady([this] {
-    if (!store_.IsInitialized()) {
-      return;
-    }
-    if (auto applied = store_.ApplyConfigSecrets(); !applied) {
-      log().warning << "config secrets not applied: " << applied.error().message;
-    }
-  });
+  config_secrets_->SetOnReady(
+      [this] {
+        if (!store_.IsInitialized()) {
+          return;
+        }
+        if (auto applied = store_.ApplyConfigSecrets(); !applied) {
+          log().warning << "config secrets not applied: " << applied.error().message;
+        }
+      },
+      [](std::function<void()> task) { AppRuntime::PostUI(std::move(task)); }); // the listeners reach the hub
   product_ = std::make_unique<ProductStack>(ProductStack::LanDiscoveryStart::Closed);
   messaging_ = &product_->Hub();
   product_->BindSecrets(*secrets_);
@@ -1599,11 +1601,7 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     if (!secrets_ || !secrets_->IsUnlocked()) {
       return Error("Unlock your profile to share publicly");
     }
-    DataKeyVault* vault = secrets_->Vault();
-    if (vault == nullptr) {
-      return Error("Vault unavailable");
-    }
-    auto dek = vault->Dek();
+    auto dek = secrets_->UnlockedDek();
     if (!dek) {
       return dek.error();
     }
@@ -1627,8 +1625,8 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
       on_done(Error("Messaging is not ready"));
       return;
     }
-    auto* blob = messaging_->MeshMessaging().PeerBlobClient();
-    if (blob == nullptr) {
+    std::shared_ptr<IChatBlobPeerClient> blob = messaging_->MeshMessaging().PeerBlobClient();
+    if (!blob) {
       on_done(Error("Peer blob client is not available"));
       return;
     }
@@ -1638,7 +1636,7 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
       return;
     }
     // The fetch rides the mesh (never parks UI); its answer comes back to UI.
-    FetchCasPublicTipForSettingsAsync(messaging_->Content(), *blob, local->account_id, tip, peer_account_id,
+    FetchCasPublicTipForSettingsAsync(messaging_->Content(), std::move(blob), local->account_id, tip, peer_account_id,
                                       [on_done = std::move(on_done)](Roe<void> fetched) {
                                         AppRuntime::PostUI([on_done, fetched]() { on_done(fetched); });
                                       });
@@ -1811,7 +1809,7 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     return view;
   };
   settings_commands.change_pin = [this](const SecretText& current_pin, const SecretText& new_pin) -> Roe<void> {
-    if (secrets_->Vault() == nullptr) {
+    if (!secrets_->HasVault()) {
       return AppError::Pin(Err::Pin::VaultUnavailable, "Vault unavailable");
     }
     // The engine's ChangePin forgets the PIN grace window on success: the next cold start asks for the new PIN.

@@ -54,14 +54,18 @@ Roe<void> UnpublishCasForSettings(CasStore& content, const std::string& public_c
   return UnpublishCasPublic(content, *id);
 }
 
-void FetchCasPublicTipForSettingsAsync(std::shared_ptr<CasStore> content, IChatBlobPeerClient& blob,
+void FetchCasPublicTipForSettingsAsync(std::shared_ptr<CasStore> content, std::shared_ptr<IChatBlobPeerClient> blob,
                                        const std::string& local_account_id, const std::string& tip,
                                        const std::string& peer_account_id, std::function<void(Roe<void>)> on_done) {
   if (!content) {
     on_done(Error("The content store is not open"));
     return;
   }
-  if (!blob.IsPeerReachable(peer_account_id)) {
+  if (!blob) {
+    on_done(Error("Peer blob client is not available"));
+    return;
+  }
+  if (!blob->IsPeerReachable(peer_account_id)) {
     on_done(Error("Peer is not reachable for CAS tip fetch"));
     return;
   }
@@ -82,8 +86,10 @@ void FetchCasPublicTipForSettingsAsync(std::shared_ptr<CasStore> content, IChatB
   request.peer_identity_value = peer_account_id;
   request.content_hash_hex = BytesToHex(*content_id);
   request.channel = ThreadChannel::E2e;
-  blob.FetchChatBlobAsync(request, [content = std::move(content), content_id = *content_id,
-                                    on_done = std::move(on_done)](Roe<std::vector<uint8_t>> bytes) {
+  IChatBlobPeerClient& client = *blob;
+  // The answer holds the transport until it has run (a detach meanwhile leaves it an empty shell, never freed).
+  client.FetchChatBlobAsync(request, [blob = std::move(blob), content = std::move(content), content_id = *content_id,
+                                      on_done = std::move(on_done)](Roe<std::vector<uint8_t>> bytes) {
     if (!bytes) {
       on_done(bytes.error());
       return;

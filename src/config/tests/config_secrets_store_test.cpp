@@ -4,8 +4,11 @@
 #include "core/crypto/ProfileSecretsEngine.h"
 
 #include <filesystem>
+#include <functional>
 #include <gtest/gtest.h>
 #include <string>
+#include <utility>
+#include <vector>
 #include "config/types/Names.h"
 
 namespace pp::dude::config {
@@ -14,6 +17,21 @@ namespace {
 ByteVector Dek(const uint8_t fill) {
   return ByteVector(kDataEncryptionKeySize, fill);
 }
+
+/** Holds what the store posts until the test runs it (the app's UI queue). */
+struct HeldPosts {
+  std::vector<std::function<void()>> tasks;
+  ConfigSecretsStore::PostTask Poster() {
+    return [this](std::function<void()> task) { tasks.push_back(std::move(task)); };
+  }
+  void RunAll() {
+    auto now = std::move(tasks);
+    tasks.clear();
+    for (auto& task : now) {
+      task();
+    }
+  }
+};
 
 // PB-034: the codec round-trips, binds to the profile id and the DEK, and rejects other schemas.
 TEST(ConfigSecretsStoreTest, SealAndOpenRoundTripBoundToDekAndProfile) {
@@ -54,13 +72,16 @@ protected:
 TEST_F(ConfigSecretsStoreFileTest, StoreLoadAndRemoveUnderTheDek) {
   ConfigSecretsStore store(engine_);
   int ready_calls = 0;
-  store.SetOnReady([&] { ++ready_calls; });
+  HeldPosts posts;
+  store.SetOnReady([&] { ++ready_calls; }, posts.Poster());
   EXPECT_FALSE(store.Ready());
   EXPECT_FALSE(static_cast<bool>(store.Load()));
   EXPECT_FALSE(static_cast<bool>(store.Store(ConfigSecrets{.llm_api_key = "x"})));
 
   auto set = store.SetDek(Dek(7));
   ASSERT_TRUE(static_cast<bool>(set)) << set.error().message;
+  EXPECT_EQ(ready_calls, 0) << "posted, not run inside SetDek";
+  posts.RunAll();
   EXPECT_EQ(ready_calls, 1);
   EXPECT_TRUE(store.Ready());
 
@@ -86,6 +107,34 @@ TEST_F(ConfigSecretsStoreFileTest, StoreLoadAndRemoveUnderTheDek) {
 
   store.ClearDek();
   EXPECT_FALSE(store.Ready());
+}
+
+// The ready callback reaches the hub through the config listeners, and the hub calls the engine. SetDek runs inside the
+// engine's fan-out, where the engine's lock is held and a call back fails (pp-cpp-core v7.17): so the callback is only
+// posted there, and run after the unlock has returned it may call the engine.
+TEST_F(ConfigSecretsStoreFileTest, AKeyArrivingRunsTheCallbackOnlyAfterTheUnlock) {
+  ConfigSecretsStore store(engine_);
+  HeldPosts posts;
+  int ready_calls = 0;
+  bool dek_read = false;
+  store.SetOnReady(
+      [&] {
+        ++ready_calls;
+        dek_read = static_cast<bool>(engine_.UnlockedDek()); // an engine call, as the hub's Apply makes
+      },
+      posts.Poster());
+  engine_.RegisterDekConsumer(&store);
+
+  auto unlocked = engine_.Unlock(SecretText("1234"));
+  ASSERT_TRUE(static_cast<bool>(unlocked)) << unlocked.error().message;
+  EXPECT_TRUE(store.Ready());
+  EXPECT_EQ(ready_calls, 0) << "nothing runs inside the fan-out";
+  ASSERT_EQ(posts.tasks.size(), 1u);
+
+  posts.RunAll();
+  EXPECT_EQ(ready_calls, 1);
+  EXPECT_TRUE(dek_read) << "after the unlock, the engine answers";
+  engine_.UnregisterDekConsumer(&store);
 }
 
 } // namespace
