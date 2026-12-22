@@ -1,5 +1,6 @@
 // A stranger's ring: the callee's chat gets one display-only local "missed call" line (written once per call).
 #include "product/MakeCallFunctionalPorts.h"
+#include "delivery/types/MessageKinds.h"
 #include "product/ProductStack.h"
 #include "product/ProductOwners.h"
 #include "common/runtime/AppRuntime.h"
@@ -62,6 +63,9 @@ TEST_F(MissedCallLineTest, AnUnansweredCallIsOneLocalLineWithAStableIdAndNoUnrea
   EXPECT_EQ(rows[0].id, "call-missed:call:1");
   EXPECT_EQ(rows[0].id, MissedCallLineId("call:1"));
   EXPECT_EQ(rows[0].content_type, ChatContentType::System);
+  // A type pp-cpp-comms does not declare: its chat shows it by its words (MK009), so it must always carry some.
+  EXPECT_FALSE(rows[0].text.empty());
+  EXPECT_TRUE(pp::delivery::InTimeline(rows[0], /*direct_thread=*/true));
   EXPECT_EQ(rows[0].delivery, MessageDelivery::Local);
   EXPECT_FALSE(rows[0].relay_visible) << "never sent";
   EXPECT_EQ(rows[0].timestamp, 1'000);
