@@ -2,7 +2,8 @@
 // it reads must never wait for the mesh's io lock: the pump holds that lock for a whole turn and may post to the UI from
 // it, which needs SDL's watch lock — a deadlock (#816). Its ports are read from their source, as the other wiring tests
 // do: a WithIoLock (or a link-table read, which needs the lock) brought back into them fails here. Since pp-cpp-comms
-// v0.3.1 they read pp-cpp-mesh's operator snapshot, which is read here too.
+// v0.3.1 they read pp-cpp-mesh's operator snapshot, which pp-cpp-mesh checks never waits for the lane
+// (MeshHostMethodsTest).
 #include <gtest/gtest.h>
 
 #include <fstream>
@@ -37,20 +38,6 @@ TEST(StatusbarIoLockWiringTest, TheStatusbarPortsTakeNoIoLock) {
   for (const char* pointer : {"->Reachability()", "->Amp()", "->AmpCircuitServer()", "->AmpMediaRelayServer()",
                               "->AmpCircuitClient()", "->AmpDht()"}) {
     EXPECT_EQ(source.find(pointer), std::string::npos) << "read through the snapshot, not " << pointer;
-  }
-}
-
-TEST(StatusbarIoLockWiringTest, TheOperatorSnapshotTakesNoIoLock) {
-  // What the status bar now reads (MeshHost::OperatorSnapshot) must not wait for the lane either: the link count is
-  // Amp's lock-free CountLinks (pp-cpp-amp v7.7.1), the lane's own counts are posted for next time, not waited for.
-  const std::string source = ReadFile(std::string(PP_CPP_MESH_SOURCE_DIR) + "/src/host/MeshHost.cpp");
-  const size_t start = source.find("MeshOperatorSnapshot MeshHost::OperatorSnapshot() {");
-  ASSERT_NE(start, std::string::npos) << "MeshHost::OperatorSnapshot not found";
-  const std::string body = source.substr(start, source.find("\n}\n", start) - start);
-  EXPECT_NE(body.find("runtime.CountLinks()"), std::string::npos) << "the count Amp keeps without the lock";
-  EXPECT_NE(body.find("runtime.PostToIo("), std::string::npos) << "the lane's counts are asked for, not waited for";
-  for (const char* waits : {"WithIoLock", "RunOnLane", "RunAndWait", ".Links()", "GetLinkSnapshot("}) {
-    EXPECT_EQ(body.find(waits), std::string::npos) << "the snapshot waits for the lane: " << waits;
   }
 }
 

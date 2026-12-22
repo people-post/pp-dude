@@ -15,11 +15,11 @@ include(PpFetchPin)
 pp_pin(pp-cpp-common      TAG v1.14.1)         # both: the runtime, JSON, logging, public addresses
 pp_pin(pp-cpp-crypto      TAG v2.2.0)          # both: sodium, ML-KEM / ML-DSA, BoringSSL (namespace pp::crypto)
 pp_pin(pp-cpp-mesh-types  TAG v2.6.0)          # both: the mesh's vocabulary (pp-cpp-core's cmake/PpCppMeshTypes.cmake)
-pp_pin(pp-cpp-amp         TAG v9.12.1)         # both: the Amp links (cmake/PpCppAmp.cmake)
-pp_pin(pp-cpp-mesh        TAG v14.6.1)         # both: the mesh host, its services, a call's live paths (PpCppMesh)
-pp_pin(pp-cpp-core        TAG v7.15.0)         # both: base, product, people, payment, net (cmake/PpCore.cmake)
-pp_pin(pp-cpp-comms       TAG v0.50.1)         # pp-browser: the comms modules, messaging to calls (cmake/PpCppComms.cmake)
-pp_pin(pp-node            TAG lib-v3.14.0)     # pp-node's library (include/node/, pp::node), pp-node RELEASE.md § Library tags
+pp_pin(pp-cpp-amp         TAG v9.13.0)         # both: the Amp links (cmake/PpCppAmp.cmake)
+pp_pin(pp-cpp-mesh        TAG v14.9.0)         # both: the mesh host, its services, a call's live paths (PpCppMesh)
+pp_pin(pp-cpp-core        TAG v7.17.1)         # both: base, product, people, payment, net (cmake/PpCore.cmake)
+pp_pin(pp-cpp-comms       TAG v0.51.0)         # pp-browser: the comms modules, messaging to calls (cmake/PpCppComms.cmake)
+pp_pin(pp-node            TAG lib-v3.16.4)     # pp-node's library (include/node/, pp::node), pp-node RELEASE.md § Library tags
 pp_pin(pp-cpp-ui          TAG v0.13.0)         # pp-browser (GUI configures): the UI engine
 pp_pin(pp-cpp-sdl         TAG v1.1.3)          # pp-browser (GUI configures): SDL3, SDL3_image (CS022)
 pp_pin(pp-cpp-third-party TAG v1.2.1)          # both: SQLite, zlib, googletest (CS020); GUI configures: qrcodegen

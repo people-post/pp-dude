@@ -3,7 +3,8 @@
 // app's mesh publishes link state; a call's media frames are posted to the lane (LaneFramePoster), and the hub's
 // warm-mark clear is posted. Read from source, as the other wiring tests do: a direct read under the io lock
 // brought back into these paths fails here. A call's legs are pp-cpp-comms' LivePairLegs on pp-cpp-mesh's live paths
-// (LivePaths, CR031 step 8): what the call did on Amp's links itself, the paths do now, so both are read.
+// (LivePaths, CR031 step 8); pp-cpp-mesh checks its own side (the ports' link reads, the live paths' send and counters)
+// in its tests, so only the legs are read here.
 #include <gtest/gtest.h>
 
 #include <fstream>
@@ -34,23 +35,7 @@ std::string Body(const std::string& source, const std::string& signature) {
   return source.substr(start, end == std::string::npos ? std::string::npos : end - start);
 }
 
-/**
- * The body of the member function whose definition starts with `signature` inside a class (up to the closing brace at
- * the signature line's own indent).
- */
-std::string MemberBody(const std::string& source, const std::string& signature) {
-  const size_t start = source.find(signature);
-  if (start == std::string::npos) {
-    return {};
-  }
-  const size_t line = source.rfind('\n', start);
-  const std::string indent = source.substr(line + 1, start - line - 1);
-  const size_t end = source.find("\n" + indent + "}\n", start);
-  return source.substr(start, end == std::string::npos ? std::string::npos : end - start);
-}
-
 const std::string kCallLegs = std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/live/transport/LivePairLegs.cpp";
-const std::string kLivePaths = std::string(PP_CPP_MESH_SOURCE_DIR) + "/src/live/LivePaths.cpp";
 
 /**
  * No read of the links that takes the io lock: only the guest's reads (Amp's AmpGuest, directly or through a port),
@@ -68,24 +53,8 @@ void ExpectOnlyGuestReads(const std::string& body, const std::string& reads, con
 const std::string kBroadcastRpc = std::string(PP_SOURCE_DIR) + "/modules/broadcast/hub/BroadcastRpc.cpp";
 
 TEST(SendPathIoLockWiringTest, EveryTransportsReachabilityReadsTheGuest) {
-  // The comms transports (pp-cpp-comms v0.4, on the node's ports): a key's PeerId picked from the guest's reads.
-  for (const auto& [file, function] : {
-           std::pair<const char*, const char*>{"modules/messaging/attachments/AmpChatBlobTransport.cpp",
-                                               "bool AmpChatBlobTransport::IsPeerReachable("},
-           {"modules/messaging/hub/AmpChatHistoryTransport.cpp", "bool AmpChatHistoryTransport::IsPeerReachable("},
-           {"modules/delivery/AmpDirectChatTransport.cpp", "std::string AmpDirectChatTransport::ReachableKey("},
-       }) {
-    ExpectOnlyGuestReads(Body(ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/" + file), function),
-                         "Pick(port_->Guest()", function);
-  }
-  ExpectOnlyGuestReads(
-      Body(ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/delivery/AmpDirectChatTransport.cpp"),
-           "bool AmpDirectChatTransport::IsPeerConnected("),
-      "port_->Guest()", "AmpDirectChatTransport::IsPeerConnected");
-  ExpectOnlyGuestReads(Body(ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/delivery/PeerPort.cpp"),
-                            "std::string PeerTargets::Pick("),
-                       "guest->GetLinkSnapshot(", "PeerTargets::Pick");
-
+  // The comms transports and PeerTargets::Pick are checked in pp-cpp-comms (transport_source_rules_test), the mesh's
+  // ports in pp-cpp-mesh (MeshPortTest).
   // Broadcast's (this tree, on the same ports): each request checks its port's reach first, a PeerId picked from the
   // port's guest.
   const std::string rpc = ReadFile(kBroadcastRpc);
@@ -97,10 +66,6 @@ TEST(SendPathIoLockWiringTest, EveryTransportsReachabilityReadsTheGuest) {
       Body(ReadFile(std::string(PP_SOURCE_DIR) + "/modules/broadcast/hub/AmpPeerAnnounceTransport.cpp"),
            "bool AmpPeerAnnounceTransport::IsPeerReachable("),
       "PortCanReach(", "AmpPeerAnnounceTransport::IsPeerReachable");
-  const std::string mesh_port = ReadFile(std::string(PP_CPP_MESH_SOURCE_DIR) + "/src/connectivity/MeshPort.cpp");
-  for (const char* read : {"bool MeshPort::IsConnected(", "bool MeshPort::IsReachable("}) {
-    ExpectOnlyGuestReads(Body(mesh_port, read), "Guest()", read);
-  }
 }
 
 TEST(SendPathIoLockWiringTest, TheAppsMeshPublishesItsLinkState) {
@@ -120,11 +85,7 @@ TEST(SendPathIoLockWiringTest, ACallsMediaFramesArePostedToTheLane) {
   EXPECT_NE(legs.find("set->Send("), std::string::npos) << "onto the active path";
   EXPECT_EQ(legs.find("WithIoLock"), std::string::npos) << "a frame never waits for the lane's turn";
   EXPECT_EQ(legs.find("RunOnLane"), std::string::npos) << "nor runs on the lane and waits";
-  // ... and the paths post its write to the lane, at most so many waiting.
-  const std::string paths = MemberBody(ReadFile(kLivePaths), "LivePathRoe Send(const uint64_t id,");
-  ASSERT_FALSE(paths.empty()) << "LivePaths' Send not found";
-  EXPECT_NE(paths.find("frame_poster.Post(runtime,"), std::string::npos) << "posted, at most so many waiting";
-  EXPECT_EQ(paths.find("WithIoLock"), std::string::npos) << "a frame never waits for the lane's turn";
+  // ... and the paths post its write to the lane (pp-cpp-mesh's LivePathsTest).
 }
 
 TEST(SendPathIoLockWiringTest, TheHubTakesNoIoLock) {
@@ -136,11 +97,10 @@ TEST(SendPathIoLockWiringTest, TheHubTakesNoIoLock) {
 
 TEST(SendPathIoLockWiringTest, NobodyDrivesTheLaneByHand) {
   // Pump() from a thread that is not the lane's driver takes the io lock, waits for the turn, then is refused.
-  for (const std::string& file : {kCallLegs, kLivePaths}) {
-    const std::string calls = ReadFile(file);
-    ASSERT_FALSE(calls.empty()) << file;
-    EXPECT_EQ(calls.find(".Pump()"), std::string::npos) << file << ": a post wakes the pump";
-  }
+  // The live paths' calls answer while the lane is held (pp-cpp-mesh's LivePathsTest).
+  const std::string calls = ReadFile(kCallLegs);
+  ASSERT_FALSE(calls.empty()) << kCallLegs;
+  EXPECT_EQ(calls.find(".Pump()"), std::string::npos) << kCallLegs << ": a post wakes the pump";
   const std::string hub =
       ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/messaging/hub/ConversationsHub.cpp");
   EXPECT_EQ(hub.find("AmpDht()->Tick()"), std::string::npos) << "the DHT ticks on the lane (MeshHost's io tick)";
@@ -148,16 +108,11 @@ TEST(SendPathIoLockWiringTest, NobodyDrivesTheLaneByHand) {
 
 TEST(SendPathIoLockWiringTest, ACallsCountersReadThePublishedStats) {
   // Read after every task of the calls owner (CallStack's after-task hook): never under the io lock. The call asks its
-  // path set, which reads the stats the lane published for the active path's link.
+  // path set, which reads the stats the lane published for the active path's link (pp-cpp-mesh's LivePathsTest).
   const std::string legs = Body(ReadFile(kCallLegs), "LiveLinkCounters LivePairLegs::ActiveLinkCounters() const {");
   ASSERT_FALSE(legs.empty()) << "LivePairLegs::ActiveLinkCounters not found";
   EXPECT_NE(legs.find("set->Counters()"), std::string::npos);
   EXPECT_EQ(legs.find("WithIoLock"), std::string::npos);
-  const std::string paths = MemberBody(ReadFile(kLivePaths), "LivePathCounters Counters(const uint64_t id) const {");
-  ASSERT_FALSE(paths.empty()) << "LivePaths' Counters not found";
-  EXPECT_NE(paths.find("runtime.PublishedConnectionStats("), std::string::npos);
-  EXPECT_EQ(paths.find("LinkConnectionStats("), std::string::npos) << "the live read takes the io lock";
-  EXPECT_EQ(paths.find("WithIoLock"), std::string::npos);
 }
 
 TEST(SendPathIoLockWiringTest, AContactsRegistrationReadsThePublishedAddress) {

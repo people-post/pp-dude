@@ -21,8 +21,13 @@ public:
   explicit ConfigSecretsStore(const ProfileSecretsEngine& engine);
   ~ConfigSecretsStore() override;
 
-  /** Runs right after the DEK arrives (SessionStore::ApplyConfigSecrets hangs here). */
-  void SetOnReady(std::function<void()> callback);
+  using PostTask = std::function<void(std::function<void()>)>;
+
+  /**
+   * `callback` runs once the DEK has arrived (SessionStore::ApplyConfigSecrets hangs here), handed to `post`: never
+   * inside SetDek, where the engine's lock is held and a call back into the engine fails (pp-cpp-core v7.17).
+   */
+  void SetOnReady(std::function<void()> callback, PostTask post);
 
   Roe<void> SetDek(ByteVector dek) override;
   void ClearDek() override;
@@ -39,6 +44,7 @@ public:
 private:
   const ProfileSecretsEngine& engine_;
   std::function<void()> on_ready_;
+  PostTask post_;
   mutable std::mutex mutex_;
   ByteVector dek_;
 };
