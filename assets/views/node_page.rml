@@ -16,8 +16,10 @@
         <div class="stack" data-if="node_page.role == 'owner'">
           <p class="text group-head" data-if="node_page.status.size > 0">{{i18n:nodes.page.status}}</p>
           <div class="group-card" data-if="node_page.status.size > 0">
-            <div data-for="line : node_page.status" class="group-row group-row--static">
-              <span class="group-row-body"><span class="group-row-label"><span class="group-row-sub">{{line}}</span></span></span>
+            <div data-for="status_line : node_page.status" class="group-row group-row--static">
+              <span class="group-row-body"><span class="group-row-label" data-alias-tone_line="status_line">
+{{include:node_tone_line}}
+              </span></span>
             </div>
           </div>
           <p class="text group-head">{{i18n:nodes.page.people}}</p>

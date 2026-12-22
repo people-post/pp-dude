@@ -74,6 +74,27 @@ view::PayRequestView PayRequestFor(const NodeRelayPayment& payment, const std::s
 /** The Pay page when the node could not be asked: why, in words, and nothing to pay. */
 view::PayRequestView PayRequestRefused(const Error& error);
 
+/**
+ * What our node says of itself to its owner (ND003), read when its page opens: its status and who it holds. Each part
+ * is absent until read; `error` is why the status could not be read, `members_error` why its members could not.
+ */
+struct NodeOwnerFacts {
+  std::optional<RelayOwnerStatus> status;
+  std::optional<Error> error;
+  /** Every registration the node holds (RelayOwnerMember: standing, until when, payment), the owner's included. */
+  std::optional<std::vector<RelayOwnerMember>> members;
+  std::optional<Error> members_error;
+  /** A member's name as this device shows it, by Account ID; absent: their Account ID short. */
+  std::map<std::string, std::string> names;
+};
+
+/**
+ * Our node's Status block: version and whether an update is due, how long it has been up, how it is reached and why
+ * not, when it stops, what it holds, its storage, each in its tone (what needs the owner stands out), and why its
+ * members could not be read. One line, "update your node" or why not, when it could not be read.
+ */
+std::vector<view::NodeStatusLine> NodeStatusLines(const NodeOwnerFacts& owner);
+
 /** What a node page needs beyond the list. */
 struct NodePageFacts {
   /** A friend's node's last payment status. */
@@ -82,6 +103,8 @@ struct NodePageFacts {
   const RelayOffersAnswer* offers = nullptr;
   /** The engine gives our node's link (Share node link); a build without it hides Share. */
   bool can_share_link = false;
+  /** Our node's status and members, once read (ND003). */
+  const NodeOwnerFacts* owner = nullptr;
 };
 
 /**

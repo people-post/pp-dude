@@ -114,6 +114,24 @@ TEST_P(CallStoreContractTest, ARemovedGuestIsKeptAndAFreshInviteStartsANewStay) 
   EXPECT_EQ(sessions_->FindParticipant("call:a", "account:bob").value()->joined_at, std::optional<int64_t>(300));
 }
 
+// MC007: a guest's removal count only rises; a later write with less, or none, keeps it.
+TEST_P(CallStoreContractTest, AGuestsRemovalCountOnlyRises) {
+  CallParticipant bob = Participant(CallParticipantState::Removed, std::nullopt);
+  bob.removal_n = 3;
+  ASSERT_TRUE(sessions_->UpsertParticipant(bob));
+  EXPECT_EQ(sessions_->FindParticipant("call:a", "account:bob").value()->removal_n, 3);
+  bob.state = CallParticipantState::Invited;
+  bob.removal_n = 0;
+  ASSERT_TRUE(sessions_->UpsertParticipant(bob));
+  EXPECT_EQ(sessions_->FindParticipant("call:a", "account:bob").value()->removal_n, 3) << "a write without it";
+  bob.removal_n = 4;
+  ASSERT_TRUE(sessions_->UpsertParticipant(bob));
+  EXPECT_EQ(sessions_->FindParticipant("call:a", "account:bob").value()->removal_n, 4) << "let back in";
+  bob.removal_n = 2;
+  ASSERT_TRUE(sessions_->UpsertParticipant(bob));
+  EXPECT_EQ(sessions_->FindParticipant("call:a", "account:bob").value()->removal_n, 4) << "an older count";
+}
+
 // A member's hold and paused camera are kept like mute and camera, and an update clears them again.
 TEST_P(CallStoreContractTest, AMembersHoldAndPausedCameraAreKeptAndCleared) {
   CallParticipant bob = Participant(CallParticipantState::Joined, 100);

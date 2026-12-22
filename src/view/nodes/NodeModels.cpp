@@ -53,6 +53,11 @@ void NodePageModel::Run(F&& action) {
 }
 
 void NodePageModel::Bind(ui::DataModelConstructor& ctor) {
+  if (auto line = ctor.RegisterStruct<NodeStatusLine>()) {
+    line.RegisterMember("line", &NodeStatusLine::line);
+    line.RegisterMember("tone", &NodeStatusLine::tone);
+  }
+  ctor.RegisterArray<std::vector<NodeStatusLine>>();
   if (auto page = ctor.RegisterStruct<NodePageShown>()) {
     page.RegisterMember("role", &NodePageShown::role);
     page.RegisterMember("head", &NodePageShown::head);

@@ -1,7 +1,9 @@
 #include "present/nodes/NodeFill.h"
 
+#include "present/RelayWords.h"
 #include "present/settings/MyRelays.h"
 #include "i18n/LocalizationService.h"
+#include "core/net/RelayAudience.h"
 #include "core/people/AvatarGlyph.h"
 
 #include <algorithm>
@@ -48,6 +50,120 @@ std::pair<std::string, StatusTone> StateOf(const NodeRelayFacts& facts) {
     return {state.text, StatusTone::Attention};
   }
   return {facts.reach == NodeRelayFacts::Reach::Ok ? Tr("nodes.line.answering") : state.text, StatusTone::Ok};
+}
+
+/** "3 days", "1 hour", "12 minutes": how long, in its largest whole unit. */
+std::string DurationText(const int64_t ms) {
+  constexpr int64_t kMinute = 60'000;
+  constexpr int64_t kHour = 60 * kMinute;
+  constexpr int64_t kDay = 24 * kHour;
+  const auto worded = [](const int64_t count, const char* one, const char* many) {
+    return count == 1 ? Tr(one) : Tr(many, {{"count", std::to_string(count)}});
+  };
+  if (ms >= kDay) {
+    return worded(ms / kDay, "nodes.status.days.one", "nodes.status.days");
+  }
+  if (ms >= kHour) {
+    return worded(ms / kHour, "nodes.status.hours.one", "nodes.status.hours");
+  }
+  return worded(std::max<int64_t>(ms / kMinute, 1), "nodes.status.minutes.one", "nodes.status.minutes");
+}
+
+/** Why a node is not reached from outside, in words; "" when it did not say. */
+std::string ReachReasonText(const std::optional<RelayReachReason> reason) {
+  static const std::map<RelayReachReason, const char*> kReasons = {
+      {RelayReachReason::kNoRouterProtocol, "nodes.status.reason.no_router_protocol"},
+      {RelayReachReason::kMappingRefused, "nodes.status.reason.mapping_refused"},
+      {RelayReachReason::kDoubleNat, "nodes.status.reason.double_nat"},
+      {RelayReachReason::kCarrierNat, "nodes.status.reason.carrier_nat"},
+      {RelayReachReason::kNoPublicNode, "nodes.status.reason.no_public_node"},
+      {RelayReachReason::kProbeUnanswered, "nodes.status.reason.probe_unanswered"},
+      {RelayReachReason::kForwardUnverified, "nodes.status.reason.forward_unverified"},
+      {RelayReachReason::kNoInboundSeen, "nodes.status.reason.no_inbound_seen"},
+      {RelayReachReason::kBlocked, "nodes.status.reason.blocked"},
+      {RelayReachReason::kOutboundOnly, "nodes.status.reason.outbound_only"},
+  };
+  const auto found = reason ? kReasons.find(*reason) : kReasons.end();
+  return found == kReasons.end() ? std::string() : Tr(found->second);
+}
+
+/** How the node is reached from outside; "" when it does not know. */
+std::string ReachText(const RelayOwnerReach& reach) {
+  switch (reach.answer) {
+    case RelayReachAnswer::kDirect:
+      return Tr("nodes.status.reach.direct");
+    case RelayReachAnswer::kPublicNode:
+      return Tr("nodes.status.reach.public_node");
+    case RelayReachAnswer::kChecking:
+      return Tr("nodes.status.reach.checking");
+    case RelayReachAnswer::kNotReachable: {
+      const std::string why = ReachReasonText(reach.reason);
+      return why.empty() ? Tr("nodes.status.reach.not_reachable")
+                         : Tr("nodes.status.reach.not_reachable_why", {{"why", why}});
+    }
+    case RelayReachAnswer::kNotKnown:
+      break;
+  }
+  return {};
+}
+
+/** How the node is reached, as a tone: reached is well, still checking is pending, not reached needs the owner. */
+StatusTone ReachTone(const RelayReachAnswer answer) {
+  switch (answer) {
+    case RelayReachAnswer::kDirect:
+    case RelayReachAnswer::kPublicNode:
+      return StatusTone::Ok;
+    case RelayReachAnswer::kChecking:
+      return StatusTone::Pending;
+    case RelayReachAnswer::kNotReachable:
+      return StatusTone::Attention;
+    case RelayReachAnswer::kNotKnown:
+      break;
+  }
+  return StatusTone::Quiet;
+}
+
+/** The status could not be read: an older node is to be updated; else why, in words. */
+std::string StatusRefusedText(const Error& error) {
+  if (IsRelayUpgradeRequired(error)) {
+    return Tr("nodes.status.update_node");
+  }
+  if (IsOwnerOnly(error)) {
+    return Tr("nodes.status.not_owner");
+  }
+  return Tr("nodes.status.not_read", {{"why", NodeRelayFailureText(error)}});
+}
+
+/**
+ * A member's line on our node's page at `now_ms`. On a priced node (a payment that is not free) it says what they paid:
+ * paid until a day still ahead, a payment on its way, paid time that ended, or nothing paid yet; otherwise until when
+ * the registration runs, or that it ended. A revoked member: access removed.
+ */
+std::pair<std::string, StatusTone> MemberLine(const RelayOwnerMember& member, const int64_t now_ms) {
+  if (member.standing == RelayMemberStanding::kRevoked) {
+    return {Tr("nodes.person.removed"), StatusTone::Quiet};
+  }
+  if (member.payment && member.payment->state != RelayPayState::kFree) {
+    const RelayPayQuote& pay = *member.payment;
+    if (pay.paid_until > now_ms) {
+      return {Tr("nodes.person.paid_until", {{"date", NodeRelayDay(pay.paid_until)}}), StatusTone::Ok};
+    }
+    if (pay.state == RelayPayState::kPending) {
+      return {Tr("nodes.person.pay_pending"), StatusTone::Pending};
+    }
+    if (pay.paid_until > 0) {
+      return {Tr("nodes.person.paid_ended", {{"date", NodeRelayDay(pay.paid_until)}}), StatusTone::Attention};
+    }
+    return {Tr("nodes.person.not_paid"), StatusTone::Pending};
+  }
+  if (!member.expires_at) {
+    return {Tr("nodes.person.joined"), StatusTone::Ok};
+  }
+  const std::string day = NodeRelayDay(*member.expires_at);
+  if (*member.expires_at > now_ms) {
+    return {Tr("nodes.person.registered_until", {{"date", day}}), StatusTone::Ok};
+  }
+  return {Tr("nodes.person.registered_ended", {{"date", day}}), StatusTone::Attention};
 }
 
 bool AsksAPrice(const NodeRelayPayment& payment) {
@@ -254,6 +370,68 @@ view::PayRequestView PayRequestRefused(const Error& error) {
   return view::PayRequestView{.state = RelayPaymentFailureText(error).c_str(), .tone = StatusTone::Problem};
 }
 
+std::vector<view::NodeStatusLine> NodeStatusLines(const NodeOwnerFacts& owner) {
+  std::vector<view::NodeStatusLine> lines;
+  const auto add = [&lines](const std::string& line, const StatusTone tone) {
+    lines.push_back(view::NodeStatusLine{.line = line.c_str(), .tone = tone});
+  };
+  if (!owner.status) {
+    if (owner.error) {
+      // An older node is the owner's to update; any other refusal is a fault.
+      add(StatusRefusedText(*owner.error),
+          IsRelayUpgradeRequired(*owner.error) ? StatusTone::Attention : StatusTone::Problem);
+    }
+    return lines;
+  }
+  const RelayOwnerStatus& status = *owner.status;
+  const bool update_due = status.update_due.value_or(false);
+  if (status.version) {
+    add(update_due ? Tr("nodes.status.version_update_due", {{"version", *status.version}})
+                   : Tr("nodes.status.version", {{"version", *status.version}}),
+        update_due ? StatusTone::Attention : StatusTone::Ok);
+  } else if (update_due) {
+    add(Tr("nodes.status.update_due"), StatusTone::Attention);
+  }
+  if (status.started_at && status.checked_at >= *status.started_at) {
+    add(Tr("nodes.status.up_for", {{"duration", DurationText(status.checked_at - *status.started_at)}}),
+        StatusTone::Quiet);
+  }
+  if (status.reach) {
+    if (const std::string reach = ReachText(*status.reach); !reach.empty()) {
+      add(reach, ReachTone(status.reach->answer));
+    }
+  }
+  if (status.ends_at) {
+    add(Tr("nodes.status.ends_on", {{"date", NodeRelayDay(*status.ends_at)}}), StatusTone::Pending);
+  }
+  if (status.in_use && status.in_use->accounts) {
+    const uint64_t accounts = *status.in_use->accounts;
+    add(accounts == 1 ? Tr("nodes.status.accounts.one")
+                      : Tr("nodes.status.accounts", {{"count", std::to_string(accounts)}}),
+        StatusTone::Quiet);
+  }
+  if (status.store && status.store->on.value_or(true) && status.store->bytes) {
+    const RelayOwnerStore& store = *status.store;
+    std::string line = store.budget_bytes ? Tr("nodes.status.store_of", {{"used", ByteSizeText(*store.bytes)},
+                                                                         {"budget", ByteSizeText(*store.budget_bytes)}})
+                                          : Tr("nodes.status.store", {{"used", ByteSizeText(*store.bytes)}});
+    StatusTone tone = StatusTone::Ok;
+    if (store.full.value_or(false)) {
+      line = Tr("nodes.status.store_full", {{"store", line}});
+      tone = StatusTone::Problem;
+    } else if (store.budget_bytes && *store.budget_bytes > 0 &&
+               *store.bytes >= *store.budget_bytes - *store.budget_bytes / 10) {
+      tone = StatusTone::Attention; // 90% of what it may hold
+    }
+    add(line, tone);
+  }
+  if (owner.members_error) {
+    add(Tr("nodes.status.members_not_read", {{"why", NodeRelayFailureText(*owner.members_error)}}),
+        StatusTone::Problem);
+  }
+  return lines;
+}
+
 std::optional<view::NodePageShown> NodePageFor(const NodesFacts& facts, const std::string& key,
                                                const NodePageFacts& page, const int64_t now_ms) {
   const NodeRelayFacts* relay = RelayByKey(facts, key);
@@ -286,8 +464,46 @@ std::optional<view::NodePageShown> NodePageFor(const NodesFacts& facts, const st
   shown.head = NodeRowFor(*relay, OursCount(facts), relay->ours ? nullptr : page.last_pay, now_ms);
   if (relay->ours) {
     shown.role = view::NodeRole::Owner;
+    const NodeOwnerFacts* owner = page.owner;
+    const auto member_of = [owner](const std::string& account_id) -> const RelayOwnerMember* {
+      if (!owner || !owner->members) {
+        return nullptr;
+      }
+      const auto found = std::find_if(owner->members->begin(), owner->members->end(),
+                                      [&account_id](const RelayOwnerMember& m) { return m.account_id == account_id; });
+      return found == owner->members->end() ? nullptr : &*found;
+    };
     for (const NodeRelayInviteeFacts& invitee : relay->invitees) {
-      shown.people.push_back(InviteePersonFor(invitee, facts.editable));
+      view::NodePerson person = InviteePersonFor(invitee, facts.editable);
+      if (const RelayOwnerMember* member = member_of(invitee.account_id)) {
+        const auto [line, tone] = MemberLine(*member, now_ms);
+        person.line = line.c_str();
+        person.tone = tone;
+      }
+      shown.people.push_back(std::move(person));
+    }
+    // Who joined by the node's link, not an invite (Share node link): shown too; Remove access revokes invites only.
+    if (owner && owner->members) {
+      for (const RelayOwnerMember& member : *owner->members) {
+        const bool invited =
+            std::any_of(relay->invitees.begin(), relay->invitees.end(),
+                        [&member](const NodeRelayInviteeFacts& i) { return i.account_id == member.account_id; });
+        if (invited || member.standing != RelayMemberStanding::kMember) {
+          continue;
+        }
+        const auto name = owner->names.find(member.account_id);
+        const std::string known = name == owner->names.end() ? std::string() : name->second;
+        const auto [line, tone] = MemberLine(member, now_ms);
+        shown.people.push_back(view::NodePerson{.account = member.account_id,
+                                                .name = Who(known, member.account_id).c_str(),
+                                                .line = line.c_str(),
+                                                .tone = tone,
+                                                .face = PersonFace(known, member.account_id, false),
+                                                .can_message = true});
+      }
+    }
+    if (owner) {
+      shown.status = NodeStatusLines(*owner);
     }
     shown.can_invite = facts.editable;
     shown.can_price = facts.editable;

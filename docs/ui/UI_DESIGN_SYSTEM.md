@@ -342,7 +342,9 @@ owner's price, Pay, the end date and Share are pages pushed in turn (`node_page`
   page, the add page's result and the price page.
 - **Tones.** `StatusTone` is one RCSS family, `tone-ok|pending|attention|problem|quiet` (green, accent, orange, red,
   grey: `success`, `accent`, `warning`, `danger`, `gray` tokens): the words, a row's `node-dot`, a `node-chip`'s fill.
-- **A node page.** Ours: status lines (once the node's status call exists), People (each with **Message** /
+- **A node page.** Ours: Status (ND003: version, uptime, reach, end date, accounts, storage; each line a
+  `NodeStatusLine` drawn like a row's state line, its dot in its tone: an update due or no reach in attention, full
+  storage in problem), People (each with **Message** /
   **Remove access**), **Invite a contact…**, the terms with **Change the price…**, **Share node link**, **Remove this
   node**. A friend's: its owner, **You** (where we stand, **Join** / **Not now** while invited, **Pay…**), the terms,
   **Leave this node**. A linked device shows the same and changes nothing but keeps **Pay…** and **Message** (ND005; the

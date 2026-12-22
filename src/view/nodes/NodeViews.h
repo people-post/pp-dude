@@ -103,6 +103,12 @@ struct NodesShown {
   ui::String note;
 };
 
+/** One line of a node's Status block (ND003), in its tone: drawn like a row's state line (dot, then words). */
+struct NodeStatusLine {
+  ui::String line;
+  StatusTone tone = StatusTone::Quiet;
+};
+
 /** Whose node page this is. */
 enum class NodeRole { Owner, Friend };
 
@@ -115,8 +121,8 @@ struct NodePageShown {
   bool read_only = false;
 
   // Owner.
-  /** The Status block's lines; empty until the node's status call (ND003): not drawn. */
-  std::vector<ui::String> status;
+  /** The Status block's lines (ND003), each in its tone; none (an unread status): not drawn. */
+  std::vector<NodeStatusLine> status;
   std::vector<NodePerson> people;
   bool can_invite = false;
   bool can_price = false;

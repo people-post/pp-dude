@@ -358,6 +358,32 @@ TEST_F(SqliteMigrationsTest, NothingIsOpenedOrResetBeforeUnlock) {
   CloseStore();
 }
 
+// profile.db 9 → 10 adds `call_participants.removal_n` (MC007): a version-9 file keeps its call rows, each with 0.
+TEST_F(SqliteMigrationsTest, AVersion9ProfileDbKeepsItsCallRowsAndGainsTheirRemovalCount) {
+  WriteProfileWithAChat();
+  sqlite3* db = Db(ProfileDb());
+  Exec(db,
+       "INSERT INTO call_participants (call_id, identity, state) VALUES ('call:kept', 'account:bob', 'removed');"
+       "ALTER TABLE call_participants DROP COLUMN removal_n; PRAGMA user_version = 9;"); // version 9's shape
+  EXPECT_FALSE(*SqliteColumnExists(db, "call_participants", "removal_n"));
+  CloseDb();
+
+  OpenStore();
+  CloseStore();
+  EXPECT_EQ(Version(ProfileDb()), kSqliteThreadProfileUserVersion);
+  db = Db(ProfileDb());
+  EXPECT_TRUE(*SqliteColumnExists(db, "call_participants", "removal_n"));
+  sqlite3_stmt* stmt = nullptr;
+  ASSERT_EQ(sqlite3_prepare_v2(db, "SELECT state, removal_n FROM call_participants WHERE call_id = 'call:kept';", -1,
+                               &stmt, nullptr),
+            SQLITE_OK);
+  ASSERT_EQ(sqlite3_step(stmt), SQLITE_ROW) << "the row is kept";
+  EXPECT_STREQ(reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0)), "removed");
+  EXPECT_EQ(sqlite3_column_int64(stmt, 1), 0) << "comms counts a removed row stored with 0 as one removal";
+  sqlite3_finalize(stmt);
+  CloseDb();
+}
+
 // Release 1 is every store's start (RC017): the floors are its schemas, profile.db 9 and thread.db 4, and no step
 // from before it is kept. A later change adds a step above the floor; only a milestone moves the floor.
 TEST_F(SqliteMigrationsTest, TheFloorsAreRelease1sSchemas) {

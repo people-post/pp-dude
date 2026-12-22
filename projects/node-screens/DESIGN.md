@@ -179,7 +179,7 @@ sits over any tab, and Back returns to where the person was (NV rules). Only the
 **`NodePageModel`.** One view, `node_page.rml`. The head (`NodeRow`) and the terms (`NodeTerms`) are shared; the
 sections are gated by `role` (`Owner` or `Friend`).
 - **Owner:**
-  - `std::vector<ui::String> status`: the Status block, empty until ND003, so it isn't drawn;
+  - `std::vector<ui::String> status`: the Status block (ND003), empty until read, so it isn't drawn;
   - `std::vector<NodePerson> people`;
   - `can_invite`, `can_price`, `can_share`, `can_end`, `can_remove`;
   - `read_only` on a linked device, where it shows and changes nothing.

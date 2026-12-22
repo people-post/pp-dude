@@ -6,6 +6,7 @@
 
 #include "i18n/LocalizationService.h"
 #include "common/runtime/AppRuntime.h"
+#include "core/error/AppError.h"
 
 #include <gtest/gtest.h>
 
@@ -17,6 +18,7 @@ namespace {
 using namespace pp::dude::present;
 using pp::dude::view::NodeAddStage;
 using pp::dude::view::NodeRole;
+using pp::dude::view::StatusTone;
 
 constexpr int64_t kMarch1st2027 = 1803859200000; // 2027-03-01T00:00:00Z
 constexpr int64_t kDay = 24LL * 60 * 60 * 1000;
@@ -588,4 +590,57 @@ TEST_F(NodesControllerTest, ShareShowsOurNodesLinkAndItsCodeAndCopiesIt) {
   nodes_page.Open(IdOf(0x22).ToString());
   Settle();
   EXPECT_FALSE(page.can_share) << "Ann's node: hers to share";
+}
+
+// ND003: our node's page reads its status and members each time it opens; a friend's node is never asked.
+TEST_F(NodesControllerTest, OurNodesPageReadsItsStatusEachTimeItOpens) {
+  std::vector<std::string> owner_reads;
+  commands.owner_read = [&](const std::string& key) {
+    std::lock_guard lock(mutex);
+    owner_reads.push_back(key);
+    RelayOwnerStatus status;
+    status.checked_at = kNow;
+    status.version = "11.4.0";
+    return NodeOwnerFacts{.status = status,
+                          .members = std::vector<RelayOwnerMember>{{.account_id = "account:dave",
+                                                                    .standing = RelayMemberStanding::kMember}},
+                          .names = {{"account:dave", "Dave"}}};
+  };
+  NodesController& nodes_page = Make();
+  nodes_page.Refresh();
+  Settle();
+  const std::string ours = IdOf(0x21).ToString();
+  nodes_page.Open(ours);
+  Settle();
+  EXPECT_EQ(owner_reads, std::vector<std::string>{ours});
+  ASSERT_EQ(page.status.size(), 1u);
+  EXPECT_EQ(std::string(page.status[0].line.c_str()), "Version 11.4.0");
+  EXPECT_TRUE(std::any_of(page.people.begin(), page.people.end(), [](const auto& person) {
+    return std::string(person.name.c_str()) == "Dave";
+  })) << "who joined by the link shows among the people";
+
+  nodes_page.Open(IdOf(0x22).ToString());
+  Settle();
+  EXPECT_EQ(owner_reads.size(), 1u) << "Ann's node: not ours to ask";
+  EXPECT_TRUE(page.status.empty());
+
+  nodes_page.Open(ours);
+  Settle();
+  EXPECT_EQ(owner_reads.size(), 2u) << "pull-only: read again on each open";
+}
+
+// An older node answers relay_upgrade_required: the Status block asks the owner to update it (ND003, CS026).
+TEST_F(NodesControllerTest, AnOlderNodesPageAsksToUpdateIt) {
+  commands.owner_read = [](const std::string&) {
+    return NodeOwnerFacts{.error = AppError::Auth(Err::Auth::RelayUpgradeRequired, "relay_upgrade_required")};
+  };
+  NodesController& nodes_page = Make();
+  nodes_page.Refresh();
+  Settle();
+  nodes_page.Open(IdOf(0x21).ToString());
+  Settle();
+  ASSERT_EQ(page.status.size(), 1u);
+  EXPECT_EQ(std::string(page.status[0].line.c_str()), "Update your node to see its status.");
+  EXPECT_EQ(page.status[0].tone, StatusTone::Attention) << "the owner's to do";
+  EXPECT_EQ(page.people.size(), Ours(0x21).invitees.size()) << "the people as the app knows them";
 }
