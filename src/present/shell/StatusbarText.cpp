@@ -344,7 +344,7 @@ StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(const StatusbarFacts& fac
                                        facts.upnp_mapped, facts.help_network_enabled, facts.load, facts.traffic);
 }
 
-StatusbarPorts MakeStatusbarPorts(MessagingShellPorts ports) {
+StatusbarPorts MakeStatusbarPorts(net_binding::MessagingShellPorts ports) {
   StatusbarPorts out;
   if (ports.statusbar_cluster) {
     out.cluster = [read = ports.statusbar_cluster]() { return BuildStatusbarClusterSnapshot(read()); };

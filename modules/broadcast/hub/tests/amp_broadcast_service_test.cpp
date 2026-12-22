@@ -208,7 +208,7 @@ TEST_F(AmpBroadcastTransportTest, ARequestOpensAsClassControlAndTheServerTakesIt
       broadcast_test::AmpPort(*harness_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy());
   ASSERT_NE(probe, nullptr);
   auto opened = broadcast_test::DriveUntilAnswered<pp::amp::PortChannel>(*harness_, [&](auto done) {
-    probe->Open(A(), pp::delivery::PeerReach::Full, std::chrono::milliseconds(4000), {},
+    probe->Open(A(), pp::peer_rpc::PeerReach::Full, std::chrono::milliseconds(4000), {},
                 [done](mesh::MeshPortOpenRoe r) {
                   if (r) {
                     done(std::move(r.value().channel));

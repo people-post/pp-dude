@@ -34,7 +34,7 @@ Roe<void> Unavailable() {
 } // namespace
 
 BroadcastParticipant::BroadcastParticipant(ProductMesh& mesh, ProductStack& session)
-    : mesh_(mesh), session_(session), ports_(pp::delivery::MeshPeerPorts(mesh.Connectivity())) {}
+    : mesh_(mesh), session_(session), ports_(pp::peer_rpc::MeshPeerPorts(mesh.Connectivity())) {}
 
 BroadcastParticipant::~BroadcastParticipant() {
   Reset();

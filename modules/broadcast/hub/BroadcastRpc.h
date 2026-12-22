@@ -38,7 +38,7 @@ pp::amp::ChannelPolicy BroadcastRpcInboundPolicy();
  * dials, punches or takes a relay circuit). The guest's link-state reads, which answer as the io lane last published
  * (ProductMesh turns publishing on), never waiting for its turn (#816). False for a null port.
  */
-bool PortCanReach(const std::shared_ptr<pp::delivery::PeerPort>& port, const std::string& peer_id);
+bool PortCanReach(const std::shared_ptr<pp::peer_rpc::PeerPort>& port, const std::string& peer_id);
 
 /** What a round trip says when it fails, each with the user's text. */
 struct PortRoundTripErrors {
@@ -54,7 +54,7 @@ struct PortRoundTripErrors {
  * the peer answers with, or `errors`' text for why there is none; `done` once, within `timeout`: on the io lane (or at
  * once on the caller for a request that never left: no port, a peer the port cannot reach).
  */
-void PortRoundTrip(const std::shared_ptr<pp::delivery::PeerPort>& port, const std::string& peer_id,
+void PortRoundTrip(const std::shared_ptr<pp::peer_rpc::PeerPort>& port, const std::string& peer_id,
                    std::vector<uint8_t> request, std::chrono::milliseconds timeout, const PortRoundTripErrors& errors,
                    std::function<void(Roe<std::vector<uint8_t>>)> done);
 
@@ -68,7 +68,7 @@ using BroadcastRpcAnswer =
  * what `answer` returns sent back; the channel closes after the reply (or with none). Attach a port to serve it; a
  * rewire detaches a mesh port: Attach the new wiring's.
  */
-std::unique_ptr<pp::delivery::PeerRpcServer> BroadcastRpcServer(BroadcastRpcAnswer answer,
-                                                                pp::delivery::PeerRpcServer::WorkerPost post_worker);
+std::unique_ptr<pp::peer_rpc::PeerRpcServer> BroadcastRpcServer(BroadcastRpcAnswer answer,
+                                                                pp::peer_rpc::PeerRpcServer::WorkerPost post_worker);
 
 } // namespace pp::broadcast

@@ -1008,12 +1008,12 @@ int RunAnswerer(const std::string& listen_ma, const std::string& call_id, const 
   auto circuit = std::make_unique<pp::mesh::CircuitClientCoordinator>((*peer)->Runtime());
   circuit->Start();
 
-  std::unique_ptr<pp::delivery::PeerPorts> chat_ports;
+  std::unique_ptr<pp::peer_rpc::PeerPorts> chat_ports;
   std::unique_ptr<pbr::AmpDirectChatTransport> chat;
   std::atomic<int> chat_received{0};
   if (with_chat) {
     // No mesh here: Amp's port of the chat protocol (comms' AmpPeerPorts), driven by this thread's pumps.
-    chat_ports = pp::delivery::AmpPeerPorts((*peer)->Runtime());
+    chat_ports = pp::peer_rpc::AmpPeerPorts((*peer)->Runtime());
     chat = std::make_unique<pbr::AmpDirectChatTransport>(
         chat_ports->Port(pbr::kRpcChatProtocolId, pbr::AmpDirectChatTransport::OpenPolicy()));
     chat->Start();
@@ -1142,11 +1142,11 @@ int RunOfferer(const std::string& peer_ma, const std::string& call_id, int cycle
   media->Start();
 
   auto pump = [p = offerer->get()]() { p->Pump(); };
-  std::unique_ptr<pp::delivery::PeerPorts> chat_ports;
+  std::unique_ptr<pp::peer_rpc::PeerPorts> chat_ports;
   std::unique_ptr<pbr::AmpDirectChatTransport> chat;
   if (with_chat) {
     // No mesh here: Amp's port of the chat protocol (comms' AmpPeerPorts), driven by this thread's pumps.
-    chat_ports = pp::delivery::AmpPeerPorts((*offerer)->Runtime());
+    chat_ports = pp::peer_rpc::AmpPeerPorts((*offerer)->Runtime());
     chat = std::make_unique<pbr::AmpDirectChatTransport>(
         chat_ports->Port(pbr::kRpcChatProtocolId, pbr::AmpDirectChatTransport::OpenPolicy()));
     chat->Start();

@@ -197,8 +197,8 @@ private:
   std::unique_ptr<NetworkMonitor> network_monitor_;
   std::unique_ptr<CallUiBackend> ui_;
   /** The node's ports on the connectivity (made new at each wiring); chat_ holds the one it opens on. */
-  std::unique_ptr<pp::delivery::PeerPorts> peer_ports_;
-  std::unique_ptr<AmpDirectChatTransport> chat_;
+  std::unique_ptr<pp::peer_rpc::PeerPorts> peer_ports_;
+  std::unique_ptr<pp::net_binding::AmpDirectChatTransport> chat_;
   std::unique_ptr<MediaDeviceArbiter> broadcast_devices_;
   std::unique_ptr<AmpBroadcastTransport> broadcast_server_;
   std::unique_ptr<BroadcastHub> broadcast_;
