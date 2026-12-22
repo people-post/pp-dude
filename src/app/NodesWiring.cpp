@@ -12,6 +12,7 @@
 
 namespace pbr {
 
+using pp::dude::present::NodeOwnerFacts;
 using pp::dude::present::NodeRelayFacts;
 using pp::dude::present::NodeRelayFactsFor;
 using pp::dude::present::NodesCommands;
@@ -32,15 +33,18 @@ Roe<RelayId> RelayOfKey(const std::string& key) {
   return *id;
 }
 
+/** An account's name as this device shows it (its contact's title); "" when it is no contact. */
+std::string ContactNameOf(ConversationsFacade& facade, const std::string& account_id) {
+  auto found = facade.FindContactByIdentity(account_id, mesh::ContactIdKind::Account);
+  return found && found->has_value() ? FormatContactTitle(**found) : std::string();
+}
+
 Roe<NodesFacts> ReadNodesFacts(ConversationsFacade& facade) {
   auto ours = facade.OurRelays();
   if (!ours) {
     return ours.error();
   }
-  const auto name_of = [&facade](const std::string& account_id) -> std::string {
-    auto found = facade.FindContactByIdentity(account_id, mesh::ContactIdKind::Account);
-    return found && found->has_value() ? FormatContactTitle(**found) : std::string();
-  };
+  const auto name_of = [&facade](const std::string& account_id) { return ContactNameOf(facade, account_id); };
   NodesFacts facts{.editable = ours->editable};
   for (const NodeRelayStatus& status : facade.NodeRelays()) {
     const std::vector<IssuedInvite> issued =
@@ -59,6 +63,29 @@ Roe<NodesFacts> ReadNodesFacts(ConversationsFacade& facade) {
                                                     .expires_at_ms = received.invite.expires_at});
   }
   return facts;
+}
+
+/** Our node's status and members (ND003), the members named as this device knows them. */
+NodeOwnerFacts ReadOwnerFacts(ConversationsFacade& facade, const std::string& key) {
+  NodeOwnerFacts owner;
+  const Roe<RelayId> id = RelayOfKey(key);
+  if (!id) {
+    owner.error = id.error();
+    return owner;
+  }
+  if (auto status = facade.NodeRelayOwnerStatus(*id)) {
+    owner.status = std::move(*status);
+  } else {
+    owner.error = status.error();
+    return owner; // one refusal answers both: the node is older, not ours, or not reached
+  }
+  if (auto members = facade.NodeRelayOwnerMembers(*id)) {
+    for (const auto& member : members->members) {
+      owner.names[member.account_id] = ContactNameOf(facade, member.account_id);
+    }
+    owner.members = std::move(members->members);
+  }
+  return owner;
 }
 
 } // namespace
@@ -151,6 +178,7 @@ NodesCommands NodesCommandsFor(ConversationsFacade& facade, std::shared_ptr<Rela
     auto id = RelayOfKey(key);
     return id ? facade.SetNodeRelayEnd(*id, ends_at_ms) : Roe<RelayEndSetOutcome>(id.error());
   };
+  commands.owner_read = [&facade](const std::string& key) { return ReadOwnerFacts(facade, key); };
   commands.watch = WatchRelayChanges(facade, std::move(watchers), "nodes");
   return commands;
 }

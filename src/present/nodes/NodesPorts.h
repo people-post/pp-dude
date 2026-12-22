@@ -45,6 +45,11 @@ struct NodesCommands {
   /** Our node stops serving at `ends_at_ms` (Unix ms; 0 withdraws the date): its end notice, signed and given to it. */
   std::function<Roe<RelayEndSetOutcome>(const std::string& key, int64_t ends_at_ms)> set_end;
   /**
+   * What our node says to its owner (ND003): its status and who it holds, with their names. Blocks (a worker); a node
+   * that cannot be asked gives the error in `NodeOwnerFacts::error`.
+   */
+  std::function<NodeOwnerFacts(const std::string& key)> owner_read;
+  /**
    * Calls `changed` (any thread) when the list, an invite or a registration changes, in place of the one given before;
    * null: no more calls.
    */

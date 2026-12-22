@@ -29,7 +29,16 @@ pp-cpp-amp v9.12.0 and pp-cpp-mesh v14.6.0:
   more, the end notice given to the node; or the date withdrawn.
 - **Share node link** (`node_share`, `NodeSharePage`): the node's link as text and a QR code, with Copy.
 
-Next: this project's PR without nd4 (Hongwei, 2026-12-21). nd4 comes in a later PR once the status call has reached
-pp-cpp-comms.
+nd1, nd2, nd3, Share and nd5's app side reached main with #1136 (2026-12-22).
+
+**nd4 built** (2026-12-22) on pp-cpp-comms v0.49.0 (`NodeRelayOwnerStatus`, `NodeRelayOwnerMembers`): our node's page
+reads its status and members each time it opens (`NodesCommands::owner_read`, `NodeOwnerFacts`), on a worker. The
+Status block says the version and whether an update is due, how long it has been up, how it is reached and why not, when
+it stops, how many accounts it holds and its storage (`NodeStatusLines`). A node before pp-node lib-v3.16.0 answers
+`relay_upgrade_required`: the block says "Update your node to see its status." People show until when each is in ("Paid
+until …" on a priced node), "Access removed" for a revoked one, and add who joined by the node's link. A friend's node
+is never asked.
+
+Next: nd4's PR. nd5's other side waits on pp-ledger-apps and pp-specs.
 
 Open, carried over from own-node-screens: a restored device lists none of the owner's nodes.

@@ -3,6 +3,8 @@
 #include "present/nodes/NodeFill.h"
 
 #include "i18n/LocalizationService.h"
+#include "core/error/AppError.h"
+#include "present/RelayWords.h"
 
 #include <gtest/gtest.h>
 #include "present/types/Names.h"
@@ -160,7 +162,7 @@ TEST(NodeFillTest, OurPageListsThePeopleAndOffersTheOwnersButtonsOnTheMainDevice
   EXPECT_TRUE(page->can_invite && page->can_price && page->can_remove);
   EXPECT_FALSE(page->can_share) << "no link call in this build: nothing to share";
   EXPECT_TRUE(page->can_end) << "the owner's, on the main device (ND007); the controller drops it without the call";
-  EXPECT_TRUE(page->status.empty()) << "the status call is ND003";
+  EXPECT_TRUE(page->status.empty()) << "not read yet: no Status block";
   EXPECT_FALSE(page->read_only);
 
   facts.editable = false;
@@ -248,4 +250,105 @@ TEST(NodeFillTest, TheTermsSummaryIsThePriceAndWhatIsKept) {
   const std::string summary = terms.summary.c_str();
   EXPECT_EQ(summary.rfind("300 Credits a month · ", 0), 0u) << summary;
   EXPECT_EQ(std::string(NodeTermsFor(answer, std::nullopt, kMarch1st2027).price.c_str()), "Free for friends");
+}
+
+namespace {
+
+/** Our node's answer: 11.4.0, up 3 days, reached directly, 2 accounts, 1.5 GB of 10 GB stored. */
+RelayOwnerStatus AStatus() {
+  RelayOwnerStatus status;
+  status.checked_at = kMarch1st2027;
+  status.version = "11.4.0";
+  status.update_due = false;
+  status.started_at = kMarch1st2027 - 3 * kDay - 1000;
+  status.reach = RelayOwnerReach{.answer = RelayReachAnswer::kDirect, .path = RelayReachPath::kDirect};
+  status.in_use = RelayOwnerInUse{.accounts = 2};
+  status.store = RelayOwnerStore{.on = true, .bytes = 1'500'000'000, .budget_bytes = 10'000'000'000};
+  return status;
+}
+
+std::vector<std::string> Texts(const std::vector<ui::String>& lines) {
+  std::vector<std::string> texts;
+  for (const auto& line : lines) {
+    texts.emplace_back(line.c_str());
+  }
+  return texts;
+}
+
+} // namespace
+
+TEST(NodeFillTest, OurNodesStatusSaysItsVersionUptimeReachPeopleAndStorage) {
+  LoadLocales();
+  NodeOwnerFacts owner{.status = AStatus()};
+  EXPECT_EQ(Texts(NodeStatusLines(owner)),
+            (std::vector<std::string>{"Version 11.4.0", "Up for 3 days", "Reached directly from the internet",
+                                      "2 accounts registered", "Storage: 1.5 GB of 10 GB"}));
+
+  owner.status->update_due = true;
+  owner.status->started_at = kMarch1st2027 - 90 * 60 * 1000;
+  owner.status->reach = RelayOwnerReach{.answer = RelayReachAnswer::kNotReachable,
+                                        .path = RelayReachPath::kRelayed,
+                                        .reason = RelayReachReason::kCarrierNat};
+  owner.status->ends_at = kMarch1st2027 + 30 * kDay;
+  owner.status->store->full = true;
+  EXPECT_EQ(Texts(NodeStatusLines(owner)),
+            (std::vector<std::string>{
+                "Version 11.4.0 · update due", "Up for 1 hour",
+                "Not reachable from the internet: the internet provider shares one address among many homes",
+                "Stops on 2027-03-31", "2 accounts registered", "Storage: 1.5 GB of 10 GB · full"}));
+
+  owner.status = RelayOwnerStatus{.checked_at = kMarch1st2027};
+  EXPECT_TRUE(NodeStatusLines(owner).empty()) << "a node that says nothing of itself has no lines";
+}
+
+TEST(NodeFillTest, AnOlderNodeAsksToBeUpdatedInPlaceOfItsStatus) {
+  LoadLocales();
+  NodeOwnerFacts owner{.error = AppError::Auth(Err::Auth::RelayUpgradeRequired, "relay_upgrade_required")};
+  EXPECT_EQ(Texts(NodeStatusLines(owner)), (std::vector<std::string>{"Update your node to see its status."}));
+  owner.error = AppError::Auth(Err::Auth::OwnerOnly, "owner_only");
+  EXPECT_EQ(Texts(NodeStatusLines(owner)), (std::vector<std::string>{"This node doesn't name you as its owner."}));
+  EXPECT_TRUE(NodeStatusLines(NodeOwnerFacts{}).empty()) << "not read yet";
+}
+
+TEST(NodeFillTest, OurPagePeopleShowUntilWhenTheyAreInAndWhoJoinedByTheLink) {
+  LoadLocales();
+  NodesFacts facts{.relays = {Ours(0x22)}, .editable = true};
+  const std::string key = IdOf(0x22).ToString();
+  RelayOwnerMember bob{.account_id = "bobaccountid",
+                       .standing = RelayMemberStanding::kMember,
+                       .expires_at = kMarch1st2027 + 30 * kDay,
+                       .payment = RelayPayQuote{.state = RelayPayState::kCredited}};
+  RelayOwnerMember dave{
+      .account_id = "daveaccountid", .standing = RelayMemberStanding::kMember, .expires_at = kMarch1st2027 + 10 * kDay};
+  RelayOwnerMember erin{.account_id = "erinaccountid", .standing = RelayMemberStanding::kRevoked};
+  RelayOwnerMember me{.account_id = "meaccountid", .standing = RelayMemberStanding::kOwner};
+  NodeOwnerFacts owner{.status = AStatus(),
+                       .members = std::vector<RelayOwnerMember>{bob, dave, erin, me},
+                       .names = {{"daveaccountid", "Dave"}}};
+  std::optional<pp::dude::view::NodePageShown> page = NodePageFor(facts, key, {.owner = &owner}, kMarch1st2027);
+  ASSERT_TRUE(page);
+  EXPECT_EQ(page->status.size(), 5u);
+  ASSERT_EQ(page->people.size(), 3u) << "Bob and Carol invited, Dave by the link; the revoked and the owner not added";
+  EXPECT_EQ(std::string(page->people[0].line.c_str()), "Paid until 2027-03-31") << "a priced node: paid time";
+  EXPECT_EQ(page->people[0].tone, StatusTone::Ok);
+  EXPECT_EQ(std::string(page->people[1].line.c_str()), "Invited · waiting for them to join") << "no registration yet";
+  EXPECT_EQ(std::string(page->people[2].name.c_str()), "Dave");
+  EXPECT_EQ(std::string(page->people[2].line.c_str()), "Joined · until 2027-03-11");
+  EXPECT_TRUE(page->people[2].can_message);
+  EXPECT_FALSE(page->people[2].can_remove) << "Remove access revokes invites; Dave had none";
+
+  facts.relays[0].invitees.push_back({.account_id = "erinaccountid", .name = "Erin", .joined = true});
+  page = NodePageFor(facts, key, {.owner = &owner}, kMarch1st2027);
+  ASSERT_TRUE(page);
+  ASSERT_EQ(page->people.size(), 4u);
+  EXPECT_EQ(std::string(page->people[2].line.c_str()), "Access removed");
+  EXPECT_EQ(page->people[2].tone, StatusTone::Quiet);
+}
+
+TEST(NodeFillTest, ASizeIsWordedInItsLargestUnit) {
+  EXPECT_EQ(ByteSizeText(512), "512 B");
+  EXPECT_EQ(ByteSizeText(12'000), "12 KB");
+  EXPECT_EQ(ByteSizeText(1'500'000), "1.5 MB");
+  EXPECT_EQ(ByteSizeText(340'000'000), "340 MB");
+  EXPECT_EQ(ByteSizeText(10'000'000'000), "10 GB");
 }

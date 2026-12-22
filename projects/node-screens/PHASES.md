@@ -11,7 +11,7 @@ commit per step.
   the app pins it, and the group invite, the node invite and the payment rows draw on the one action card
   (pp-cpp-comms v0.47.0: the rows as data; pp-dude words them).
 - [x] **nd3 The end date.** pp-cpp-comms passes `SetEnd` on; the app pins it and adds the page (pp-dude: built).
-- [ ] **nd4 The status call.** pp-node, pp-cpp-core, pp-cpp-comms; then My node's Status and People's paid-until. A PR of its
+- [x] **nd4 The status call.** pp-node, pp-cpp-core, pp-cpp-comms; then My node's Status and People's paid-until. A PR of its
   own, after this project's first.
 - [ ] **nd5 The wallet link.** pp-ledger-apps and pp-specs (any time); **Open wallet** on computers (pp-dude: built).
 - Later: the wallet in the app (first-loop FL003) replaces the Pay page.

@@ -20,6 +20,7 @@ constexpr size_t kMaxInviteesAtOnce = 10;
 struct PageRead {
   std::optional<RelayOffersAnswer> offers;
   std::optional<NodeRelayPayment> pay;
+  std::optional<NodeOwnerFacts> owner;
 };
 
 const NodeRelayFacts* RelayOf(const NodesFacts& facts, const std::string& key) {
@@ -156,6 +157,7 @@ void NodesController::Refresh() {
                                       page_key_.clear();
                                       page_id_ = 0;
                                       page_offers_.reset();
+                                      page_owner_.reset();
                                     }
                                     ShowList();
                                     ShowPage();
@@ -189,7 +191,8 @@ void NodesController::ShowPage() {
       NodePageFor(facts_, page_key_,
                   NodePageFacts{.last_pay = pay == last_pay_.end() ? nullptr : &pay->second,
                                 .offers = page_offers_ ? &*page_offers_ : nullptr,
-                                .can_share_link = commands_.link_text && view_.share},
+                                .can_share_link = commands_.link_text && view_.share,
+                                .owner = page_owner_ ? &*page_owner_ : nullptr},
                   Now());
   if (!shown) {
     return;
@@ -214,8 +217,12 @@ void NodesController::ReadPage() {
   const NodeRelayFacts* relay = RelayOf(facts_, page_key_);
   const bool friends = !relay || !relay->ours;
   page_work_.Run<PageRead>(
-      [offers = commands_.offers, pay = friends ? commands_.pay : nullptr, key = page_key_]() {
+      [offers = commands_.offers, pay = friends ? commands_.pay : nullptr,
+       owner = friends ? nullptr : commands_.owner_read, key = page_key_]() {
         PageRead read;
+        if (owner) {
+          read.owner = owner(key); // Status is pull-only: read each time our node's page opens
+        }
         if (offers) {
           if (auto answer = offers(key)) {
             read.offers = std::move(*answer);
@@ -232,6 +239,9 @@ void NodesController::ReadPage() {
         if (read.offers) {
           page_offers_ = std::move(read.offers);
         }
+        if (read.owner) {
+          page_owner_ = std::move(read.owner);
+        }
         if (read.pay) {
           last_pay_[key] = std::move(*read.pay);
           ShowList();
@@ -247,6 +257,7 @@ void NodesController::Open(const std::string& key) {
   if (key != page_key_) {
     page_work_.Forget();
     page_offers_.reset();
+    page_owner_.reset();
     page_key_ = key;
   }
   ShowPage();

@@ -102,6 +102,8 @@ private:
   std::string page_key_;
   int page_id_ = 0;
   std::optional<RelayOffersAnswer> page_offers_;
+  /** Our node's status and members (ND003), as last read for the page. */
+  std::optional<NodeOwnerFacts> page_owner_;
 
   NodeWork list_work_;
   NodeWork page_work_;
