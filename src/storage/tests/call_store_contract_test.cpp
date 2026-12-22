@@ -103,6 +103,17 @@ TEST_P(CallStoreContractTest, AStayKeepsItsEarliestJoinAndARejoinStartsANewOne) 
   EXPECT_EQ(sessions_->ListParticipants("call:a").value().size(), 1u);
 }
 
+// A guest taken out of the call is kept as removed (read back as such), and one invited afresh starts a new stay.
+TEST_P(CallStoreContractTest, ARemovedGuestIsKeptAndAFreshInviteStartsANewStay) {
+  ASSERT_TRUE(sessions_->UpsertParticipant(Participant(CallParticipantState::Joined, 100)));
+  ASSERT_TRUE(sessions_->UpsertParticipant(Participant(CallParticipantState::Removed, 100)));
+  EXPECT_EQ(sessions_->FindParticipant("call:a", "account:bob").value()->state, CallParticipantState::Removed);
+  EXPECT_EQ(sessions_->CountJoined("call:a").value(), 0u);
+
+  ASSERT_TRUE(sessions_->UpsertParticipant(Participant(CallParticipantState::Invited, 300)));
+  EXPECT_EQ(sessions_->FindParticipant("call:a", "account:bob").value()->joined_at, std::optional<int64_t>(300));
+}
+
 // A member's hold and paused camera are kept like mute and camera, and an update clears them again.
 TEST_P(CallStoreContractTest, AMembersHoldAndPausedCameraAreKeptAndCleared) {
   CallParticipant bob = Participant(CallParticipantState::Joined, 100);
