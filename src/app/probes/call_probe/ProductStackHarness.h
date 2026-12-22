@@ -18,7 +18,7 @@
 #include "broadcast/hub/BroadcastHub.h"
 #include "broadcast/hub/AmpBroadcastTransport.h"
 #include "net_binding/AmpDirectChatTransport.h"
-#include "net_binding/PeerPort.h"
+#include "peer_rpc/PeerPort.h"
 #include "product/MeshConnectivityWiring.h"
 #include "config/Config.h"
 #include "common/MeshAlias.h"

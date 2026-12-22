@@ -25,7 +25,7 @@
 #include "amp/link/PeerId.h"
 #include "crypto/PeerId.h"
 #include "net_binding/AmpDirectChatTransport.h"
-#include "net_binding/PeerPort.h"
+#include "peer_rpc/PeerPort.h"
 #include "core/types/ProtocolIds.h"
 #include "delivery/types/IDirectMessageClient.h"
 #include "common/Utilities.h"

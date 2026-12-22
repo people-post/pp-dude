@@ -83,6 +83,9 @@ GROUPS: dict[str, list[str]] = {
     # it keeps them through; its feature level (CR029 move 2b): the records plane's runtime messaging's hub composed
     # (our relays).
     "delivery": ["delivery"],
+    # A protocol on a node's port and one request and one answer on it (pp-cpp-comms v0.53.0): what comms' records
+    # transports ride, and broadcast's own protocol. Delivery's names, Amp and the mesh; nothing of the records above.
+    "peer_rpc": ["peer_rpc"],
     # Initiation pricing: what contacting someone costs, for messages and calls alike, and the control families
     # payment promises ride (the promise itself is payment's).
     "pricing": ["pricing"],
@@ -129,6 +132,7 @@ ALLOWED: dict[str, set[str]] = {
     "content": {"base", "people", "net"},
     "social": {"base", "people"},
     "delivery": {"base", "people", "net", "content"},
+    "peer_rpc": {"base", "people", "net", "content", "delivery"},
     "pricing": {"base", "people", "payment", "net", "content", "delivery"},
     "conversation": {"base", "people", "payment", "net", "content", "delivery", "pricing"},
     "account": {"base", "people", "net", "content", "delivery"},
@@ -138,8 +142,9 @@ ALLOWED: dict[str, set[str]] = {
     # Realtime rides delivery, not chat (CR020): call history reaches the conversation's thread ports (CR029 move 3).
     "calls": {"base", "people", "payment", "net", "content", "delivery", "pricing", "conversation", "media", "live"},
     # Broadcast shares the live session with calls, not calls itself (CR029 move 4). Payment: core's net builds on its
-    # codec (pp-cpp-core v7.6.0), so a build of broadcast alone needs it.
-    "broadcast": {"base", "people", "payment", "net", "content", "delivery", "media", "live"},
+    # codec (pp-cpp-core v7.6.0), so a build of broadcast alone needs it. Its protocol rides the peer RPC, below
+    # messaging (pp-cpp-comms v0.53.0).
+    "broadcast": {"base", "people", "payment", "net", "content", "delivery", "peer_rpc", "media", "live"},
     "node": {"base", "people", "net"},
     "relay": {"base", "people", "net"},
     "mailbox": {"base", "people", "net", "relay"},

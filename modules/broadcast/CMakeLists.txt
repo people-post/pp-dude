@@ -49,7 +49,7 @@ if(NOT PP_HEADLESS)
       pp_amp_link
       pp_media
       pp_delivery
-      pp_net_binding
+      pp_peer_rpc
       pp_broadcast
       pp_live_transport
       pp_mesh
