@@ -78,6 +78,40 @@ private:
   std::vector<std::string> network_;
 };
 
+/**
+ * The points between which the calls' binding to the mesh is open (CallsParticipant: made at messaging built, closed at
+ * messaging dropped), beside the mesh's own; and any network report outside them, which that binding would not be told.
+ */
+class MessagingLifeRecorder : public SessionParticipant {
+public:
+  explicit MessagingLifeRecorder(PointLog& log) : log_(log) {}
+
+  void OnMessagingBuilt() override {
+    built_ = true;
+    Note("built");
+  }
+  void OnMessagingDropped() override {
+    built_ = false;
+    Note("dropped");
+  }
+  void OnMeshServicesStarted() override { Note("services"); }
+  void OnMeshStopped() override { Note("mesh_stopped"); }
+  void OnLocalNetworkChanged(const NetworkChange&, const mesh::LocalNetworkChange*) override {
+    if (!built_) {
+      Note("network_outside"); // the OS monitor's thread
+    }
+  }
+
+private:
+  void Note(const std::string& point) {
+    std::lock_guard lock(log_.mu);
+    log_.points.push_back(point);
+  }
+
+  PointLog& log_;
+  std::atomic<bool> built_{false};
+};
+
 /** Diag lines (the mesh's io lane writes them). It stays on the process-wide channel after the test: it only keeps. */
 struct DiagLines : logging::Handler {
   void emit(logging::Level, const std::string&, const std::string& message) override {
@@ -193,6 +227,8 @@ protected:
   PointLog log_;
   MeshRecorder first_{"a", log_};
   MeshRecorder second_{"b", log_};
+  PointLog life_log_;
+  MessagingLifeRecorder life_{life_log_};
   ProfileSecretsEngine secrets_;
   std::unique_ptr<ProductStack> stack_;
 };
@@ -313,6 +349,28 @@ TEST_F(ProductStackMeshTest, TheSessionBringsTheMeshUpAndStopsItInOrderAcrossARe
               (std::vector<std::string>{"b:mesh_stopping", "a:mesh_stopping", "b:mesh_stopped", "a:mesh_stopped"}));
     EXPECT_EQ(stack_->Mesh().Host(), nullptr) << "the host is freed with the profile's close";
     EXPECT_FALSE(stack_->Hub().IsMeshReady());
+    AppRuntime::ReopenAfterTeardown();
+  }
+}
+
+// calls-through-live C4: the calls' binding to the mesh is open from messaging built to messaging dropped, and a new
+// one knows no network state. The session's order tells each binding the network: the watch starts with the mesh
+// services, after messaging is built (its first report is the state now), and stops with the mesh, before messaging is
+// dropped. The real OS monitor runs here; where it has none, no report comes.
+TEST_F(ProductStackMeshTest, TheNetworkWatchRunsOnlyWhileMessagingIsBuilt) {
+  stack_->AddParticipant(life_);
+  for (int run = 0; run < 2; ++run) {
+    SCOPED_TRACE("run " + std::to_string(run));
+    OpenUnlocked();
+    auto ready = stack_->Hub().EnsureMessagingReady();
+    ASSERT_TRUE(ready) << ready.error().message;
+    ASSERT_TRUE(RunUntil([&] { return stack_->Hub().IsMeshReady(); }));
+    stack_->RequestShutdown();
+    ASSERT_TRUE(AppRuntime::QuiesceForTeardown(std::chrono::seconds(10)));
+    stack_->CloseProfile();
+    // A start first stops what ran (none here, its point still comes); no network report outside built … dropped.
+    EXPECT_EQ(life_log_.Take(),
+              (std::vector<std::string>{"built", "mesh_stopped", "services", "mesh_stopped", "dropped"}));
     AppRuntime::ReopenAfterTeardown();
   }
 }

@@ -13,6 +13,7 @@
 #include "mesh/connectivity/MeshConnectivity.h"
 #include "mesh/media_plane/MeshMediaRelay.h"
 #include "calls/hub/CallStack.h"
+#include "live/hub/LiveMeshNetwork.h"
 #include "platform/NetworkMonitor.h"
 #include "calls/hub/CallUiBackend.h"
 #include "broadcast/hub/BroadcastHub.h"
@@ -192,6 +193,8 @@ private:
   std::unique_ptr<MeshHopPolicyFeed> hop_policy_feed_;     // pushes into connectivity (goes first)
   /** The call stack binds its control family here and unbinds it on teardown: declared first. */
   SystemControlRegistry controls_;
+  /** Live's binding to this probe's mesh, lent to the stack: it outlives the stack, and closes before the mesh's go. */
+  std::unique_ptr<LiveMeshNetwork> network_;
   std::unique_ptr<CallStack> stack_;
   /** k5: the container's network changes reach the mesh and calls as in the product hub. */
   std::unique_ptr<NetworkMonitor> network_monitor_;

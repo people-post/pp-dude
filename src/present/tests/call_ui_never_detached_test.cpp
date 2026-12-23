@@ -346,7 +346,7 @@ TEST_F(CallUiNeverDetachedTest, CallingOutUnansweredNeverTriggersTheGuard) {
 }
 
 TEST_F(CallUiNeverDetachedTest, ABlockedInviteNeverTriggersTheGuard) {
-  stack_->SetInboundCallAudience(mesh::InboundAudience::Nobody);
+  stack_->SetCallInvitePolicy(conversation::LiveInvitePolicy::Nobody);
   AppRuntime::RunUIAndOwnerTasks();
   ASSERT_TRUE(IngestInvite("call:blocked"));
   presenter_->Refresh();
