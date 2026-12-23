@@ -303,8 +303,8 @@ void CallPresenter::NotifyBlocked(const BlockedCallInvite& blocked) {
   CallNotice notice;
   notice.kind = CallNotice::Kind::CallBlocked;
   notice.identity = blocked.sender_identity;
-  notice.key = blocked.audience == mesh::InboundAudience::Nobody ? "call.blocked.pill.nobody"
-                                                                 : "call.blocked.pill.contacts_only";
+  notice.key = blocked.policy == conversation::LiveInvitePolicy::Nobody ? "call.blocked.pill.nobody"
+                                                                        : "call.blocked.pill.contacts_only";
   Notify(notice);
 }
 

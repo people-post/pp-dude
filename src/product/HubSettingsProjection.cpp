@@ -8,6 +8,7 @@
 #include "core/product/DevTools.h"
 #include "messaging/AttachmentDownloadPolicy.h"
 #include "conversation/types/GroupTypes.h"
+#include "conversation/types/LiveInvitePolicy.h"
 #include "product/types/Names.h"
 
 namespace pp::dude::product {
@@ -98,8 +99,8 @@ HubPolicyPrefs ProjectPolicy(const ProfilePreferences& prefs) {
           .attachment_download_policy = AttachmentDownloadPolicyFromString(prefs.attachment_download_policy),
           .attachment_auto_on_wifi = prefs.attachment_auto_on_wifi,
           .attachment_auto_on_cellular = prefs.attachment_auto_on_cellular,
-          .live_session_invite_policy =
-              mesh::InboundAudienceFromName(prefs.call_invite_policy, mesh::InboundAudience::Everyone)};
+          .live_invite_policy = conversation::LiveInvitePolicyFromName(prefs.call_invite_policy,
+                                                                       conversation::LiveInvitePolicy::Everyone)};
 }
 
 ConversationsHub::NotificationPrefs ProjectNotifications(const ProfilePreferences& prefs) {

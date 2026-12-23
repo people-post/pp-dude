@@ -8,10 +8,10 @@
 #include "calls/CallSessionQueries.h"
 #include "conversation/LiveSessionConversation.h"
 #include "calls/hub/CallSessionManager.h"
-#include "calls/hub/LocalNetworkReaction.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "product/ProductStack.h"
 #include "common/runtime/AppRuntime.h"
+#include "common/Logger.h"
 
 #include <algorithm>
 #include <memory>
@@ -26,6 +26,11 @@ bool OwnAccountDeviceOrUnknown(const std::optional<std::vector<std::string>>& de
 
 namespace {
 
+logging::Logger& CallsLog() {
+  static logging::Logger logger = logging::getLogger("CallsParticipant");
+  return logger;
+}
+
 /**
  * The call stack's view of the session and its messaging part: the profile's stores (the session's, open while the
  * sessions built on them are: they are reset before the profile closes), the system-control registry (the session's,
@@ -33,9 +38,8 @@ namespace {
  * reads, the prefetch and the ephemeral listen (the session's mesh part, CR018 step 2a-4); delivery through messaging
  * (the orchestrator, `hub`); the conversation a call belongs to (the conversation's, over the profile's stores).
  */
-CallStackDeps MakeCallStackDeps(ConversationsHub& hub, ProductStack& session, ProfileData& profile, ProductMesh& mesh) {
+CallStackDeps MakeCallStackDeps(ConversationsHub& hub, ProductStack& session, ProfileData& profile) {
   CallStackDeps deps;
-  deps.address_disclosure = &mesh.AddressDisclosure();
   deps.threads = profile.threads.get();
   deps.transcript = profile.threads.get();
   deps.contacts = profile.contacts.get();
@@ -145,13 +149,6 @@ CallStackDeps MakeCallStackDeps(ConversationsHub& hub, ProductStack& session, Pr
     deps.system_controls = &session.SystemControls(); // the session's registry, which the hub binds its families in
   }
   SessionMesh& mesh_part = session.MeshPart();
-  const MeshConnectivityWiringInputs reach = mesh_part.MeshInputs();
-  deps.mesh = reach.mesh;
-  deps.mesh_config = reach.mesh_config;
-  deps.list_directory_nodes = reach.list_directory_nodes;
-  deps.node_reputation = reach.node_reputation;
-  deps.list_dht_nodes = reach.list_dht_nodes;
-  deps.seed_dial_ok = reach.seed_dial_ok;
   deps.note_peer_device = [&hub](const std::string& account, const std::string& peer_id) {
     if (auto* messaging = hub.MeshMessagingOrNull()) {
       messaging->AccountCards().NoteDevice(account, peer_id);
@@ -161,11 +158,28 @@ CallStackDeps MakeCallStackDeps(ConversationsHub& hub, ProductStack& session, Pr
     mesh_part.PrefetchPeerReachability(identity);
   };
   deps.sync_mobile_ephemeral_listen = [&mesh_part]() { mesh_part.SyncMobileEphemeralListen(); };
+  return deps;
+}
+
+/**
+ * Live's view of this node's mesh (calls-through-live CT003): the app's mesh objects (the app's life), the host now
+ * (rebuilt at each mesh start), who may learn our address, and what the session's mesh part reads of the nodes.
+ */
+LiveMeshNetwork::Deps MakeLiveMeshNetworkDeps(ProductStack& session, ProductMesh& mesh) {
+  const MeshConnectivityWiringInputs reach = session.MeshPart().MeshInputs();
+  LiveMeshNetwork::Deps deps;
   deps.connectivity = &mesh.Connectivity();
   deps.media_relay = &mesh.MediaRelay();
-  deps.set_on_relay_chosen = [&mesh](std::function<void(const std::string&)> hook) {
+  deps.host = reach.mesh;
+  deps.set_on_relay_chosen = [&mesh](LiveMeshNetwork::RelayChosenFn hook) {
     mesh.SetOnRelayChosen(std::move(hook)); // the app's mesh keeps the slot (it remembers the relay, K015)
   };
+  deps.address_disclosure = &mesh.AddressDisclosure();
+  deps.mesh_config = reach.mesh_config;
+  deps.list_directory_nodes = reach.list_directory_nodes;
+  deps.list_dht_nodes = reach.list_dht_nodes;
+  deps.node_reputation = reach.node_reputation;
+  deps.seed_dial_ok = reach.seed_dial_ok;
   return deps;
 }
 
@@ -234,15 +248,17 @@ std::vector<IDekConsumer*> CallsParticipant::DekConsumers() {
 }
 
 void CallsParticipant::OnMessagingBuilt() {
-  // Delivery is messaging's (the session's messaging part); the profile, the registry and the mesh are the session's.
-  stack_.BuildSessions(MakeCallStackDeps(session_.Hub(), session_, *session_.Profile(), mesh_));
+  // Delivery is messaging's (the session's messaging part); the profile and the registry are the session's.
+  CallStackDeps deps = MakeCallStackDeps(session_.Hub(), session_, *session_.Profile());
+  deps.network = OpenNetwork();
+  stack_.BuildSessions(deps);
   // A device of an account was unlinked (a worker): each live call it is in moves its key on.
   session_.Hub().SetOnAccountDevicesRemoved(
       [this](const std::string& account_id) { stack_.OnAccountDevicesRemoved(account_id); });
 }
 
 void CallsParticipant::OnPolicyPrefs(const HubPolicyPrefs& prefs) {
-  stack_.SetInboundCallAudience(prefs.live_session_invite_policy);
+  stack_.SetCallInvitePolicy(prefs.live_invite_policy);
 }
 
 void CallsParticipant::OnTeardownStarting() {
@@ -252,10 +268,44 @@ void CallsParticipant::OnTeardownStarting() {
 void CallsParticipant::OnMessagingDropped() {
   session_.Hub().SetOnAccountDevicesRemoved(nullptr);
   stack_.ResetSessions();
+  CloseNetwork(); // the stack let go of it in ResetSessions
 }
 
 void CallsParticipant::OnShutdown() {
   stack_.Shutdown();
+  CloseNetwork();
+}
+
+LiveMeshNetwork* CallsParticipant::OpenNetwork() {
+  // Only this thread makes or closes it, so the check and the store need the lock only against a network change.
+  {
+    std::lock_guard lock(network_mu_);
+    if (network_) {
+      return network_.get(); // built again in the same profile: the stack keeps its sessions and this binding
+    }
+  }
+  // A new binding knows no network state. The watch tells it one at its start: the mesh services start it after
+  // messaging is built (here), and StopMesh ends it before messaging is dropped (CloseNetwork).
+  // Make waits for the mesh's lane: outside the lock, which the lane never takes either.
+  auto made = LiveMeshNetwork::Make(MakeLiveMeshNetworkDeps(session_, mesh_));
+  if (!made) {
+    CallsLog().error << "calls have no network: " << made.error().message;
+    return nullptr; // the stack runs on a binding to no mesh: no call reaches anyone
+  }
+  std::lock_guard lock(network_mu_);
+  network_ = std::move(*made);
+  return network_.get();
+}
+
+void CallsParticipant::CloseNetwork() {
+  std::unique_ptr<LiveMeshNetwork> closing;
+  {
+    std::lock_guard lock(network_mu_);
+    closing = std::move(network_); // no network change reaches it after this
+  }
+  if (closing) {
+    closing->Close();
+  }
 }
 
 void CallsParticipant::OnMeshMediaDetach() {
@@ -323,7 +373,11 @@ void CallsParticipant::TellRosterChanged() {
 }
 
 void CallsParticipant::OnLocalNetworkChanged(const NetworkChange& change, const mesh::LocalNetworkChange* local) {
-  ReactCallsToNetworkChange(change, local, stack_);
+  // After the mesh's own reaction (SessionMesh): the binding tells its users, the calls among them.
+  std::lock_guard lock(network_mu_);
+  if (network_) {
+    network_->OnLocalNetworkChanged(change.current, local);
+  }
 }
 
 void CallsParticipant::OnShutdownRequested() {

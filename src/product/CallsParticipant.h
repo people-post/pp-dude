@@ -1,11 +1,13 @@
 #pragma once
 
 #include "calls/hub/CallStack.h"
+#include "live/hub/LiveMeshNetwork.h"
 #include "product/ProductMesh.h"
 #include "product/SessionParticipant.h"
 #include "conversation/types/ThreadTypes.h"
 
 #include <functional>
+#include <memory>
 #include <mutex>
 #include <optional>
 #include <set>
@@ -76,9 +78,24 @@ public:
 private:
   /** The groups whose roster changed since the last OnGroupRosterChanged callback, on UI. */
   void TellRosterChanged();
+  /**
+   * This profile's binding of live to the mesh (calls-through-live CT003), made at the first build and lent to the
+   * stack; null when it cannot be made. On the thread that opens the profile, never the mesh's lane.
+   */
+  LiveMeshNetwork* OpenNetwork();
+  /** Closes the binding, once the stack has let go of it (ResetSessions, Shutdown); the profile's thread. */
+  void CloseNetwork();
 
   ProductMesh& mesh_;
   ProductStack& session_;
+  /**
+   * Held while a network change is told (the monitor's thread) and while the binding is stored or taken out (the
+   * profile's thread), so a change never reaches a closed binding. Never on the mesh's lane: Make and Close wait for
+   * it, so both run outside this lock.
+   */
+  std::mutex network_mu_;
+  /** Before the stack: it outlives the stack's hold on it. */
+  std::unique_ptr<LiveMeshNetwork> network_;
   CallStack stack_;
   std::function<void(const std::string& group_id)> on_roster_changed_;
   std::mutex roster_changed_mutex_;
