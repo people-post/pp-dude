@@ -188,7 +188,7 @@
 #include "common/Utilities.h"
 #include "messaging/hub/MessagingCompatPorts.h"
 #include "messaging/hub/MessagingContactsPorts.h"
-#include "messaging/hub/MessagingShellPorts.h"
+#include "net_binding/MessagingShellPorts.h"
 #include "present/shell/StatusbarText.h"
 #include "product/MessagingPeoplePickerPorts.h"
 #include "messaging/hub/MessagingUiPorts.h"
@@ -1524,6 +1524,8 @@ bool Application::InitializeUiHost(const char* window_title, int window_width, i
 
 SettingsToolPorts Application::WireSettings(ui::Context* context) {
   ConversationsFacade& facade = *messaging_facade_;
+  // The network's state is the mesh owner's (pp-cpp-comms records-off-network R4); it lives as long as the stack.
+  ProductMesh& mesh_owner = product_->Mesh();
   SettingsCommands settings_commands;
   settings_commands.load_profile_identity = [&facade]() { return facade.LoadProfileIdentityView(); };
   settings_commands.save_profile_nickname = [this, &facade](const std::string& nickname) {
@@ -1685,8 +1687,10 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     }
     return {};
   };
-  settings_commands.run_reachability_probe = [&facade](bool try_upnp) { facade.RunReachabilityProbe(try_upnp); };
-  settings_commands.try_upnp_port_mapping = [&facade]() { facade.TryUpnpPortMapping(); };
+  settings_commands.run_reachability_probe = [&mesh_owner](bool try_upnp) {
+    mesh_owner.RunReachabilityProbe(try_upnp);
+  };
+  settings_commands.try_upnp_port_mapping = [&mesh_owner]() { mesh_owner.TryUpnpPortMapping(); };
   settings_commands.reset_active_profile = [this]() { return ResetActiveProfile(); };
   // Me -> Advanced -> "Connect directly on the same Wi-Fi": saved now, and LAN discovery opens or closes at once (the
   // system's local-network prompt appears because the user asked for it). Only a registered account can turn it on
@@ -1753,30 +1757,30 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
   settings_commands.reload_from_disk = [this]() { return store_.ReloadFromDisk(); };
   settings_commands.messaging_ready = [&facade]() { return facade.IsInitialized() && facade.IsMessagingReady(); };
   settings_commands.mesh_ready = [&facade]() { return facade.IsInitialized() && facade.IsMeshReady(); };
-  settings_commands.last_mesh_error = [&facade]() -> std::string {
+  settings_commands.last_mesh_error = [&facade, &mesh_owner]() -> std::string {
     if (!facade.IsInitialized()) {
       return {};
     }
-    return facade.LastMeshError();
+    return mesh_owner.LastError();
   };
-  settings_commands.amp_listen_multiaddr = [&facade]() -> std::string {
+  settings_commands.amp_listen_multiaddr = [&facade, &mesh_owner]() -> std::string {
     if (!facade.IsInitialized()) {
       return {};
     }
     // What the mesh advertises (pp-specs mesh-node-boundary MB002): the configured addresses, then the usable observed
     // ones, dial-worthy; never a wildcard bind, so nothing while there is nothing to dial.
-    if (const mesh::MeshHost* mesh = facade.Hub().Mesh()) {
+    if (const mesh::MeshHost* mesh = mesh_owner.Host()) {
       const std::vector<std::string> advertised = mesh->AdvertisedAddresses();
       return advertised.empty() ? std::string() : advertised.front();
     }
     return {};
   };
-  settings_commands.load_reachability = [&facade]() {
+  settings_commands.load_reachability = [&facade, &mesh_owner]() {
     SettingsReachabilityView view;
     if (!facade.IsInitialized()) {
       return view;
     }
-    const mesh::ReachabilitySnapshot snap = facade.Reachability();
+    const mesh::ReachabilitySnapshot snap = mesh_owner.Reachability();
     switch (snap.status) {
       case mesh::ReachabilityStatus::Checking:
         view.status = SettingsReachabilityView::Status::Checking;
@@ -3000,7 +3004,8 @@ void Application::WireUnlockPinAndFlow() {
   contacts_->BindRelayLinkOffer(
       [this](const std::string& text) { return settings_ && settings_->OfferNodeRelayLink(text); });
   {
-    MessagingShellPorts shell_messaging = MakeMessagingShellPorts(messaging);
+    pp::net_binding::MessagingShellPorts shell_messaging =
+        pp::net_binding::MakeMessagingShellPorts(messaging, product_->Mesh());
     shell_messaging.open_network_settings = [this]() {
       if (settings_) {
         settings_->OpenNetworkSettings();
@@ -3675,9 +3680,9 @@ void Application::WireHubCallbacks() {
       call_->OnCallWake();
     }
   });
-  messaging.SetOnReachabilityUpdated([this]() {
-    AppRuntime::PostUI([this]() {
-      const mesh::ReachabilitySnapshot snap = messaging_facade_->Reachability();
+  product_->Mesh().SetOnReachabilityUpdated([this, &mesh_owner = product_->Mesh()]() {
+    AppRuntime::PostUI([this, &mesh_owner]() {
+      const mesh::ReachabilitySnapshot snap = mesh_owner.Reachability();
       if (snap.status == mesh::ReachabilityStatus::Reachable) {
         ProfilePreferences prefs = store_.Snapshot().profile_prefs;
         if (!prefs.reachability_nudge_acked_status.empty()) {
@@ -4344,10 +4349,12 @@ void Application::Shutdown() {
     unlock_gate_->BindPorts({});
   }
 
+  if (product_) {
+    product_->Mesh().SetOnReachabilityUpdated(nullptr);
+  }
   if (messaging_) {
     messaging_->SetOnMessagingReady(nullptr);
     messaging_->SetOnMeshReady(nullptr);
-    messaging_->SetOnReachabilityUpdated(nullptr);
     messaging_->SetOnLinkStateChanged(nullptr);
     messaging_->SetOnPeerIconsChanged(nullptr);
     messaging_->SetOnContactsChanged(nullptr);

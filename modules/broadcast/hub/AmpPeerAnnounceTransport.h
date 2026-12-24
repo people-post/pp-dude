@@ -35,7 +35,7 @@ public:
    * On `port` (the peer-announce protocol's, made with `PortPolicy`; null: serves nothing and every push fails until
    * Attach). Pushes are ingested on `post_worker` (none: inline on the io lane).
    */
-  AmpPeerAnnounceTransport(std::shared_ptr<pp::delivery::PeerPort> port, PeerAnnounceFeed& feed,
+  AmpPeerAnnounceTransport(std::shared_ptr<pp::peer_rpc::PeerPort> port, PeerAnnounceFeed& feed,
                            WorkerPost post_worker = {}, ResolvePublisherKey resolve_key = {});
   ~AmpPeerAnnounceTransport();
 
@@ -45,7 +45,7 @@ public:
   void Start();
   void Stop();
   /** Serve and push on `port` from now on (a rewired mesh's: a rewire detaches the last one). */
-  void Attach(std::shared_ptr<pp::delivery::PeerPort> port);
+  void Attach(std::shared_ptr<pp::peer_rpc::PeerPort> port);
 
   /**
    * The wire (as released peers see it): the policy the port is made with (a push opens with it, class Control), and
@@ -69,7 +69,7 @@ private:
   struct Impl;
   std::shared_ptr<Impl> impl_;
   PeerAnnounceFeed& feed_;
-  std::unique_ptr<pp::delivery::PeerRpcServer> server_;
+  std::unique_ptr<pp::peer_rpc::PeerRpcServer> server_;
   bool started_ = false;
 };
 

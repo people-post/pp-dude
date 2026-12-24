@@ -25,7 +25,7 @@ int64_t NowMs() {
 
 namespace {
 
-std::shared_ptr<pp::delivery::PeerPort> PortOf(pp::delivery::PeerPorts* ports, const std::string& protocol_id,
+std::shared_ptr<pp::peer_rpc::PeerPort> PortOf(pp::peer_rpc::PeerPorts* ports, const std::string& protocol_id,
                                                pp::amp::ChannelPolicy policy) {
   return ports ? ports->Port(protocol_id, std::move(policy)) : nullptr;
 }
@@ -59,7 +59,7 @@ BroadcastServices::~BroadcastServices() {
   announce_.reset();
 }
 
-void BroadcastServices::Attach(pp::delivery::PeerPorts& ports) {
+void BroadcastServices::Attach(pp::peer_rpc::PeerPorts& ports) {
   announce_->Attach(PortOf(&ports, kRpcPeerAnnounceProtocolId, AmpPeerAnnounceTransport::PortPolicy()));
   tickets_->Attach(PortOf(&ports, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
 }

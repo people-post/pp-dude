@@ -78,7 +78,7 @@ public:
    * On `port` (the broadcast RPC's, made with `PortPolicy`; null: serves nothing until Attach). Requests are answered
    * on `post_worker` (none: inline on the io lane).
    */
-  explicit AmpBroadcastTransport(std::shared_ptr<pp::delivery::PeerPort> port, WorkerPost post_worker = {});
+  explicit AmpBroadcastTransport(std::shared_ptr<pp::peer_rpc::PeerPort> port, WorkerPost post_worker = {});
   ~AmpBroadcastTransport();
 
   AmpBroadcastTransport(const AmpBroadcastTransport&) = delete;
@@ -87,7 +87,7 @@ public:
   void Start();
   void Stop();
   /** Serve on `port` from now on (a rewired mesh's: a rewire detaches the last one). */
-  void Attach(std::shared_ptr<pp::delivery::PeerPort> port);
+  void Attach(std::shared_ptr<pp::peer_rpc::PeerPort> port);
 
   /**
    * The wire (as released peers see it): the policy the port is made with (a peer's request opens with it, class
@@ -110,8 +110,8 @@ public:
 private:
   struct Impl;
   std::shared_ptr<Impl> impl_;
-  std::unique_ptr<pp::delivery::PeerRpcServer> server_;
-  std::shared_ptr<pp::delivery::PeerPort> port_;
+  std::unique_ptr<pp::peer_rpc::PeerRpcServer> server_;
+  std::shared_ptr<pp::peer_rpc::PeerPort> port_;
   bool started_ = false;
 };
 

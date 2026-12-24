@@ -6,6 +6,7 @@
 #include "product/ProductOwners.h"
 #include "product/SessionParticipant.h"
 #include "core/crypto/ProfileSecretsEngine.h"
+#include "live/hub/LiveMeshNetwork.h"
 #include "platform/PlatformOpenFile.h"
 #include "messaging/AttachmentPlatform.h"
 
@@ -436,6 +437,33 @@ TEST_F(ProductStackProfileTest, AResetOpensTheSameRuntimesOnTheNewProfile) {
   ASSERT_NE(runtimes.directory_shadows, nullptr);
   EXPECT_EQ(&stack_->Hub().DirectoryShadows(), runtimes.directory_shadows.get());
   EXPECT_TRUE(HasFamily(runtimes.system_controls, "call"));
+  stack_->CloseProfile();
+  std::filesystem::remove_all(new_dir, ec);
+}
+
+// calls-through-live C4: each profile lends the calls one binding of live to the app's mesh, made when the calls are
+// built and closed when the profile closes. The connectivity takes one binding at a time, so another is refused while
+// a profile is open, and the next profile makes its own.
+TEST_F(ProductStackProfileTest, EachProfileBindsTheCallsToTheMeshAndClosesTheBindingWithIt) {
+  const auto another = [this]() {
+    LiveMeshNetwork::Deps deps;
+    deps.connectivity = &stack_->Mesh().Connectivity();
+    deps.set_on_relay_chosen = [](LiveMeshNetwork::RelayChosenFn) {}; // the app's mesh keeps its slot
+    return LiveMeshNetwork::Make(std::move(deps));
+  };
+  ASSERT_TRUE(Open(dir_));
+  EXPECT_FALSE(another()) << "the calls hold the connectivity while the profile is open";
+  stack_->CloseProfile();
+  {
+    auto free = another();
+    ASSERT_TRUE(free) << "closing the profile closed the calls' binding";
+    (*free)->Close();
+  }
+  std::error_code ec;
+  std::filesystem::remove_all(dir_, ec);
+  const std::filesystem::path new_dir = dir_.string() + "-new";
+  ASSERT_TRUE(Open(new_dir));
+  EXPECT_FALSE(another()) << "the next profile's calls made their own";
   stack_->CloseProfile();
   std::filesystem::remove_all(new_dir, ec);
 }

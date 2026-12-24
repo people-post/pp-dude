@@ -609,6 +609,78 @@ TEST(SqliteThreadStoreTest, ListThreadsPreviewRoundTripEncrypted) {
   EXPECT_EQ(threads->front().preview, "sidebar snippet");
 }
 
+/** A System row of `control_type` from Bob, with `text` as what an app that does not know the type shows. */
+ThreadMessage SystemRow(const std::string& thread_id, const std::string& id, const std::string& control_type,
+                        const std::string& text, const int64_t timestamp) {
+  ThreadMessage row;
+  row.id = id;
+  row.thread_id = thread_id;
+  row.sender_contact_id = "account:bob";
+  row.content_type = ChatContentType::System;
+  row.generation = "system";
+  row.payload_json = std::string(R"({"control_type":")") + control_type + R"("})";
+  row.text = text;
+  row.timestamp = timestamp;
+  row.delivery = MessageDelivery::Relayed;
+  return row;
+}
+
+// The chat list follows pp-cpp-comms' timeline rule (MessageKinds' InTimeline): a row the chat does not show neither
+// moves the chat up nor becomes its preview, in a group's chat and in a direct one.
+TEST(SqliteThreadStoreTest, ARowOutOfTheTimelineLeavesTheChatsPlaceAndPreview) {
+  const std::filesystem::path data_dir =
+      std::filesystem::temp_directory_path() / "pp_browser_sqlite_thread_store_timeline_test";
+  std::filesystem::remove_all(data_dir);
+  {
+    SqliteThreadStore store(data_dir.string());
+    AssertStoreUnlocked(store);
+    Thread group;
+    group.id = "thread-group";
+    group.kind = ThreadKind::Group;
+    group.group_id = "group-1";
+    group.title = "Hike";
+    Thread direct;
+    direct.id = "thread-direct";
+    direct.kind = ThreadKind::Direct;
+    direct.title = "Bob";
+    for (const Thread& thread : {group, direct}) {
+      ASSERT_TRUE(store.UpsertThread(thread));
+      ThreadMessage hello;
+      hello.id = thread.id + "-hello";
+      hello.thread_id = thread.id;
+      hello.sender_contact_id = "account:bob";
+      hello.text = "hello";
+      hello.timestamp = 1000;
+      hello.delivery = MessageDelivery::Relayed;
+      ASSERT_TRUE(store.AppendMessage(hello));
+    }
+    const auto place = [&store](const std::string& thread_id) {
+      const Thread thread = store.GetThread(thread_id).value().value();
+      return std::make_pair(thread.updated_at, thread.preview);
+    };
+
+    // A kind this build does not know, with no text for an older app to show: nothing to read, anywhere.
+    for (const std::string& thread_id : {group.id, direct.id}) {
+      const auto before = place(thread_id);
+      ASSERT_TRUE(store.AppendMessage(SystemRow(thread_id, thread_id + "-unknown", "x_not_declared", "", 2000)));
+      EXPECT_EQ(place(thread_id), before) << thread_id << ": an unknown kind with no fallback text";
+    }
+    // A membership event is not news in a direct chat (its group's chat says it).
+    const auto direct_before = place(direct.id);
+    ASSERT_TRUE(store.AppendMessage(SystemRow(direct.id, "direct-joined", "member_joined", "Ana joined", 3000)));
+    EXPECT_EQ(place(direct.id), direct_before) << "a membership event in a direct chat";
+
+    // What the timeline shows still moves the chat: an unknown kind's fallback text, and the group's own event.
+    ASSERT_TRUE(store.AppendMessage(SystemRow(group.id, "group-joined", "member_joined", "Ana joined", 4000)));
+    EXPECT_EQ(place(group.id), std::make_pair(int64_t{4000}, std::string("Ana joined")));
+    ASSERT_TRUE(
+        store.AppendMessage(SystemRow(direct.id, "direct-fallback", "x_not_declared", "Update to see this", 5000)));
+    EXPECT_EQ(place(direct.id), std::make_pair(int64_t{5000}, std::string("Update to see this")));
+    store.Flush();
+  }
+  std::filesystem::remove_all(data_dir);
+}
+
 TEST(ConversationSummaryCodecTest, RoundTripMatchesSchema) {
   ConversationSummary summary;
   summary.schema_version = ConversationSummaryCodec::kSchemaVersion;

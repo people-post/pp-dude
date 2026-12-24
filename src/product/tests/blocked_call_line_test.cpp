@@ -1,5 +1,6 @@
 // DEV/PLAN-call-stranger-declined.md (c): one grey local line per caller for calls "who can call me" dropped.
 #include "product/MakeCallFunctionalPorts.h"
+#include "delivery/types/MessageKinds.h"
 
 #include "conversation/testing/InMemoryConversationStore.h"
 #include "conversation/PeerThreadLogic.h"
@@ -22,7 +23,7 @@ BlockedCallInvite Blocked(const std::string& call_id) {
   BlockedCallInvite blocked;
   blocked.call_id = call_id;
   blocked.sender_identity = kCaller;
-  blocked.audience = mesh::InboundAudience::ContactsOnly;
+  blocked.policy = conversation::LiveInvitePolicy::Contacts;
   return blocked;
 }
 
@@ -57,6 +58,9 @@ TEST_F(BlockedCallLineTest, TheFirstDroppedCallIsOneLocalLineAndNoUnread) {
   ASSERT_EQ(rows.size(), 1u);
   EXPECT_EQ(rows[0].id, BlockedCallLineId(kCaller));
   EXPECT_EQ(rows[0].content_type, ChatContentType::System);
+  // A type pp-cpp-comms does not declare: its chat shows it by its words (MK009), so it must always carry some.
+  EXPECT_FALSE(rows[0].text.empty());
+  EXPECT_TRUE(pp::delivery::InTimeline(rows[0], /*direct_thread=*/true));
   EXPECT_EQ(rows[0].delivery, MessageDelivery::Local);
   EXPECT_FALSE(rows[0].relay_visible) << "never sent";
   EXPECT_EQ(rows[0].text, "Missed call (declined by your settings)") << "the preview's stand-in";

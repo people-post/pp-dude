@@ -2,9 +2,9 @@
 // (Amp's AmpGuest, through the node's ports since CR031 step 9), which answers as the lane last published while the
 // app's mesh publishes link state; a call's media frames are posted to the lane (LaneFramePoster), and the hub's
 // warm-mark clear is posted. Read from source, as the other wiring tests do: a direct read under the io lock
-// brought back into these paths fails here. A call's legs are pp-cpp-comms' LivePairLegs on pp-cpp-mesh's live paths
-// (LivePaths, CR031 step 8); pp-cpp-mesh checks its own side (the ports' link reads, the live paths' send and counters)
-// in its tests, so only the legs are read here.
+// brought back into these paths fails here. A call's legs are pp-cpp-comms' LivePairLegs on its live paths (LivePaths,
+// CR031 step 8; in pp-cpp-comms since v0.62.0, dependency-graph DG007); pp-cpp-comms checks the paths' side (the
+// ports' link reads, the paths' send and counters) in its tests, so only the legs are read here.
 #include <gtest/gtest.h>
 
 #include <fstream>
@@ -113,19 +113,6 @@ TEST(SendPathIoLockWiringTest, ACallsCountersReadThePublishedStats) {
   ASSERT_FALSE(legs.empty()) << "LivePairLegs::ActiveLinkCounters not found";
   EXPECT_NE(legs.find("set->Counters()"), std::string::npos);
   EXPECT_EQ(legs.find("WithIoLock"), std::string::npos);
-}
-
-TEST(SendPathIoLockWiringTest, AContactsRegistrationReadsThePublishedAddress) {
-  // RegisterContactEndpoints runs from the UI thread (after a reachability update) and per contact.
-  const std::string body = Body(ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/delivery/hub/PeerAccess.cpp"),
-                                "void PeerAccess::RegisterContactEndpoints(");
-  ASSERT_FALSE(body.empty()) << "RegisterContactEndpoints not found";
-  // pp-cpp-comms v0.4: it reads no link state at all (it registers the contact's addresses under the PeerIds they
-  // name), so nothing in it waits for the lane's turn.
-  for (const char* read : {"PreferredMultiaddr(", "GetLinkSnapshot(", "IsConnected(", "WithIoLock", "RunOnLane"}) {
-    EXPECT_EQ(body.find(read), std::string::npos) << "reads " << read;
-  }
-  EXPECT_NE(body.find("RegisterEndpoints("), std::string::npos);
 }
 
 TEST(SendPathIoLockWiringTest, DebugBuildsLogWhatStillWaitsForTheLane) {

@@ -17,15 +17,15 @@
 #include "mesh/l4/circuit/client/CircuitClientCoordinator.h"
 #include "live/types/ILiveTransport.h"
 #include "mesh/host/MeshPorts.h"
-#include "mesh/live/LivePathPort.h"
-#include "mesh/live/LivePaths.h"
+#include "live/transport/LivePathPort.h"
+#include "live/transport/LivePaths.h"
 #include "mesh/testing/host_testing.h"
 #include "calls/CallMediaFrameContext.h"
 #include "calls/CallTypes.h"
 #include "amp/link/PeerId.h"
 #include "crypto/PeerId.h"
-#include "delivery/AmpDirectChatTransport.h"
-#include "delivery/PeerPort.h"
+#include "net_binding/AmpDirectChatTransport.h"
+#include "peer_rpc/PeerPort.h"
 #include "core/types/ProtocolIds.h"
 #include "delivery/types/IDirectMessageClient.h"
 #include "common/Utilities.h"
@@ -54,17 +54,17 @@
 namespace {
 
 /**
- * A call's legs on `runtime` without a mesh: the mesh's live paths through Amp's port of the call's protocol (comms'
+ * A call's legs on `runtime` without a mesh: live's paths through Amp's port of the call's protocol (comms'
  * LivePairLegs and its protocol, CR031 steps 8 and 9: the paths name no product protocol), timed on the process's
  * monotonic clock as the product's are.
  */
 std::unique_ptr<pbr::LivePairLegs> MakeCallLegs(pp::amp::AmpRuntime& runtime) {
   const pp::adp::Clock& clock = pbr::MonotonicClock::Process();
-  pp::mesh::LivePaths::Options options;
+  pp::live::LivePaths::Options options;
   options.timer_clock = &clock;
   return std::make_unique<pbr::LivePairLegs>(
-      pp::mesh::LivePaths::Create(runtime, pp::mesh::AmpLivePathPort(runtime, pbr::LivePathsTransport::Protocol()),
-                                  options),
+      pp::live::LivePaths::Create(
+          runtime.Guest(), pp::live::AmpLivePathPort(runtime.Guest(), pbr::LivePathsTransport::Protocol()), options),
       runtime.Guest(), clock);
 }
 
@@ -403,7 +403,7 @@ pbr::RelayEnvelope MakeProbeChatEnvelope(const int cycle) {
 }
 
 /** One chat envelope, waited for while `pump` drives the probe's io (the product sends asynchronously). */
-bool SendProbeChat(pbr::AmpDirectChatTransport& chat, const std::string& peer_key, const int cycle,
+bool SendProbeChat(pp::net_binding::AmpDirectChatTransport& chat, const std::string& peer_key, const int cycle,
                    const std::function<void()>& pump) {
   auto done = std::make_shared<std::promise<pbr::DirectSendRoe>>();
   auto outcome = done->get_future();
@@ -1008,14 +1008,14 @@ int RunAnswerer(const std::string& listen_ma, const std::string& call_id, const 
   auto circuit = std::make_unique<pp::mesh::CircuitClientCoordinator>((*peer)->Runtime());
   circuit->Start();
 
-  std::unique_ptr<pp::delivery::PeerPorts> chat_ports;
-  std::unique_ptr<pbr::AmpDirectChatTransport> chat;
+  std::unique_ptr<pp::peer_rpc::PeerPorts> chat_ports;
+  std::unique_ptr<pp::net_binding::AmpDirectChatTransport> chat;
   std::atomic<int> chat_received{0};
   if (with_chat) {
     // No mesh here: Amp's port of the chat protocol (comms' AmpPeerPorts), driven by this thread's pumps.
-    chat_ports = pp::delivery::AmpPeerPorts((*peer)->Runtime());
-    chat = std::make_unique<pbr::AmpDirectChatTransport>(
-        chat_ports->Port(pbr::kRpcChatProtocolId, pbr::AmpDirectChatTransport::OpenPolicy()));
+    chat_ports = pp::peer_rpc::AmpPeerPorts((*peer)->Runtime());
+    chat = std::make_unique<pp::net_binding::AmpDirectChatTransport>(
+        chat_ports->Port(pbr::kRpcChatProtocolId, pp::net_binding::AmpDirectChatTransport::OpenPolicy()));
     chat->Start();
     chat->SetInboundHandler([&](pbr::RelayEnvelope /*env*/, std::string /*from_peer_id*/) {
       chat_received.fetch_add(1, std::memory_order_acq_rel);
@@ -1142,13 +1142,13 @@ int RunOfferer(const std::string& peer_ma, const std::string& call_id, int cycle
   media->Start();
 
   auto pump = [p = offerer->get()]() { p->Pump(); };
-  std::unique_ptr<pp::delivery::PeerPorts> chat_ports;
-  std::unique_ptr<pbr::AmpDirectChatTransport> chat;
+  std::unique_ptr<pp::peer_rpc::PeerPorts> chat_ports;
+  std::unique_ptr<pp::net_binding::AmpDirectChatTransport> chat;
   if (with_chat) {
     // No mesh here: Amp's port of the chat protocol (comms' AmpPeerPorts), driven by this thread's pumps.
-    chat_ports = pp::delivery::AmpPeerPorts((*offerer)->Runtime());
-    chat = std::make_unique<pbr::AmpDirectChatTransport>(
-        chat_ports->Port(pbr::kRpcChatProtocolId, pbr::AmpDirectChatTransport::OpenPolicy()));
+    chat_ports = pp::peer_rpc::AmpPeerPorts((*offerer)->Runtime());
+    chat = std::make_unique<pp::net_binding::AmpDirectChatTransport>(
+        chat_ports->Port(pbr::kRpcChatProtocolId, pp::net_binding::AmpDirectChatTransport::OpenPolicy()));
     chat->Start();
   }
 

@@ -22,11 +22,11 @@ using Clock = PendingNotificationTap::Clock;
 using std::chrono::milliseconds;
 
 BlockedCallInvite Blocked(const std::string& call_id, const std::string& caller = "account:stranger",
-                          mesh::InboundAudience audience = mesh::InboundAudience::ContactsOnly) {
+                          conversation::LiveInvitePolicy policy = conversation::LiveInvitePolicy::Contacts) {
   BlockedCallInvite blocked;
   blocked.call_id = call_id;
   blocked.sender_identity = caller;
-  blocked.audience = audience;
+  blocked.policy = policy;
   return blocked;
 }
 
@@ -165,7 +165,8 @@ TEST_F(CallBlockedPresenterTest, AGroupsCallShowsAndRecordsNothing) {
 }
 
 TEST_F(CallBlockedPresenterTest, NobodySaysIncomingCallsAreOff) {
-  presenter_.OnInviteBlocked(Blocked("call-off", "account:contact", mesh::InboundAudience::Nobody), Clock::now());
+  presenter_.OnInviteBlocked(Blocked("call-off", "account:contact", conversation::LiveInvitePolicy::Nobody),
+                             Clock::now());
   ASSERT_EQ(pills_.size(), 1u);
   EXPECT_EQ(pills_[0].key, "call.blocked.pill.nobody");
   EXPECT_EQ(pills_[0].identity, "account:contact");

@@ -34,7 +34,7 @@ public:
   static constexpr std::chrono::milliseconds kAdmissionTimeout{1500};
 
   /** On `port` (the broadcast RPC's, opened with `OpenPolicy`); null: every request fails. */
-  explicit AmpBroadcastRpcClient(std::shared_ptr<pp::delivery::PeerPort> port);
+  explicit AmpBroadcastRpcClient(std::shared_ptr<pp::peer_rpc::PeerPort> port);
   ~AmpBroadcastRpcClient();
   AmpBroadcastRpcClient(const AmpBroadcastRpcClient&) = delete;
   AmpBroadcastRpcClient& operator=(const AmpBroadcastRpcClient&) = delete;

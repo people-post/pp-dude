@@ -2,7 +2,6 @@
 #include "storage/ProfileStorage.h"
 #include "core/runtime/AppRuntimeMeshExecutors.h"
 #include "core/people/ContactAddressDisclosure.h"
-#include "calls/hub/LocalNetworkReaction.h"
 #include "product/MeshNetworkReaction.h"
 #include "product/MeshConnectivityWiring.h"
 #include "core/types/ProtocolIds.h"
@@ -198,17 +197,10 @@ Roe<void> ProductStackHarness::InitStoresAndStack(const std::string& hop_ma,
 
   PublishAddressDisclosure();
   CallStackDeps deps;
-  deps.address_disclosure = &address_disclosure_;
   deps.threads = store_.get();
   deps.transcript = store_.get();
   deps.contacts = contacts_.get();
   deps.account = identity_.get();
-  // Set before the stack starts and never changed afterwards: one snapshot serves every owner.
-  deps.mesh_config = [cfg = std::make_shared<const MeshConfig>(app_config_.mesh)]() { return cfg; };
-  deps.mesh = [this]() -> mesh::MeshHost* { return host_.get(); };
-  deps.list_directory_nodes = []() { return std::vector<mesh::MeshDirectoryNode>{}; };
-  deps.list_dht_nodes = []() { return std::vector<mesh::MeshDirectoryNode>{}; };
-  deps.seed_dial_ok = []() { return true; };
   deps.prefetch_peer_reachability = [](const std::string&) {};
   deps.sync_mobile_ephemeral_listen = []() {};
   deps.delivery.sync_inbox_from_wake = [](bool) {};
@@ -243,17 +235,34 @@ Roe<void> ProductStackHarness::InitStoresAndStack(const std::string& hop_ma,
   deps.delivery.send_control_to_many = ControlSendsOneByOne(deps.delivery.send_control);
   deps.system_controls = &controls_;
   MeshConnectivityWiringInputs reach;
-  reach.mesh = deps.mesh;
+  reach.mesh = [this]() -> mesh::MeshHost* { return host_.get(); };
   reach.contacts = contacts_.get();
-  reach.mesh_config = deps.mesh_config;
-  reach.list_directory_nodes = deps.list_directory_nodes;
-  reach.list_dht_nodes = deps.list_dht_nodes;
-  reach.seed_dial_ok = deps.seed_dial_ok;
+  // Set before the stack starts and never changed afterwards: one snapshot serves every owner.
+  reach.mesh_config = [cfg = std::make_shared<const MeshConfig>(app_config_.mesh)]() { return cfg; };
+  reach.list_directory_nodes = []() { return std::vector<mesh::MeshDirectoryNode>{}; };
+  reach.list_dht_nodes = []() { return std::vector<mesh::MeshDirectoryNode>{}; };
+  reach.seed_dial_ok = []() { return true; };
   reach.register_direct_endpoint = register_direct_endpoint;
   mesh_connectivity_->SetDeps(MakeMeshConnectivityDeps(reach));
+  // Live's view of this probe's mesh (calls-through-live CT003), lent to the stack. The probe has no use of its own for
+  // the connectivity's relay-chosen slot: the binding's hook takes it.
+  LiveMeshNetwork::Deps network;
+  network.connectivity = mesh_connectivity_.get();
+  network.media_relay = mesh_media_relay_.get();
+  network.host = reach.mesh;
+  network.set_on_relay_chosen = LiveMeshNetwork::RelayChosenSlotOf(*mesh_connectivity_);
+  network.address_disclosure = &address_disclosure_;
+  network.mesh_config = reach.mesh_config;
+  network.list_directory_nodes = reach.list_directory_nodes;
+  network.list_dht_nodes = reach.list_dht_nodes;
+  network.seed_dial_ok = reach.seed_dial_ok;
   hop_policy_feed_->SetInputs(std::move(reach));
-  deps.connectivity = mesh_connectivity_.get();
-  deps.media_relay = mesh_media_relay_.get();
+  auto made = LiveMeshNetwork::Make(std::move(network));
+  if (!made) {
+    return made.error();
+  }
+  network_ = std::move(*made);
+  deps.network = network_.get();
 
   stack_->BuildSessions(deps);
   if (!ui_->Available()) {
@@ -262,7 +271,7 @@ Roe<void> ProductStackHarness::InitStoresAndStack(const std::string& hop_ma,
   // Invite listen_multiaddrs are peer-private under dual-SNAT; filter before dial-book write
   // so the mesh media plane does not RegisterEndpoint undialable RFC1918 (HL004).
   stack_->RunOnOwner([this](CallDevice& calls) {
-    calls.MeshGlue().register_peer_listen_multiaddrs =
+    calls.NodePorts().register_peer_listen_multiaddrs =
         ([this](const std::string& identity, const std::vector<std::string>& multiaddrs) {
           std::vector<std::string> dialable;
           dialable.reserve(multiaddrs.size());
@@ -286,8 +295,8 @@ Roe<void> ProductStackHarness::InitStoresAndStack(const std::string& hop_ma,
   network_monitor_ = std::make_unique<NetworkMonitor>();
   if (!network_monitor_->Start([this](const NetworkChange& change) {
         const auto local = ReactMeshToNetworkChange(change, host_.get());
-        if (stack_) {
-          ReactCallsToNetworkChange(change, local ? &*local : nullptr, *stack_);
+        if (network_) {
+          network_->OnLocalNetworkChanged(change.current, local ? &*local : nullptr); // the calls hear it from it
         }
       })) {
     std::cerr << "warning: product-stack network monitor unavailable" << std::endl;
@@ -451,14 +460,14 @@ Roe<void> ProductStackHarness::AttachChat() {
     chat_->Stop();
     chat_.reset();
   }
-  peer_ports_ = pp::delivery::MeshPeerPorts(*mesh_connectivity_);
-  std::shared_ptr<pp::delivery::PeerPort> port =
-      peer_ports_->Port(kRpcChatProtocolId, AmpDirectChatTransport::OpenPolicy());
+  peer_ports_ = pp::peer_rpc::MeshPeerPorts(*mesh_connectivity_);
+  std::shared_ptr<pp::peer_rpc::PeerPort> port =
+      peer_ports_->Port(kRpcChatProtocolId, pp::net_binding::AmpDirectChatTransport::OpenPolicy());
   if (!port) {
     return Error("chat port unavailable (the mesh is not wired)");
   }
   // Sends name the peer's PeerId (AmpDialKeyForAccount): the transport opens by PeerId only.
-  chat_ = std::make_unique<AmpDirectChatTransport>(
+  chat_ = std::make_unique<pp::net_binding::AmpDirectChatTransport>(
       std::move(port), [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); });
   chat_->SetInboundHandler([this](RelayEnvelope env, std::string /*from_peer_id*/) { OnChatInbound(std::move(env)); });
   chat_->Start();
@@ -1206,7 +1215,7 @@ Roe<void> ProductStackHarness::EnableBroadcast(
   // Same serving wiring as the app's broadcast services (BroadcastParticipant): the connectivity's port (comms'
   // MeshPeerPorts).
   if (!peer_ports_) {
-    peer_ports_ = pp::delivery::MeshPeerPorts(*mesh_connectivity_);
+    peer_ports_ = pp::peer_rpc::MeshPeerPorts(*mesh_connectivity_);
   }
   broadcast_server_ = std::make_unique<AmpBroadcastTransport>(
       peer_ports_->Port(kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()),
@@ -1221,7 +1230,7 @@ Roe<void> ProductStackHarness::EnableBroadcast(
   BroadcastMeshDeps deps;
   deps.ports = peer_ports_.get();
   deps.local_peer_id = local_peer_id_;
-  deps.relay = mesh_media_relay_->RelayAttachPorts();
+  deps.relay = mesh_media_relay_->RelayReachPorts();
   deps.lane = mesh_connectivity_->Lane();
   deps.publisher_key = std::move(publisher_key);
   deps.put_program_key = [this](const std::string& program_id, const std::string& join_handle,
@@ -1308,6 +1317,9 @@ void ProductStackHarness::ShutdownImpl() {
     ShutdownStep("call-stack-shutdown");
     stack_->Shutdown();
   }
+  if (network_) {
+    network_->Close(); // the stack let go of it; before the mesh's objects are cleared
+  }
   if (mesh_media_relay_) {
     mesh_media_relay_->Clear();
   }
@@ -1319,6 +1331,7 @@ void ProductStackHarness::ShutdownImpl() {
   ShutdownStep("free");
   ui_.reset();
   stack_.reset();
+  network_.reset();
   mesh_media_relay_.reset();
   mesh_connectivity_.reset();
   if (psk_) {

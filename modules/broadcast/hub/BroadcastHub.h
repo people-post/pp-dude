@@ -29,11 +29,11 @@ struct BroadcastMeshDeps {
    * The node's ports, the broadcast RPC's (tickets, admission) made from them: the mesh's (pp-cpp-comms'
    * `MeshPeerPorts`), lent for ForMesh.
    */
-  pp::delivery::PeerPorts* ports = nullptr;
+  pp::peer_rpc::PeerPorts* ports = nullptr;
   /** This node's PeerId. */
   std::string local_peer_id;
   /** Lent by the product hub's MeshMediaRelay (built on MeshConnectivity); the hub must be destroyed before they are rewired (L015). */
-  mesh::MediaRelayAttachPorts relay;
+  mesh::MediaRelayReachPorts relay;
   /** Where reaching a publisher runs: the mesh's io lane (MeshConnectivity::Lane). */
   std::shared_ptr<pp::SerialExecutor> lane;
   std::function<std::optional<ByteVector>(const std::string& peer_id)> publisher_key;

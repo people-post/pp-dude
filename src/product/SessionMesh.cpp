@@ -6,6 +6,7 @@
 #include "core/people/AccountKeyResolver.h"
 #include "core/people/DirectoryShadowCache.h"
 #include "messaging/hub/ConversationsHub.h"
+#include "net_binding/MeshRecordsNetwork.h"
 #include "product/ProductStack.h"
 #include "delivery/DirectChatTargetFromContact.h"
 #include "core/people/ContactAddressDisclosure.h"
@@ -503,7 +504,7 @@ void SessionMesh::RegisterMeshDirectoryEndpoints() {
   if (messaging == nullptr || !mesh_.HasDirectoryCache()) {
     return;
   }
-  messaging->Peers().RegisterNodeEndpoints(DirectoryNodes());
+  net_binding::RegisterDirectoryNodes(messaging->Network(), DirectoryNodes());
 }
 
 void SessionMesh::ConfigureMeshQueries() {
@@ -616,8 +617,8 @@ void SessionMesh::PrefetchPeerReachability(const std::string& identity) {
   if (peer_id.empty()) {
     peer_id = identity;
   }
-  // Same Amp warm path as open-chat WarmPeerForThread — call invite/accept should share it.
-  messaging->WarmPeerByKey(peer_id);
+  // Same warm path as opening a chat (NoteChatOpened): a call's invite or accept warms the peer's link.
+  messaging->NoteDirectChatOpened(peer_id);
   // A peer with no known address is looked up in the DHT, and what its record holds registered (the mesh's reach does
   // it: LookUpPeer). Only on the node role with the DHT capability — the hop policy's rule too (dht_peer_lookup):
   // asking the DHT tells its nodes whom this device looks for.

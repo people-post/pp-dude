@@ -395,12 +395,12 @@ void BroadcastViewerWorkflow::Attach(const std::string& hop) {
   if (status_.video_level != 0) {
     down_bps += ProfileForVideoLevel(static_cast<uint8_t>(status_.video_level)).target_bps;
   }
-  mesh::MediaRelayAttachRequest request =
+  live::MediaRelayAttachRequest request =
       ToMediaRelayAttachRequest(MakeLiveRelaySeatRequest(LiveRole::Subscriber, target.join_handle, 1, 0, down_bps), hop,
                                 ports_.hop_multiaddr ? ports_.hop_multiaddr(hop) : std::string());
   request.quote.video_levels.clear(); // receive-only: publishes no video (B009)
 
-  mesh::MediaRelayAttachHooks hooks;
+  live::MediaRelayAttachHooks hooks;
   hooks.accept_quote = [](const mesh::MediaRelayQuote& quote) -> Roe<void> {
     if (quote.rate > 0) {
       return Error("paid relays are not supported for broadcast yet");
@@ -415,9 +415,9 @@ void BroadcastViewerWorkflow::Attach(const std::string& hop) {
   // A Stop while AcceptAndAttach is on the wire makes this watch stale; the relay may still attach —
   // detach it then so the client session does not leak. (A call attaching in that same window would
   // be detached too; l4c stops watching before a call takes media.)
-  mesh::AttachToMediaRelayAsync(ports_.relay, std::move(request), std::move(hooks),
+  live::AttachToMediaRelayAsync(ports_.relay, std::move(request), std::move(hooks),
                                 [relay, outbox = outbox_, current = current_watch_, watch = watch_,
-                                 hop](mesh::MediaRelayRoe<mesh::MediaRelayAttached> attached) {
+                                 hop](mesh::MediaRelayRoe<live::MediaRelayAttached> attached) {
                                   if (attached && current->load(std::memory_order_acquire) != watch) {
                                     relay->Detach();
                                     return;
@@ -427,7 +427,7 @@ void BroadcastViewerWorkflow::Attach(const std::string& hop) {
 }
 
 void BroadcastViewerWorkflow::OnAttached(const std::string& hop,
-                                         mesh::MediaRelayRoe<mesh::MediaRelayAttached> attached) {
+                                         mesh::MediaRelayRoe<live::MediaRelayAttached> attached) {
   if (!attached) {
     ViewerLog().info << "attach to " << hop << " failed: " << attached.error().message;
     RunLadder(ladder_->OnAttachFailed(hop, attached.error().message));
