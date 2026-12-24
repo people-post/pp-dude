@@ -1,5 +1,5 @@
 <div class="emoji-picker" data-model="emoji_picker">
-  <!-- Phones, the reaction picker's page sheet: its title (the sheet brings its own grabber and X). -->
+  <!-- A page sheet's title (the sheet brings its own grabber and X). -->
   <div class="emoji-sheet-top">
     <div class="sheet-header emoji-sheet-header">
       <p class="sheet-title">{{title}}</p>
@@ -55,7 +55,8 @@
     </div>
   </div>
 
-  <!-- Phones, the emoji keyboard: the categories along the bottom (the side rail's) and the delete key. -->
+  <!-- Phones, the emoji keyboard: the categories along the bottom (the side rail's) and, for a field, the delete key
+       (a reaction has nothing to delete). -->
   <div class="emoji-keyboard-bar">
     <button data-for="tab : rail_tabs"
             class="emoji-keyboard-tab"
@@ -64,7 +65,8 @@
             data-event-click="select_category(tab.id)">
       <svg class="emoji-keyboard-tab-icon" data-attr-src="tab.icon" width="20" height="20"></svg>
     </button>
-    <button class="emoji-keyboard-delete" type="button" data-event-click="erase_last()" title="{{i18n:emoji.delete}}">
+    <button class="emoji-keyboard-delete" type="button" data-if="!reacting" data-event-click="erase_last()"
+            title="{{i18n:emoji.delete}}">
       <svg src="../icons/v2/delete-left.svg" width="24" height="24"></svg>
     </button>
   </div>

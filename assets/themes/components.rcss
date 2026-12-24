@@ -12963,8 +12963,8 @@ input.checkbox {
   overflow: hidden;
 }
 
-/* The phone sheets' top (emoji_picker.rml): a page sheet (the reaction picker) shows the title row under its own
-   grabber and X. The emoji keyboard has none; the desktop keeps its header. */
+/* A page sheet's top (emoji_picker.rml): the title row under the sheet's own grabber and X. The emoji keyboard (a
+   field's or a reaction's) has none; the desktop keeps its header. */
 .emoji-sheet-top {
   display: none;
 }
@@ -12998,7 +12998,7 @@ input.checkbox {
 
 /* Four rows scrolling sideways, as on the iPhone (Hongwei 2026-12-17): one <emoji-grid> draws them (ElementEmojiGrid,
    52dp columns: EmojiKeyboardGrid::kColumnDp); the name of the category in view stays over them. The list is the
-   desktop's and the reaction sheet's. */
+   desktop's and a page sheet's. */
 .emoji-keyboard-body,
 .emoji-keyboard-head {
   display: none;
