@@ -100,6 +100,7 @@ pp_browser_add_feature_library(pp_dude_present
     ClientCompatController.cpp
     RelayWords.cpp
     contacts/ContactsController.cpp
+    contacts/GroupMemberActions.cpp
     contacts/PeoplePickerController.cpp
     ContactCardShare.cpp
     DefaultPinMarker.cpp

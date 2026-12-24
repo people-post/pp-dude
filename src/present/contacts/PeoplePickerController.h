@@ -7,6 +7,7 @@
 #include "present/CallActionsPorts.h"
 #include "present/ChatSessionPorts.h"
 #include "present/contacts/ContactsNotifyPorts.h"
+#include "present/contacts/GroupMemberActions.h"
 #include "present/contacts/PeoplePickerChoose.h"
 #include "view/contacts/PeoplePickerModel.h"
 #include "view/FlowCoordinatorPorts.h"
@@ -155,41 +156,10 @@ private:
   void SyncGroupAddRows();
   void OpenForGroupAddMember();
   void RefreshGroupAddLimit();
-  std::optional<Contact> ContactForMember(const GroupRosterMember& member) const;
+  /** A tap in the member list: the member's page, with the admin card for who may manage them. */
   void OnMemberTapped(const std::string& identity);
-  /** Phones: everyone goes to the profile; the owner's has the "Group admin" card (DecideGroupMemberTap). */
-  void ShowMemberTap(const GroupMemberRow& row, const std::string& group_id, MemberRole viewer_role, bool is_self);
-  /** The owner's card on the profile just opened for `row` (nothing when `tap` offers no admin action). */
-  void OfferAdminCard(const GroupMemberTap& tap, const std::string& group_id, const GroupMemberRow& row);
-  /** Someone on the roster of the group chat `thread_id`, found by `matches`, with what we know about them and us. */
-  struct MemberInGroup {
-    std::string group_id;
-    GroupMemberRow row;
-    /** Ours in the group: Owner when its recorded owner is us, else the roster's (an admin removes members). */
-    MemberRole viewer_role = MemberRole::Member;
-    GroupPreset preset = GroupPreset::Open;
-    bool is_self = false;
-  };
-  std::optional<MemberInGroup> FindMemberInGroup(const std::string& thread_id,
-                                                 const std::function<bool(const GroupRosterMember&)>& matches) const;
-  /** The member's profile pushed over the list (their contact page, or its member state). */
-  void OpenMemberProfile(const GroupMemberRow& row);
-  void ReinviteMember(const std::string& group_id, const GroupMemberRow& row);
-  /** Asks first; `removed` runs once the person is out (the owner's person page then closes). */
-  void RemoveMember(const std::string& group_id, const GroupMemberRow& row, std::function<void()> removed = {});
-  /** Owner (G017): make `row` an admin, or a member again; a toast says which, the rows refresh. */
-  void SetMemberAdmin(const std::string& group_id, const GroupMemberRow& row, bool admin);
-  /** G020 6: asks, then removes everyone `row` added who is ours to remove (owner, admins). */
-  void RemoveEveryoneAddedBy(const std::string& group_id, const GroupMemberRow& row);
-  /** G020 6: asks, then invites again everyone `row` removed (the owner). */
-  void ReinviteEveryoneRemovedBy(const std::string& group_id, const GroupMemberRow& row);
-  /** Our role and the preset in `group_id`, from the ports (Owner when we are its recorded owner). */
-  MemberRole ViewerRoleIn(const std::string& group_id) const;
-  GroupPreset PresetOf(const std::string& group_id) const;
-  /** How many `account` removed who are still out (G020 6). */
-  size_t RemovedByCount(const std::string& group_id, const std::string& account) const;
-  /** After a change to `group_id`'s roster here: the chat list, and the member list when it shows that group. */
-  void AfterGroupChange(const std::string& group_id);
+  /** `group_id`'s roster changed here (member_actions_): the member list reads its rows again when it shows it. */
+  void OnGroupChanged(const std::string& group_id);
   void OnInviteMembers();
   void OnInviteFinished(uint64_t batch, const std::string& group_id,
                         const std::unordered_map<std::string, std::string>& names,
@@ -290,6 +260,9 @@ private:
   /** Add members was opened from the member list (its Cancel / Invite go back there), not over the group info. */
   bool add_returns_to_list_ = true;
   std::unordered_map<std::string, GroupMemberRow> member_rows_;
+  /** What a tap on a member does (their page, the admin card and its actions), here and from the group's chat. */
+  GroupMemberActions member_actions_{{picker_ports_, contacts_ports_, contacts_notify_, shell_feedback_},
+                                     [this](const std::string& group_id) { OnGroupChanged(group_id); }};
 
   /** The picker as the people_picker model shows it; the step and the ticks are read back from it. */
   PeoplePickerModel model_{PeoplePickerActions{
