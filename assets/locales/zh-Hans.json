@@ -1362,6 +1362,7 @@
     "chat.group.err.invite_removed": "此人已被移出这个群，只有群主或管理员可以让其重新加入。",
     "chat.group.err.already_member": "已在群里。",
     "chat.group.err.rename_not_allowed": "只有群主和管理员可以修改这个群的名称。",
+    "chat.group.err.rename_not_set": "群名未修改。请在群主上线后再试。",
     "chat.group.err.picture_not_set": "未能设置群头像：同时设置的另一张生效了。",
     "chat.group.err.picture_no_relay": "你的中继都无法保存所有成员都能看到的群头像。",
     "chat.group.err.picture_unreachable": "暂时无法连接你的中继，请稍后再试。",

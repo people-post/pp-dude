@@ -25,6 +25,8 @@ TEST_F(GroupActionFailureTest, EngineErrorsMapToLocalizedLines) {
             "Only the group owner can do this.");
   EXPECT_EQ(GroupActionFailureText(Error("Group title required")), "Enter a name");
   EXPECT_EQ(GroupActionFailureText(Error(group_roster_sync::kGroupDissolvedError)), "This group was dissolved.");
+  EXPECT_EQ(GroupActionFailureText(Error(kGroupRenameNotSetError)),
+            "The name wasn't changed. Try again once the group's owner has been online.");
 }
 
 TEST_F(GroupActionFailureTest, AnUnknownErrorNeverShowsItsRawText) {

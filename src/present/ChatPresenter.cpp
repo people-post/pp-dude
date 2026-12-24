@@ -1007,7 +1007,7 @@ std::string GroupActionFailureText(const Error& error) {
   }
   for (const char* key :
        {kGroupInviteNotAllowedError, kGroupInviteRemovedError, kGroupAlreadyMemberError, kGroupRenameNotAllowedError,
-        kGroupLinkNotAllowedError, kGroupLinkRevokeNotAllowedError, kGroupLinkGoneError}) {
+        kGroupRenameNotSetError, kGroupLinkNotAllowedError, kGroupLinkRevokeNotAllowedError, kGroupLinkGoneError}) {
     if (error.message == key) {
       return Tr(key);
     }
