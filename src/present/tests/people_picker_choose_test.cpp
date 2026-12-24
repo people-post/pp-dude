@@ -64,6 +64,10 @@ public:
   }
   /** The member list's own "Add members" button. */
   static void AddMembers(PeoplePickerController& picker) { picker.OpenForGroupAddMember(); }
+  /** Create, on the page naming a new group. */
+  static void Create(PeoplePickerController& picker) { picker.OnCreateGroup(); }
+  static std::string GroupTitle(const PeoplePickerController& picker) { return picker.view().group_title.c_str(); }
+  static size_t MembersNamed(const PeoplePickerController& picker) { return picker.view().member_summary.size(); }
 };
 
 namespace {
@@ -129,9 +133,12 @@ protected:
     ShellNavigationPorts navigation;
     navigation.push_layer = [this](const PaneSpec& spec) {
       layers.push_back(spec.key);
-      own_bars.push_back(spec.own_bar);
       ++open_layers;
       return ++next_layer;
+    };
+    navigation.push_page = [this](const PaneSpec& spec) {
+      pages.push_back(spec.key);
+      return static_cast<int>(pages.size());
     };
     navigation.close_layer = [this](int) { --open_layers; };
     picker.BindShellNavigation(navigation);
@@ -187,7 +194,7 @@ protected:
   std::vector<ForwardTarget> returned;
   std::vector<std::string> pills;
   std::vector<std::string> layers;
-  std::vector<bool> own_bars; // PaneSpec::own_bar of each pushed layer
+  std::vector<std::string> pages; // the keys of the pages pushed
   int open_layers = 0;
   int next_layer = 0;
   int cancelled = 0;
@@ -233,7 +240,8 @@ TEST_F(PeoplePickerChooseTest, ThePickerInChooseModeReturnsTargetsAndRunsNoInvit
                 GroupChat("t-club", "Club", true, 10)};
   Open();
   EXPECT_EQ(open_layers, 1);
-  EXPECT_EQ(own_bars, std::vector<bool>{false}) << "one step: the sheet's own X";
+  EXPECT_EQ(layers, std::vector<std::string>{"people_picker"}) << "a task: a sheet";
+  EXPECT_TRUE(pages.empty());
   EXPECT_EQ(Access::Title(picker), "Forward to");
   EXPECT_EQ(Access::Preview(picker), "hello there");
   EXPECT_FALSE(Access::ConfirmEnabled(picker)) << "nothing ticked yet";
@@ -391,7 +399,8 @@ TEST_F(PeoplePickerChooseTest, TheFreePickStillListsContactsAndMessagesOne) {
   };
   picker.BindContactsPorts(contacts);
   picker.OpenFree();
-  EXPECT_EQ(own_bars, std::vector<bool>{true}) << "steps: the picker's own bar, with its Cancel, and no X";
+  EXPECT_EQ(pages, std::vector<std::string>{"people_picker"}) << "a new group's pick: a page, not a sheet";
+  EXPECT_TRUE(layers.empty());
   EXPECT_EQ(Access::Ids(picker), (std::vector<std::string>{"c-ann"}));
   EXPECT_FALSE(Access::ConfirmEnabled(picker));
   Access::Tap(picker, "c-ann");
@@ -458,10 +467,10 @@ protected:
   void Pop() {
     const auto [id, key] = pages.back();
     pages.pop_back();
-    if (key != "people_picker") {
+    if (key != "people_picker" && key != PeoplePickerController::kNamePageKey) {
       return;
     }
-    picker.OnPagePopped(id);
+    picker.OnPagePopped(id); // Application's hook, for both keys
     // The shell names the top-most picker page left (ShellHost::NotifyPagesShown).
     for (auto it = pages.rbegin(); it != pages.rend(); ++it) {
       if (it->second == key) {
@@ -532,9 +541,98 @@ TEST_F(PeoplePickerPagesTest, OpeningAnotherPickerClosesTheListsPages) {
   pages.emplace_back(next_page++, "group_info");
   picker.OpenForGroupMembers("t1");
   Access::AddMembers(picker);
-  picker.OpenFree(); // a task elsewhere: a sheet, and the group's pages go
-  EXPECT_EQ(Keys(), (std::vector<std::string>{"group_info"}));
-  EXPECT_EQ(layers, (std::vector<std::string>{"people_picker"}));
+  picker.OpenFree(); // a new group elsewhere: the group's pages go, its own pick is pushed
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"group_info", "people_picker"}));
+  EXPECT_TRUE(layers.empty());
+}
+
+// A new group (Hongwei 2026-12-24): its pick is a page pushed over where the user is (New chat here), and Next pushes
+// the page naming the group over it, the same in every layout; the name's back shows the pick with its ticks; Create
+// makes the group and opens its chat, the picker's pages gone.
+TEST_F(PeoplePickerPagesTest, ANewGroupIsAPickThenItsNamePushedOverWhereTheUserIs) {
+  std::vector<Contact> people;
+  for (const char* name : {"Ann", "Bo", "Cy"}) {
+    Contact contact;
+    contact.id = std::string("c-") + name;
+    contact.display_name = name;
+    contact.ids.push_back(mesh::ContactId{mesh::ContactIdKind::Account, std::string("acct-") + name, true});
+    people.push_back(contact);
+  }
+  MessagingContactsPorts contacts;
+  contacts.snapshot = []() {
+    MessagingView view;
+    view.initialized = true;
+    view.messaging_ready = true;
+    return view;
+  };
+  contacts.list_contacts = [people]() { return Roe<std::vector<Contact>>(people); };
+  picker.BindContactsPorts(contacts);
+  MessagingPeoplePickerPorts ports;
+  std::vector<std::string> made;
+  ports.create_group = [&made](const std::string& title, const std::vector<std::string>& ids) {
+    made.push_back(title + ":" + std::to_string(ids.size()));
+    Thread thread;
+    thread.id = "t-new";
+    thread.kind = ThreadKind::Group;
+    return Roe<Thread>(thread);
+  };
+  picker.BindPickerPorts(ports);
+  UnlockEnsurePorts unlock;
+  unlock.ensure_unlocked = [](std::function<void(bool)> done) { done(true); };
+  picker.BindUnlockEnsure(unlock);
+  ChatSessionPorts chat;
+  std::vector<std::string> opened;
+  chat.select_thread = [&opened](const std::string& id) { opened.push_back(id); };
+  picker.BindChatPorts(chat);
+
+  pages.emplace_back(next_page++, "new_chat");
+  picker.OpenFree();
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"new_chat", "people_picker"}));
+  EXPECT_TRUE(layers.empty()) << "a page, not a sheet";
+  const int pick = pages.back().first;
+  EXPECT_EQ(picker.PageTitle(pick), Access::Title(picker));
+  Access::Tap(picker, "c-Ann");
+  Access::Tap(picker, "c-Bo");
+  ASSERT_TRUE(Access::ConfirmEnabled(picker));
+  Access::Confirm(picker); // Next
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"new_chat", "people_picker", PeoplePickerController::kNamePageKey}));
+  EXPECT_EQ(picker.PageTitle(pages.back().first), ViewText("people_picker.group_title_prompt"));
+  EXPECT_EQ(picker.PageTitle(pick), Access::Title(picker)) << "the pick keeps its title under it";
+  EXPECT_EQ(Access::MembersNamed(picker), 2u);
+  EXPECT_FALSE(Access::GroupTitle(picker).empty()) << "a name made from the people picked";
+
+  Pop(); // the name's back
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"new_chat", "people_picker"}));
+  EXPECT_EQ(Access::MembersNamed(picker), 0u);
+  EXPECT_TRUE(Access::ConfirmEnabled(picker)) << "the ticks kept";
+
+  Access::Confirm(picker);
+  Access::Create(picker);
+  EXPECT_EQ(made.size(), 1u);
+  EXPECT_EQ(opened, std::vector<std::string>{"t-new"}) << "the group's chat opens by its route";
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"new_chat"})) << "the picker's pages go (the route empties the stack)";
+}
+
+// From a direct chat ("Add people…") and from a call ("Make a group…"), a new group's pick is a page too.
+TEST_F(PeoplePickerPagesTest, ANewGroupFromAChatOrACallIsAPageToo) {
+  MessagingPeoplePickerPorts ports;
+  ports.create_group_from_call = [](const std::string&, const std::string&, const std::vector<std::string>&) {
+    return Roe<Thread>::error(Error("not in this test"));
+  };
+  picker.BindPickerPorts(ports);
+  int call_shrunk = 0;
+  CallActionsPorts call;
+  call.minimize_chrome = [&call_shrunk]() { ++call_shrunk; };
+  picker.BindCallActions(call);
+  pages.emplace_back(next_page++, "chat");
+  picker.OpenFromDm("c-ann");
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"chat", "people_picker"}));
+  EXPECT_EQ(call_shrunk, 0) << "no call to move aside";
+  picker.OpenForCallMakeGroup("call-1");
+  EXPECT_EQ(Keys(), (std::vector<std::string>{"chat", "people_picker"})) << "one pick at a time";
+  EXPECT_TRUE(layers.empty());
+  // The call's screen is over the pages: it goes to its chip, so the pick is seen, and the chip brings the call back.
+  EXPECT_EQ(call_shrunk, 1);
 }
 
 TEST_F(PeoplePickerPagesTest, TheMemberListIsAPageInEveryLayout) {

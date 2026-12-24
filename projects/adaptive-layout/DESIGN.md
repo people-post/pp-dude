@@ -132,14 +132,13 @@ That is the seam between view and present. It changes in one pull request agreed
 
 **The people picker** is one controller and one view (`people_picker_wide` merges into `people_picker`). It has two
 presentations, chosen by what the flow is, not by the layout:
-- **A place of the group's** (a group's members, Add members): a page.
+- **A place of the group's** (a group's members, Add members) **or a new group** (the pick, then its name; Hongwei
+  2026-12-24, the same flow in both layouts): a page.
   - `PushTransient("people_picker")` in every layout, onto the stack of the tab it was opened from.
   - Stacked, it fills the column, as on phones today. Split, it opens in the detail column (AL004).
   - Today's page sheet for it on the wide layout goes.
-- **A choice that returns a result** (Forward to, new chat, call members): a layer, as today. It is not a page
-  (§ 3).
-  - The controller asks for a sheet layer with one spec (`page_sheet`, `own_bar` when it has steps). It no longer
-    sets `rml_path` or `modal`.
+- **A choice that returns a result** (Forward to, call members): a layer, as today. It is not a page (§ 3).
+  - The controller asks for a sheet layer with one spec (`page_sheet`). It no longer sets `rml_path` or `modal`.
   - The shell presents the sheet by the top level, because a layer covers the window, not a column. With the capsule
     it is the phone's page sheet from the bottom. With the rail it is the centred card, as iOS shows a form sheet on an
     iPad.

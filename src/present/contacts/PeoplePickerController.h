@@ -106,6 +106,8 @@ public:
   /** The stack bar's title for page `page_id` (ShellHost::SetEntryTitles): the top one's as shown, a covered one's by
    *  its mode. */
   std::string PageTitle(int page_id) const;
+  /** The view of the page naming a new group (its pick's Next pushes it; its own key, the picker's model). */
+  static constexpr const char* kNamePageKey = "people_picker_name";
 
   /** Someone tapped on the group info page's member card: the same as a tap in the member list. */
   void TapGroupMember(const std::string& thread_id, const std::string& identity);
@@ -198,11 +200,12 @@ private:
   void OnSearchChanged();
   void OnConfirm();
   void OnCancel();
-  void OnBack();
   void OnCreateGroup();
   void OnStartCall();
-  void AdvanceToNameStep(const std::vector<std::string>& member_contact_ids);
-  void GoBackToSelect();
+  /** A new group's pick (Free, FromDm, CallMakeGroup): a page pushed over where the user is, in every layout. */
+  void PresentPickPage();
+  /** Next on that pick: the page naming the group, pushed over it, with these people. */
+  void PushNamePage(const std::vector<std::string>& member_contact_ids);
   /** The direct message or the new group `thread_id` opens by its route; the picker and the sheets over each other go. */
   void FinishOpenThread(const std::string& thread_id);
   void StartDirectMessage(const std::string& contact_id);
@@ -212,7 +215,7 @@ private:
   void CloseAddMembers();
   void OnFlowDismissed();
   void RegisterFlow();
-  /** The picker as a page sheet on phones (a centred panel on the desktop), with its own bar when it has steps. */
+  /** A task's picker (Forward to, a call's people) as a page sheet on phones (a centred panel on the desktop). */
   void PushSheet(PaneSpec spec);
   /** The member list's state for the group in group_thread_id_ / group_id_ (its rows, no checks, no button). */
   void EnterGroupMembers();
@@ -234,8 +237,13 @@ private:
   bool MessagingReady() const;
 
   int layer_id_ = -1;
-  /** Phones: the group's member list and its Add members as pushed pages (their page ids), bottom first. */
+  /**
+   * The picker's pushed pages (their page ids), bottom first: the group's member list and its Add members, or a new
+   * group's pick and the page naming it.
+   */
   std::vector<int> page_ids_;
+  /** The page naming a new group, while it is pushed. */
+  int name_page_id_ = -1;
   /** What each of those pages shows: its list and its group (projects/nav-stacks NV005). */
   struct GroupPage {
     PeoplePickerMode mode = PeoplePickerMode::GroupMembers;
@@ -296,7 +304,6 @@ private:
       .search_changed = [this]() { OnSearchChanged(); },
       .confirm = [this]() { OnConfirm(); },
       .cancel = [this]() { OnCancel(); },
-      .back = [this]() { OnBack(); },
       .create_group = [this]() { OnCreateGroup(); },
       .add_members = [this]() { OpenForGroupAddMember(); },
   }};

@@ -405,8 +405,8 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
         if (key == "contact_detail") {
           contacts.OnDetailPagePopped(page_id);
         }
-        if (key == "people_picker") {
-          people_picker.OnPagePopped(page_id); // a group's member list or its Add members
+        if (key == "people_picker" || key == PeoplePickerController::kNamePageKey) {
+          people_picker.OnPagePopped(page_id); // a group's member list or its Add members, a new group's pages
         }
         if (key == "new_chat") {
           contacts.OnNewChatDismissed();
@@ -432,7 +432,7 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
       return {}; // the chat's centre is its own header
     }
     const std::string& key = entry.page.spec.key;
-    if (key == "people_picker") {
+    if (key == "people_picker" || key == PeoplePickerController::kNamePageKey) {
       return people_picker.PageTitle(entry.page.id);
     }
     if (key == "group_info") {

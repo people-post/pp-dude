@@ -39,9 +39,6 @@
 namespace pp::dude::present {
 namespace {
 
-constexpr const char* kStepSelect = "select";
-constexpr const char* kStepName = "name";
-
 bool ContactIsSelectable(const Contact& contact, const MessagingContactsPorts* ports) {
   if (contact.trust == TrustLevel::Blocked) {
     return false;
@@ -238,7 +235,6 @@ void PeoplePickerController::OpenForGroupCall(const std::string& thread_id, cons
   selected_ids_.clear();
   identity_for_contact_.clear();
   view().search_query = "";
-  view().step = kStepSelect;
   view().title = ViewText("people_picker.title_group_call").c_str();
   view().empty_hint = ViewText("people_picker.empty_group_call").c_str();
   SyncGroupCallRows();
@@ -276,7 +272,6 @@ void PeoplePickerController::EnterGroupMembers() {
   view().show_call_video_option = false;
   selected_ids_.clear();
   view().search_query = "";
-  view().step = kStepSelect;
   view().title = ViewText("people_picker.title_group_members").c_str();
   view().empty_hint = ViewText("people_picker.empty_group_call").c_str();
   SyncGroupMemberRows();
@@ -302,6 +297,12 @@ void PeoplePickerController::OnPagePopped(const int page_id) {
   if (std::erase(page_ids_, page_id) == 0) {
     return; // not one of ours
   }
+  if (page_id == name_page_id_) {
+    // The name's back: the pick shows again as it was left, its ticks kept.
+    name_page_id_ = -1;
+    pending_member_ids_.clear();
+    view().member_summary.clear();
+  }
   if (page_ids_.empty()) {
     ResetState(); // the last page went: the picker is closed
   }
@@ -310,12 +311,17 @@ void PeoplePickerController::OnPagePopped(const int page_id) {
 }
 
 std::string PeoplePickerController::PageTitle(const int page_id) const {
-  if (!page_ids_.empty() && page_ids_.back() == page_id) {
-    return view().title.c_str();
+  if (page_id >= 0 && page_id == name_page_id_) {
+    return ViewText("people_picker.group_title_prompt");
   }
   const auto page = group_pages_.find(page_id);
   if (page == group_pages_.end()) {
-    return {};
+    // A new group's pick (under its name page too), or the top page.
+    return std::find(page_ids_.begin(), page_ids_.end(), page_id) != page_ids_.end() ? view().title.c_str()
+                                                                                     : std::string();
+  }
+  if (!page_ids_.empty() && page_ids_.back() == page_id) {
+    return view().title.c_str();
   }
   return ViewText(page->second.mode == PeoplePickerMode::GroupAddMember ? "people_picker.add_members"
                                                                         : "people_picker.title_group_members");
@@ -376,7 +382,6 @@ void PeoplePickerController::EnterGroupAddMember() {
   view().show_call_video_option = false;
   selected_ids_.clear();
   view().search_query = "";
-  view().step = kStepSelect;
   view().title = ViewText("people_picker.add_members").c_str();
   view().empty_hint = ViewText("people_picker.empty_group_add").c_str();
   SyncGroupAddRows();
@@ -399,7 +404,6 @@ void PeoplePickerController::OpenForCallAddGuest(const std::string& call_id) {
   selected_ids_.clear();
   identity_for_contact_.clear();
   view().search_query = "";
-  view().step = kStepSelect;
   view().title = ViewText("people_picker.title_call_add_guest").c_str();
   view().empty_hint = ViewText("people_picker.empty").c_str();
   SyncCallAddGuestRows();
@@ -417,7 +421,6 @@ void PeoplePickerController::OpenForCallMakeGroup(const std::string& call_id) {
   mode_ = PeoplePickerMode::CallMakeGroup;
   call_id_ = call_id;
   view().search_query = "";
-  view().step = kStepSelect;
   view().title = SelectStepTitle().c_str();
   view().empty_hint = ViewText("people_picker.empty").c_str();
   SyncCallMakeGroupRows();
@@ -427,7 +430,12 @@ void PeoplePickerController::OpenForCallMakeGroup(const std::string& call_id) {
   }
   UpdateCta();
   DirtyAll();
-  PushSheet({});
+  if (call_actions_.minimize_chrome) {
+    // The call's screen is over the pages: it goes to its chip, as its own minimise does, so the pick is seen; the chip
+    // brings the call back.
+    call_actions_.minimize_chrome();
+  }
+  PresentPickPage();
 }
 
 void PeoplePickerController::OpenForResult(PeoplePickerChooseOptions options, PeoplePickerChooseDone done,
@@ -482,7 +490,6 @@ void PeoplePickerController::Open(PeoplePickerMode mode, std::unordered_set<std:
   locked_ids_ = std::move(locked_ids);
   selected_ids_ = locked_ids_;
   view().search_query = "";
-  view().step = kStepSelect;
   view().group_title = ViewText("people_picker.default_group_title").c_str();
   view().group_title_help = ViewText("people_picker.group_title_help").c_str();
   pending_member_ids_.clear();
@@ -501,6 +508,10 @@ void PeoplePickerController::Open(PeoplePickerMode mode, std::unordered_set<std:
   UpdateCta();
   DirtyAll();
 
+  if (PeoplePickerNamesGroup(mode_)) {
+    PresentPickPage();
+    return;
+  }
   PaneSpec spec;
   if (mode_ == PeoplePickerMode::ChooseTargets) {
     // Forward to: the rail layout shows it as the centred card in the modal frame (the view's card look is the
@@ -510,12 +521,42 @@ void PeoplePickerController::Open(PeoplePickerMode mode, std::unordered_set<std:
   PushSheet(std::move(spec));
 }
 
+void PeoplePickerController::PresentPickPage() {
+  PaneSpec spec;
+  spec.key = "people_picker";
+  // A new group's pick, then its name (PushNamePage), are pages pushed over where the user is, in every layout
+  // (Hongwei 2026-12-24): each back goes back a page; the group's chat opens in place of them once it is made.
+  if (shell_navigation_.push_page) {
+    page_ids_.push_back(shell_navigation_.push_page(spec));
+  }
+  NotifySurfaceChanged();
+}
+
+void PeoplePickerController::PushNamePage(const std::vector<std::string>& member_contact_ids) {
+  pending_member_ids_ = member_contact_ids;
+  view().member_summary.clear();
+  view().member_summary.reserve(member_contact_ids.size());
+  for (const std::string& contact_id : member_contact_ids) {
+    MemberSummaryRow row;
+    row.title = TitleForContactId(contact_id).c_str();
+    view().member_summary.push_back(std::move(row));
+  }
+  view().group_title = DefaultGroupTitleFor(member_contact_ids).c_str();
+  DirtyAll();
+  PaneSpec spec;
+  spec.key = kNamePageKey;
+  if (shell_navigation_.push_page) {
+    name_page_id_ = shell_navigation_.push_page(spec);
+    page_ids_.push_back(name_page_id_);
+  }
+  NotifySurfaceChanged();
+}
+
 void PeoplePickerController::PushSheet(PaneSpec spec) {
   spec.key = "people_picker";
-  // With the capsule every picker is an iOS page sheet (Kenneth 2026-11-04); the rail keeps the panel. One with steps
-  // has its own bar, with its Cancel, instead of the sheet's X (projects/nav-stacks § 4).
+  // With the capsule a picker for a task (Forward to, a call's people) is an iOS page sheet (Kenneth 2026-11-04); the
+  // rail keeps the panel.
   spec.page_sheet = true;
-  spec.own_bar = PeoplePickerHasSteps(mode_);
   layer_id_ = shell_navigation_.push_layer ? shell_navigation_.push_layer(spec) : -1;
   RegisterFlow();
   NotifySurfaceChanged();
@@ -525,16 +566,7 @@ void PeoplePickerController::RegisterFlow() {
   if (!flow_coordinator_.begin_modal) {
     return;
   }
-  flow_coordinator_.begin_modal(
-      layer_id_,
-      [this]() {
-        if (view().step == kStepName) {
-          GoBackToSelect();
-          return true;
-        }
-        return false;
-      },
-      [this]() { OnFlowDismissed(); });
+  flow_coordinator_.begin_modal(layer_id_, []() { return false; }, [this]() { OnFlowDismissed(); });
 }
 
 void PeoplePickerController::CloseChooseTargets() {
@@ -592,6 +624,7 @@ void PeoplePickerController::ResetState() {
   selected_ids_.clear();
   locked_ids_.clear();
   pending_member_ids_.clear();
+  name_page_id_ = -1;
   call_thread_id_.clear();
   call_id_.clear();
   view().call_video_allowed = false;
@@ -619,7 +652,6 @@ void PeoplePickerController::ResetState() {
   view().full_hint = "";
   view().invite_hint = "";
   view().search_query = "";
-  view().step = kStepSelect;
   view().group_title = ViewText("people_picker.default_group_title").c_str();
   view().group_title_help = ViewText("people_picker.group_title_help").c_str();
   view().cta_enabled = false;
@@ -1217,7 +1249,6 @@ std::string PeoplePickerController::SelectStepTitle() const {
 void PeoplePickerController::UpdateCta() {
   const PeoplePickerCta cta = ComputePeoplePickerCta(mode_, FreeSelectedCount(), group_sending_);
   view().cta_enabled = cta != PeoplePickerCta::Disabled && cta != PeoplePickerCta::Inviting;
-  view().has_steps = PeoplePickerHasSteps(mode_); // where its buttons are: the sheet's own bar, Next then Create
   if (mode_ == PeoplePickerMode::ChooseTargets) {
     // The forward's limits depend on how many chats are ticked: the host says why Send is off, and it stays off.
     const std::string why = choose_options_.refusal ? choose_options_.refusal(selected_ids_.size()) : std::string();
@@ -1415,13 +1446,6 @@ void PeoplePickerController::OnCancel() {
   NotifySurfaceChanged();
 }
 
-void PeoplePickerController::OnBack() {
-  if (view().step == kStepName) {
-    GoBackToSelect();
-    NotifySurfaceChanged();
-  }
-}
-
 void PeoplePickerController::OnConfirm() {
   if (!view().cta_enabled) {
     return;
@@ -1451,8 +1475,7 @@ void PeoplePickerController::OnConfirm() {
     if (ids.size() < MinGroupPick(mode_)) {
       return;
     }
-    AdvanceToNameStep(ids);
-    NotifySurfaceChanged();
+    PushNamePage(ids);
   }
 }
 
@@ -1880,30 +1903,6 @@ void PeoplePickerController::AfterGroupChange(const std::string& group_id) {
     DirtyAll();
   }
   NotifySurfaceChanged();
-}
-
-void PeoplePickerController::AdvanceToNameStep(const std::vector<std::string>& member_contact_ids) {
-  pending_member_ids_ = member_contact_ids;
-  view().member_summary.clear();
-  view().member_summary.reserve(member_contact_ids.size());
-  for (const std::string& contact_id : member_contact_ids) {
-    MemberSummaryRow row;
-    row.title = TitleForContactId(contact_id).c_str();
-    view().member_summary.push_back(std::move(row));
-  }
-  view().step = kStepName;
-  view().title = ViewText("people_picker.group_title_prompt").c_str();
-  view().group_title = DefaultGroupTitleFor(member_contact_ids).c_str();
-  DirtyAll();
-}
-
-void PeoplePickerController::GoBackToSelect() {
-  view().step = kStepSelect;
-  pending_member_ids_.clear();
-  view().member_summary.clear();
-  view().title = SelectStepTitle().c_str();
-  UpdateCta();
-  DirtyAll();
 }
 
 void PeoplePickerController::OnCreateGroup() {

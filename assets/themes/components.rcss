@@ -5895,10 +5895,10 @@ select selectbox option {
   padding: 0 36dp;
 }
 
-/* The group's member list and its Add members, pushed as pages on phones (PeoplePickerController::PresentGroupPage):
-   the picker keeps the sheet's 16dp sides, its title row is the bar's (56dp, the title centred clear of the back arrow;
-   the shell's bar over it is clear at rest), and the rows, search and buttons are the sheet's (aliased above). */
-.shell-layer-transient.shell-layer-compact .people-picker {
+/* The picker's pages (a new group's pick and name, a group's members and Add members; PeoplePickerController) keep the
+   sheet's 16dp sides in every layout, and the rows, search and buttons are the sheet's (aliased above). On phones the
+   title row is the bar's (56dp, the title centred clear of the back arrow; the shell's bar over it is clear at rest). */
+.shell-page .people-picker {
   padding: 0 16dp 16dp 16dp;
 }
 
@@ -12364,14 +12364,7 @@ input.checkbox {
   white-space: nowrap;
 }
 
-.people-picker-steps {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
+/* A pick and a new group's name page (people_picker_name.rml): a column filling the page. */
 .people-picker-name,
 .people-picker-select {
   display: flex;
@@ -12379,119 +12372,6 @@ input.checkbox {
   height: 100%;
   min-height: 0;
   gap: 12dp;
-}
-
-/* One step at a time: on the desktop the other is gone at once; a phone's sheet slides them (below). */
-.people-picker-name,
-.people-picker--at-name .people-picker-select {
-  display: none;
-}
-
-.people-picker--at-name .people-picker-name {
-  display: flex;
-}
-
-/* A sheet with steps on phones (projects/nav-stacks § 4, PaneSpec::own_bar): the picker's own bar over both steps,
-   where the sheet's other title rows are (44dp under the grab handle), and the steps slide under it as a push does
-   (Motion::kSheet's 0.3s): the name step comes in from the right over the pick, which moves 30% to the left. The
-   step not shown is out of reach. The steps' own title rows and buttons give way to the bar. */
-.people-picker-bar {
-  display: none;
-}
-
-.shell-page-sheet .people-picker--steps .people-picker-bar {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-shrink: 0;
-  height: 44dp;
-  margin-top: 0;
-}
-
-.people-picker-bar-side {
-  flex: 1 1 0;
-  min-width: 0;
-  align-items: center;
-}
-
-.people-picker-bar-side--end {
-  justify-content: flex-end;
-}
-
-.people-picker-bar-title {
-  flex: 0 1 auto;
-  min-width: 0;
-  margin: 0;
-  font-size: 17dp;
-  line-height: 52dp;
-  font-weight: bold;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.people-picker-bar-text {
-  height: 44dp;
-  padding: 0;
-  font-size: 17dp;
-  line-height: 52dp;
-  white-space: nowrap;
-}
-
-.people-picker-bar-action {
-  font-weight: bold;
-}
-
-.people-picker-bar-back {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44dp;
-  height: 44dp;
-  margin-left: -7dp;
-}
-
-.people-picker-bar-back svg {
-  width: 16dp;
-  height: 16dp;
-}
-
-.shell-page-sheet .people-picker--steps .people-picker-header,
-.shell-page-sheet .people-picker--steps .people-picker-footer-actions,
-.shell-page-sheet .people-picker--steps .people-picker-name .people-picker-footer {
-  display: none;
-}
-
-.shell-page-sheet .people-picker--steps .people-picker-steps {
-  overflow: hidden;
-}
-
-.shell-page-sheet .people-picker--steps .people-picker-select,
-.shell-page-sheet .people-picker--steps .people-picker-name {
-  display: flex;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  transform: translateX(0%);
-  transition: transform 0.3s cubic-out;
-}
-
-.shell-page-sheet .people-picker--steps .people-picker-name {
-  transform: translateX(100%);
-  pointer-events: none;
-}
-
-.shell-page-sheet .people-picker--steps.people-picker--at-name .people-picker-name {
-  transform: translateX(0%);
-  pointer-events: auto;
-}
-
-.shell-page-sheet .people-picker--steps.people-picker--at-name .people-picker-select {
-  transform: translateX(-30%);
-  pointer-events: none;
 }
 
 .people-picker-name-help {

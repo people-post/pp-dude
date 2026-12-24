@@ -33,7 +33,7 @@ struct PeoplePickerPreviewItem {
   bool grey = false;
 };
 
-/** One name of the member summary on the name step. */
+/** One name of the member summary on the page naming a new group. */
 struct PeoplePickerMemberRow {
   std::string title;
 };
@@ -47,7 +47,6 @@ struct PeoplePickerState {
   std::vector<PeoplePickerMemberRow> member_summary;
   std::string search_query;
   std::string title;
-  std::string step;
   std::string group_title;
   std::string group_title_help;
   std::string cta_label;
@@ -61,8 +60,6 @@ struct PeoplePickerState {
   bool show_preview = false;
   std::string preview_text;
   bool choose_mode = false;
-  /** PeoplePickerHasSteps: choose, then name the group; on phones the sheet's own bar is over both steps. */
-  bool has_steps = false;
   bool show_call_video_option = false;
   bool call_video_allowed = false;
 };
@@ -75,7 +72,6 @@ struct PeoplePickerActions {
   std::function<void()> search_changed;
   std::function<void()> confirm;
   std::function<void()> cancel;
-  std::function<void()> back;
   std::function<void()> create_group;
   std::function<void()> add_members;
 };
@@ -88,7 +84,7 @@ public:
   bool RegisterModel(ui::Context* context);
   PeoplePickerState& state() { return state_; }
   const PeoplePickerState& state() const { return state_; }
-  /** Every field the picker's steps change redrawn. */
+  /** Every field the picker's pages show redrawn. */
   void DirtyAll();
   void Dirty(const char* key);
 

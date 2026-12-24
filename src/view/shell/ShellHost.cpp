@@ -1610,7 +1610,6 @@ int ShellHost::PushLayer(const PaneSpec& spec) {
   entry.rml_path = spec.rml_path.empty() ? ViewCatalog::ResolvePath(spec.key) : spec.rml_path;
   entry.page_sheet = spec.page_sheet;
   entry.full_screen = spec.full_screen;
-  entry.own_bar = spec.own_bar;
   entry.sheet_detent = spec.sheet_detent;
   entry.modal = spec.modal;
   if (entry.page_sheet && !state_.rail) {

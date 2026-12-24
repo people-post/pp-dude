@@ -1392,13 +1392,17 @@ void ContactsController::OnNewChatAction(const std::string& action) {
     OnAddContact();
     return;
   }
+  if (action == "group") {
+    // A new group's pick is pushed over New chat, in every layout: its back comes back here; the group's chat opens
+    // by its route once it is made (Chats, its stack back to its list).
+    OnNewGroup();
+    return;
+  }
   CloseNewChatPage();
   if (action == "ai") {
     if (chat_ports_.new_ai_chat) {
       chat_ports_.new_ai_chat();
     }
-  } else if (action == "group") {
-    OnNewGroup();
   }
 }
 
@@ -2830,9 +2834,7 @@ void ContactsController::OnAddAction(const std::string& action) {
   } else if (action == "invite") {
     OnAddShare({});
   } else if (action == "group") {
-    CloseAddContactPage();
-    CloseNewChatPage(); // as New chat's own New group: the group's chat must not open under it
-    OnNewGroup();
+    OnNewGroup(); // as New chat's own New group: its pick pushed over this page, which its back comes back to
   }
 }
 

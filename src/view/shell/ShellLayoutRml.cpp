@@ -454,8 +454,7 @@ std::string ShellLayoutRml::Overlays() const {
     if (overlay.page_sheet && !state_.rail) {
       // Phone page sheet: the scrim dims the page behind; ShellHost slides the sheet in and attaches its drag
       // (ShellPageSheetGesture). The view keeps its own Cancel and its title row (.sheet-header); the close button
-      // sits at the right end of that row: a 44dp target around a small grey disc with the X. A sheet with its own bar
-      // (PaneSpec::own_bar: a sheet with steps) has its Cancel there instead of the X.
+      // sits at the right end of that row: a 44dp target around a small grey disc with the X.
       // The stop's class sets the top edge (ShellHost switches to full height while the keyboard is up); at half and
       // small the page behind is dimmed less.
       const SheetDetent detent = overlay.sheet_detent;
@@ -475,14 +474,12 @@ std::string ShellLayoutRml::Overlays() const {
           << (ChromeFrostEnabled() ? " shell-page-sheet--frost" : "") << "\" id=\"shell-page-sheet-" << overlay.id
           << "\">";
       out << "<div class=\"shell-page-sheet-grabber\"></div>";
-      if (!overlay.own_bar) {
-        out << "<button class=\"shell-close-btn shell-page-sheet-close\" type=\"button\" "
-               "data-event-click=\"close_layer("
-            << overlay.id << ")\">";
-        out << "<span class=\"sheet-icon-disc\"><svg src=\"../icons/v2/close.svg\" width=\"12\" "
-               "height=\"12\"></svg></span>";
-        out << "</button>";
-      }
+      out << "<button class=\"shell-close-btn shell-page-sheet-close\" type=\"button\" "
+             "data-event-click=\"close_layer("
+          << overlay.id << ")\">";
+      out << "<span class=\"sheet-icon-disc\"><svg src=\"../icons/v2/close.svg\" width=\"12\" "
+             "height=\"12\"></svg></span>";
+      out << "</button>";
       // The compact class: a phone page shown in a sheet (New chat) keeps its phone styles.
       out << "<div class=\"shell-overlay-body shell-layer-compact\" id=\"overlay-body-" << overlay.id << "\"></div>";
       out << "</div></div>";

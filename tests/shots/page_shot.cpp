@@ -10,7 +10,8 @@
 // Pages: `document` (DocumentPages, as the app opens its own file: Text, Markdown, HTML or PDF by its name), and
 // `attachment` (the same file as a chat's attachment opens: read first, with "Open in another app" and what an
 // attachment's page says), `settings_section ID` (a Settings section, e.g. profile, with placeholder values) and
-// `group_info` (a group's page with a few members). Another page is one more branch of Scene below.
+// `group_info` (a group's page with a few members), `new_group` (a new group's pick, two of three people ticked) and
+// `new_group_name` (the page naming it). Another page is one more branch of Scene below.
 //
 // `--layout split` draws the page in a split's detail column beside a 64dp rail (a tablet), as a list's pick for a
 // Settings section and pushed with its back for the others; the default is the phone's window under its stack bar.
@@ -21,6 +22,7 @@
 #include "present/document/DocumentPages.h"
 #include "config/SessionStore.h"
 #include "present/chat/GroupInfoPage.h"
+#include "present/contacts/PeoplePickerController.h"
 #include "present/settings/SettingsCommands.h"
 #include "present/settings/SettingsController.h"
 #include "present/settings/SettingsHost.h"
@@ -45,6 +47,15 @@
 #include <string>
 #include <thread>
 #include <vector>
+
+namespace pp::dude::present {
+/** The picker's ticks and Next, as a tap gives them (its test's access, for the shot's scenes). */
+class PeoplePickerControllerTestAccess {
+public:
+  static void Tap(PeoplePickerController& picker, const std::string& id) { picker.OnToggleContact(id); }
+  static void Confirm(PeoplePickerController& picker) { picker.OnConfirm(); }
+};
+} // namespace pp::dude::present
 
 namespace {
 
@@ -210,6 +221,7 @@ struct Scene {
   std::unique_ptr<present::SettingsController> settings;
   ShotGroupHost group_host;
   std::unique_ptr<present::GroupInfoPage> group_info;
+  std::unique_ptr<present::PeoplePickerController> picker;
   /** A list's pick in a split (a Settings section), not a page pushed over one. */
   bool picked = false;
   /** Filled into the loaded page: a Settings section's rows into its mount. */
@@ -264,6 +276,51 @@ std::string StartScene(ui::Context* context, const Options& options, Scene& scen
     scene.section_title = i18n::LocalizationService::Instance().Tr("settings." + args[1] + ".title");
     return "settings_section";
   }
+  if ((args[0] == "new_group" || args[0] == "new_group_name") && args.size() == 1) {
+    using pbr::Contact, pbr::MessagingContactsPorts, pbr::MessagingView, pbr::Roe;
+    scene.picker = std::make_unique<present::PeoplePickerController>();
+    std::vector<Contact> people;
+    for (const char* name : {"Ada", "Grace", "Linus"}) {
+      Contact contact;
+      contact.id = std::string("c-") + name;
+      contact.display_name = name;
+      contact.ids.push_back(pbr::mesh::ContactId{pbr::mesh::ContactIdKind::Account, std::string("acct-") + name, true});
+      people.push_back(contact);
+    }
+    MessagingContactsPorts contacts;
+    contacts.snapshot = []() {
+      MessagingView view;
+      view.initialized = true;
+      return view;
+    };
+    contacts.list_contacts = [people]() { return Roe<std::vector<Contact>>(people); };
+    contacts.get_contact = [people](const std::string& id) {
+      for (const Contact& contact : people) {
+        if (contact.id == id) {
+          return Roe<std::optional<Contact>>(std::optional<Contact>(contact));
+        }
+      }
+      return Roe<std::optional<Contact>>(std::optional<Contact>());
+    };
+    scene.picker->BindContactsPorts(contacts);
+    present::UnlockEnsurePorts unlock;
+    unlock.ensure_unlocked = [](std::function<void(bool)> done) { done(true); };
+    scene.picker->BindUnlockEnsure(unlock);
+    view::ShellNavigationPorts shell;
+    shell.push_page = [](const view::PaneSpec&) { return 1; };
+    scene.picker->BindShellNavigation(shell);
+    if (!scene.picker->RegisterModel(context)) {
+      return {};
+    }
+    scene.picker->OpenFree();
+    present::PeoplePickerControllerTestAccess::Tap(*scene.picker, "c-Ada");
+    present::PeoplePickerControllerTestAccess::Tap(*scene.picker, "c-Grace");
+    if (args[0] == "new_group") {
+      return "people_picker";
+    }
+    present::PeoplePickerControllerTestAccess::Confirm(*scene.picker);
+    return present::PeoplePickerController::kNamePageKey;
+  }
   if (args[0] == "group_info" && args.size() == 1) {
     scene.group_info = std::make_unique<present::GroupInfoPage>(scene.group_host);
     if (!scene.group_info->Register(context) || !scene.group_info->Open("thread-1")) {
@@ -294,7 +351,7 @@ int main(int argc, char** argv) {
   if (!ParseOptions(argc, argv, options)) {
     std::cerr << "usage: pp_dude_page_shot [--width-dp N] [--height-dp N] [--ratio N] [--theme light|dark] "
                  "[--language en|zh-Hans] [--layout stacked|split] [--scroll-to SELECTOR] document|attachment FILE | "
-                 "settings_section ID | group_info\n";
+                 "settings_section ID | group_info | new_group | new_group_name\n";
     return 2;
   }
   SourceAssets assets;

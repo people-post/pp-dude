@@ -1,0 +1,35 @@
+<!-- A new group's name (PeoplePickerController::PushNamePage): a page pushed over its pick, in every layout; its back
+     goes back to the pick with the ticks kept. A name made from the people picked, the help, who is in it, and Create.
+     The picker's model. -->
+<div class="people-picker people-picker--name stack" data-model="people_picker">
+  <div class="people-picker-name stack">
+    <div class="people-picker-header sheet-header row">
+      <p class="people-picker-title sheet-title">{{i18n:people_picker.group_title_prompt}}</p>
+    </div>
+
+    <p class="text muted people-picker-name-help">{{group_title_help}}</p>
+
+    <label class="settings-field people-picker-name-field">
+      <span class="text muted">{{i18n:people_picker.group_title_prompt}}</span>
+      <input class="field" type="text" data-value="group_title"
+             placeholder="{{i18n:people_picker.default_group_title}}"/>
+    </label>
+
+    <div class="people-picker-members stack">
+      <p class="text muted people-picker-members-label">{{i18n:people_picker.members_label}}</p>
+      <div class="people-picker-member-chips row">
+        <div data-for="member : member_summary" class="people-picker-member-chip">
+          <span>{{member.title}}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="people-picker-footer stack">
+      <div class="row people-picker-footer-actions">
+        <button class="btn btn-primary people-picker-send" type="button" data-event-click="create_group()">
+          <span>{{i18n:people_picker.cta_create_group}}</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

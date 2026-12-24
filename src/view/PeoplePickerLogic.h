@@ -81,10 +81,11 @@ inline bool ShowInviteNeedsContactHint(PeoplePickerCta cta, PeoplePickerMode mod
 }
 
 /**
- * A picker with steps: choose people, then name the group (the CreateGroup button's next step). On phones its sheet has
- * a bar of its own over both steps (projects/nav-stacks § 4).
+ * A new group's pick: choose people, then name the group (the CreateGroup button's next page). Two pages pushed over
+ * where the user is, in every layout (PeoplePickerController::PresentPickPage); the other pickers are a group's pages
+ * or a task's sheet.
  */
-inline bool PeoplePickerHasSteps(PeoplePickerMode mode) {
+inline bool PeoplePickerNamesGroup(PeoplePickerMode mode) {
   return mode == PeoplePickerMode::Free || mode == PeoplePickerMode::FromDm || mode == PeoplePickerMode::CallMakeGroup;
 }
 
