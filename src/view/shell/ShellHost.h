@@ -289,10 +289,17 @@ public:
   void DirtyNavChrome();
   /**
    * Phone: the stack bar (projects/nav-stacks NV001) follows the shown stack: the chevron while an entry is over its
-   * first page, the top entry's title and the one under it (SetEntryTitles); when the top entry changes the bar shows
-   * again (a page starts with its bar) and its parts lose what a slide left on them. Dirties only what changed.
+   * first page, the top entry's title and the one under it (SetEntryTitles). Dirties only what changed; never touches
+   * the bar's DOM, so any event handler may call it (RemountStackBarIfMoved does the rest).
    */
   void SyncStackBar();
+  /**
+   * When the top entry changed: its bar items go into the slots (MountStackBarBlocks), the bar shows again (a page starts
+   * with its bar) and its parts lose what a slide left on them. It replaces the slots' elements, so it runs only where no
+   * event is being dispatched (the frame's end, SyncLayout): a tap in the bar that pushes a page must not destroy its own
+   * element while its data event still runs.
+   */
+  void RemountStackBarIfMoved();
   /** Tells the stack bar's scroll states which page is on top (ShellNavBarScroll::ShowTop). */
   void ShowStackTopBar();
   /** Mounts the top entry's bar items and those of the one under it (`<key>_bar` views) into the stack bar's slots. */
@@ -917,7 +924,7 @@ private:
   RoundButtonPress round_button_press_{[]() { return std::chrono::steady_clock::now(); }};
   /** What holds the keyboard: a field's focus or the emoji keyboard records it; leaving the front lets it go. */
   ShellKeyboard keyboard_{[this]() { return ShellKeyboard::FrontOf(state_); }, []() { return ViewOnMobile(); }};
-  /** The shown stack's top entry as SyncStackBar saw it last (its tab, kind and id): a change shows the bar again. */
+  /** The shown stack's top entry as RemountStackBarIfMoved saw it last (its tab, kind and id): a change remounts the bar. */
   std::string stack_bar_top_;
   /** Home's 关注联系人 row: eases onto a whole person once its scroll is at rest. */
   ShellFavoritesSnap favorites_snap_;
