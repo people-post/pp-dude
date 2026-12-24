@@ -1380,6 +1380,7 @@
     "chat.group.err.invite_removed": "This person was removed from the group. Only the owner or an admin can bring them back.",
     "chat.group.err.already_member": "Already in the group.",
     "chat.group.err.rename_not_allowed": "Only the owner and admins can rename this group.",
+    "chat.group.err.rename_not_set": "The name wasn't changed. Try again once the group's owner has been online.",
     "chat.group.err.picture_not_set": "The picture wasn't set: another one set at the same time counts.",
     "chat.group.err.picture_no_relay": "None of your relays can keep a group picture that every member can see.",
     "chat.group.err.picture_unreachable": "Your relays can't be reached right now. Try again later.",
