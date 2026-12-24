@@ -23,7 +23,7 @@
 #include "media/MediaDeviceArbiter.h"
 #include "media/VideoCodecUnavailable.h"
 #include "mesh/l4/shared/MediaFrame.h"
-#include "mesh/media_plane/MediaRelayAttach.h"
+#include "live/transport/MediaRelayAttach.h"
 #include "core/crypto/MlDsa.h"
 #include "common/Utilities.h"
 
@@ -195,18 +195,18 @@ protected:
 
   /** The scripted publisher takes its seat on `hop` and sends a sealed frame every 40 ms. */
   void PublishOn(const std::string& hop) {
-    mesh::MediaRelayAttachPorts ports;
+    mesh::MediaRelayReachPorts ports;
     ports.relay = &p_client_;
     ports.dial = &p_dial_;
-    mesh::MediaRelayAttachRequest request;
+    live::MediaRelayAttachRequest request;
     request.hop_peer_id = hop;
     request.hop_multiaddr = HopMultiaddr(hop);
     request.session_id = kJoin;
     request.auth = kJoin;
     request.quote.session_id = kJoin;
     std::optional<bool> seated;
-    mesh::AttachToMediaRelayAsync(
-        ports, request, {}, [&](mesh::MediaRelayRoe<mesh::MediaRelayAttached> r) { seated = static_cast<bool>(r); });
+    live::AttachToMediaRelayAsync(
+        ports, request, {}, [&](mesh::MediaRelayRoe<live::MediaRelayAttached> r) { seated = static_cast<bool>(r); });
     ASSERT_TRUE(sim_.AdvanceUntil([&] { return seated.has_value(); }, 10'000));
     ASSERT_TRUE(*seated);
     if (!publisher_send_.Running()) {

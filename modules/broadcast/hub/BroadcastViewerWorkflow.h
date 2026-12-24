@@ -2,7 +2,7 @@
 
 #include "mesh/types/MediaChannel.h"
 #include "media/MediaEngine.h"
-#include "mesh/media_plane/MediaRelayAttach.h"
+#include "live/transport/MediaRelayAttach.h"
 #include "mesh/reach/PeerReachCoordinator.h"
 #include "broadcast/BroadcastRpcCodec.h"
 #include "broadcast/BroadcastViewerLadder.h"
@@ -59,7 +59,7 @@ struct BroadcastViewerPorts {
                      std::function<void(Roe<BroadcastViewerAttachResult>)> on_done)>
       request_admission;
   /** media_relay client + dial registry + service reach (L008 / L009). */
-  mesh::MediaRelayAttachPorts relay;
+  mesh::MediaRelayReachPorts relay;
   /** Dial hint for a hop (may return empty). */
   std::function<std::string(const std::string& hop_peer_id)> hop_multiaddr;
   /** Playback-only session target (owner for Start / Stop; OnInboundPacket any thread). */
@@ -88,7 +88,7 @@ struct Admission {
 struct Attached {
   uint64_t watch = 0;
   std::string hop;
-  mesh::MediaRelayRoe<mesh::MediaRelayAttached> attached;
+  mesh::MediaRelayRoe<live::MediaRelayAttached> attached;
 };
 /** The relay client session ended (relay I/O). */
 struct SessionEnded {
@@ -175,7 +175,7 @@ private:
   void AskAdmission(const std::string& hop);
   void OnAdmission(const std::string& hop, Roe<BroadcastViewerAttachResult> result);
   void Attach(const std::string& hop);
-  void OnAttached(const std::string& hop, mesh::MediaRelayRoe<mesh::MediaRelayAttached> attached);
+  void OnAttached(const std::string& hop, mesh::MediaRelayRoe<live::MediaRelayAttached> attached);
   void StartListening(const std::string& hop);
   void OnSessionEnded(mesh::MediaRelayClientLoss loss);
   void Recover();
