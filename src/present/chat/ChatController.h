@@ -715,7 +715,6 @@ private:
   /** The chat title: the group info page (a group chat on a phone), else the small peer menu. */
   void OpenPeerSheet(ui::Vector2i at);
   // The group info page's side of the screen (GroupInfoPageHost).
-  bool GroupInfoCompact() const override { return AskAiCompact(); }
   GroupInfoScreen GroupInfoRead(const std::string& thread_id) override;
   int GroupInfoPushPage(const PaneSpec& spec) override;
   void GroupInfoClosePage(int page_id) override;

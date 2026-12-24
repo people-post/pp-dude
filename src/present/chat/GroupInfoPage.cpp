@@ -13,12 +13,8 @@ constexpr auto kRereadEvery = std::chrono::seconds(1);
 
 } // namespace
 
-ChatHeaderTarget ChooseChatHeaderTarget(const bool compact, const bool group_chat) {
-  return compact && group_chat ? ChatHeaderTarget::GroupInfo : ChatHeaderTarget::Menu;
-}
-
 bool GroupInfoPage::Open(const std::string& thread_id) {
-  if (!host_.GroupInfoCompact() || thread_id.empty()) {
+  if (thread_id.empty()) {
     return false;
   }
   const GroupInfoScreen screen = host_.GroupInfoRead(thread_id);

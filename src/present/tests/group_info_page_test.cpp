@@ -33,14 +33,12 @@ GroupMemberRow Row(const std::string& identity, const std::string& title, const 
 
 class FakeHost : public GroupInfoPageHost {
 public:
-  bool compact = true;
   GroupInfoScreen screen;
   std::vector<PaneSpec> pushed;
   std::vector<int> open_pages;
   std::vector<std::string> calls;
   bool on_another_tab = false; // the page waits on a tab left (projects/nav-stacks NV002)
 
-  bool GroupInfoCompact() const override { return compact; }
   GroupInfoScreen GroupInfoRead(const std::string& thread_id) override {
     calls.push_back("read:" + thread_id);
     return screen.thread_id == thread_id ? screen : GroupInfoScreen{};
@@ -105,13 +103,6 @@ protected:
   GroupInfoPage page{host};
 };
 
-TEST(GroupInfoPageChoiceTest, AGroupChatTitleOpensThePageOnPhonesOnly) {
-  EXPECT_EQ(ChooseChatHeaderTarget(/*compact=*/true, /*group_chat=*/true), ChatHeaderTarget::GroupInfo);
-  EXPECT_EQ(ChooseChatHeaderTarget(/*compact=*/true, /*group_chat=*/false), ChatHeaderTarget::Menu);
-  EXPECT_EQ(ChooseChatHeaderTarget(/*compact=*/false, /*group_chat=*/true), ChatHeaderTarget::Menu);
-  EXPECT_EQ(ChooseChatHeaderTarget(/*compact=*/false, /*group_chat=*/false), ChatHeaderTarget::Menu);
-}
-
 TEST_F(GroupInfoPageTest, PushedAsAPageOverTheChat) {
   host.screen = BuildGroupInfoScreen(Facts(/*owner=*/true));
   ASSERT_TRUE(page.Open("t1"));
@@ -124,11 +115,8 @@ TEST_F(GroupInfoPageTest, PushedAsAPageOverTheChat) {
   EXPECT_EQ(host.pushed.size(), 1u);
 }
 
-TEST_F(GroupInfoPageTest, NothingOnTheDesktopOrForAChatThatIsNotAGroup) {
+TEST_F(GroupInfoPageTest, NothingForAChatThatIsNotAGroup) {
   host.screen = BuildGroupInfoScreen(Facts(/*owner=*/true));
-  host.compact = false;
-  EXPECT_FALSE(page.Open("t1"));
-  host.compact = true;
   EXPECT_FALSE(page.Open("direct-1"));
   EXPECT_TRUE(host.pushed.empty());
 }

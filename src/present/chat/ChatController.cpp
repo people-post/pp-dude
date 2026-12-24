@@ -5079,13 +5079,13 @@ void ChatController::OpenPeerSheet(const ui::Vector2i at) {
   if (messaging_ready_ && facade_ && chat_.show_peer_sheet) {
     auto thread = facade_->GetActiveThread();
     const bool group = thread && thread->kind == ThreadKind::Group && thread->group_id;
-    if (ChooseChatHeaderTarget(AskAiCompact(), group) == ChatHeaderTarget::GroupInfo) {
-      (void)group_info_.Open(thread->id);
+    // A group chat: its info page, pushed over the chat in every layout.
+    if (group && group_info_.Open(thread->id)) {
       return;
     }
   }
-  // Phones, a 1:1 chat: straight to their page (DEV/PLAN-fewer-taps-1.md 2); the menu stays elsewhere.
-  if (peer_sheet_.OpenPeerPage(AskAiCompact())) {
+  // A 1:1 chat: straight to their page (DEV/PLAN-fewer-taps-1.md 2), in every layout; the menu stays elsewhere.
+  if (peer_sheet_.OpenPeerPage()) {
     return;
   }
   peer_sheet_.Open(at);

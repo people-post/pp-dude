@@ -41,8 +41,9 @@
     page when the rail comes or goes, not when the column changes.
   - One list of tabs for the capsule and the rail (`nav_rail.rml`; Contacts is `capsule="no"`). The rail is 64dp in
     every layout, and the capsule's icons stay 22dp.
-  - The leftovers moved here from al1 (the QR sides, `CallRowInputs.wide`, the group info's `compact` port,
-    `DropPaneContains`, `OpenChatSwitchesToChats`) read the column's presentation, which is what they need. The
+  - The leftovers moved here from al1 (the QR sides, `CallRowInputs.wide`, `DropPaneContains`,
+    `OpenChatSwitchesToChats`) read the column's presentation, which is what they need. The group info's `compact`
+    port is gone (Hongwei 2026-12-24): the chat header pushes the group's or the person's page in every layout. The
     contacts view's `compact_layout` was read by nothing and is gone.
   - Kept on the column's presentation for now: the sheets and cards, the action sheet and the menu, and the phone or
     desktop look (`shell-body--capsule` / `--wide`). The terms put the first two on capsule or rail and the look on the

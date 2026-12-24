@@ -601,14 +601,14 @@ void ChatMenus::OpenNewSession(const ui::Vector2i position) {
 
 void ChatMenus::OpenThreadActions(const ui::Vector2i position) {
   std::vector<ContextMenuAction> actions;
-  // Phones, a 1:1 chat with a contact: the header opens their page, so the menu it used to open gives up its first
-  // item here (DEV/PLAN-fewer-taps-1.md 2).
+  // A 1:1 chat with a contact: the header opens their page, so the menu it used to open gives up its first item here
+  // (DEV/PLAN-fewer-taps-1.md 2).
   if (ConversationsFacade* peer_facade = host_.Facade();
       peer_facade && host_.MessagingIsReady() && chat_.show_peer_sheet && !chat_.thread_is_ai) {
     if (auto thread = peer_facade->GetActiveThread(); thread && thread->kind == ThreadKind::Direct) {
       if (const auto contact_id = DirectPeerContactId(*peer_facade, *thread);
-          ChooseChatPeerTarget(host_.AskAiPanelAvailable(), thread->kind, contact_id.has_value(),
-                               /*peer_is_account=*/false) == ChatPeerTarget::ContactPage) {
+          ChooseChatPeerTarget(thread->kind, contact_id.has_value(), /*peer_is_account=*/false) ==
+          ChatPeerTarget::ContactPage) {
         actions.push_back({
             "add_people",
             ViewText("chat.menu.add_people"),
