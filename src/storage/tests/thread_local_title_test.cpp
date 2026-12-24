@@ -1,6 +1,7 @@
 // A thread's local title survives a reopen.
 #include "storage/SqliteThreadStore.h"
 #include "UnlockedThreadStore.h"
+#include "common/Utilities.h"
 
 #include <filesystem>
 #include <gtest/gtest.h>
@@ -11,8 +12,7 @@ namespace {
 
 TEST(SqliteThreadStoreLocalTitleTest, MigratesAndPersistsLocalTitle) {
   const auto data_dir =
-      std::filesystem::temp_directory_path() /
-      ("pp_browser_local_title_migrate_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+      std::filesystem::temp_directory_path() / ("pp_browser_local_title_migrate_" + util::GenerateUuid());
   std::filesystem::remove_all(data_dir);
 
   {

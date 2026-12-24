@@ -5,6 +5,8 @@
 // pending_upload_rows_test.cpp; the voice line: VoiceSendQueueTest.)
 #include "present/chat/AttachmentSends.h"
 
+#include "common/Utilities.h"
+
 #include <gtest/gtest.h>
 
 #include <filesystem>
@@ -49,8 +51,7 @@ class AttachmentSendsTest : public ::testing::Test {
 protected:
   void SetUp() override {
     sends_.SetReleasePick([this](const std::string& path) { released_.push_back(path); });
-    dir_ = std::filesystem::temp_directory_path() /
-           ("attachment-sends-test-" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()));
+    dir_ = std::filesystem::temp_directory_path() / ("attachment-sends-test-" + util::GenerateUuid());
     std::filesystem::create_directories(dir_);
   }
   void TearDown() override {
