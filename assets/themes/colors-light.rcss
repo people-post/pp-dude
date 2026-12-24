@@ -64,39 +64,15 @@ selection {
   background-color: #00000040;
 }
 
-.shell-body--rail .messages scrollbarvertical sliderbar,
-.shell-body--rail .sidebar-sessions scrollbarvertical sliderbar,
-.shell-body--rail .ai-list-sessions scrollbarvertical sliderbar,
-.shell-body--rail .settings-list-view scrollbarvertical sliderbar,
-.shell-body--rail .settings-detail-body scrollbarvertical sliderbar,
-.shell-body--rail .contact-detail-scroll scrollbarvertical sliderbar,
-.shell-body--rail .group-page-scroll scrollbarvertical sliderbar,
-.shell-body--rail .blocked-page scrollbarvertical sliderbar,
-.shell-body--rail .document-page scrollbarvertical sliderbar,
+.shell-body--rail .page-scroll scrollbarvertical sliderbar,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderbar,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderbar,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical sliderbar {
   background-color: #00000040;
 }
 
-.shell-body--rail .messages scrollbarvertical sliderbar:hover,
-.shell-body--rail .messages scrollbarvertical sliderbar:active,
-.shell-body--rail .sidebar-sessions scrollbarvertical sliderbar:hover,
-.shell-body--rail .sidebar-sessions scrollbarvertical sliderbar:active,
-.shell-body--rail .ai-list-sessions scrollbarvertical sliderbar:hover,
-.shell-body--rail .ai-list-sessions scrollbarvertical sliderbar:active,
-.shell-body--rail .settings-list-view scrollbarvertical sliderbar:hover,
-.shell-body--rail .settings-list-view scrollbarvertical sliderbar:active,
-.shell-body--rail .settings-detail-body scrollbarvertical sliderbar:hover,
-.shell-body--rail .settings-detail-body scrollbarvertical sliderbar:active,
-.shell-body--rail .contact-detail-scroll scrollbarvertical sliderbar:hover,
-.shell-body--rail .group-page-scroll scrollbarvertical sliderbar:hover,
-.shell-body--rail .contact-detail-scroll scrollbarvertical sliderbar:active,
-.shell-body--rail .group-page-scroll scrollbarvertical sliderbar:active,
-.shell-body--rail .blocked-page scrollbarvertical sliderbar:hover,
-.shell-body--rail .document-page scrollbarvertical sliderbar:hover,
-.shell-body--rail .blocked-page scrollbarvertical sliderbar:active,
-.shell-body--rail .document-page scrollbarvertical sliderbar:active,
+.shell-body--rail .page-scroll scrollbarvertical sliderbar:hover,
+.shell-body--rail .page-scroll scrollbarvertical sliderbar:active,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderbar:hover,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderbar:active,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderbar:hover,

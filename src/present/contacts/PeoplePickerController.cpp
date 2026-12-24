@@ -971,6 +971,7 @@ std::string PeoplePickerController::SelectStepTitle() const {
 void PeoplePickerController::UpdateCta() {
   const PeoplePickerCta cta = ComputePeoplePickerCta(mode_, FreeSelectedCount(), group_sending_);
   view().cta_enabled = cta != PeoplePickerCta::Disabled && cta != PeoplePickerCta::Inviting;
+  view().as_page = PeoplePickerIsPage(mode_);
   if (mode_ == PeoplePickerMode::ChooseTargets) {
     // The forward's limits depend on how many chats are ticked: the host says why Send is off, and it stays off.
     const std::string why = choose_options_.refusal ? choose_options_.refusal(selected_ids_.size()) : std::string();

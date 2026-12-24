@@ -54,7 +54,8 @@ TEST(NewChatPageTest, TheListScrollsUnderTheStickyBar) {
   for (const auto& [view, scroller] : {std::pair<const char*, const char*>{"views/new_chat.rml", "nc-scroll"},
                                        {"views/add_contact.rml", "ac-scroll"}}) {
     const std::string rml = ReadAsset(view);
-    EXPECT_NE(rml.find(std::string("class=\"") + scroller + " nav-bar-scroll\""), std::string::npos) << view;
+    EXPECT_NE(rml.find(std::string("class=\"") + scroller + " nav-bar-scroll page-scroll\""), std::string::npos)
+        << view;
   }
   const std::string css = ReadAsset("themes/components.rcss");
   const size_t rule = css.find(".shell-layer-compact .nc-page .nc-scroll,\n.shell-layer-compact .ac-page .ac-scroll {");

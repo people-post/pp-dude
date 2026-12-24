@@ -149,6 +149,8 @@ them (Me → Profile: white edges, no touch scroll).
 
 - Doing now (pp-dude #1166): one page frame from both (`shell-page`), and the look and scroll of the pages that change
   there (Settings pages, the group's and the person's pages, the new group's pages) keyed on the page, not the layout.
+- Done in #1166: how a page scrolls is one rule for every page in both layouts (`page-scroll`, docs/ui/WINDOW_SHELL.md
+  § How a page scrolls); item 1 below no longer covers scrolling.
 - Owed, each its own change:
   1. The rest of the `.shell-layer-compact` page rules, page by page: the page's look under its own class, only the
      phone's geometry (the bar's offset, filling the window) left on the layout.

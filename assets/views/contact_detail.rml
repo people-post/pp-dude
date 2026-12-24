@@ -1,7 +1,7 @@
 <!-- A contact's page (ContactsModel's `selected`): the avatar, the name, the four tiles, the cards, Block / Remove. The
      page's scroller is full width in every layout (the page's nav-bar-scroll; in a split its scrollbar at the pane's
      edge), the page's column in it (a split's is 640dp, rail.rcss). -->
-<div class="contact-detail-scroll nav-bar-scroll">
+<div class="contact-detail-scroll nav-bar-scroll page-scroll">
 <div class="contact-detail-panel stack" data-model="contacts">
   <div class="contacts-detail-header stack">
     <div class="contact-detail-avatar-row row">

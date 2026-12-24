@@ -134,15 +134,15 @@ protected:
       // Not shrunk where the list is a flex column (the settings home's scroller).
       items += "<div style=\"height: 56dp; flex: none;\">Row " + std::to_string(i) + "</div>";
     }
-    const std::string rml =
-        "<rml><head><style>" + Sheets() +
-        "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
-        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; "
-        "width: " +
-        std::to_string(width_dp) +
-        "dp; height: 600dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div class=\"" +
-        css_class + "\" style=\"width: " + std::to_string(width_dp) + "dp; height: 600dp;\">" + items +
-        "</div></div></div></body></rml>";
+    const std::string rml = "<rml><head><style>" + Sheets() +
+                            "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
+                            "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; "
+                            "width: " +
+                            std::to_string(width_dp) +
+                            "dp; height: 600dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide "
+                            "input--pointer\"><div class=\"" +
+                            css_class + "\" style=\"width: " + std::to_string(width_dp) + "dp; height: 600dp;\">" +
+                            items + "</div></div></div></body></rml>";
     Show(rml);
   }
 
@@ -156,9 +156,10 @@ protected:
          "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
          "<div class=\"shell-body\" style=\"position: absolute; top: 0; left: 0; width: " +
          std::to_string(width_dp) +
-         "dp; height: 600dp;\"><div class=\"shell-layer shell-layer-compact\"><div class=\"" + css_class +
-         "\" style=\"width: " + std::to_string(width_dp) + "dp; height: 600dp;\">" + items +
-         "</div></div></div></body></rml>");
+         "dp; height: 600dp;\"><div id=\"shell-columns\" class=\"shell-columns column--narrow input--touch\">"
+         "<div class=\"shell-layer shell-layer-compact\"><div class=\"" +
+         css_class + "\" style=\"width: " + std::to_string(width_dp) + "dp; height: 600dp;\">" + items +
+         "</div></div></div></div></body></rml>");
   }
 
   static bool IsScrollbarPart(ui::Element* e) {
@@ -288,7 +289,7 @@ TEST_F(ScrollbarWideTest, TranscriptBarHasItsBoxAndDragsTheTranscript) {
 }
 
 TEST_F(ScrollbarWideTest, ListBarHasItsBoxAndDragsTheList) {
-  LoadList("sidebar-sessions", 320, 40);
+  LoadList("sidebar-sessions page-scroll", 320, 40);
   ui::Element* list = First("sidebar-sessions");
   ASSERT_NE(list, nullptr);
   ASSERT_GT(list->Scroll().GetScrollHeight(), list->GetClientHeight());
@@ -407,7 +408,7 @@ TEST_F(ScrollbarWideTest, TranscriptBarAtTheWindowEdgeIsOutsideTheResizeBand) {
 
 TEST_F(ScrollbarWideTest, ListBarAtTheWindowEdgeIsOutsideTheResizeBand) {
   constexpr int kWindowRight = 600;
-  LoadList("settings-list-view", kWindowRight, 40);
+  LoadList("settings-list-view page-scroll", kWindowRight, 40);
   ui::Element* list = First("settings-list-view");
   ASSERT_NE(list, nullptr);
   const Bar bar = BarOf(list);
@@ -450,7 +451,7 @@ TEST_F(ScrollbarWideTest, TranscriptThumbAtTheOldestEndIsBelowTheHeader) {
 // Grab area: only the sliderbar itself is draggable, so it is wider than the painted thumb: a press left of the
 // painted part (still inside the sliderbar) drags.
 TEST_F(ScrollbarWideTest, ListThumbDragsFromBesideThePaintedPart) {
-  LoadList("sidebar-sessions", 320, 40);
+  LoadList("sidebar-sessions page-scroll", 320, 40);
   ui::Element* list = First("sidebar-sessions");
   ASSERT_NE(list, nullptr);
   const Bar bar = BarOf(list);
@@ -491,8 +492,8 @@ TEST_F(ScrollbarWideTest, ContactsListWithTheIndexHasNoScrollbar) {
   Show("<rml><head><style>" + Sheets() +
        "</style></head><body style=\"padding: 0; font-family: Inter; font-size: 15dp;\">"
        "<div class=\"shell-body shell-body--rail\" style=\"position: absolute; top: 0; left: 0; width: 320dp; "
-       "height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide\"><div class=\"contacts-panel\">"
-       "<div class=\"contacts-list-view nav-bar-scroll\">" +
+       "height: 700dp;\"><div id=\"shell-columns\" class=\"shell-columns column--wide input--pointer\">"
+       "<div class=\"contacts-panel\"><div class=\"contacts-list-view nav-bar-scroll page-scroll\">" +
        rows + "</div><div class=\"contacts-index\">" + letters + "</div></div></div></div></body></rml>");
   ui::Element* scroller = First("contacts-list-view");
   ASSERT_NE(scroller, nullptr);
@@ -531,7 +532,7 @@ TEST_F(ScrollbarWideTest, ContactsListWithTheIndexHasNoScrollbar) {
 // The thumb takes a slightly stronger colour while the pointer is over it (sliderbar:hover in colors.rcss.tmpl).
 TEST_F(ScrollbarWideTest, ThumbIsStrongerWhileHovered) {
   context->ActivateTheme("light", true); // the colour file's rules sit under @media (theme: light)
-  LoadList("sidebar-sessions", 320, 40);
+  LoadList("sidebar-sessions page-scroll", 320, 40);
   ui::Element* list = First("sidebar-sessions");
   ASSERT_NE(list, nullptr);
   const Bar bar = BarOf(list);
@@ -548,13 +549,13 @@ TEST_F(ScrollbarWideTest, ThumbIsStrongerWhileHovered) {
 // pp-cpp-ui lets scrollbars take hover, click and drag. Only the deliberately styled desktop bars may: every other
 // bar (the engine's invisible 16dp default, and the phone's width-0 ones the engine forces back to 16dp) stays inert.
 TEST_F(ScrollbarWideTest, PhoneChatListScrollbarTakesNoPointerInput) {
-  LoadCompactList("sidebar-sessions", 360, 40);
+  LoadCompactList("sidebar-sessions page-scroll", 360, 40);
   ExpectInertStrip(First("sidebar-sessions"));
 }
 
 // A phone root page (Me here) zeroes its scrollbar through `root-scroll`, the class its view carries.
 TEST_F(ScrollbarWideTest, PhoneZeroedPageScrollbarTakesNoPointerInput) {
-  LoadCompactList("settings-list-view root-scroll", 360, 40);
+  LoadCompactList("settings-list-view root-scroll page-scroll", 360, 40);
   ExpectInertStrip(First("settings-list-view"));
 }
 
@@ -576,7 +577,7 @@ TEST_F(ScrollbarWideTest, UnstyledDesktopListScrollbarTakesNoPointerInput) {
 
 // The AI list column has the Chats list's thin bar (one look for the two lists; adaptive-layout al3).
 TEST_F(ScrollbarWideTest, TheAiListHasTheChatsListBar) {
-  LoadList("ai-list-sessions", 320, 40);
+  LoadList("ai-list-sessions page-scroll", 320, 40);
   ui::Element* list = First("ai-list-sessions");
   ASSERT_NE(list, nullptr);
   ASSERT_GT(list->Scroll().GetScrollHeight(), list->GetClientHeight());
@@ -636,6 +637,7 @@ protected:
     ShellState shell;
     shell.column_layout = ColumnLayout::Split;
     shell.rail = true;
+    shell.desktop_computer = true; // the desktop bar: a pointer drives it (by touch a page shows none)
     shell.nav_tab = ai ? NavTab::Home : NavTab::Sessions;
     shell.panes.push_back({.spec = {.key = "chat", .rml_path = "views/chat.rml", .provides_composer = true}, .id = 1});
     ShellLayout::Stack(shell).OpenChat("t1");

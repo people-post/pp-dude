@@ -1,7 +1,7 @@
 <!-- The pages a settings row pushes (security_page): the PIN page, Link a new device, the recovery phrase, the Advanced
      pages with free-text fields, a pick-one page. In settings_page.rml, a page pushed over the section: stacked, under
      the stack bar; in a split, in the detail column in place of the section, with the column's back. -->
-    <div class="settings-detail-body nav-bar-scroll stack">
+    <div class="settings-detail-body nav-bar-scroll page-scroll stack">
       <div class="settings-section settings-section--grouped settings-mock stack" data-if="security_page == 'pin'">
 {{include:settings_security_pin}}
       </div>

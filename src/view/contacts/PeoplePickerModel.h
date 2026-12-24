@@ -60,6 +60,8 @@ struct PeoplePickerState {
   bool show_preview = false;
   std::string preview_text;
   bool choose_mode = false;
+  /** Shown as a page (PeoplePickerIsPage): its list is the page's scroller, scrolling as every page does. */
+  bool as_page = false;
   bool show_call_video_option = false;
   bool call_video_allowed = false;
 };

@@ -3,7 +3,7 @@
      invite. Back leaves. -->
 <div class="settings-detail-panel stack" data-model="settings">
   <div class="settings-detail-view stack">
-    <div class="settings-detail-body nav-bar-scroll stack">
+    <div class="settings-detail-body nav-bar-scroll page-scroll stack">
       <div class="settings-section settings-section--grouped stack node-add">
         <div class="stack" data-if="node_add.stage == 'enter'">
           <div class="group-card">

@@ -63,6 +63,7 @@ bool PeoplePickerModel::RegisterModel(ui::Context* context) {
     ctor.Bind("show_preview", &state_.show_preview);
     ctor.Bind("preview_text", &state_.preview_text);
     ctor.Bind("choose_mode", &state_.choose_mode);
+    ctor.Bind("as_page", &state_.as_page);
     ctor.Bind("show_call_video_option", &state_.show_call_video_option);
     ctor.Bind("call_video_allowed", &state_.call_video_allowed);
     const auto call = [](const std::function<void()>& action) {
@@ -92,7 +93,7 @@ void PeoplePickerModel::DirtyAll() {
        {"rows",           "member_summary",   "search_query", "title",        "group_title",   "group_title_help",
         "cta_label",      "cta_enabled",      "empty_hint",   "full_hint",    "invite_hint",   "show_checks",
         "show_cta",       "show_add_members", "show_preview", "preview_text", "preview_items", "preview_note",
-        "choose_refusal", "choose_mode"}) {
+        "choose_refusal", "choose_mode",      "as_page"}) {
     host.Dirty(kModel, key);
   }
 }

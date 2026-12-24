@@ -3,7 +3,7 @@
      are the stack bar's (storage_items_bar.rml), in a split column its own row's. -->
 <div class="settings-detail-panel stack" data-model="settings">
   <div class="settings-detail-view stack">
-    <div class="settings-detail-body nav-bar-scroll stack">
+    <div class="settings-detail-body nav-bar-scroll page-scroll stack">
       <div>
         <!-- One chat's (or the large files') photos / videos / files (③) -->
         <div class="settings-section stack storage-section">

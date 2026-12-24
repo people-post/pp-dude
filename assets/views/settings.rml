@@ -9,7 +9,7 @@
     <div class="sidebar-header settings-list-header row only-wide">
       <p class="sidebar-header-title">{{i18n:settings.title}}</p>
     </div>
-    <div class="settings-list-view root-scroll">
+    <div class="settings-list-view root-scroll page-scroll">
       <p class="large-title">{{i18n:settings.title}}</p>
 
       <div class="me-home">

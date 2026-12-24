@@ -755,7 +755,8 @@
 
 /* ---- Scrollbars (desktop): the engine reserves 16dp for a scrollbar that has no slider look, so a long page scrolled with
    no hint. Transcripts get a 6dp thumb (as the composer's), lists and pages a 3dp one (lists with the A-Z index have no bar: the index is the way around); no arrows, no track, and the
-   bar's colour is in colors.rcss.tmpl. The phone keeps its width-0 rules (.shell-layer-compact / .shell-chat-overlay).
+   bar's colour is in colors.rcss.tmpl. A page's scroller (`page-scroll`, components.rcss) has it with a pointer only:
+   by touch, and in a stacked column, it draws none.
    Only the sliderbar takes a drag (WidgetScroll), and a press needs something to land on: the sliderbar has transparent
    side borders (a background is painted inside the borders, so the thumb is the visible rest; the engine rounds border
    widths to whole dp and rounds a corner only while its radius exceeds the border, so the thumb is square-ended). The
@@ -765,15 +766,7 @@
    (3 + 6 + 5), 12dp in a list (4 + 3 + 5). The transcript runs up under the 64dp header (top: -64dp), so its bar starts
    64dp lower: its thumb is never beneath
    the header. ---- */
-.shell-body--rail .messages scrollbarvertical,
-.shell-body--rail .sidebar-sessions scrollbarvertical,
-.shell-body--rail .ai-list-sessions scrollbarvertical,
-.shell-body--rail .settings-list-view scrollbarvertical,
-.shell-body--rail .settings-detail-body scrollbarvertical,
-.shell-body--rail .contact-detail-scroll scrollbarvertical,
-.shell-body--rail .group-page-scroll scrollbarvertical,
-.shell-body--rail .blocked-page scrollbarvertical,
-.shell-body--rail .document-page scrollbarvertical,
+.shell-body--rail .input--pointer .page-scroll scrollbarvertical,
 .shell-body--rail .news-reader-scroll scrollbarvertical,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical {
@@ -782,33 +775,7 @@
   pointer-events: auto;
 }
 
-/* The contacts list has the A-Z index to get around by (wheel and trackpad still scroll), so it has no bar: no opt-in
-   above, so it takes no input (foundation.rcss), and no width. */
-.shell-body--rail .contacts-list-view scrollbarvertical {
-  width: 0dp;
-}
-
-.shell-body--rail .chat-messages-wrap .messages scrollbarvertical {
-  width: 14dp;
-  margin-top: 64dp;
-  margin-bottom: 12dp; /* the track ends level with the composer card's bottom, not at the window's edge */
-}
-
-.shell-body--rail .messages scrollbarvertical sliderbar {
-  width: 6dp;
-  min-height: 24dp;
-  border-left: 3dp transparent;
-  border-right: 5dp transparent;
-}
-
-.shell-body--rail .sidebar-sessions scrollbarvertical sliderbar,
-.shell-body--rail .ai-list-sessions scrollbarvertical sliderbar,
-.shell-body--rail .settings-list-view scrollbarvertical sliderbar,
-.shell-body--rail .settings-detail-body scrollbarvertical sliderbar,
-.shell-body--rail .contact-detail-scroll scrollbarvertical sliderbar,
-.shell-body--rail .group-page-scroll scrollbarvertical sliderbar,
-.shell-body--rail .blocked-page scrollbarvertical sliderbar,
-.shell-body--rail .document-page scrollbarvertical sliderbar,
+.shell-body--rail .input--pointer .page-scroll scrollbarvertical sliderbar,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderbar,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderbar,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical sliderbar {
@@ -818,27 +785,11 @@
   border-right: 5dp transparent;
 }
 
-.shell-body--rail .messages scrollbarvertical sliderarrowdec,
-.shell-body--rail .sidebar-sessions scrollbarvertical sliderarrowdec,
-.shell-body--rail .ai-list-sessions scrollbarvertical sliderarrowdec,
-.shell-body--rail .settings-list-view scrollbarvertical sliderarrowdec,
-.shell-body--rail .settings-detail-body scrollbarvertical sliderarrowdec,
-.shell-body--rail .contact-detail-scroll scrollbarvertical sliderarrowdec,
-.shell-body--rail .group-page-scroll scrollbarvertical sliderarrowdec,
-.shell-body--rail .blocked-page scrollbarvertical sliderarrowdec,
-.shell-body--rail .document-page scrollbarvertical sliderarrowdec,
+.shell-body--rail .input--pointer .page-scroll scrollbarvertical sliderarrowdec,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderarrowdec,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderarrowdec,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical sliderarrowdec,
-.shell-body--rail .messages scrollbarvertical sliderarrowinc,
-.shell-body--rail .sidebar-sessions scrollbarvertical sliderarrowinc,
-.shell-body--rail .ai-list-sessions scrollbarvertical sliderarrowinc,
-.shell-body--rail .settings-list-view scrollbarvertical sliderarrowinc,
-.shell-body--rail .settings-detail-body scrollbarvertical sliderarrowinc,
-.shell-body--rail .contact-detail-scroll scrollbarvertical sliderarrowinc,
-.shell-body--rail .group-page-scroll scrollbarvertical sliderarrowinc,
-.shell-body--rail .blocked-page scrollbarvertical sliderarrowinc,
-.shell-body--rail .document-page scrollbarvertical sliderarrowinc,
+.shell-body--rail .input--pointer .page-scroll scrollbarvertical sliderarrowinc,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderarrowinc,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderarrowinc,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical sliderarrowinc {
@@ -846,19 +797,32 @@
   height: 0;
 }
 
-.shell-body--rail .messages scrollbarvertical slidertrack,
-.shell-body--rail .sidebar-sessions scrollbarvertical slidertrack,
-.shell-body--rail .ai-list-sessions scrollbarvertical slidertrack,
-.shell-body--rail .settings-list-view scrollbarvertical slidertrack,
-.shell-body--rail .settings-detail-body scrollbarvertical slidertrack,
-.shell-body--rail .contact-detail-scroll scrollbarvertical slidertrack,
-.shell-body--rail .group-page-scroll scrollbarvertical slidertrack,
-.shell-body--rail .blocked-page scrollbarvertical slidertrack,
-.shell-body--rail .document-page scrollbarvertical slidertrack,
+.shell-body--rail .input--pointer .page-scroll scrollbarvertical slidertrack,
 .shell-body--rail .news-reader-scroll scrollbarvertical slidertrack,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical slidertrack,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical slidertrack {
   background-color: transparent;
+}
+
+/* After the pages' bar above, so these win: the contacts list has the A-Z index to get around by (wheel and trackpad
+   still scroll), so it has no bar (no width, and no input: foundation.rcss); the transcript's bar is wider, with a 6dp
+   thumb, and starts under its header. */
+.shell-body--rail .input--pointer .contacts-list-view scrollbarvertical {
+  width: 0dp;
+  pointer-events: none;
+}
+
+.shell-body--rail .input--pointer .chat-messages-wrap .messages scrollbarvertical {
+  width: 14dp;
+  margin-top: 64dp;
+  margin-bottom: 12dp; /* the track ends level with the composer card's bottom, not at the window's edge */
+}
+
+.shell-body--rail .input--pointer .messages scrollbarvertical sliderbar {
+  width: 6dp;
+  min-height: 24dp;
+  border-left: 3dp transparent;
+  border-right: 5dp transparent;
 }
 
 /* ---- Composer ---- */

@@ -3,7 +3,7 @@
      `pp-pay-v1:` links (ND006: it only prefills). The in-app wallet later replaces this page alone. Back leaves. -->
 <div class="settings-detail-panel stack" data-model="settings">
   <div class="settings-detail-view stack">
-    <div class="settings-detail-body nav-bar-scroll stack">
+    <div class="settings-detail-body nav-bar-scroll page-scroll stack">
       <div class="settings-section settings-section--grouped stack node-pay">
         <div class="group-card" data-if="node_pay.amount != ''">
           <div class="group-row group-row--static">

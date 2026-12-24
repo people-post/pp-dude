@@ -3,7 +3,7 @@
      round buttons, cards and rows): its scroller is its own, full width in every layout; its column still borrows the
      contact page's (projects/adaptive-layout CURRENT_STATE § One page mechanism 3). A member's page and the member
      list are pushed over it; menus, dialogs and the invite link are sheets. -->
-<div class="group-page-scroll nav-bar-scroll" data-model="group_info">
+<div class="group-page-scroll nav-bar-scroll page-scroll" data-model="group_info">
   <div class="contact-detail-panel">
     <div class="contacts-detail-header stack">
       <div class="contact-detail-avatar-row row">

@@ -135,7 +135,7 @@ Today's phone bars (survey of 2026-12-17) and where each item goes. "Bar" is the
 | New chat, Add contact (pushed) | `transient_back()` | `new_chat.title`, `contacts.add` (their own `.nc-bar`) | — | Add contact is a sheet in the wide layout. |
 | Contact page, group info (pushed) | `transient_back()` | none → the contact's / group's name | — | Title is new (NV004). |
 | Blocked people, Groups (pushed) | `transient_back()` | large title in the content → small title | — | Loses the large title (NV004). |
-| Member list, Add members (pushed) | `transient_back()`; the name step's back is in the footer | the picker's `{{title}}` in a header restyled as a bar | — | Never hides on scroll today (no `nav-bar-scroll`). |
+| Member list, Add members (pushed) | `transient_back()`; the name step's back is in the footer | the picker's `{{title}}` in a header restyled as a bar | — | Hides on scroll: as a page the picker marks its list `nav-bar-scroll` (the name page its body). |
 | Page sheets (one step) | — | the view's centred `.sheet-header` | the shell's ✕ (`close_layer`); Ask AI also "open in chat" | Unchanged (§ 4). The news reader's sheet title is empty (its title is in the body). |
 | People picker as a sheet (new group, forward, call guests) | — | `{{title}}` | ✕ | Has steps (choose → name): § 4, nv6 (its own bar; forward and call guests keep the ✕). |
 | AI drawer | close (left) | `ai_drawer.title` | — | Not a stack; unchanged. |

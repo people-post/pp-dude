@@ -15,6 +15,7 @@
 #include <ui/paint/RenderInterface.h>
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <regex>
@@ -91,7 +92,8 @@ struct RootPage {
 std::string HomePage(const std::string& filler) {
   std::string landing = Part("home.rml", "<div class=\"home-landing\"", "\n</div>\n");
   const std::string plain = "class=\"home-landing\"";
-  landing.replace(landing.find(plain), plain.size(), "class=\"home-landing home-landing--minimal root-scroll\"");
+  landing.replace(landing.find(plain), plain.size(),
+                  "class=\"home-landing home-landing--minimal root-scroll page-scroll\"");
   landing.insert(landing.rfind("</div>"), filler);
   return "<div class=\"home-panel\">" + landing + "</div>";
 }
@@ -107,31 +109,34 @@ std::vector<RootPage> Pages(const std::string& filler = "") {
       {"Home", "home-landing", HomePage(filler)},
       {"Me", "settings-list-view",
        "<div class=\"settings-panel stack\">" +
-           Part("settings.rml", "<div class=\"settings-list-view root-scroll\"", "<div class=\"group-card\">") +
+           Part("settings.rml", "<div class=\"settings-list-view root-scroll page-scroll\"",
+                "<div class=\"group-card\">") +
            "</div>" + filler + "<div class=\"tab-bar-clear\"></div></div></div>"},
       // A chat pushed over Chats: its transcript in the phone's chat overlay (ShellLayoutRml), a few messages or many.
       {"Chat", "messages",
        "<div class=\"shell-chat-overlay\"><div class=\"shell-pane-body\"><div class=\"chat-panel stack\">"
-       "<div class=\"chat-messages-wrap\"><div id=\"chat-messages\" class=\"messages\">"
+       "<div class=\"chat-messages-wrap\"><div id=\"chat-messages\" class=\"messages page-scroll\">"
        "<div class=\"message-row\"><p>Words</p></div>" +
            filler + "</div></div></div></div></div>"},
       // Pushed pages: a file read in the app (one line of text, or a long file), a settings page, and a person's or a
       // group's page (contact_detail.rml, group_info.rml: the full-width scroller around the page's column).
       {"Document", "document-page",
-       "<div class=\"document-page nav-bar-scroll\"><p class=\"document-block\">Words</p>" + filler + "</div>", true},
+       "<div class=\"document-page nav-bar-scroll page-scroll\"><p class=\"document-block\">Words</p>" + filler +
+           "</div>",
+       true},
       {"Settings page", "settings-detail-body",
        "<div style=\"display: flex; flex-direction: column; height: 100%;\">"
-       "<div class=\"settings-detail-body nav-bar-scroll stack\">"
+       "<div class=\"settings-detail-body nav-bar-scroll page-scroll stack\">"
        "<div class=\"settings-section stack\"><p>Words</p></div>" +
            filler + "</div></div>",
        true},
       {"Contact page", "contact-detail-scroll",
-       "<div class=\"contact-detail-scroll nav-bar-scroll\"><div class=\"contact-detail-panel stack\">"
+       "<div class=\"contact-detail-scroll nav-bar-scroll page-scroll\"><div class=\"contact-detail-panel stack\">"
        "<div class=\"cd-card\"><p>Words</p></div>" +
            filler + "</div></div>",
        true},
       {"Group page", "group-page-scroll",
-       "<div class=\"group-page-scroll nav-bar-scroll\"><div class=\"contact-detail-panel\">"
+       "<div class=\"group-page-scroll nav-bar-scroll page-scroll\"><div class=\"contact-detail-panel\">"
        "<div class=\"cd-card\"><p>Words</p></div>" +
            filler + "</div></div>",
        true},
@@ -459,9 +464,159 @@ TEST(RootPageScrollSourceTest, ThePersonsAndTheGroupsPageScrollTheirFullWidthScr
                                        std::pair{"views/group_info.rml", "group-page-scroll"}}) {
     SCOPED_TRACE(view);
     const std::string rml = std::regex_replace(Asset(view), std::regex(R"(<!--[\s\S]*?-->)"), "");
-    EXPECT_NE(rml.find(std::string("<div class=\"") + scroller + " nav-bar-scroll\""), std::string::npos);
+    EXPECT_NE(rml.find(std::string("<div class=\"") + scroller + " nav-bar-scroll page-scroll\""), std::string::npos);
     EXPECT_EQ(Count(rml, "nav-bar-scroll"), 1u) << "one scroller";
     EXPECT_EQ(rml.find("ac-scroll"), std::string::npos);
+  }
+}
+
+/** The page's scroller in a view's markup: the `page-scroll` class (not a page's own class ending in it). */
+const std::regex kPageScrollClass(R"(class="([^"]*\s)?page-scroll(\s[^"]*)?")");
+
+/**
+ * A page's whole view, as it is mounted (its notes and bindings dropped, each `data-if` part shown, a class a binding
+ * sets for the page's scroller set). With `long_page`, a tall block first in its scroller.
+ */
+std::string WholeView(const std::string& view, const bool long_page) {
+  std::string rml = std::regex_replace(Asset("views/" + view), std::regex(R"(<!--[\s\S]*?-->)"), "");
+  for (const std::string hook : {"page-scroll", "nav-bar-scroll"}) {
+    rml = std::regex_replace(rml, std::regex("class=\"([^\"]*)\"([^>]*?)data-class-" + hook + "=\"[^\"]*\""),
+                             "class=\"$1 " + hook + "\"$2");
+  }
+  std::smatch scroller;
+  if (long_page && std::regex_search(rml, scroller, kPageScrollClass)) {
+    rml.insert(rml.find('>', static_cast<size_t>(scroller.position(0))) + 1, kLongFiller);
+  }
+  rml = std::regex_replace(rml, std::regex(R"(\{\{[^}]*\}\})"), "Words");
+  return std::regex_replace(rml, std::regex(R"(\sdata-[a-z0-9-]+="[^"]*")"), "");
+}
+
+/** Every page by its own view: the tabs' first pages and the pushed ones (the AI list is Home's in a split). */
+std::vector<RootPage> EveryPage(const bool long_page) {
+  std::vector<RootPage> pages;
+  for (const char* first : {"sidebar.rml", "settings.rml", "ai_list.rml"}) {
+    pages.push_back({first, "page-scroll", WholeView(first, long_page)});
+  }
+  for (const char* pushed : {"contact_detail.rml", "group_info.rml", "settings_section.rml", "storage_manage.rml",
+                             "node_page.rml", "document.rml", "blocked_people.rml", "group_list.rml", "new_chat.rml",
+                             "add_contact.rml", "contacts.rml", "people_picker.rml", "people_picker_name.rml"}) {
+    pages.push_back({pushed, "page-scroll", WholeView(pushed, long_page), true});
+  }
+  return pages;
+}
+
+/** The elements of `document` whose scroll top is off 0. */
+std::vector<ui::Element*> Moved(ui::Element* element) {
+  std::vector<ui::Element*> moved;
+  if (std::abs(element->Scroll().GetScrollTop()) > 0.5f) {
+    moved.push_back(element);
+  }
+  for (int i = 0; i < element->GetNumChildren(); ++i) {
+    for (ui::Element* child : Moved(element->GetChild(i))) {
+      moved.push_back(child);
+    }
+  }
+  return moved;
+}
+
+// Every page scrolls one way, the person's page's and a chat's (Hongwei: "Is it possible to unify the scroll behavior
+// instead of having each page write their own?"): by touch, on a phone and in a tablet's split, a page's one scroller
+// (`page-scroll`) is under the finger anywhere across the page, its edges too. A page that fits follows a pull exactly
+// as far as the person's page does and comes to rest where it does; a long one moves up under the finger, and nothing
+// else on the page moves.
+TEST_F(RootPageScrollTest, EveryPageScrollsAsThePersonsPageDoes) {
+  const std::vector<RootPage> short_pages = EveryPage(false);
+  const std::vector<RootPage> long_pages = EveryPage(true);
+  ASSERT_STREQ(short_pages[3].name, "contact_detail.rml");
+  for (const Frame frame : {Frame::Phone, Frame::TabletSplit}) {
+    SCOPED_TRACE(frame == Frame::Phone ? "phone" : "split");
+    float person_pulled = 0.f;
+    float person_settled = 0.f;
+    for (const size_t i : [&short_pages] {
+           std::vector<size_t> order{3}; // the person's page first: the others are held to it
+           for (size_t k = 0; k < short_pages.size(); ++k) {
+             if (k != 3) {
+               order.push_back(k);
+             }
+           }
+           return order;
+         }()) {
+      SCOPED_TRACE(short_pages[i].name);
+      for (const ui::Vector2f start : {ui::Vector2f(kWidth / 2.f, kHeight * 0.6f), ui::Vector2f(6.f, kHeight * 0.6f)}) {
+        SCOPED_TRACE(start.x < 10.f ? "at its edge" : "in its middle");
+        ui::Element* scroller = Load(short_pages[i], frame);
+        ASSERT_NE(scroller, nullptr);
+        EXPECT_EQ(scroller->GetComputedValues().overflow_y(), ui::Style::Overflow::Scroll);
+        EXPECT_EQ(scroller->GetComputedValues().overscroll_behavior(), ui::Style::OverscrollBehavior::Contain);
+        EXPECT_NEAR(scroller->GetClientWidth(), static_cast<float>(kWidth), 0.5f) << "edge to edge, no scrollbar";
+        Drag(ui::Vector2f(0.f, 120.f), start);
+        const std::vector<ui::Element*> moved = Moved(document);
+        ASSERT_EQ(moved.size(), 1u) << "one thing moves";
+        EXPECT_EQ(moved.front(), scroller) << "the page's scroller";
+        const float pulled = scroller->Scroll().GetScrollTop();
+        Release();
+        const float settled = scroller->Scroll().GetScrollTop();
+        if (i == 3 && start.x > 10.f) {
+          person_pulled = pulled;
+          person_settled = settled;
+          EXPECT_LT(pulled, -20.f) << "the person's page follows the finger";
+        }
+        EXPECT_FLOAT_EQ(pulled, person_pulled) << "as far as the person's page";
+        EXPECT_FLOAT_EQ(settled, person_settled) << "and comes to rest where it does";
+        Unload();
+      }
+      ui::Element* scroller = Load(long_pages[i], frame);
+      ASSERT_NE(scroller, nullptr);
+      Drag(ui::Vector2f(0.f, -300.f), ui::Vector2f(kWidth / 2.f, kHeight * 0.7f));
+      const std::vector<ui::Element*> moved = Moved(document);
+      ASSERT_EQ(moved.size(), 1u) << "a long page: one thing moves";
+      EXPECT_EQ(moved.front(), scroller);
+      EXPECT_GT(scroller->Scroll().GetScrollTop(), 100.f) << "up under the finger";
+      Release();
+      Unload();
+    }
+  }
+}
+
+// One scroller a page, marked as such; the people picker's list is it only when the picker is a page (its sheets'
+// list stays the sheet's).
+TEST(RootPageScrollSourceTest, EachPageHasOnePageScroller) {
+  for (const char* view : {"sidebar.rml",           "settings.rml",       "home.rml",           "chat.rml",
+                           "ai_list.rml",           "contact_detail.rml", "group_info.rml",     "settings_section.rml",
+                           "settings_subpages.rml", "storage_manage.rml", "storage_items.rml",  "node_page.rml",
+                           "node_add.rml",          "node_end.rml",       "node_pay.rml",       "node_price.rml",
+                           "node_share.rml",        "document.rml",       "blocked_people.rml", "group_list.rml",
+                           "new_chat.rml",          "add_contact.rml",    "contacts.rml",       "people_picker.rml",
+                           "people_picker_name.rml"}) {
+    SCOPED_TRACE(view);
+    const std::string rml =
+        std::regex_replace(Asset(std::string("views/") + view), std::regex(R"(<!--[\s\S]*?-->)"), "");
+    const std::regex bound("data-class-page-scroll=");
+    const auto marked = static_cast<size_t>(
+        std::distance(std::sregex_iterator(rml.begin(), rml.end(), kPageScrollClass), std::sregex_iterator()) +
+        std::distance(std::sregex_iterator(rml.begin(), rml.end(), bound), std::sregex_iterator()));
+    EXPECT_EQ(marked, std::string(view) == "home.rml" ? 2u : 1u) << "Home: its full page or its minimal one";
+  }
+  const std::string picker = Asset("views/people_picker.rml");
+  EXPECT_NE(picker.find("class=\"people-picker-list\" data-class-page-scroll=\"as_page\""), std::string::npos);
+}
+
+// How a page scrolls is written once: no other rule turns touch scrolling or the rubber band on.
+TEST(RootPageScrollSourceTest, OnlyThePageScrollRuleScrollsByTouch) {
+  for (const char* sheet : {"themes/foundation.rcss", "themes/components.rcss", "themes/rail.rcss"}) {
+    SCOPED_TRACE(sheet);
+    const std::string rcss = std::regex_replace(Asset(sheet), std::regex(R"(/\*[\s\S]*?\*/)"), "");
+    const size_t scroll = Count(rcss, "overflow-y: scroll") + Count(rcss, "overflow: scroll");
+    const size_t contain = Count(rcss, "overscroll-behavior");
+    const bool components = std::string(sheet) == "themes/components.rcss";
+    EXPECT_EQ(scroll, components ? 1u : 0u);
+    EXPECT_EQ(contain, components ? 1u : 0u);
+    if (components) {
+      const size_t rule = rcss.find("#shell-columns.input--touch .page-scroll {");
+      ASSERT_NE(rule, std::string::npos);
+      EXPECT_LT(rule, rcss.find("overflow-y: scroll"));
+      EXPECT_GT(rcss.find("}", rule), rcss.find("overscroll-behavior"));
+    }
   }
 }
 

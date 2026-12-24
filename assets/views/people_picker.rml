@@ -21,7 +21,9 @@
     <!-- The card's copy: under the search (the footer's shows on a page). -->
     {{include:people_picker_preview}}
 
-    <div class="people-picker-list">
+    <!-- On a page the list is its scroller (as_page), scrolling as every page does; in a task's sheet it is the sheet's
+         list. -->
+    <div class="people-picker-list" data-class-page-scroll="as_page" data-class-nav-bar-scroll="as_page">
       <button class="btn btn-secondary" type="button" data-if="show_add_members"
               data-event-click="add_members()">{{i18n:people_picker.add_members}}</button>
       <div data-for="row : rows"

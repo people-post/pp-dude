@@ -18,7 +18,7 @@
   <!-- Phone only (hidden on the desktop): date line, large title and the widgets (DESIGN-pp-ui 8.16, mockup
        10-home-widgets), iPhone-widget style: a wide card takes a row, two small ones sit side by side, in the order
        the user set in Edit Home. A widget with nothing to show is not drawn (Favorites always is). -->
-  <div class="home-scroll root-scroll" data-model="shell" data-if="home_show_dynamic">
+  <div class="home-scroll root-scroll page-scroll" data-model="shell" data-if="home_show_dynamic">
     <p class="home-date">{{home_date_label}}</p>
     <div class="home-grid">
       <div class="home-slot" data-for="w : home_widgets" data-class-home-slot--wide="w.wide">
@@ -159,9 +159,9 @@
   <!-- data-model=shell drives the minimal/centered switch; the chips keep the chat model (home-landing-inner below). -->
   <!-- #home-landing: on phones a rightward drag across the minimal page opens the AI drawer (ShellDrawerOpenGesture;
        not from the composer or the chips). The minimal page is the phone's root scroller (`root-scroll`), as Chats and
-       Me are: it follows a vertical drag and springs back though everything fits. -->
+       Me are, and scrolls as every page does (`page-scroll`, components.rcss). -->
   <div class="home-landing" id="home-landing" data-model="shell" data-class-home-landing--minimal="!home_show_dynamic"
-       data-class-root-scroll="!home_show_dynamic">
+       data-class-root-scroll="!home_show_dynamic" data-class-page-scroll="!home_show_dynamic">
     <!-- Phone: a soft fade from the widgets into the dock, in place of a divider line. -->
     <div class="home-dock-fade"></div>
     <!-- Minimal AI-first Home (Kenneth 2026-11-05, 太乱): a prominent heading + one line above the chips when the

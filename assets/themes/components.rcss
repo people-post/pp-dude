@@ -448,7 +448,6 @@ select selectbox option {
   flex: 1;
   min-width: 0;
   box-sizing: border-box;
-  overflow-y: auto;
   overflow-x: hidden;
   margin-bottom: 12dp;
   padding-left: 8dp;
@@ -4505,19 +4504,6 @@ select selectbox option {
   box-sizing: border-box;
 }
 
-/* A root page (Home, Chats, Contacts, Me: the `root-scroll` scroller) follows a vertical drag and springs back even
-   when everything fits. `scroll` keeps the engine's touch scrolling and rubber band on with nothing to scroll; `contain`
-   lets a touch on a page that fits pick it as its scroller. A wheel or a mouse cannot move a page that fits. The
-   scrollbar is never drawn (the page scrolls by touch), so it takes no width either. */
-.shell-layer-compact .root-scroll {
-  overflow-y: scroll;
-  overscroll-behavior: contain;
-}
-
-.shell-layer-compact .root-scroll scrollbarvertical {
-  width: 0dp;
-}
-
 .tab-bar-clear {
   display: none;
 }
@@ -5461,7 +5447,6 @@ select selectbox option {
   display: block;
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
   overflow-x: hidden;
   padding-top: 106dp; /* head 52 + search 6/36/12 */
   padding-bottom: 0;
@@ -5524,7 +5509,6 @@ select selectbox option {
   flex: 1 1 0;
   min-height: 0;
   overflow-x: hidden;
-  overflow-y: auto;
   padding: 0 8dp;
   box-sizing: border-box;
 }
@@ -5900,6 +5884,17 @@ select selectbox option {
    title row is the bar's (56dp, the title centred clear of the back arrow; the shell's bar over it is clear at rest). */
 .shell-page .people-picker {
   padding: 0 16dp 16dp 16dp;
+}
+
+/* On a page the picker's scroller (the pick's list, the name page's body: `page-scroll`) runs to the page's edges, so a
+   drag anywhere across it scrolls it, as on every page; its rows keep the 16dp sides. */
+.shell-page .people-picker-list.page-scroll,
+.shell-page .people-picker-name-body {
+  margin-left: -16dp;
+  margin-right: -16dp;
+  padding-left: 16dp;
+  padding-right: 16dp;
+  box-sizing: border-box;
 }
 
 .shell-layer-transient.shell-layer-compact .people-picker .sheet-header {
@@ -9950,7 +9945,6 @@ input.checkbox {
 .sidebar-sessions {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
 }
 
 /* A one-time tip card above the chat list (save the recovery phrase). */
@@ -11633,7 +11627,6 @@ input.checkbox {
 .settings-detail-body {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
   gap: 8dp;
 }
 
@@ -11666,7 +11659,6 @@ input.checkbox {
 .column--wide .settings-list-view {
   flex: 1 1 0;
   min-height: 0;
-  overflow-y: auto;
   overflow-x: hidden;
   padding: 0 0 24dp 0;
   box-sizing: border-box;
@@ -12382,10 +12374,14 @@ input.checkbox {
   flex-shrink: 0;
 }
 
-.people-picker-members {
+/* The name page's body scrolls, with its title, help, name and the people in it, one after another. */
+.people-picker-name-body {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+}
+
+.people-picker-name-body > * + * {
+  margin-top: 12dp;
 }
 
 .people-picker-members-label {
@@ -13455,7 +13451,6 @@ input.checkbox {
   display: block;
   flex: 1 1 0;
   min-height: 0;
-  overflow-y: auto;
   overflow-x: hidden;
   padding: 0 8dp;
   box-sizing: border-box;
@@ -13739,7 +13734,6 @@ input.checkbox {
 .nc-scroll {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
   padding-bottom: 32dp;
   box-sizing: border-box;
 }
@@ -14065,7 +14059,6 @@ input.checkbox {
    Colours: colors.rcss.tmpl. */
 .document-page {
   height: 100%;
-  overflow-y: auto;
   padding: 12dp 16dp 32dp 16dp;
   box-sizing: border-box;
 }
@@ -14228,7 +14221,6 @@ input.checkbox {
 
 .blocked-page {
   height: 100%;
-  overflow-y: auto;
   padding-bottom: 32dp;
   box-sizing: border-box;
 }
@@ -14342,7 +14334,6 @@ input.checkbox {
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  overflow-y: auto;
 }
 
 /* The group's page (group_info.rml), a page of its own: its scroller the same way, around its column (which still
@@ -14351,7 +14342,6 @@ input.checkbox {
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  overflow-y: auto;
 }
 
 /* Contact detail, phone. */
@@ -14827,20 +14817,6 @@ input.checkbox {
   left: -12dp;
   right: -12dp;
   z-index: 1;
-}
-
-/* The engine reserves 16dp for an (undrawn) scrollbar; on the phone the transcript scrolls by touch, so own bubbles
-   keep only the 8dp margin on the right. */
-.shell-chat-overlay .messages scrollbarvertical {
-  width: 0dp;
-}
-
-/* A chat's transcript follows a vertical drag and springs back even when its few messages fit, as the root pages do
-   (`root-scroll`): `scroll` keeps touch scrolling and the rubber band on with nothing to scroll, `contain` lets a touch
-   on a short transcript pick it as its scroller. A wheel still moves only a transcript that overflows. */
-.shell-chat-overlay .chat-messages-wrap .messages {
-  overflow-y: scroll;
-  overscroll-behavior: contain;
 }
 
 /* A video card is a plain block on phones (a flex column would take the card's full 240dp). */
@@ -15986,27 +15962,37 @@ input.checkbox {
   text-overflow: ellipsis;
 }
 
-/* A pushed page's scroller by touch, in either layout (a page in the phone's window or in the split's column: the
-   `shell-page` pane, ShellLayoutRml). The engine keeps 16dp for an (undrawn) scrollbar once a page overflows; a touch
-   page draws none, so its cards keep their 16dp margins on both sides; nor the split's thin thumb (rail.rcss), which
-   a scroller that always scrolls would show with nothing to scroll. */
-.input--touch .shell-page .nav-bar-scroll scrollbarvertical {
+/* ---- How a page scrolls: one way for every page (Hongwei 2026-12-24: as the person's page and a chat do) ----
+   A page has one scroller, marked `page-scroll`: a tab's first page (Chats, Home, Me, AI), a chat's transcript and
+   every pushed page (a person's or a group's page, a settings page, a new group's pick and name, ...), in a phone's
+   window and in a split's column alike. Its size and look are its page's own class; how it scrolls is only here.
+   - By touch (a phone, a tablet) it follows a vertical drag and springs back even when everything fits: `scroll`
+     keeps the engine's touch scrolling and rubber band on with nothing to scroll, `contain` lets a touch on a page
+     that fits pick it as its scroller (an `auto` scroller that fits is passed over, so such a page took no drag at
+     all). The `#shell-columns` id puts this over any page's own `overflow`. No scrollbar is drawn or kept: the
+     engine keeps 16dp for an (undrawn) one once a page overflows, so its cards keep their margins on both sides.
+   - By pointer (a computer) it keeps plain overflow: a wheel moves only a page that overflows, with the rail's thin
+     thumb (rail.rcss); a stacked column draws no bar in either.
+   The scrollers' hooks stay their own: `root-scroll` (the large title, ShellLargeTitleScroll) and `nav-bar-scroll`
+   (the stack bar, ShellNavBarScroll). RootPageScrollTest holds every page to this. */
+.page-scroll {
+  overflow-y: auto;
+}
+
+#shell-columns.input--touch .page-scroll {
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+}
+
+#shell-columns.input--touch .page-scroll scrollbarvertical,
+.column--narrow .page-scroll scrollbarvertical {
   width: 0dp;
 }
 
-.input--touch .shell-page .nav-bar-scroll scrollbarvertical sliderbar {
+#shell-columns.input--touch .page-scroll scrollbarvertical sliderbar {
   width: 0dp;
   border-left-width: 0dp;
   border-right-width: 0dp;
-}
-
-/* It follows a vertical drag and springs back even when everything fits, like a root page (.root-scroll above):
-   `scroll` keeps the touch scrolling and rubber band on with nothing to scroll, `contain` lets a touch on a page that
-   fits pick it as its scroller (an `auto` scroller that fits is passed over, so a split's page took no drag at all).
-   Later than the pages' own `overflow-y: auto`, which a pointer keeps. */
-.input--touch .shell-page .nav-bar-scroll {
-  overflow-y: scroll;
-  overscroll-behavior: contain;
 }
 
 /* The pushed contact page starts under its 48dp bar like the blocked list (the phone rule above zeroed its top). */
