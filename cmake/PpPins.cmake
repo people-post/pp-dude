@@ -16,9 +16,9 @@ pp_pin(pp-cpp-common      TAG v1.15.0)         # both: the runtime, JSON, loggin
 pp_pin(pp-cpp-crypto      TAG v2.2.0)          # both: sodium, ML-KEM / ML-DSA, BoringSSL (namespace pp::crypto)
 pp_pin(pp-cpp-mesh-types  TAG v2.6.0)          # both: the mesh's vocabulary (pp-cpp-core's cmake/PpCppMeshTypes.cmake)
 pp_pin(pp-cpp-amp         TAG v9.14.0)         # both: the Amp links (cmake/PpCppAmp.cmake)
-pp_pin(pp-cpp-mesh        TAG v14.12.2)        # both: the mesh host, its services (PpCppMesh)
+pp_pin(pp-cpp-mesh        TAG v15.0.0)         # both: the mesh host, its services (PpCppMesh)
 pp_pin(pp-cpp-core        TAG v7.21.0)         # both: base, product, people, payment, net (cmake/PpCore.cmake)
-pp_pin(pp-cpp-comms       TAG v0.62.0)         # pp-browser: the comms modules, messaging to calls (cmake/PpCppComms.cmake)
+pp_pin(pp-cpp-comms       TAG v0.63.0)         # pp-browser: the comms modules, messaging to calls (cmake/PpCppComms.cmake)
 pp_pin(pp-node            TAG lib-v3.16.8)     # pp-node's library (include/node/, pp::node), pp-node RELEASE.md § Library tags
 pp_pin(pp-cpp-ui          TAG v0.13.0)         # pp-browser (GUI configures): the UI engine
 pp_pin(pp-cpp-sdl         TAG v1.1.3)          # pp-browser (GUI configures): SDL3, SDL3_image (CS022)

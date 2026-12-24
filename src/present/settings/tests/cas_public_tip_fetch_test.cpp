@@ -1,5 +1,6 @@
 #include "present/settings/CasLibraryCommands.h"
 
+#include "common/Utilities.h"
 #include "content/CasLibrary.h"
 #include "content/testing/InMemoryObjectIndex.h"
 #include "delivery/RelayClients.h"
@@ -31,8 +32,7 @@ public:
 class CasPublicTipFetchTest : public ::testing::Test {
 protected:
   CasPublicTipFetchTest()
-      : dir_(std::filesystem::temp_directory_path() /
-             ("pp_cas_tip_fetch_" + std::to_string(::testing::UnitTest::GetInstance()->random_seed()))) {
+      : dir_(std::filesystem::temp_directory_path() / ("pp_cas_tip_fetch_" + util::GenerateUuid())) {
     std::filesystem::create_directories(dir_);
     content_ = content::MakeInMemoryIndexedCasStore(dir_.string(), "profile");
   }
