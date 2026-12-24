@@ -293,7 +293,7 @@ void BroadcasterWorkflow::AttachNext(const std::string& why) {
       up_bps += ProfileForVideoLevel(top).target_bps;
     }
   }
-  mesh::MediaRelayAttachRequest request =
+  live::MediaRelayAttachRequest request =
       ToMediaRelayAttachRequest(MakeLiveRelaySeatRequest(LiveRole::Publisher, status_.join_handle, 1, up_bps, 0), hop,
                                 ports_.hop_multiaddr ? ports_.hop_multiaddr(hop) : std::string());
   // B009 offer: the levels this device can produce (none when audio only); the relay answers.
@@ -303,7 +303,7 @@ void BroadcasterWorkflow::AttachNext(const std::string& why) {
     request.quote.video_parallel = ports_.video_offer.parallel;
   }
 
-  mesh::MediaRelayAttachHooks hooks;
+  live::MediaRelayAttachHooks hooks;
   hooks.accept_quote = [](const mesh::MediaRelayQuote& quote) -> Roe<void> {
     if (quote.rate > 0) {
       return Error("paid relays are not supported for broadcast yet");
@@ -315,9 +315,9 @@ void BroadcasterWorkflow::AttachNext(const std::string& why) {
   };
   hooks.on_frame = [](mesh::MediaDataFrame) {}; // publish-only: subscribes to nothing
 
-  mesh::AttachToMediaRelayAsync(ports_.relay, std::move(request), std::move(hooks),
+  live::AttachToMediaRelayAsync(ports_.relay, std::move(request), std::move(hooks),
                                 [relay, outbox = outbox_, current = current_show_, show = show_,
-                                 hop](mesh::MediaRelayRoe<mesh::MediaRelayAttached> attached) {
+                                 hop](mesh::MediaRelayRoe<live::MediaRelayAttached> attached) {
                                   if (attached && current->load(std::memory_order_acquire) != show) {
                                     relay->Detach(); // ended while AcceptAndAttach was on the wire
                                     return;
@@ -326,7 +326,7 @@ void BroadcasterWorkflow::AttachNext(const std::string& why) {
                                 });
 }
 
-void BroadcasterWorkflow::OnAttached(const std::string& hop, mesh::MediaRelayRoe<mesh::MediaRelayAttached> attached) {
+void BroadcasterWorkflow::OnAttached(const std::string& hop, mesh::MediaRelayRoe<live::MediaRelayAttached> attached) {
   if (!attached) {
     BroadcasterLog().info << "attach to " << hop << " failed: " << attached.error().message;
     AttachNext("attach to " + hop + " failed: " + attached.error().message);

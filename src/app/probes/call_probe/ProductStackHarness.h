@@ -11,7 +11,7 @@
 #include "core/people/IdentityStore.h"
 #include "delivery/types/SystemControl.h"
 #include "mesh/connectivity/MeshConnectivity.h"
-#include "mesh/media_plane/MeshMediaRelay.h"
+#include "mesh/connectivity/MeshMediaRelay.h"
 #include "calls/hub/CallStack.h"
 #include "live/hub/LiveMeshNetwork.h"
 #include "platform/NetworkMonitor.h"

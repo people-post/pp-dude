@@ -134,7 +134,7 @@ void BroadcastParticipant::Rebuild() {
   deps.mobile = Platform::IsMobile();
   deps.ports = ports_.get();
   deps.local_peer_id = mesh->LocalPeerId();
-  deps.relay = mesh_.MediaRelay().RelayAttachPorts();
+  deps.relay = mesh_.MediaRelay().RelayReachPorts();
   deps.lane = mesh_.Connectivity().Lane();
   // The profile's identity (the session's): open while the broadcast hub is (it goes when the mesh stops or detaches).
   IdentityStore& identity = *session_.Profile()->identity;

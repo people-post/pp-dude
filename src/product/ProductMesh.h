@@ -18,7 +18,7 @@
 #include "mesh/host/MeshRegistration.h"
 #include "mesh/l4/circuit/CircuitRelayTypes.h"
 #include "mesh/l4/media_relay/MediaRelayTypes.h"
-#include "mesh/media_plane/MeshMediaRelay.h"
+#include "mesh/connectivity/MeshMediaRelay.h"
 #include "mesh/reachability/LanMdnsDiscovery.h"
 #include "mesh/types/DirectoryTypes.h"
 #include "mesh/types/IDirectoryClient.h"

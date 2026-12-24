@@ -1230,7 +1230,7 @@ Roe<void> ProductStackHarness::EnableBroadcast(
   BroadcastMeshDeps deps;
   deps.ports = peer_ports_.get();
   deps.local_peer_id = local_peer_id_;
-  deps.relay = mesh_media_relay_->RelayAttachPorts();
+  deps.relay = mesh_media_relay_->RelayReachPorts();
   deps.lane = mesh_connectivity_->Lane();
   deps.publisher_key = std::move(publisher_key);
   deps.put_program_key = [this](const std::string& program_id, const std::string& join_handle,

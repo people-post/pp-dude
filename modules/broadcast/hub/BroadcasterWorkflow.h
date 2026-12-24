@@ -2,7 +2,7 @@
 
 #include "media/MediaEngine.h"
 #include "mesh/l4/media_relay/MediaRelayVideoLevels.h"
-#include "mesh/media_plane/MediaRelayAttach.h"
+#include "live/transport/MediaRelayAttach.h"
 #include "broadcast/PeerAnnounceTypes.h"
 #include "core/crypto/CryptoTypes.h"
 #include "common/runtime/OwnerOutbox.h"
@@ -67,7 +67,7 @@ struct BroadcasterPorts {
    * belongs to another owner; `on_done` may run on any thread (the workflow reports it as an event).
    */
   std::function<void(const BroadcastTipDraft& draft, std::function<void(Roe<void>)> on_done)> announce;
-  mesh::MediaRelayAttachPorts relay;
+  mesh::MediaRelayReachPorts relay;
   std::function<std::string(const std::string& hop_peer_id)> hop_multiaddr;
   /** Capture-only session (mic lease; camera lease when publishing video). */
   MediaEngine* engine = nullptr;
@@ -81,7 +81,7 @@ namespace broadcaster_event {
 struct Attached {
   uint64_t show = 0;
   std::string hop;
-  mesh::MediaRelayRoe<mesh::MediaRelayAttached> attached;
+  mesh::MediaRelayRoe<live::MediaRelayAttached> attached;
 };
 /** The Live tip's announce answered (`first`: the show's first Live tip). */
 struct Announced {
@@ -165,7 +165,7 @@ private:
   void Fail(const std::string& error);
   void Teardown(bool announce_end);
   void AttachNext(const std::string& why);
-  void OnAttached(const std::string& hop, mesh::MediaRelayRoe<mesh::MediaRelayAttached> attached);
+  void OnAttached(const std::string& hop, mesh::MediaRelayRoe<live::MediaRelayAttached> attached);
   void StartPublishing(const std::string& hop);
   void Announce(PeerAnnounceState state, std::function<void(Roe<void>)> on_done);
   void OnSessionEnded(mesh::MediaRelayClientLoss loss);

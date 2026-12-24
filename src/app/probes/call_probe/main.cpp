@@ -17,8 +17,8 @@
 #include "mesh/l4/circuit/client/CircuitClientCoordinator.h"
 #include "live/types/ILiveTransport.h"
 #include "mesh/host/MeshPorts.h"
-#include "mesh/live/LivePathPort.h"
-#include "mesh/live/LivePaths.h"
+#include "live/transport/LivePathPort.h"
+#include "live/transport/LivePaths.h"
 #include "mesh/testing/host_testing.h"
 #include "calls/CallMediaFrameContext.h"
 #include "calls/CallTypes.h"
@@ -54,17 +54,17 @@
 namespace {
 
 /**
- * A call's legs on `runtime` without a mesh: the mesh's live paths through Amp's port of the call's protocol (comms'
+ * A call's legs on `runtime` without a mesh: live's paths through Amp's port of the call's protocol (comms'
  * LivePairLegs and its protocol, CR031 steps 8 and 9: the paths name no product protocol), timed on the process's
  * monotonic clock as the product's are.
  */
 std::unique_ptr<pbr::LivePairLegs> MakeCallLegs(pp::amp::AmpRuntime& runtime) {
   const pp::adp::Clock& clock = pbr::MonotonicClock::Process();
-  pp::mesh::LivePaths::Options options;
+  pp::live::LivePaths::Options options;
   options.timer_clock = &clock;
   return std::make_unique<pbr::LivePairLegs>(
-      pp::mesh::LivePaths::Create(runtime, pp::mesh::AmpLivePathPort(runtime, pbr::LivePathsTransport::Protocol()),
-                                  options),
+      pp::live::LivePaths::Create(
+          runtime.Guest(), pp::live::AmpLivePathPort(runtime.Guest(), pbr::LivePathsTransport::Protocol()), options),
       runtime.Guest(), clock);
 }
 
