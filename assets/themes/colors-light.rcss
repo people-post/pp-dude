@@ -70,6 +70,7 @@ selection {
 .shell-body--rail .settings-list-view scrollbarvertical sliderbar,
 .shell-body--rail .settings-detail-body scrollbarvertical sliderbar,
 .shell-body--rail .contact-detail-scroll scrollbarvertical sliderbar,
+.shell-body--rail .group-page-scroll scrollbarvertical sliderbar,
 .shell-body--rail .blocked-page scrollbarvertical sliderbar,
 .shell-body--rail .document-page scrollbarvertical sliderbar,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderbar,
@@ -89,7 +90,9 @@ selection {
 .shell-body--rail .settings-detail-body scrollbarvertical sliderbar:hover,
 .shell-body--rail .settings-detail-body scrollbarvertical sliderbar:active,
 .shell-body--rail .contact-detail-scroll scrollbarvertical sliderbar:hover,
+.shell-body--rail .group-page-scroll scrollbarvertical sliderbar:hover,
 .shell-body--rail .contact-detail-scroll scrollbarvertical sliderbar:active,
+.shell-body--rail .group-page-scroll scrollbarvertical sliderbar:active,
 .shell-body--rail .blocked-page scrollbarvertical sliderbar:hover,
 .shell-body--rail .document-page scrollbarvertical sliderbar:hover,
 .shell-body--rail .blocked-page scrollbarvertical sliderbar:active,
@@ -2124,6 +2127,9 @@ input.checkbox:checked {
   color: #000000;
 }
 
+/* A person's page and a group's: each one's scroller is grey to the pane's edges in every layout, under its column. */
+.contact-detail-scroll,
+.group-page-scroll,
 .shell-layer-compact .contact-detail-panel,
 .blocked-page {
   background-color: #f2f2f7;
@@ -3328,9 +3334,12 @@ input.checkbox:checked {
   background-color: #c7c7cc;
 }
 
-/* Grouped lists on phones: Me tab and settings pages (DESIGN-pp-ui 8.7 / 8.10); geometry in components.rcss. */
-.shell-layer-compact .settings-panel,
-.shell-layer-compact .settings-detail-view {
+/* Grouped lists: the Me tab and the settings pages, in every layout (DESIGN-pp-ui 8.7 / 8.10): the page's own grey
+   under its white cards, not the phone layer's (a split's column showed white cards on its white pane); geometry in
+   components.rcss. */
+.settings-panel,
+.settings-detail-panel,
+.settings-detail-view {
   background-color: #f2f2f7;
 }
 
@@ -5167,12 +5176,8 @@ input.checkbox:checked {
   image-color: #007aff;
 }
 
-/* Settings (design step 3, page B): the list column is the phone's grey grouped page with white cards; the picked row
-   and card; the detail column's title. */
-.column--wide .settings-panel {
-  background-color: #f2f2f7;
-}
-
+/* Settings (design step 3, page B): the picked row and card in the list column (its grey is every layout's, above);
+   the detail column's title. */
 .column--wide .settings-panel .group-row--active {
   background-color: #007aff1f;
 }

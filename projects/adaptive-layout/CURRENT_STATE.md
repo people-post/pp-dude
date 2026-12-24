@@ -137,3 +137,25 @@
 - Left for later: the rail.rcss rules that are the input's (density, scrollbars, row hovers), the input detected
   instead of taken from being on a computer, and the open questions of DESIGN § 7. Every row still carries the hover
   bar's markup, hidden by touch.
+
+## One page mechanism (Hongwei 2026-12-24)
+
+A pushed page should be the same thing in both layouts; only where it sits differs (the window under the stack bar,
+or the detail column). Today it is two: `ShellLayoutRml::TransientPage` (phone: a `shell-layer-compact` layer, its
+title, back and items in the stack bar from the `<key>_bar` view) and `ShellLayoutRml::ColumnPage` (wide: a back-only
+strip, the page's own header for its title and buttons). Pages' look and scroll are written as phone-only rules under
+`.shell-layer-compact` (about 650 selectors in components.rcss and colors.rcss.tmpl), so a page pushed on wide loses
+them (Me → Profile: white edges, no touch scroll).
+
+- Doing now (pp-dude #1166): one page frame from both (`shell-page`), and the look and scroll of the pages that change
+  there (Settings pages, the group's and the person's pages, the new group's pages) keyed on the page, not the layout.
+- Owed, each its own change:
+  1. The rest of the `.shell-layer-compact` page rules, page by page: the page's look under its own class, only the
+     phone's geometry (the bar's offset, filling the window) left on the layout.
+  2. One bar for both layouts: the column's page gets the stack bar (back, title, the `<key>_bar` items) and the
+     pages' wide-only headers go. This changes how wide pages look, so it is shown to Hongwei before it is built.
+  3. The group's page gets a layout of its own (Hongwei 2026-12-24: a person's and a group's page are different
+     pages, each with its own layout, however alike they look; they share only components: the `cd-*` cards, rows
+     and round buttons). Since #1166 its scroller is its own (`group-page-scroll`); its column and header still
+     borrow the contact page's classes (`contact-detail-panel`, `contacts-detail-header`, `contacts-header-title`) and
+     the phone and split rules written for those.

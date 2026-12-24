@@ -379,7 +379,9 @@ std::string ShellLayoutRml::CompactBase() const {
 
 std::string ShellLayoutRml::ColumnPage(const PaneState& page) const {
   // A pushed page in the wide layout's detail column, with a bar of its own and its back (none for a list's pick with
-  // nothing under it: the list is beside it).
+  // nothing under it: the list is beside it). Its pane is a `shell-page`, as the phone's is (TransientPage): a page's
+  // own look and scroll key on that, the same in both layouts; only where it sits and its bar differ
+  // (projects/adaptive-layout CURRENT_STATE § One page mechanism).
   std::ostringstream out;
   const bool back = ShellLayout::ColumnBackShown(state_);
   out << "<div class=\"shell-pane shell-pane-primary shell-column-page" << (back ? " shell-column-page--back" : "")
@@ -394,7 +396,7 @@ std::string ShellLayoutRml::ColumnPage(const PaneState& page) const {
   }
   // A list's pick is the column's own page, with the call's place at its top as the chat has; a page pushed over
   // something covers it, and the call's card floats (CallPaneCoveredByPage).
-  out << PaneSlot(page.spec.key, back ? "shell-pane-transient" : "shell-pane-picked", false, 0,
+  out << PaneSlot(page.spec.key, back ? "shell-pane-transient shell-page" : "shell-pane-picked shell-page", false, 0,
                   /*with_call_slot=*/!back);
   out << "</div>";
   return out.str();
@@ -415,14 +417,14 @@ std::string ShellLayoutRml::TransientLayer() const {
 
 std::string ShellLayoutRml::TransientPage(const PaneState& page, const bool under) const {
   std::ostringstream out;
-  // The phone's pushed page (the wide layout's are in its column: ColumnPage) gets the compact class too, so the phone
-  // styles of the page it shows apply. Its bar is the stack bar (chevron, title, items and material: projects/nav-stacks
+  // The phone's pushed page (the wide layout's are in its column: ColumnPage), a `shell-page` as that one is. The
+  // layer has the compact class too, for the phone styles not yet moved onto the page. Its bar is the stack bar (chevron, title, items and material: projects/nav-stacks
   // NV001), above this layer; the page runs up under it.
   out << "<div class=\"shell-layer shell-layer-transient shell-layer-compact"
       << (under ? " shell-layer-transient--under" : "") << "\" id=\""
       << (under ? "shell-transient-under" : "shell-transient-layer") << "\" data-model=\"window\">";
   if (!under || !ShellLayout::TransientUnderBlank(state_)) {
-    out << PaneSlot(page.spec.key, "shell-pane-transient");
+    out << PaneSlot(page.spec.key, "shell-pane-transient shell-page");
   }
   if (under) {
     out << "<div class=\"shell-under-dim\"></div>";

@@ -1,8 +1,9 @@
 // The phone's root pages (Home's minimal page, Chats, Me: the `root-scroll` scroller), a chat's transcript and the
-// pushed pages (the `nav-bar-scroll` scroller: a file read in the app, a settings page) move under a finger and spring
-// back even when everything on them fits, as Me does on a phone where its list is a little taller than the screen. Real stylesheets
-// and the pages' own markup at a phone's size, a finger driven through the context; a wheel never moves a page that
-// fits, and the desktop keeps plain overflow.
+// pushed pages (the `nav-bar-scroll` scroller: a file read in the app, a settings page, a person's or a group's page)
+// move under a finger and spring back even when everything on them fits, as Me does on a phone where its list is a
+// little taller than the screen. A pushed page does the same in a tablet's split column: its look and scroll are the
+// page's (`shell-page`, ShellLayoutRml), not the phone layer's. Real stylesheets and the pages' own markup, a finger
+// driven through the context; a wheel never moves a page that fits, and a pointer keeps plain overflow.
 #include "view/shell/ShellDrawerOpenGesture.h"
 
 #include <ui/core/Core.h>
@@ -19,6 +20,7 @@
 #include <regex>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace pbr {
@@ -69,10 +71,19 @@ std::string Part(const std::string& view, const std::string& begin, const std::s
   return std::regex_replace(part, std::regex(R"(\sdata-[a-z0-9-]+="[^"]*")"), "");
 }
 
+size_t Count(const std::string& text, const std::string& part) {
+  size_t n = 0;
+  for (size_t at = text.find(part); at != std::string::npos; at = text.find(part, at + 1)) {
+    ++n;
+  }
+  return n;
+}
+
 struct RootPage {
   const char* name;
   const char* scroller_class;
-  std::string rml; // the page inside its panel
+  std::string rml;     // the page inside its panel
+  bool pushed = false; // a pushed page (in a `shell-page` pane in either layout), not a tab's first page
 };
 
 /** The phone's Home: its minimal page (the only one phones show), with the classes its bindings give it there, and
@@ -104,16 +115,41 @@ std::vector<RootPage> Pages(const std::string& filler = "") {
        "<div class=\"chat-messages-wrap\"><div id=\"chat-messages\" class=\"messages\">"
        "<div class=\"message-row\"><p>Words</p></div>" +
            filler + "</div></div></div></div></div>"},
-      // Pushed pages: a file read in the app (one line of text, or a long file) and a settings page.
+      // Pushed pages: a file read in the app (one line of text, or a long file), a settings page, and a person's or a
+      // group's page (contact_detail.rml, group_info.rml: the full-width scroller around the page's column).
       {"Document", "document-page",
-       "<div class=\"document-page nav-bar-scroll\"><p class=\"document-block\">Words</p>" + filler + "</div>"},
+       "<div class=\"document-page nav-bar-scroll\"><p class=\"document-block\">Words</p>" + filler + "</div>", true},
       {"Settings page", "settings-detail-body",
        "<div style=\"display: flex; flex-direction: column; height: 100%;\">"
        "<div class=\"settings-detail-body nav-bar-scroll stack\">"
        "<div class=\"settings-section stack\"><p>Words</p></div>" +
-           filler + "</div></div>"},
+           filler + "</div></div>",
+       true},
+      {"Contact page", "contact-detail-scroll",
+       "<div class=\"contact-detail-scroll nav-bar-scroll\"><div class=\"contact-detail-panel stack\">"
+       "<div class=\"cd-card\"><p>Words</p></div>" +
+           filler + "</div></div>",
+       true},
+      {"Group page", "group-page-scroll",
+       "<div class=\"group-page-scroll nav-bar-scroll\"><div class=\"contact-detail-panel\">"
+       "<div class=\"cd-card\"><p>Words</p></div>" +
+           filler + "</div></div>",
+       true},
   };
 }
+
+std::vector<RootPage> PushedPages(const std::string& filler = "") {
+  std::vector<RootPage> pushed;
+  for (RootPage& page : Pages(filler)) {
+    if (page.pushed) {
+      pushed.push_back(std::move(page));
+    }
+  }
+  return pushed;
+}
+
+/** Where a page is laid out: a phone's window, a tablet's split column (touch), a computer's (pointer). */
+enum class Frame { Phone, TabletSplit, Computer };
 
 /** Rows enough to overflow any phone, as on a long Chats list or a Me page a little taller than the screen. */
 const std::string kLongFiller = "<div style=\"height: 2000dp; flex: none;\"></div>";
@@ -126,8 +162,11 @@ class RootPageScrollTest : public testing::Test {
 protected:
   void TearDown() override { Unload(); }
 
-  /** `page` in the phone's (compact) layer or the desktop's (wide) body, filling the window. */
-  ui::Element* Load(const RootPage& page, const bool compact) {
+  /**
+   * `page` filling the window: in the phone's (compact) layer, or in a split's body by touch or by pointer, as
+   * ShellLayoutRml puts it there (the window's input class on #shell-columns; a pushed page in a `shell-page` pane).
+   */
+  ui::Element* Load(const RootPage& page, const Frame frame) {
     ui::SetRenderInterface(&renderer);
     ui::SetSystemInterface(&clock);
     initialized = ui::Initialise();
@@ -141,12 +180,21 @@ protected:
       return nullptr;
     }
     context->ActivateTheme("light", true);
-    const std::string layer = compact ? "shell-layer-compact" : "shell-body--rail";
+    const std::string size = "position: absolute; top: 0; left: 0; width: " + std::to_string(kWidth) +
+                             "dp; height: " + std::to_string(kHeight) + "dp;";
+    const std::string content = page.pushed ? "<div class=\"shell-pane shell-pane-transient shell-page\" style=\"" +
+                                                  size + "\">" + page.rml + "</div>"
+                                            : page.rml;
+    const bool phone = frame == Frame::Phone;
+    const std::string columns =
+        std::string("<div id=\"shell-columns\" class=\"shell-columns ") + (phone ? "column--narrow" : "column--wide") +
+        (frame == Frame::Computer ? " input--pointer" : " input--touch") + "\" style=\"" + size + "\">";
+    const std::string inside =
+        phone ? "<div class=\"shell-layer shell-layer-compact\" style=\"" + size + "\">" + content + "</div>" : content;
     const std::string rml = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
                             Asset("themes/rail.rcss") + Asset("themes/colors-light.rcss") +
-                            "</style></head><body style=\"padding: 0;\"><div class=\"" + layer +
-                            "\" style=\"position: absolute; top: 0; left: 0; width: " + std::to_string(kWidth) +
-                            "dp; height: " + std::to_string(kHeight) + "dp;\">" + page.rml + "</div></body></rml>";
+                            "</style></head><body class=\"" + (phone ? "shell-body--capsule" : "shell-body--rail") +
+                            "\" style=\"padding: 0;\">" + columns + inside + "</div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);
     EXPECT_NE(document, nullptr);
     if (!document) {
@@ -215,7 +263,7 @@ TEST_F(RootPageScrollTest, APageThatFitsFollowsTheFingerAndSpringsBackLikeALongO
     float pulled[2] = {0.f, 0.f};
     float settled[2] = {0.f, 0.f};
     for (const bool fits : {true, false}) {
-      ui::Element* scroller = Load(fits ? short_pages[i] : long_pages[i], /*compact=*/true);
+      ui::Element* scroller = Load(fits ? short_pages[i] : long_pages[i], Frame::Phone);
       ASSERT_NE(scroller, nullptr);
       ASSERT_EQ(scroller->Scroll().GetScrollHeight() <= scroller->GetClientHeight(), fits) << "the premise";
       EXPECT_EQ(scroller->GetComputedValues().overflow_y(), ui::Style::Overflow::Scroll);
@@ -252,7 +300,7 @@ TEST_F(RootPageScrollTest, OnHomeASidewaysDragStillOpensTheDrawerAndAPullDoesNot
   ASSERT_STREQ(home.name, "Home");
   for (const bool sideways : {true, false}) {
     SCOPED_TRACE(sideways ? "sideways" : "down");
-    ui::Element* landing = Load(home, /*compact=*/true);
+    ui::Element* landing = Load(home, Frame::Phone);
     ASSERT_NE(landing, nullptr);
     int opened = 0;
     pp::dude::view::ShellDrawerOpenGesture gesture;
@@ -278,7 +326,7 @@ TEST_F(RootPageScrollTest, OnHomeASidewaysDragStillOpensTheDrawerAndAPullDoesNot
 TEST_F(RootPageScrollTest, AWheelDoesNotMoveAPageThatFits) {
   for (const RootPage& page : Pages()) {
     SCOPED_TRACE(page.name);
-    ui::Element* scroller = Load(page, /*compact=*/true);
+    ui::Element* scroller = Load(page, Frame::Phone);
     ASSERT_NE(scroller, nullptr);
     context->ProcessMouseMove(kWidth / 2, kHeight / 2, 0);
     for (const float delta : {3.f, -3.f, 3.f}) {
@@ -290,12 +338,131 @@ TEST_F(RootPageScrollTest, AWheelDoesNotMoveAPageThatFits) {
   }
 }
 
-// The desktop lays the same page out without the phone's layer: it scrolls only when it overflows.
-TEST_F(RootPageScrollTest, TheDesktopKeepsPlainOverflow) {
-  ui::Element* chats = Load(Pages().front(), /*compact=*/false);
-  ASSERT_NE(chats, nullptr);
-  EXPECT_EQ(chats->GetComputedValues().overflow_y(), ui::Style::Overflow::Auto);
-  EXPECT_EQ(chats->GetComputedValues().overscroll_behavior(), ui::Style::OverscrollBehavior::Auto);
+// A tablet's split column shows a pushed page as the phone does: it follows a finger and springs back even when it
+// fits, with no width kept for a scrollbar and no thumb drawn. Me → Profile there took no drag at all: its scroller
+// kept `auto`, and an `auto` scroller that fits is passed over for a touch.
+TEST_F(RootPageScrollTest, APushedPageInATabletsSplitFollowsTheFingerAsOnAPhone) {
+  const std::vector<RootPage> short_pages = PushedPages();
+  const std::vector<RootPage> long_pages = PushedPages(kLongFiller);
+  ASSERT_EQ(short_pages.size(), 4u);
+  for (size_t i = 0; i < short_pages.size(); ++i) {
+    SCOPED_TRACE(short_pages[i].name);
+    for (const bool fits : {true, false}) {
+      SCOPED_TRACE(fits ? "fits" : "overflows");
+      ui::Element* scroller = Load(fits ? short_pages[i] : long_pages[i], Frame::TabletSplit);
+      ASSERT_NE(scroller, nullptr);
+      ASSERT_EQ(scroller->Scroll().GetScrollHeight() <= scroller->GetClientHeight(), fits) << "the premise";
+      EXPECT_EQ(scroller->GetComputedValues().overflow_y(), ui::Style::Overflow::Scroll);
+      EXPECT_EQ(scroller->GetComputedValues().overscroll_behavior(), ui::Style::OverscrollBehavior::Contain);
+      EXPECT_FLOAT_EQ(scroller->GetClientWidth(), static_cast<float>(kWidth)) << "no width kept for a scrollbar";
+      PullDown(120.f);
+      EXPECT_LT(scroller->Scroll().GetScrollTop(), -20.f) << "the page moves down with the finger";
+      Release();
+      EXPECT_GT(scroller->Scroll().GetScrollTop(), -12.f) << "and springs back to the top";
+      EXPECT_LE(scroller->Scroll().GetScrollTop(), 0.f);
+      Unload();
+    }
+  }
+}
+
+// A pointer lays the same pages out with plain overflow: they scroll only when they overflow.
+TEST_F(RootPageScrollTest, APointerKeepsPlainOverflow) {
+  std::vector<RootPage> pages = PushedPages();
+  pages.insert(pages.begin(), Pages().front()); // Chats
+  for (const RootPage& page : pages) {
+    SCOPED_TRACE(page.name);
+    ui::Element* scroller = Load(page, Frame::Computer);
+    ASSERT_NE(scroller, nullptr);
+    EXPECT_EQ(scroller->GetComputedValues().overflow_y(), ui::Style::Overflow::Auto);
+    EXPECT_EQ(scroller->GetComputedValues().overscroll_behavior(), ui::Style::OverscrollBehavior::Auto);
+    Unload();
+  }
+}
+
+// A pushed page's grey is the page's own: Me → Profile (a settings section) and the group's page are grey to the
+// column's edges in a split as on a phone, under their white cards (the split showed them white on its white pane).
+TEST_F(RootPageScrollTest, APushedPagesGreyIsThePagesOwnInEveryLayout) {
+  const std::vector<RootPage> pages = {
+      {"Settings section", "settings-detail-view",
+       Part("settings_section.rml", "<div class=\"settings-detail-panel", "\n</div>") + "</div>", true},
+      {"Group page", "group-page-scroll",
+       Part("group_info.rml", "<div class=\"group-page-scroll", "\n</div>") + "</div>", true},
+  };
+  for (const RootPage& page : pages) {
+    SCOPED_TRACE(page.name);
+    ui::Colourb grey[2];
+    for (const Frame frame : {Frame::Phone, Frame::TabletSplit}) {
+      ui::Element* view = Load(page, frame);
+      ASSERT_NE(view, nullptr);
+      EXPECT_NEAR(view->GetClientWidth(), static_cast<float>(kWidth), 0.5f) << "edge to edge";
+      grey[frame == Frame::TabletSplit] = view->GetComputedValues().background_color();
+      Unload();
+    }
+    EXPECT_EQ(grey[1], grey[0]) << "the split's page is the phone's colour";
+    EXPECT_NE(grey[0], ui::Colourb(255, 255, 255, 255)) << "grey, not the pane's white";
+    EXPECT_EQ(grey[0].alpha, 255) << "drawn by the page, not let through";
+  }
+}
+
+// The group's page scrolls as the person's does (Hongwei: the person's felt better; the group's borrowed the Add contact
+// page's scroller): their own markup, a short page and a long one, by touch on a phone and in a split, hold the same
+// scroller and move the same under a finger, and come to rest at the same place.
+TEST_F(RootPageScrollTest, TheGroupsPageScrollsAsThePersonsDoes) {
+  const auto pages = [](const std::string& filler) {
+    return std::vector<RootPage>{
+        {"Person", "contact-detail-scroll",
+         Part("contact_detail.rml", "<div class=\"contact-detail-scroll", "\n</div>\n</div>") + filler + "</div></div>",
+         true},
+        {"Group", "group-page-scroll",
+         Part("group_info.rml", "<div class=\"group-page-scroll", "\n  </div>\n</div>") + filler + "</div></div>",
+         true},
+    };
+  };
+  for (const Frame frame : {Frame::Phone, Frame::TabletSplit}) {
+    for (const std::string& filler : {std::string(), kLongFiller}) {
+      SCOPED_TRACE(std::string(frame == Frame::Phone ? "phone" : "split") + (filler.empty() ? ", short" : ", long"));
+      struct Feel {
+        ui::Style::Overflow overflow;
+        ui::Style::OverscrollBehavior overscroll;
+        float height, width, pulled, settled;
+      } feel[2];
+      const std::vector<RootPage> both = pages(filler);
+      for (size_t i = 0; i < both.size(); ++i) {
+        ui::Element* scroller = Load(both[i], frame);
+        ASSERT_NE(scroller, nullptr) << both[i].name;
+        feel[i].overflow = scroller->GetComputedValues().overflow_y();
+        feel[i].overscroll = scroller->GetComputedValues().overscroll_behavior();
+        feel[i].height = scroller->GetClientHeight();
+        feel[i].width = scroller->GetClientWidth();
+        PullDown(120.f);
+        feel[i].pulled = scroller->Scroll().GetScrollTop();
+        Release();
+        feel[i].settled = scroller->Scroll().GetScrollTop();
+        Unload();
+      }
+      EXPECT_EQ(feel[1].overflow, feel[0].overflow);
+      EXPECT_EQ(feel[1].overflow, ui::Style::Overflow::Scroll);
+      EXPECT_EQ(feel[1].overscroll, feel[0].overscroll);
+      EXPECT_FLOAT_EQ(feel[1].height, feel[0].height) << "the whole page, edge to edge";
+      EXPECT_FLOAT_EQ(feel[1].width, feel[0].width);
+      EXPECT_LT(feel[0].pulled, -20.f) << "the person's page follows the finger";
+      EXPECT_FLOAT_EQ(feel[1].pulled, feel[0].pulled) << "the group's as far";
+      EXPECT_FLOAT_EQ(feel[1].settled, feel[0].settled) << "and springs back to the same place";
+    }
+  }
+}
+
+// The person's and the group's pages each have one scroller in every layout, their own: the full-width one, marked as
+// the page's.
+TEST(RootPageScrollSourceTest, ThePersonsAndTheGroupsPageScrollTheirFullWidthScroller) {
+  for (const auto& [view, scroller] : {std::pair{"views/contact_detail.rml", "contact-detail-scroll"},
+                                       std::pair{"views/group_info.rml", "group-page-scroll"}}) {
+    SCOPED_TRACE(view);
+    const std::string rml = std::regex_replace(Asset(view), std::regex(R"(<!--[\s\S]*?-->)"), "");
+    EXPECT_NE(rml.find(std::string("<div class=\"") + scroller + " nav-bar-scroll\""), std::string::npos);
+    EXPECT_EQ(Count(rml, "nav-bar-scroll"), 1u) << "one scroller";
+    EXPECT_EQ(rml.find("ac-scroll"), std::string::npos);
+  }
 }
 
 } // namespace

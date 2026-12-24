@@ -1,19 +1,29 @@
 // pp_dude_page_shot: one page of the app drawn by the real renderer (the desktop GL backend), with the app's fonts,
-// stylesheets and theme, on a phone-sized pushed page, so a change to how a page looks can be seen without a device.
+// stylesheets and theme, as a pushed page on a phone or in a split's detail column, so a change to how a page looks can
+// be seen without a device.
 // scripts/dev/page_shot.sh runs it on a virtual display and saves the window as a PNG; it is never run by ctest.
 //
 //   pp_dude_page_shot [--width-dp N] [--height-dp N] [--ratio N] [--theme light|dark] [--language en|zh-Hans]
-//                     [--scroll-to SELECTOR] document|attachment FILE
+//                     [--layout stacked|split] [--scroll-to SELECTOR] PAGE ARGS...
 //
 // The window ("pp-page-shot") is drawn a few frames, then "ready" is printed and it stays drawn until stdin closes.
 // Pages: `document` (DocumentPages, as the app opens its own file: Text, Markdown, HTML or PDF by its name), and
 // `attachment` (the same file as a chat's attachment opens: read first, with "Open in another app" and what an
-// attachment's page says). Another page is one more branch of Scene below.
+// attachment's page says), `settings_section ID` (a Settings section, e.g. profile, with placeholder values) and
+// `group_info` (a group's page with a few members). Another page is one more branch of Scene below.
+//
+// `--layout split` draws the page in a split's detail column beside a 64dp rail (a tablet), as a list's pick for a
+// Settings section and pushed with its back for the others; the default is the phone's window under its stack bar.
 #include "i18n/LocalizationService.h"
 #include "platform/IAssetLocator.h"
 #include "platform/ui/RmlUi_Backend.h"
 #include "present/document/Document.h"
 #include "present/document/DocumentPages.h"
+#include "config/SessionStore.h"
+#include "present/chat/GroupInfoPage.h"
+#include "present/settings/SettingsCommands.h"
+#include "present/settings/SettingsController.h"
+#include "present/settings/SettingsHost.h"
 #include "present/shell/DeferredStartup.h"
 #include "view/ViewCatalog.h"
 #include "view/shell/DataModelHost.h"
@@ -67,6 +77,7 @@ struct Options {
   std::string theme = "light";
   std::string language = "en";
   std::string scroll_to;
+  bool split = false;
   std::vector<std::string> scene;
 };
 
@@ -84,6 +95,12 @@ bool ParseOptions(const int argc, char** argv, Options& out) {
       out.theme = argv[++k];
     } else if (arg == "--language" && has_value) {
       out.language = argv[++k];
+    } else if (arg == "--layout" && has_value) {
+      const std::string layout = argv[++k];
+      if (layout != "stacked" && layout != "split") {
+        return false;
+      }
+      out.split = layout == "split";
     } else if (arg == "--scroll-to" && has_value) {
       out.scroll_to = argv[++k];
     } else {
@@ -108,22 +125,96 @@ void LoadAppFonts() {
   }
 }
 
-/** A page's view on a phone's pushed page, with the app's stylesheets in `theme`. */
-std::string PageRml(const std::string& view_key, const Options& options) {
+/**
+ * A page's view as a pushed page, with the app's stylesheets in `theme`: the frames ShellLayoutRml makes (TransientPage
+ * on a phone; ColumnPage in a split, beside the rail and the list), with the window's touch class. `picked`: a list's
+ * pick in a split (no back).
+ */
+std::string PageRml(const std::string& view_key, const Options& options, const bool picked) {
   const std::string size =
       "width: " + std::to_string(options.width_dp) + "dp; height: " + std::to_string(options.height_dp) + "dp;";
-  return "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
-         Asset("themes/rail.rcss") + Asset("themes/colors-" + options.theme + ".rcss") +
-         "</style></head><body class=\"shell-body\" style=\"padding: 0; font-family: LatoLatin; font-size: 15dp;\">"
-         "<div class=\"shell-layer shell-layer-transient shell-layer-compact\" style=\"position: absolute; top: 0; "
-         "left: 0; " +
-         size + "\"><div class=\"shell-pane shell-pane-transient\" style=\"" + size + "\">" +
-         view::ViewCatalog::LoadBody(view_key) + "</div></div></body></rml>";
+  const std::string head = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
+                           Asset("themes/rail.rcss") + Asset("themes/colors-" + options.theme + ".rcss") +
+                           "</style></head>";
+  const std::string body = view::ViewCatalog::LoadBody(view_key);
+  if (!options.split) {
+    return head +
+           "<body class=\"shell-body shell-body--capsule\" style=\"padding: 0; font-family: LatoLatin; "
+           "font-size: 15dp;\"><div class=\"shell-columns column--narrow input--touch\" id=\"shell-columns\" "
+           "style=\"" +
+           size +
+           "\"><div class=\"shell-layer shell-layer-transient shell-layer-compact\" style=\"position: absolute; "
+           "top: 0; left: 0; " +
+           size + "\"><div class=\"shell-pane shell-pane-transient shell-page\" style=\"" + size + "\">" + body +
+           "</div></div></div></body></rml>";
+  }
+  const std::string back = picked ? std::string()
+                                  : "<div class=\"shell-transient-chrome surface-chrome\"><button "
+                                    "class=\"shell-back-btn\" type=\"button\"><svg src=\"../icons/v2/back.svg\">"
+                                    "</svg></button></div>";
+  return head +
+         "<body class=\"shell-body shell-body--rail\" style=\"padding: 0; font-family: LatoLatin; font-size: 15dp;\">"
+         "<div class=\"shell-columns column--wide input--touch\" id=\"shell-columns\" style=\"" +
+         size +
+         "\"><div class=\"shell-layer shell-layer-base\"><div class=\"shell-pane-row\">"
+         "<div class=\"shell-nav-rail\" id=\"shell-nav-rail-mount\"></div>"
+         "<div class=\"shell-pane shell-pane-secondary column--list\" style=\"flex: 0 1 320dp;\"></div>"
+         "<div class=\"shell-pane shell-pane-primary shell-column-page" +
+         (picked ? "" : " shell-column-page--back") + "\" id=\"shell-column-page\">" + back +
+         "<div class=\"shell-pane " + (picked ? "shell-pane-picked" : "shell-pane-transient") +
+         " shell-page\"><div class=\"shell-pane-body\">" + body + "</div></div></div></div></div></div></body></rml>";
 }
+
+/** A group with a few members, for `group_info`. */
+class ShotGroupHost : public present::GroupInfoPageHost {
+public:
+  present::GroupInfoScreen GroupInfoRead(const std::string& thread_id) override {
+    present::GroupInfoScreen screen;
+    screen.thread_id = thread_id;
+    screen.group_id = "group-1";
+    screen.title = "Weekend hikes";
+    screen.member_count = 4;
+    for (const char* name : {"Ada", "Grace", "Linus", "Me"}) {
+      present::GroupMemberRow row;
+      row.identity = std::string("id-") + name;
+      row.title = name;
+      row.is_owner = std::string(name) == "Ada";
+      screen.preview.push_back(row);
+    }
+    screen.show_members = screen.show_calls = screen.show_rename = screen.show_leave = true;
+    screen.show_preset = true;
+    return screen;
+  }
+  int GroupInfoPushPage(const view::PaneSpec&) override { return 1; }
+  void GroupInfoClosePage(int) override {}
+  bool GroupInfoPageOpen(int) const override { return true; }
+  bool GroupInfoPageShown(int) const override { return true; }
+  void GroupInfoCall(const std::string&, bool) override {}
+  void GroupInfoMute(const std::string&, bool) override {}
+  void GroupInfoRename(const std::string&, bool) override {}
+  void GroupInfoRestoreName(const std::string&) override {}
+  void GroupInfoViewAll(const std::string&) override {}
+  void GroupInfoAddMember(const std::string&) override {}
+  void GroupInfoChoosePreset(const std::string&, present::GroupPreset) override {}
+  void GroupInfoTapMember(const std::string&, const std::string&) override {}
+  void GroupInfoLeave(const std::string&) override {}
+  void GroupInfoDissolve(const std::string&) override {}
+  void GroupInfoInviteLink(const std::string&) override {}
+  void GroupInfoRevokeLink(const std::string&, const std::string&) override {}
+};
 
 /** What a page needs alive while it is drawn. */
 struct Scene {
   std::unique_ptr<present::DocumentPages> document_pages;
+  config::SessionStore store;
+  std::unique_ptr<present::SettingsController> settings;
+  ShotGroupHost group_host;
+  std::unique_ptr<present::GroupInfoPage> group_info;
+  /** A list's pick in a split (a Settings section), not a page pushed over one. */
+  bool picked = false;
+  /** Filled into the loaded page: a Settings section's rows into its mount. */
+  std::string section_key;
+  std::string section_title;
 };
 
 /** Fills the page's model for `options.scene` and returns its view key; empty when the scene is unknown. */
@@ -148,7 +239,52 @@ std::string StartScene(ui::Context* context, const Options& options, Scene& scen
     }
     return present::DocumentPages::kKey;
   }
+  if (args[0] == "settings_section" && args.size() == 2) {
+    scene.settings = std::make_unique<present::SettingsController>();
+    present::SettingsCommands commands;
+    commands.session_store = [&scene]() -> config::SessionStore& { return scene.store; };
+    commands.load_profile_identity = []() {
+      pp::core::ProfileIdentityView view;
+      view.ready = true;
+      view.nickname = "Robin";
+      return view;
+    };
+    scene.settings->BindCommands(commands);
+    present::SettingsHost& host = *scene.settings;
+    present::SettingsUiState& state = host.UiState();
+    state.profile_nickname = "Robin";
+    state.profile_account_id = "account:7Q2LMX4KD9PVR3ZTN8WB5HCY6FJ";
+    state.profile_avatar_letter = "R";
+    host.PushToView(true);
+    if (!scene.settings->RegisterModel(context)) {
+      return {};
+    }
+    scene.picked = true;
+    scene.section_key = "settings_section_" + args[1];
+    scene.section_title = i18n::LocalizationService::Instance().Tr("settings." + args[1] + ".title");
+    return "settings_section";
+  }
+  if (args[0] == "group_info" && args.size() == 1) {
+    scene.group_info = std::make_unique<present::GroupInfoPage>(scene.group_host);
+    if (!scene.group_info->Register(context) || !scene.group_info->Open("thread-1")) {
+      return {};
+    }
+    return "group_info";
+  }
   return {};
+}
+
+/** What the scene fills into the page once it is loaded. */
+void FinishScene(ui::ElementDocument* document, const Scene& scene) {
+  if (scene.section_key.empty()) {
+    return;
+  }
+  if (ui::Element* mount = document->GetElementById("settings-section-mount")) {
+    mount->SetInnerRML(view::ViewCatalog::LoadBody(scene.section_key));
+  }
+  if (ui::Element* title = document->QuerySelector(".settings-header-title")) {
+    title->SetInnerRML(scene.section_title);
+  }
 }
 
 } // namespace
@@ -157,7 +293,8 @@ int main(int argc, char** argv) {
   Options options;
   if (!ParseOptions(argc, argv, options)) {
     std::cerr << "usage: pp_dude_page_shot [--width-dp N] [--height-dp N] [--ratio N] [--theme light|dark] "
-                 "[--language en|zh-Hans] [--scroll-to SELECTOR] document|attachment FILE\n";
+                 "[--language en|zh-Hans] [--layout stacked|split] [--scroll-to SELECTOR] document|attachment FILE | "
+                 "settings_section ID | group_info\n";
     return 2;
   }
   SourceAssets assets;
@@ -195,11 +332,14 @@ int main(int argc, char** argv) {
     Scene scene;
     const std::string view_key = StartScene(context, options, scene);
     ui::ElementDocument* document =
-        view_key.empty() ? nullptr : context->LoadDocumentFromMemory(PageRml(view_key, options));
+        view_key.empty() ? nullptr
+                         : context->LoadDocumentFromMemory(PageRml(view_key, options, scene.picked),
+                                                           std::string(PP_BROWSER_ASSETS_DIR) + "/views/page_shot.rml");
     if (document == nullptr) {
       std::cerr << "unknown page or no view: " << options.scene[0] << "\n";
       status = 2;
     } else {
+      FinishScene(document, scene);
       document->Show();
       const auto draw = [context]() {
         context->Update();

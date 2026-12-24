@@ -483,6 +483,28 @@ PaneState Pushed(const char* key, const int id) {
 }
 } // namespace
 
+// A pushed page is the same page in both layouts: its pane is a `shell-page` on the phone (in the window, under the
+// stack bar) and in a split (in the detail column, pushed with its back or a list's pick), so its look and touch
+// scrolling key on the page, not on the phone's layer (projects/adaptive-layout CURRENT_STATE § One page mechanism).
+TEST(ShellLayoutRmlTest, APushedPageHasOneFrameInBothLayouts) {
+  for (const ColumnLayout layout : {ColumnLayout::Stacked, ColumnLayout::Split}) {
+    for (const bool picked : {false, true}) {
+      SCOPED_TRACE(std::string(layout == ColumnLayout::Split ? "split" : "stacked") + (picked ? ", picked" : ""));
+      ShellState state = WithChatPane(layout);
+      PaneState page = Pushed("group_info", 1);
+      page.picked = picked;
+      PushPage(state, page);
+      const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
+      const size_t pane = rml.find("id=\"pane-group_info\"");
+      ASSERT_NE(pane, std::string::npos);
+      const size_t open = rml.rfind("<div class=\"", pane);
+      const std::string classes = rml.substr(open, pane - open);
+      EXPECT_TRUE(Has(classes, " shell-page\"") || Has(classes, " shell-page ")) << classes;
+      EXPECT_EQ(Count(rml, "shell-page\""), 1u) << "one page frame";
+    }
+  }
+}
+
 // A page pushed over a chat (a person, the group's info) covers it as the chat covers the Chats list: the chat stays
 // drawn under it, drifted and dimmed, so the push and a swipe back show it beside the page.
 TEST(ShellLayoutRmlTest, AChatStaysUnderAPagePushedOverItWithItsDim) {

@@ -325,8 +325,8 @@ TEST_F(ContactsWideLayoutTest, TheSelectedContactIsThePhonesPageInACentredColumn
   }
 }
 
-// One page for both: a split column scrolls the full-width scroller around the 640dp page, a stacked page the page
-// itself (contact_detail.rml); the older desktop blocks (the edit field, the directory lines, Message) are gone.
+// One page for both, in one scroller: the full-width scroller around the page's column scrolls in a split and on a
+// phone alike (contact_detail.rml); the older desktop blocks (the edit field, the directory lines, Message) are gone.
 TEST_F(ContactsWideLayoutTest, TheContactPageIsOneViewInItsScroller) {
   const std::string page = View("contact_detail");
   EXPECT_EQ(page.find("contacts-detail-body"), std::string::npos);
@@ -336,17 +336,16 @@ TEST_F(ContactsWideLayoutTest, TheContactPageIsOneViewInItsScroller) {
   ui::Element* scroller = One(".contact-detail-scroll");
   ASSERT_NE(scroller, nullptr);
   EXPECT_NEAR(BoxOf(scroller).W(), BoxOf(One("#detail")).W(), 0.5f) << "the scroller is the pane's width";
-  EXPECT_EQ(scroller->GetComputedValues().overflow_y(), ui::Style::Overflow::Auto);
+  EXPECT_EQ(scroller->GetComputedValues().overflow_y(), ui::Style::Overflow::Auto) << "a pointer's plain overflow";
   EXPECT_EQ(One(".contact-detail-panel")->GetParentNode(), scroller);
   document_->Close();
   context_->Update();
   LoadStacked("contact_detail", 390);
-  ui::Element* stacked = One(".contact-detail-panel");
+  ui::Element* stacked = One(".contact-detail-scroll");
   ASSERT_NE(stacked, nullptr);
-  EXPECT_EQ(stacked->GetComputedValues().overflow_y(), ui::Style::Overflow::Scroll)
-      << "a stacked page scrolls itself, and springs back even when it fits (a pushed page's nav-bar-scroll)";
-  EXPECT_NEAR(BoxOf(stacked).H(), BoxOf(One(".contact-detail-scroll")).H(), 0.5f);
   EXPECT_NEAR(BoxOf(stacked).H(), 700.f, 0.5f) << "the whole page's height";
+  EXPECT_EQ(One(".contact-detail-panel")->GetComputedValues().overflow_y(), ui::Style::Overflow::Visible)
+      << "the page is content: its scroller scrolls";
 }
 
 // What a left swipe does on a phone contact row (Info, Voice, Video, More) is reachable here without a swipe: the row's
