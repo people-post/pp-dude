@@ -102,6 +102,10 @@ void LoadAppFonts() {
     ui::LoadFontFace(fonts + file);
   }
   present::LoadChineseFonts();
+  // The emoji, as DeferredStartup adds them: fallback faces, the colour one first.
+  for (const char* file : {"NotoColorEmoji.ttf", "NotoEmoji-Regular.ttf"}) {
+    ui::LoadFontFace(fonts + file, /*fallback_face=*/true);
+  }
 }
 
 /** A page's view on a phone's pushed page, with the app's stylesheets in `theme`. */
