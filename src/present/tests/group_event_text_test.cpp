@@ -155,5 +155,23 @@ TEST_F(GroupEventTextTest, AJoinByLinkNamesWhoseLinkItWas) {
       << "an invite's add reads as before";
 }
 
+// G024: a picture set or taken away says who did it, in the reader's language, and its stored text is a preview.
+TEST_F(GroupEventTextTest, APictureLineSaysWhoSetOrRemovedIt) {
+  LocalizationService::Instance().SetPreferredLanguage("en");
+  const auto picture = [](const std::string& by, const bool taken_away) {
+    return Event(
+        GroupMembershipControlType::GroupPictureChanged,
+        Roe<std::string>(GroupMembershipCodec::EncodeGroupPictureChanged({.group_id = "g", .taken_away = taken_away})),
+        taken_away ? "Group picture removed" : "Group picture changed", by);
+  };
+  EXPECT_EQ(GroupEventText(picture("acct-ann", false), kNames, "acct-me").value_or(""),
+            "Ann changed the group picture");
+  EXPECT_EQ(GroupEventText(picture("acct-me", false), kNames, "acct-me").value_or(""), "You changed the group picture");
+  EXPECT_EQ(GroupEventText(picture("acct-ann", true), kNames, "acct-me").value_or(""), "Ann removed the group picture");
+  EXPECT_EQ(GroupEventText(picture("acct-me", true), kNames, "acct-me").value_or(""), "You removed the group picture");
+  EXPECT_TRUE(IsStoredGroupEventText("Group picture changed"));
+  EXPECT_TRUE(IsStoredGroupEventText("Group picture removed"));
+}
+
 } // namespace
 } // namespace pp::dude::present
