@@ -8,6 +8,7 @@
 #include "present/ChatSessionPorts.h"
 #include "present/contacts/ContactsNotifyPorts.h"
 #include "present/contacts/GroupMemberActions.h"
+#include "present/contacts/PeoplePickRows.h"
 #include "present/contacts/PeoplePickerChoose.h"
 #include "view/contacts/PeoplePickerModel.h"
 #include "view/FlowCoordinatorPorts.h"
@@ -146,8 +147,9 @@ private:
   void SyncCallAddGuestRows();
   /** G022: the call's people but us, as account rows (they need not be contacts). */
   void SyncCallMakeGroupRows();
-  /** Someone in a call by their account: their contact's name, the nickname on their card, else unnamed. */
-  std::string CallMemberName(const std::string& identity) const;
+  PickSources PickSourcesOf() const;
+  /** Shows `rows` (PeoplePickRows) and keeps whom each one invites. */
+  void ApplyRows(PickRows rows);
   /** The name step's default for `ids` (accounts in CallMakeGroup; else the usual default). */
   std::string DefaultGroupTitleFor(const std::vector<std::string>& ids) const;
   /** The select step's title for the mode open. */

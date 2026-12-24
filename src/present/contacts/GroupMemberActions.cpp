@@ -1,6 +1,7 @@
 #include "present/contacts/GroupMemberActions.h"
 
 #include "common/Logger.h"
+#include "present/contacts/PeoplePickRows.h"
 #include "present/types/Names.h"
 #include "view/UserFeedback.h"
 #include "view/ViewSystem.h"
@@ -80,18 +81,7 @@ size_t GroupMemberActions::RemovedByCount(const std::string& group_id, const std
 }
 
 std::optional<Contact> GroupMemberActions::ContactFor(const GroupRosterMember& member) const {
-  if (!member.contact_id.empty() && ports_.contacts.get_contact) {
-    if (auto loaded = ports_.contacts.get_contact(member.contact_id); loaded && *loaded) {
-      return **loaded;
-    }
-  }
-  if (ports_.picker.find_contact_by_identity) {
-    if (auto found = ports_.picker.find_contact_by_identity(member.member_identity, mesh::ContactIdKind::Account);
-        found && *found) {
-      return **found;
-    }
-  }
-  return std::nullopt;
+  return ContactForMember(ports_.picker, ports_.contacts, member);
 }
 
 std::optional<GroupMemberActions::MemberInGroup> GroupMemberActions::FindInChat(
@@ -246,8 +236,7 @@ void GroupMemberActions::SetAdmin(const std::string& group_id, const GroupMember
   AfterChange(group_id);
 }
 
-void GroupMemberActions::Remove(const std::string& group_id, const GroupMemberRow& row,
-                                std::function<void()> removed) {
+void GroupMemberActions::Remove(const std::string& group_id, const GroupMemberRow& row, std::function<void()> removed) {
   if (!ports_.feedback.show_confirm_destructive) {
     return;
   }
