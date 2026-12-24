@@ -1,9 +1,8 @@
 // The status bar is drawn inside SDL's event watch during a live window resize (BrowserHost's LiveResizeEventWatch). What
 // it reads must never wait for the mesh's io lock: the pump holds that lock for a whole turn and may post to the UI from
-// it, which needs SDL's watch lock — a deadlock (#816). Its ports are read from their source, as the other wiring tests
-// do: a WithIoLock (or a link-table read, which needs the lock) brought back into them fails here. Since pp-cpp-comms
-// v0.3.1 they read pp-cpp-mesh's operator snapshot, which pp-cpp-mesh checks never waits for the lane
-// (MeshHostMethodsTest).
+// it, which needs SDL's watch lock — a deadlock (#816). The status bar's ports are pp-cpp-comms', which checks that
+// they take no lane turn (since v0.52.0); here, the link count they show is the one the app's mesh publishes from the
+// lane.
 #include <gtest/gtest.h>
 
 #include <fstream>
@@ -22,23 +21,6 @@ std::string ReadFile(const std::string& path) {
   std::string text = out.str();
   std::erase(text, '\r');
   return text;
-}
-
-TEST(StatusbarIoLockWiringTest, TheStatusbarPortsTakeNoIoLock) {
-  const std::string source =
-      ReadFile(std::string(PP_CPP_COMMS_SOURCE_DIR) + "/modules/messaging/hub/MessagingShellPorts.cpp");
-  ASSERT_FALSE(source.empty()) << "MessagingShellPorts.cpp not found";
-  EXPECT_EQ(source.find("WithIoLock"), std::string::npos) << "the status bar must not wait for the io lock";
-  EXPECT_EQ(source.find("RunAndWait"), std::string::npos) << "nor run a task on the lane and wait for it";
-  EXPECT_EQ(source.find(".Links()"), std::string::npos) << "the link table is read under the io lock";
-  EXPECT_NE(source.find("hub.MeshLinkCount()"), std::string::npos) << "the link count is the one the lane published";
-  // pp-cpp-comms v0.3.1 reads the mesh through its host methods (CR031 step 8): the operator snapshot, not the
-  // services' pointers.
-  EXPECT_NE(source.find("->OperatorSnapshot()"), std::string::npos) << "the relays, parked relays and reachability";
-  for (const char* pointer : {"->Reachability()", "->Amp()", "->AmpCircuitServer()", "->AmpMediaRelayServer()",
-                              "->AmpCircuitClient()", "->AmpDht()"}) {
-    EXPECT_EQ(source.find(pointer), std::string::npos) << "read through the snapshot, not " << pointer;
-  }
 }
 
 TEST(StatusbarIoLockWiringTest, TheLinkCountIsPublishedFromTheLane) {

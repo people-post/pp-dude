@@ -2157,8 +2157,12 @@ void ShellHost::SyncStackBar() {
     state_.stack_title_under = under;
     DataModelHost::Instance().Dirty("window", "stack_title_under");
   }
+}
+
+void ShellHost::RemountStackBarIfMoved() {
+  const bool compact = state_.column_layout == ColumnLayout::Stacked;
   std::string top = compact ? std::string(ShellLayout::NavTabString(state_.nav_tab)) : std::string();
-  const NavEntry* entry = compact ? stack.Top() : nullptr;
+  const NavEntry* entry = compact ? ShellLayout::Stack(state_).Top() : nullptr;
   if (entry) {
     top += entry->kind == NavEntryKind::Chat ? "/chat:" + entry->thread_id : "/page:" + std::to_string(entry->page.id);
   }
@@ -4311,6 +4315,7 @@ void ShellHost::SyncLayout() {
   drawer_session_swipe_.Detach();
   drawer_open_gesture_.Detach();
   SyncStackBar(); // the bar's binding before it is built
+  RemountStackBarIfMoved();
   RmlMount::MountInner(root, Rml().ShellRoot());
   last_synced_mode_ = mode;
   MountPaneBodies();
@@ -5224,6 +5229,8 @@ void ShellHost::NotifyFrameEnd(ui::Context* context) {
   }
   ++layout_passes_; // after Context::Update: the bar measured from here on is this pass's (SettleBarLift)
   SyncStackBar();   // a stack changed by a path that dirtied nothing: the chevron follows by the next frame
+  // No event is being dispatched here: a tap's push or pop gets its bar from this frame on.
+  RemountStackBarIfMoved();
 
   if (phrase_reveal_after_layout_) {
     phrase_reveal_after_layout_ = false;

@@ -4,6 +4,7 @@
 #include "live/types/LiveHealth.h"
 #include "calls/hub/CallUiBackend.h"
 #include "conversation/LiveSessionConversation.h"
+#include "conversation/types/LiveInvitePolicy.h"
 #include "core/types/Localized.h"
 #include "common/ValueJson.h"
 #include "common/Utilities.h"
@@ -64,7 +65,7 @@ Roe<std::optional<std::string>> RecordBlockedCallLine(IThreadStore& store, const
   }
   Object detail;
   detail.set("count", count);
-  detail.set("setting", mesh::InboundAudienceName(blocked.audience));
+  detail.set("setting", conversation::LiveInvitePolicyName(blocked.policy));
   detail.set("call_ids", makeArray(std::move(ids)));
   Object payload;
   payload.set("control_type", "call_blocked");

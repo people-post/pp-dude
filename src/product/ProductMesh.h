@@ -1,6 +1,6 @@
 #pragma once
 
-#include "messaging/hub/HubMeshOwner.h"
+#include "net_binding/HubMeshOwner.h"
 #include "product/MeshConnectivityWiring.h"
 #include "core/people/IdentityStore.h"
 #include "core/people/LastGoodRelayStore.h"
@@ -18,7 +18,7 @@
 #include "mesh/host/MeshRegistration.h"
 #include "mesh/l4/circuit/CircuitRelayTypes.h"
 #include "mesh/l4/media_relay/MediaRelayTypes.h"
-#include "mesh/media_plane/MeshMediaRelay.h"
+#include "mesh/connectivity/MeshMediaRelay.h"
 #include "mesh/reachability/LanMdnsDiscovery.h"
 #include "mesh/types/DirectoryTypes.h"
 #include "mesh/types/IDirectoryClient.h"
@@ -79,7 +79,7 @@ mesh::DirectAudience EffectiveDirectAudience(const MeshConfig& mesh, bool mobile
  * Threads: Start on the session's bring-up worker (the reachability probe may block), the rest where the session runs
  * them; the reads any thread.
  */
-class ProductMesh : public HubMeshOwner, public Module {
+class ProductMesh : public net_binding::HubMeshOwner, public Module {
 public:
   /** What a mesh start needs, as the session knows it now. */
   struct StartRequest {

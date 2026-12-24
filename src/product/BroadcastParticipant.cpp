@@ -34,7 +34,7 @@ Roe<void> Unavailable() {
 } // namespace
 
 BroadcastParticipant::BroadcastParticipant(ProductMesh& mesh, ProductStack& session)
-    : mesh_(mesh), session_(session), ports_(pp::delivery::MeshPeerPorts(mesh.Connectivity())) {}
+    : mesh_(mesh), session_(session), ports_(pp::peer_rpc::MeshPeerPorts(mesh.Connectivity())) {}
 
 BroadcastParticipant::~BroadcastParticipant() {
   Reset();
@@ -134,7 +134,7 @@ void BroadcastParticipant::Rebuild() {
   deps.mobile = Platform::IsMobile();
   deps.ports = ports_.get();
   deps.local_peer_id = mesh->LocalPeerId();
-  deps.relay = mesh_.MediaRelay().RelayAttachPorts();
+  deps.relay = mesh_.MediaRelay().RelayReachPorts();
   deps.lane = mesh_.Connectivity().Lane();
   // The profile's identity (the session's): open while the broadcast hub is (it goes when the mesh stops or detaches).
   IdentityStore& identity = *session_.Profile()->identity;
@@ -224,7 +224,7 @@ Roe<ThreadMessage> SendReplyDm(IThreadStore* threads, ConversationsHub& hub, con
   if (!thread) {
     return thread.error();
   }
-  messaging->WarmPeerForThread(thread->id);
+  messaging->NoteChatOpened(thread->id);
   return messaging->SendUserMessage(thread->id, text);
 }
 

@@ -11,14 +11,15 @@
 #include "core/people/IdentityStore.h"
 #include "delivery/types/SystemControl.h"
 #include "mesh/connectivity/MeshConnectivity.h"
-#include "mesh/media_plane/MeshMediaRelay.h"
+#include "mesh/connectivity/MeshMediaRelay.h"
 #include "calls/hub/CallStack.h"
+#include "live/hub/LiveMeshNetwork.h"
 #include "platform/NetworkMonitor.h"
 #include "calls/hub/CallUiBackend.h"
 #include "broadcast/hub/BroadcastHub.h"
 #include "broadcast/hub/AmpBroadcastTransport.h"
-#include "delivery/AmpDirectChatTransport.h"
-#include "delivery/PeerPort.h"
+#include "net_binding/AmpDirectChatTransport.h"
+#include "peer_rpc/PeerPort.h"
 #include "product/MeshConnectivityWiring.h"
 #include "config/Config.h"
 #include "common/MeshAlias.h"
@@ -192,13 +193,15 @@ private:
   std::unique_ptr<MeshHopPolicyFeed> hop_policy_feed_;     // pushes into connectivity (goes first)
   /** The call stack binds its control family here and unbinds it on teardown: declared first. */
   SystemControlRegistry controls_;
+  /** Live's binding to this probe's mesh, lent to the stack: it outlives the stack, and closes before the mesh's go. */
+  std::unique_ptr<LiveMeshNetwork> network_;
   std::unique_ptr<CallStack> stack_;
   /** k5: the container's network changes reach the mesh and calls as in the product hub. */
   std::unique_ptr<NetworkMonitor> network_monitor_;
   std::unique_ptr<CallUiBackend> ui_;
   /** The node's ports on the connectivity (made new at each wiring); chat_ holds the one it opens on. */
-  std::unique_ptr<pp::delivery::PeerPorts> peer_ports_;
-  std::unique_ptr<AmpDirectChatTransport> chat_;
+  std::unique_ptr<pp::peer_rpc::PeerPorts> peer_ports_;
+  std::unique_ptr<pp::net_binding::AmpDirectChatTransport> chat_;
   std::unique_ptr<MediaDeviceArbiter> broadcast_devices_;
   std::unique_ptr<AmpBroadcastTransport> broadcast_server_;
   std::unique_ptr<BroadcastHub> broadcast_;

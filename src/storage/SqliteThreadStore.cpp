@@ -6,9 +6,9 @@
 #include "delivery/ChatPayloadCodec.h"
 #include "delivery/DeliveryNotice.h"
 #include "delivery/types/ChatPayloadTypes.h"
+#include "delivery/types/MessageKinds.h"
 #include "storage/ConversationSummaryCodec.h"
 #include "messaging/EditMessage.h"
-#include "conversation/GroupMembershipCodec.h"
 #include "storage/SqliteGroupRosterStore.h"
 #include "delivery/types/MessagingJson.h"
 #include "conversation/types/ThreadJson.h"
@@ -387,10 +387,15 @@ Roe<void> SqliteThreadStore::UpdateThreadCatalogFromMessage(const ThreadMessage&
   if (IsHiddenNewsMessage(message)) {
     return {};
   }
+  // What a chat's timeline leaves out neither moves the chat up the list nor becomes its preview (the last message
+  // the user can see stays): pp-cpp-comms' message kinds decide it, the same rule its transcript and inbox read. Out
+  // of every chat's timeline (a lane kind, an unknown kind with no fallback text) needs no look at the chat.
+  if (!delivery::InTimeline(message, /*direct_thread=*/false)) {
+    return {};
+  }
   std::lock_guard lock(db_.profile_mutex());
-  // A membership event in a direct chat is not something to read there: it neither moves the chat up the list
-  // nor becomes its preview (the last message the user can see stays).
-  if (GroupMembershipCodec::IsHiddenInDirectThread(message)) {
+  // Out of a direct chat's only (a membership event): whether this chat is one.
+  if (!delivery::InTimeline(message, /*direct_thread=*/true)) {
     sqlite3_stmt* kind_stmt = nullptr;
     bool direct = false;
     if (sqlite3_prepare_v2(db_.profile_db(), "SELECT kind FROM threads WHERE id = ?;", -1, &kind_stmt, nullptr) ==

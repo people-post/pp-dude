@@ -4,7 +4,7 @@
 // (pp-cpp-comms' AmpPeerPorts: no mesh, no reach — a peer's registered address), driven by hand, and the wire the
 // transports must keep as released peers see it.
 
-#include "delivery/PeerPort.h"
+#include "peer_rpc/PeerPort.h"
 #include "broadcast/hub/BroadcastRpc.h"
 
 #include "amp/L3/AmpChannelLimits.h"
@@ -26,20 +26,20 @@
 namespace pp::broadcast::broadcast_test {
 
 /** Amp's port of `protocol_id` on `runtime` (which outlives it), made with `policy`. */
-inline std::shared_ptr<pp::delivery::PeerPort> AmpPort(pp::amp::AmpRuntime& runtime, const std::string& protocol_id,
+inline std::shared_ptr<pp::peer_rpc::PeerPort> AmpPort(pp::amp::AmpRuntime& runtime, const std::string& protocol_id,
                                                        pp::amp::ChannelPolicy policy) {
-  return pp::delivery::AmpPeerPorts(runtime)->Port(protocol_id, std::move(policy));
+  return pp::peer_rpc::AmpPeerPorts(runtime)->Port(protocol_id, std::move(policy));
 }
 
 /** The ports a component asked for, in order: each protocol id and the policy its port is made with. */
-class RecordedPorts final : public pp::delivery::PeerPorts {
+class RecordedPorts final : public pp::peer_rpc::PeerPorts {
 public:
   /** Records, and makes none (`inner` null) or `inner`'s (which outlives this). */
-  explicit RecordedPorts(pp::delivery::PeerPorts* inner = nullptr) : inner_(inner) {}
+  explicit RecordedPorts(pp::peer_rpc::PeerPorts* inner = nullptr) : inner_(inner) {}
 
   std::vector<std::pair<std::string, pp::amp::ChannelPolicy>> made;
 
-  std::shared_ptr<pp::delivery::PeerPort> Port(const std::string& protocol_id, pp::amp::ChannelPolicy policy) override {
+  std::shared_ptr<pp::peer_rpc::PeerPort> Port(const std::string& protocol_id, pp::amp::ChannelPolicy policy) override {
     made.emplace_back(protocol_id, policy);
     return inner_ ? inner_->Port(protocol_id, std::move(policy)) : nullptr;
   }
@@ -51,7 +51,7 @@ public:
   }
 
 private:
-  pp::delivery::PeerPorts* inner_;
+  pp::peer_rpc::PeerPorts* inner_;
 };
 
 /**

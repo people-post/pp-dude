@@ -8,13 +8,13 @@
 namespace pp::dude::present {
 namespace {
 
-std::string BriefLabel(RelayPollHealth health) {
+std::string BriefLabel(net_binding::RelayPollHealth health) {
   switch (health) {
-    case RelayPollHealth::Ok:
+    case net_binding::RelayPollHealth::Ok:
       return ViewText("shell.statusbar.brief_ok");
-    case RelayPollHealth::Failed:
+    case net_binding::RelayPollHealth::Failed:
       return ViewText("shell.statusbar.brief_offline");
-    case RelayPollHealth::Unknown:
+    case net_binding::RelayPollHealth::Unknown:
     default:
       return ViewText("shell.statusbar.brief_unknown");
   }
@@ -111,7 +111,7 @@ std::string FormatBytes(const double bytes) {
 }
 
 void FillPopoverNetwork(StatusbarPopoverSnapshot& snap, bool host_running, mesh::ReachabilityStatus reachability,
-                        bool help_network_enabled, const MeshTrafficView& traffic) {
+                        bool help_network_enabled, const net_binding::MeshTrafficView& traffic) {
   if (!host_running || !traffic.available) {
     return;
   }
@@ -124,7 +124,7 @@ void FillPopoverNetwork(StatusbarPopoverSnapshot& snap, bool host_running, mesh:
              reachability == mesh::ReachabilityStatus::Blocked) {
     snap.network_parked_label = ViewText("shell.statusbar.popover.not_parked"); // dialers have no way in
   }
-  const MeshTrafficRates& rates = traffic.rates;
+  const net_binding::MeshTrafficRates& rates = traffic.rates;
   if (!rates.valid) {
     return; // the first sample: rates come with the next refresh
   }
@@ -203,7 +203,8 @@ void FillSlotTitles(StatusbarClusterSnapshot& snap) {
 
 } // namespace
 
-StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(bool messaging_ready, RelayPollHealth relay_poll_health,
+StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(bool messaging_ready,
+                                                       net_binding::RelayPollHealth relay_poll_health,
                                                        bool host_running, bool has_mesh_error,
                                                        mesh::ReachabilityStatus reachability, bool help_network_enabled,
                                                        const mesh::RelayRuntimeStats& load) {
@@ -215,15 +216,15 @@ StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(bool messaging_ready, Rel
   snap.help_visible = help_network_enabled;
 
   switch (relay_poll_health) {
-    case RelayPollHealth::Ok:
+    case net_binding::RelayPollHealth::Ok:
       snap.brief = StatusbarClusterSnapshot::BriefState::Ok;
       break;
-    case RelayPollHealth::Failed:
+    case net_binding::RelayPollHealth::Failed:
       snap.brief = StatusbarClusterSnapshot::BriefState::Failed;
       snap.label = ViewText("shell.statusbar.brief_offline");
       snap.label_tone = StatusbarClusterSnapshot::LabelTone::Error;
       break;
-    case RelayPollHealth::Unknown:
+    case net_binding::RelayPollHealth::Unknown:
     default:
       snap.brief = StatusbarClusterSnapshot::BriefState::Unknown;
       break;
@@ -287,12 +288,13 @@ StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(bool messaging_ready, Rel
   return snap;
 }
 
-StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(bool messaging_ready, RelayPollHealth relay_poll_health,
+StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(bool messaging_ready,
+                                                       net_binding::RelayPollHealth relay_poll_health,
                                                        bool host_running, const std::string& last_error,
                                                        mesh::ReachabilityStatus reachability, bool has_global_ipv6,
                                                        bool dial_back_ok, bool upnp_mapped, bool help_network_enabled,
                                                        const mesh::RelayRuntimeStats& load,
-                                                       const MeshTrafficView& traffic) {
+                                                       const net_binding::MeshTrafficView& traffic) {
   StatusbarPopoverSnapshot snap;
   snap.messaging_ready = messaging_ready;
   if (!messaging_ready) {
@@ -332,19 +334,19 @@ StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(bool messaging_ready, Rel
   return snap;
 }
 
-StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(const StatusbarFacts& facts) {
+StatusbarClusterSnapshot BuildStatusbarClusterSnapshot(const net_binding::StatusbarFacts& facts) {
   return BuildStatusbarClusterSnapshot(facts.messaging_ready, facts.relay_poll_health, facts.host_running,
                                        !facts.last_error.empty(), facts.reachability, facts.help_network_enabled,
                                        facts.load);
 }
 
-StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(const StatusbarFacts& facts) {
+StatusbarPopoverSnapshot BuildStatusbarPopoverSnapshot(const net_binding::StatusbarFacts& facts) {
   return BuildStatusbarPopoverSnapshot(facts.messaging_ready, facts.relay_poll_health, facts.host_running,
                                        facts.last_error, facts.reachability, facts.has_global_ipv6, facts.dial_back_ok,
                                        facts.upnp_mapped, facts.help_network_enabled, facts.load, facts.traffic);
 }
 
-StatusbarPorts MakeStatusbarPorts(MessagingShellPorts ports) {
+StatusbarPorts MakeStatusbarPorts(net_binding::MessagingShellPorts ports) {
   StatusbarPorts out;
   if (ports.statusbar_cluster) {
     out.cluster = [read = ports.statusbar_cluster]() { return BuildStatusbarClusterSnapshot(read()); };

@@ -10,7 +10,6 @@
 #include "core/crypto/CryptoTypes.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/DevTools.h"
-#include "common/Logger.h"
 #include "delivery/types/SyncStateTypes.h"
 #include "conversation/types/ThreadTypes.h"
 #include "core/people/AvatarGlyph.h"
@@ -34,19 +33,6 @@ void ChatThreadChrome::BindShellFeedback(ShellFeedbackPorts ports) {
 }
 
 namespace {
-
-// The transport's own failure text is for the log; the header shows PeerLinkText instead.
-void LogPeerLinkDetail(const std::string& detail) {
-  static auto logger = logging::getLogger("ChatThreadChrome");
-  static std::string last;
-  if (detail == last) {
-    return;
-  }
-  last = detail;
-  if (!detail.empty()) {
-    logger.debug << "peer link: " << detail;
-  }
-}
 
 void NotifySurfaceChanged(const std::function<void()>& notify) {
   if (notify) {
@@ -176,7 +162,6 @@ void ChatThreadChrome::UpdatePeerLink() {
   }
   const ThreadPeerLinkView link = facade_->GetThreadPeerLink(thread->id);
   const PeerLinkText link_text = PeerLinkStatusVisible(kUiDemoBuild) ? PeerLinkTextFor(link) : PeerLinkText{};
-  LogPeerLinkDetail(link.detail);
   view_.show_peer_link = link_text.status_key != nullptr || in_call;
   if (in_call) {
     // Prefer call presence over mesh path label while the call is live.
@@ -522,7 +507,7 @@ void ChatThreadChrome::OnRetryPeerDial() {
     return;
   }
   if (facade_) {
-    facade_->RetryPeerDial(thread_id);
+    facade_->NoteRetryAsked(thread_id); // tries now, past a failed dial's wait
   }
   UpdatePeerLink();
   DirtyChatHeader();
