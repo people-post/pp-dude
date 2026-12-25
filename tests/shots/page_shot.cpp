@@ -11,7 +11,8 @@
 // `attachment` (the same file as a chat's attachment opens: read first, with "Open in another app" and what an
 // attachment's page says), `settings_section ID` (a Settings section, e.g. profile, with placeholder values) and
 // `group_info` (a group's page with a few members), `new_group` (a new group's pick, two of three people ticked) and
-// `new_group_name` (the page naming it). Another page is one more branch of Scene below.
+// `new_group_name` (the page naming it), and `chat_ai_mode LEVEL [DRAFT]` (a chat in its AI mode: me, answer, all, or
+// off). Another page is one more branch of Scene below.
 //
 // `--layout split` draws the page in a split's detail column beside a 64dp rail (a tablet), as a list's pick for a
 // Settings section and pushed with its back for the others; the default is the phone's window under its stack bar.
@@ -21,6 +22,7 @@
 #include "present/document/Document.h"
 #include "present/document/DocumentPages.h"
 #include "config/SessionStore.h"
+#include "present/chat/ChatAiMode.h"
 #include "present/chat/GroupInfoPage.h"
 #include "present/contacts/PeoplePickerController.h"
 #include "present/settings/SettingsCommands.h"
@@ -28,6 +30,11 @@
 #include "present/settings/SettingsHost.h"
 #include "present/shell/DeferredStartup.h"
 #include "view/ViewCatalog.h"
+#include "view/ViewSystem.h"
+#include "view/chat/AssistantBubble.h"
+#include "view/chat/ChatDataModel.h"
+#include "view/chat/ChatScreenState.h"
+#include "view/chat/TranscriptMarkup.h"
 #include "view/shell/DataModelHost.h"
 
 #include <SDL3/SDL.h>
@@ -176,6 +183,131 @@ std::string PageRml(const std::string& view_key, const Options& options, const b
          " shell-page\"><div class=\"shell-pane-body\">" + body + "</div></div></div></div></div></div></body></rml>";
 }
 
+/**
+ * A chat as the shell frames it, with the app's stylesheets in `theme`: on a phone the chat over Chats (the stack bar
+ * with chat_bar.rml, the transcript, the composer's bar); in a split, the conversation's column beside the rail and the
+ * list (its header strip in chat.rml, the floating composer). As ShellLayoutRml's CompactBase / ExpandedBase make them.
+ */
+std::string ChatRml(const Options& options) {
+  const std::string size =
+      "width: " + std::to_string(options.width_dp) + "dp; height: " + std::to_string(options.height_dp) + "dp;";
+  const std::string head = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
+                           Asset("themes/rail.rcss") + Asset("themes/colors-" + options.theme + ".rcss") +
+                           "</style></head>";
+  const std::string chat = view::ViewCatalog::LoadBody("chat");
+  const std::string composer = view::ViewCatalog::LoadBody("composer");
+  const std::string bar = view::ViewCatalog::LoadBody("chat_bar");
+  if (!options.split) {
+    return head +
+           "<body class=\"shell-body shell-body--capsule\" style=\"padding: 0; font-family: LatoLatin; "
+           "font-size: 15dp;\"><div class=\"shell-columns column--narrow input--touch\" id=\"shell-columns\" "
+           "style=\"" +
+           size +
+           "\"><div class=\"shell-layer shell-layer-base shell-layer-compact\" id=\"shell-base-layer\">"
+           "<div class=\"shell-chat-overlay\" id=\"shell-chat-overlay\"><div class=\"shell-pane-body\" "
+           "id=\"pane-body-chat\">" +
+           chat +
+           "</div><div class=\"shell-composer-bar\"><div class=\"shell-composer-mount surface-chrome\" "
+           "id=\"shell-composer-mount\">" +
+           composer +
+           "</div></div></div></div><div class=\"shell-stack-bar-host shell-layer-compact\" "
+           "id=\"shell-stack-bar-host\"><div class=\"shell-stack-bar\" id=\"shell-stack-bar\">"
+           "<div class=\"bar-material\"></div><div class=\"bar-fade\"></div>"
+           "<div class=\"shell-stack-block\" id=\"shell-stack-block\">" +
+           bar +
+           "</div><button class=\"shell-stack-back shell-circle-btn\" id=\"shell-stack-back\" type=\"button\">"
+           "<span class=\"shell-circle-btn-face\"><svg src=\"../icons/v2/back.svg\"></svg></span></button>"
+           "</div></div></div></body></rml>";
+  }
+  std::string split_chat = chat;
+  const std::string mount = "id=\"pane-bar-chat\">";
+  if (const size_t at = split_chat.find(mount); at != std::string::npos) {
+    split_chat.insert(at + mount.size(), bar);
+  }
+  return head +
+         "<body class=\"shell-body shell-body--rail\" style=\"padding: 0; font-family: LatoLatin; font-size: 15dp;\">"
+         "<div class=\"shell-columns column--wide input--touch\" id=\"shell-columns\" style=\"" +
+         size +
+         "\"><div class=\"shell-layer shell-layer-base\"><div class=\"shell-pane-row\">"
+         "<div class=\"shell-nav-rail\" id=\"shell-nav-rail-mount\"></div>"
+         "<div class=\"shell-pane shell-pane-secondary column--list\" style=\"flex: 0 1 320dp;\"></div>"
+         "<div class=\"shell-pane shell-pane-chat shell-pane-primary\" id=\"pane-chat\"><div class=\"shell-pane-body\" "
+         "id=\"pane-body-chat\">" +
+         split_chat +
+         "</div><div class=\"shell-pane-composer-bar\"><div class=\"bar-material\"></div>"
+         "<div class=\"shell-pane-composer\" id=\"pane-composer-chat\">" +
+         composer + "</div></div></div></div></div></div></body></rml>";
+}
+
+/** A transcript row as ChatController's rows give it: its class, its bubble, the end of its run. */
+view::MessageDisplayRow ChatRow(const std::string& id, const char* row_class, std::string content, const bool ours,
+                                const bool run_end) {
+  view::MessageDisplayRow row;
+  row.message_id = id.c_str();
+  row.row_class = row_class;
+  if (run_end) {
+    (void)view::AddBubbleTail(content, ours);
+  }
+  row.content_rml = content.c_str();
+  row.run_end = run_end;
+  row.time_label = "18:32";
+  return row;
+}
+
+std::string TextBubble(const std::string& id, const bool ours, const std::string& text) {
+  view::TranscriptTextBubble bubble;
+  bubble.message_id = id;
+  bubble.id_arg = id;
+  bubble.ours = ours;
+  bubble.text = text;
+  bubble.clock = "18:32";
+  return view::TranscriptBodyRml(bubble);
+}
+
+/**
+ * `chat_ai_mode LEVEL [DRAFT]`: a chat with Ada in its AI mode at LEVEL (me, answer, all; `off`: the chat as it is
+ * without it), DRAFT typed in the field. The transcript has an answer only this device has ("Only you") and a shared
+ * one ("Shared").
+ */
+void FillAiModeChat(view::ChatScreenState& chat, const std::string& level, const std::string& draft) {
+  chat.thread_title = "Ada";
+  chat.thread_subtitle = "";
+  chat.thread_avatar_letter = "A";
+  chat.thread_avatar_tone = 2;
+  chat.thread_is_private = true;
+  chat.use_messages_layout = true;
+  chat.show_voice = true;
+  chat.show_capture = true;
+  chat.show_attach_button = true;
+  chat.show_ai_mode_button = true;
+  chat.draft = draft.c_str();
+  const bool on = level != "off";
+  chat.ai_mode = on;
+  chat.ai_mode_level = on ? level.c_str() : "me";
+  const present::AiModeLevel mode = present::AiModeLevelOfWord(level);
+  chat.ai_mode_note =
+      on ? view::ViewText(std::string("chat.ai_mode.note.") + present::AiModeLevelWord(mode)).c_str() : "";
+  std::string private_answer = view::AssistantBubbleRml(
+      std::nullopt,
+      "<p>Saturday at Tahoe: sunny, 14 °C at the trailhead, light wind after noon. Bring a layer for "
+      "the summit.</p>");
+  view::AddOnlyYouMark(private_answer);
+  view::TranscriptTextBubble shared;
+  shared.message_id = shared.id_arg = "m6";
+  shared.shared_badge = true;
+  shared.text = "The Rubicon trail is 8 km with 300 m of climb: about three hours with stops.";
+  shared.clock = "18:35";
+  chat.messages = {
+      ChatRow("m1", "message-row-peer", TextBubble("m1", false, "Still on for the hike on Saturday?"), false, true),
+      ChatRow("m2", "message-row-user", TextBubble("m2", true, "Yes! Rubicon or Eagle Lake?"), true, false),
+      ChatRow("m3", "message-row-user", TextBubble("m3", true, "@ai what's the weather at Tahoe on Saturday?"), true,
+              true),
+      ChatRow("m4", "message-row-ai", private_answer, false, true),
+      ChatRow("m5", "message-row-peer", TextBubble("m5", false, "How long is Rubicon?"), false, true),
+      ChatRow("m6", "message-row-ai", view::TranscriptBodyRml(shared), false, true),
+  };
+}
+
 /** A group with a few members, for `group_info`. */
 class ShotGroupHost : public present::GroupInfoPageHost {
 public:
@@ -222,6 +354,9 @@ struct Scene {
   ShotGroupHost group_host;
   std::unique_ptr<present::GroupInfoPage> group_info;
   std::unique_ptr<present::PeoplePickerController> picker;
+  /** `chat_ai_mode`: the chat's state, on the "chat" model; the page is the chat's frame (ChatRml). */
+  view::ChatScreenState chat;
+  bool chat_page = false;
   /** A list's pick in a split (a Settings section), not a page pushed over one. */
   bool picked = false;
   /** Filled into the loaded page: a Settings section's rows into its mount. */
@@ -321,6 +456,16 @@ std::string StartScene(ui::Context* context, const Options& options, Scene& scen
     present::PeoplePickerControllerTestAccess::Confirm(*scene.picker);
     return present::PeoplePickerController::kNamePageKey;
   }
+  if (args[0] == "chat_ai_mode" && (args.size() == 2 || args.size() == 3)) {
+    FillAiModeChat(scene.chat, args[1], args.size() == 3 ? args[2] : "");
+    if (!view::DataModelHost::Instance().Register(context, "chat", [&scene](ui::DataModelConstructor& ctor) {
+          view::BindChatScreenState(ctor, scene.chat);
+        })) {
+      return {};
+    }
+    scene.chat_page = true;
+    return "chat";
+  }
   if (args[0] == "group_info" && args.size() == 1) {
     scene.group_info = std::make_unique<present::GroupInfoPage>(scene.group_host);
     if (!scene.group_info->Register(context) || !scene.group_info->Open("thread-1")) {
@@ -349,9 +494,10 @@ void FinishScene(ui::ElementDocument* document, const Scene& scene) {
 int main(int argc, char** argv) {
   Options options;
   if (!ParseOptions(argc, argv, options)) {
-    std::cerr << "usage: pp_dude_page_shot [--width-dp N] [--height-dp N] [--ratio N] [--theme light|dark] "
-                 "[--language en|zh-Hans] [--layout stacked|split] [--scroll-to SELECTOR] document|attachment FILE | "
-                 "settings_section ID | group_info | new_group | new_group_name\n";
+    std::cerr
+        << "usage: pp_dude_page_shot [--width-dp N] [--height-dp N] [--ratio N] [--theme light|dark] "
+           "[--language en|zh-Hans] [--layout stacked|split] [--scroll-to SELECTOR] document|attachment FILE | "
+           "settings_section ID | group_info | new_group | new_group_name | chat_ai_mode me|answer|all|off [DRAFT]\n";
     return 2;
   }
   SourceAssets assets;
@@ -390,8 +536,9 @@ int main(int argc, char** argv) {
     const std::string view_key = StartScene(context, options, scene);
     ui::ElementDocument* document =
         view_key.empty() ? nullptr
-                         : context->LoadDocumentFromMemory(PageRml(view_key, options, scene.picked),
-                                                           std::string(PP_BROWSER_ASSETS_DIR) + "/views/page_shot.rml");
+                         : context->LoadDocumentFromMemory(
+                               scene.chat_page ? ChatRml(options) : PageRml(view_key, options, scene.picked),
+                               std::string(PP_BROWSER_ASSETS_DIR) + "/views/page_shot.rml");
     if (document == nullptr) {
       std::cerr << "unknown page or no view: " << options.scene[0] << "\n";
       status = 2;
