@@ -3,7 +3,7 @@
 #include "present/chat/ChatPeerSheet.h"
 #include "present/contacts/ContactsController.h"
 
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryWords.h"
 #include "i18n/LocalizationService.h"
 #include "core/people/ContactTypes.h"
 
@@ -197,9 +197,9 @@ protected:
       thread.id = "thread-of-" + contact_id;
       return thread;
     };
-    ports.search_people = [this](const std::string& query) -> Roe<std::vector<mesh::DirectoryHit>> {
+    ports.search_people = [this](const std::string& query) -> Roe<std::vector<pp::core::DirectoryHit>> {
       lookups_.push_back(query);
-      return std::vector<mesh::DirectoryHit>{};
+      return std::vector<pp::core::DirectoryHit>{};
     };
     controller_.BindContactsPorts(ports);
     CallActionsPorts calls;
@@ -218,7 +218,7 @@ protected:
     Contact contact;
     contact.id = id;
     contact.display_name = id;
-    contact.remote.ids = {{mesh::ContactIdKind::Account, account, true}};
+    contact.remote.ids = {{pp::core::ContactIdKind::Account, account, true}};
     contact.local.trust = trust;
     SyncContactMirrors(contact);
     contacts_[id] = contact;

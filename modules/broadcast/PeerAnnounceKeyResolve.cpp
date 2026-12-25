@@ -3,7 +3,7 @@
 #include "core/crypto/CryptoUtil.h"
 #include "crypto/PeerId.h"
 
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryCodecs.h"
 #include "broadcast/types/Names.h"
 
 namespace pp::broadcast {
@@ -23,7 +23,7 @@ std::optional<std::vector<uint8_t>> ResolvePeerAnnouncePublisherKey(const std::s
   if (!stored_signing_key) {
     return std::nullopt;
   }
-  const auto stored = stored_signing_key(ContactIdKindToString(mesh::ContactIdKind::PeerId), std::string(tip_peer_id));
+  const auto stored = stored_signing_key(ContactIdKindToString(core::ContactIdKind::PeerId), std::string(tip_peer_id));
   if (!stored || stored->empty()) {
     return std::nullopt;
   }

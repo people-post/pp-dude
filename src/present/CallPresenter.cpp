@@ -13,6 +13,7 @@
 #include "media/types/IMediaView.h"
 #include "calls/hub/CallUiBackend.h"
 #include "core/base/Metrics.h"
+#include "core/directory/DirectoryWords.h"
 #include "pricing/types/PricingTypes.h"
 #include "common/runtime/AppRuntime.h"
 #include "common/Utilities.h"
@@ -178,7 +179,7 @@ bool CallPresenter::HasNoContact(const std::string& caller) const {
   if (!ports_.find_contact_by_identity) {
     return false;
   }
-  const auto contact = ports_.find_contact_by_identity(caller, mesh::ContactIdKind::Account);
+  const auto contact = ports_.find_contact_by_identity(caller, core::ContactIdKind::Account);
   return contact && !*contact;
 }
 
@@ -267,7 +268,7 @@ void CallPresenter::OnInviteBlocked(const BlockedCallInvite& blocked,
     return;
   }
   if (ports_.find_contact_by_identity) {
-    const auto contact = ports_.find_contact_by_identity(blocked.sender_identity, mesh::ContactIdKind::Account);
+    const auto contact = ports_.find_contact_by_identity(blocked.sender_identity, core::ContactIdKind::Account);
     if (contact && *contact &&
         ((*contact)->local.trust == TrustLevel::Blocked || (*contact)->trust == TrustLevel::Blocked)) {
       return;

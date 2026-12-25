@@ -32,6 +32,7 @@
 #include <utility>
 #include <vector>
 #include "present/types/Names.h"
+#include "core/directory/DirectoryWords.h"
 
 namespace pp::dude::config {
 class SessionStore;
@@ -221,7 +222,7 @@ public:
   /** The Add contact page is open (a transient page on phones, a page sheet elsewhere). */
   bool AddContactPageOpen() const { return add_open_; }
   /** Adds the person a directory hit names as a contact and shows their page (what a picked search result does). */
-  void AddContactFromHit(const mesh::DirectoryHit& hit);
+  void AddContactFromHit(const core::DirectoryHit& hit);
   /** The page's search field changed to `query` (what the field's change event does). Exposed for tests. */
   void TypeInAddContact(const std::string& query);
   /** The Add contact page's search is waiting or in flight / came back empty. Exposed for tests. */
@@ -354,7 +355,7 @@ private:
   // The phone Add contact sheet.
   void OnAddSearchChanged() override;
   void RunAddSearch();
-  void OnAddSearched(const std::string& query, uint64_t generation, Roe<std::vector<mesh::DirectoryHit>> hits);
+  void OnAddSearched(const std::string& query, uint64_t generation, Roe<std::vector<core::DirectoryHit>> hits);
   void OnAddPick(const std::string& index) override;
   void OnAddAction(const std::string& action) override;
   void OnAddCopyId() override;
@@ -366,7 +367,7 @@ private:
   void OnShareFriend(const MenuAnchor& at) override;
   void OnMyQrDismissed();
   /** A directory hit chosen (or the only hit of a typed query): already a contact, ask first, or add. */
-  void OfferHit(const mesh::DirectoryHit& hit, const std::string& query);
+  void OfferHit(const core::DirectoryHit& hit, const std::string& query);
 
   void SyncFromStore();
   /**
@@ -415,7 +416,7 @@ private:
   void OnStartChat() override;
   void OnSecureMessage() override;
   void OnAddContactMenu(const MenuAnchor& at) override;
-  void OnPeopleSearched(const std::string& query, Roe<std::vector<mesh::DirectoryHit>> hits);
+  void OnPeopleSearched(const std::string& query, Roe<std::vector<core::DirectoryHit>> hits);
   std::optional<Contact> FindContactByAccount(const std::string& account_id) const;
   void ShowAlreadyContact(const Contact& contact);
   void OnCopyId() override;
@@ -502,7 +503,7 @@ private:
   GroupAdminCard group_admin_;
   void ClearGroupAdminCard();
   // The Add contact sheet.
-  std::vector<mesh::DirectoryHit> add_hits_;
+  std::vector<core::DirectoryHit> add_hits_;
   bool add_open_ = false;
   int add_layer_id_ = -1;
   /** When the typed query is searched (SDL ticks; 0: nothing pending). */

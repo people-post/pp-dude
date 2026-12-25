@@ -3,7 +3,7 @@
 #include "amp/L1/Types.h"
 
 #include "core/people/MeshHopPolicy.h"
-#include "core/types/MeshConfig.h"
+#include "core/product/MeshConfig.h"
 #include "mesh/host/MeshBootstrap.h"
 #include "common/runtime/AppRuntime.h"
 

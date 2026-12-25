@@ -7,6 +7,7 @@
 #include "present/contacts/ContactsTickGate.h"
 #include "view/shell/DataModelHost.h"
 #include "account/ContactLocator.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>
@@ -132,10 +133,10 @@ protected:
       }
       return std::optional<Contact>{};
     };
-    ports.search_people = [](const std::string&) -> Roe<std::vector<mesh::DirectoryHit>> {
-      return std::vector<mesh::DirectoryHit>{BeaHit()};
+    ports.search_people = [](const std::string&) -> Roe<std::vector<pp::core::DirectoryHit>> {
+      return std::vector<pp::core::DirectoryHit>{BeaHit()};
     };
-    ports.add_contact_from_directory_hit = [this](const mesh::DirectoryHit&) -> Roe<Contact> { return StoreBea(); };
+    ports.add_contact_from_directory_hit = [this](const pp::core::DirectoryHit&) -> Roe<Contact> { return StoreBea(); };
     // As MessagingContactsPorts does: the contact is stored and reported on this thread; its card is asked of the
     // person's devices and relays and answers seconds later, on another thread.
     ports.add_from_locator = [this](const std::string&, std::function<void(Roe<std::string>)> added,
@@ -175,17 +176,17 @@ protected:
     contact.id = id;
     contact.display_name = name;
     contact.remote.nickname = name;
-    contact.remote.ids = {{mesh::ContactIdKind::Account, "account:" + id, true}};
+    contact.remote.ids = {{pp::core::ContactIdKind::Account, "account:" + id, true}};
     SyncContactMirrors(contact);
     return contact;
   }
-  static mesh::DirectoryHit BeaHit() {
-    mesh::DirectoryHit hit;
+  static pp::core::DirectoryHit BeaHit() {
+    pp::core::DirectoryHit hit;
     hit.hit_id = "account:c-bea";
     hit.account_id = "account:c-bea";
     hit.display_name = "Bea";
     hit.nickname = "Bea";
-    hit.ids = {{mesh::ContactIdKind::Account, "account:c-bea", true}};
+    hit.ids = {{pp::core::ContactIdKind::Account, "account:c-bea", true}};
     return hit;
   }
   Contact StoreBea() {

@@ -1,6 +1,6 @@
 #include "present/NodeUsers.h"
 
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryCodecs.h"
 
 #include <chrono>
 #include <utility>
@@ -14,7 +14,7 @@ bool CardListsANode(const AccountCard& card) {
 
 std::string DirectChatAccount(const Thread& thread) {
   if (thread.kind != ThreadKind::Direct ||
-      thread.peer_identity_kind != ContactIdKindToString(mesh::ContactIdKind::Account)) {
+      thread.peer_identity_kind != ContactIdKindToString(core::ContactIdKind::Account)) {
     return {};
   }
   return thread.peer_identity_value;

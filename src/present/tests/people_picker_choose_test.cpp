@@ -6,6 +6,7 @@
 #include "present/ChatPresenter.h"
 #include "present/MessageForward.h"
 #include "view/ViewSystem.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <gtest/gtest.h>
 
@@ -372,7 +373,7 @@ TEST_F(PeoplePickerChooseTest, TheFreePickStillListsContactsAndMessagesOne) {
   Contact contact;
   contact.id = "c-ann";
   contact.display_name = "Ann";
-  contact.ids.push_back(mesh::ContactId{mesh::ContactIdKind::Account, "acct-ann", true});
+  contact.ids.push_back(core::ContactId{core::ContactIdKind::Account, "acct-ann", true});
   MessagingContactsPorts contacts;
   contacts.snapshot = []() {
     MessagingView view;

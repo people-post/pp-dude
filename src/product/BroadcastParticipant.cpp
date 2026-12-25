@@ -8,6 +8,7 @@
 #include "core/people/ContactIdentity.h"
 #include "core/people/CardKeys.h"
 #include "core/people/PeerDisplayLabel.h"
+#include "core/directory/DirectoryWords.h"
 #include "broadcast/hub/AmpBroadcastTransport.h"
 #include "mesh/connectivity/MeshConnectivity.h"
 #include "messaging/hub/ConversationsHub.h"
@@ -198,10 +199,10 @@ ReplyPeer FindReplyPeer(ContactsStore* contacts, ConversationsHub& hub, const st
   if (!contacts) {
     return peer;
   }
-  if (auto found = contacts->FindByIdentity(tip_peer_id, mesh::ContactIdKind::PeerId); found && *found) {
+  if (auto found = contacts->FindByIdentity(tip_peer_id, core::ContactIdKind::PeerId); found && *found) {
     const Contact& contact = **found;
     peer.contact_id = contact.id;
-    peer.account_id = PrimaryIdOfKind(contact, mesh::ContactIdKind::Account);
+    peer.account_id = PrimaryIdOfKind(contact, core::ContactIdKind::Account);
     peer.title = FormatContactTitle(contact);
     if (peer.title.empty()) {
       peer.title = tip_peer_id;

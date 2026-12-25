@@ -8,6 +8,7 @@
 #include "view/shell/DataModelHost.h"
 #include "view/ContextMenuHost.h"
 #include "view/ViewCatalog.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>
@@ -155,7 +156,7 @@ protected:
     contact.id = id;
     contact.display_name = name;
     contact.remote.nickname = name;
-    contact.remote.ids = {{mesh::ContactIdKind::Account, "account:" + id, true}};
+    contact.remote.ids = {{pp::core::ContactIdKind::Account, "account:" + id, true}};
     SyncContactMirrors(contact);
     return contact;
   }

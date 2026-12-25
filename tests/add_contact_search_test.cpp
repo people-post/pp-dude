@@ -4,6 +4,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "present/contacts/ContactsController.h"
 #include "present/contacts/ContactsTickGate.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <gtest/gtest.h>
 
@@ -37,12 +38,12 @@ protected:
     nav.push_layer = [](const PaneSpec&) { return 1; };
     controller().BindShellNavigation(nav);
     MessagingContactsPorts ports;
-    ports.search_people = [this](const std::string& query) -> Roe<std::vector<mesh::DirectoryHit>> {
+    ports.search_people = [this](const std::string& query) -> Roe<std::vector<pp::core::DirectoryHit>> {
       {
         std::lock_guard<std::mutex> lock(mutex_);
         queries_.push_back(query);
       }
-      return next_ ? next_() : Roe<std::vector<mesh::DirectoryHit>>(std::vector<mesh::DirectoryHit>{});
+      return next_ ? next_() : Roe<std::vector<pp::core::DirectoryHit>>(std::vector<pp::core::DirectoryHit>{});
     };
     controller().BindContactsPorts(ports);
     controller().OpenAddContactPage();
@@ -78,7 +79,7 @@ protected:
   ContactsController controller_;
   std::mutex mutex_;
   std::vector<std::string> queries_;
-  std::function<Roe<std::vector<mesh::DirectoryHit>>()> next_;
+  std::function<Roe<std::vector<pp::core::DirectoryHit>>()> next_;
 };
 
 TEST_F(AddContactSearchTest, ATypedQueryIsSearchedOnceWhileChatsIsTheActiveTab) {
@@ -103,7 +104,9 @@ TEST_F(AddContactSearchTest, AnEmptyOrBlankQuerySendsNothing) {
 }
 
 TEST_F(AddContactSearchTest, AFailedSearchEndsTheSearchingState) {
-  next_ = []() -> Roe<std::vector<mesh::DirectoryHit>> { return Roe<std::vector<mesh::DirectoryHit>>(Error("down")); };
+  next_ = []() -> Roe<std::vector<pp::core::DirectoryHit>> {
+    return Roe<std::vector<pp::core::DirectoryHit>>(Error("down"));
+  };
   controller().TypeInAddContact("ada");
   Frames(600);
   ASSERT_EQ(Queries().size(), 1u);

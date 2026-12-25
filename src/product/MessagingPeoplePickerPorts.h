@@ -5,6 +5,7 @@
 #include "conversation/types/GroupTypes.h"
 #include "conversation/types/ThreadTypes.h"
 #include "core/people/ContactTypes.h"
+#include "core/directory/DirectoryWords.h"
 #include "common/Error.h"
 
 #include <functional>
@@ -30,7 +31,7 @@ struct MessagingPeoplePickerPorts {
   std::function<std::optional<std::string>()> local_account_identity;
   /** Whether this account owns the group, by the engine's own check (the group's recorded owner). */
   std::function<Roe<bool>(const std::string& group_id)> is_local_owner;
-  std::function<Roe<std::optional<Contact>>(const std::string& identity_value, mesh::ContactIdKind kind)>
+  std::function<Roe<std::optional<Contact>>(const std::string& identity_value, core::ContactIdKind kind)>
       find_contact_by_identity;
   std::function<Roe<Thread>(const std::string& title, const std::vector<std::string>& member_contact_ids)> create_group;
   /**

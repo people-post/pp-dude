@@ -5,7 +5,7 @@
 #include "mesh/types/MeshHopTypes.h"
 #include "mesh/connectivity/MeshConnectivity.h"
 #include "core/people/ContactsStore.h"
-#include "core/types/MeshConfig.h"
+#include "core/product/MeshConfig.h"
 
 #include <atomic>
 #include <chrono>

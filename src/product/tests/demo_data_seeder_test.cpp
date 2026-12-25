@@ -6,6 +6,7 @@
 #include "common/Utilities.h"
 #include "messaging/attachments/AttachmentContent.h"
 #include "core/crypto/CryptoConstants.h"
+#include "core/directory/DirectoryWords.h"
 #include "platform/IAssetLocator.h"
 #include "content/testing/InMemoryObjectIndex.h"
 #include "delivery/ChatPayloadCodec.h"
@@ -328,8 +329,8 @@ TEST_F(DemoDataSeederTest, NothingCanBeRoutedOrQueued) {
     EXPECT_EQ(c.remote.ids.front().value.rfind("account:", 0), std::string::npos) << c.id;
     EXPECT_TRUE(c.remote.multiaddrs.empty()) << c.id;
     EXPECT_TRUE(c.remote.endpoints.empty()) << c.id;
-    for (const mesh::ContactId& id : c.remote.ids) {
-      EXPECT_EQ(id.kind, mesh::ContactIdKind::Account) << c.id;
+    for (const core::ContactId& id : c.remote.ids) {
+      EXPECT_EQ(id.kind, core::ContactIdKind::Account) << c.id;
     }
   }
   auto outbox = threads_->ListPendingOutbox();

@@ -5,6 +5,7 @@
 #include "view/UserFeedback.h"
 #include "present/contacts/ContactsController.h"
 #include "i18n/LocalizationService.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <gtest/gtest.h>
 
@@ -32,9 +33,9 @@ TEST(ContactsAddByQueryTest, ADirectoryAnswerAfterTheControllerWasDestroyedIsDro
     auto controller = std::make_unique<ContactsController>();
     ContactsController::InstallInstance(*controller);
     MessagingContactsPorts ports;
-    ports.search_people = [&searched](const std::string&) -> Roe<std::vector<mesh::DirectoryHit>> {
+    ports.search_people = [&searched](const std::string&) -> Roe<std::vector<pp::core::DirectoryHit>> {
       searched = true;
-      return std::vector<mesh::DirectoryHit>{}; // "no such person": a toast when it is heard
+      return std::vector<pp::core::DirectoryHit>{}; // "no such person": a toast when it is heard
     };
     controller->BindContactsPorts(ports);
     controller->AddContactByQuery("ada");
@@ -55,8 +56,8 @@ TEST(ContactsAddByQueryTest, ADirectoryAnswerAfterTheControllerWasDestroyedIsDro
   // A controller that is alive still hears its own answer.
   ContactsController::InstallInstance(next);
   MessagingContactsPorts live_ports;
-  live_ports.search_people = [](const std::string&) -> Roe<std::vector<mesh::DirectoryHit>> {
-    return std::vector<mesh::DirectoryHit>{};
+  live_ports.search_people = [](const std::string&) -> Roe<std::vector<pp::core::DirectoryHit>> {
+    return std::vector<pp::core::DirectoryHit>{};
   };
   next.BindContactsPorts(live_ports);
   next.AddContactByQuery("bob");

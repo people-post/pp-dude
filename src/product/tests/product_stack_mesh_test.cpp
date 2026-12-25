@@ -8,6 +8,7 @@
 #include "product/SessionParticipant.h"
 #include "core/runtime/AppLifecycle.h"
 #include "core/crypto/ProfileSecretsEngine.h"
+#include "core/directory/DirectoryWords.h"
 #include "platform/PlatformOpenFile.h"
 #include "storage/ProfileAccountFiles.h"
 #include "delivery/RelayClients.h"
@@ -147,7 +148,7 @@ private:
 Contact ContactWithDevice(const std::string& peer_id) {
   Contact contact;
   contact.local.display_name = "a contact";
-  contact.remote.ids = {{mesh::ContactIdKind::PeerId, peer_id, true}};
+  contact.remote.ids = {{core::ContactIdKind::PeerId, peer_id, true}};
   SyncContactMirrors(contact);
   return contact;
 }

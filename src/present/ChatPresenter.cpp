@@ -30,6 +30,7 @@
 #include "core/people/ContactIdentity.h"
 #include "delivery/DirectChatTargetFromContact.h"
 #include "core/people/PeerDisplayLabel.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <algorithm>
 #include <chrono>
@@ -804,16 +805,16 @@ Roe<std::string> ChatPresenter::AddPeerToContacts(const std::string& peer_id) {
   if (!facade_ || peer_id.empty()) {
     return Error("chat.error.add_contact_failed");
   }
-  mesh::DirectoryHit hit;
+  core::DirectoryHit hit;
   if (auto shadow = facade_->GetDirectoryShadow(peer_id)) {
     hit = *shadow;
   } else {
     hit.hit_id = peer_id;
     if (peer_id.rfind("account:", 0) == 0) {
       hit.account_id = peer_id;
-      hit.ids = {{mesh::ContactIdKind::Account, peer_id, true}};
+      hit.ids = {{core::ContactIdKind::Account, peer_id, true}};
     } else {
-      hit.ids = {{mesh::ContactIdKind::PeerId, peer_id, false}};
+      hit.ids = {{core::ContactIdKind::PeerId, peer_id, false}};
     }
   }
   auto created = facade_->AddContactFromDirectoryHit(hit);
@@ -885,7 +886,7 @@ ChatGroupSheet ChatPresenter::GroupSheetOf(const std::string& group_id) {
       continue;
     }
     std::string name;
-    if (auto contact = facade_->FindContactByIdentity(identity, mesh::ContactIdKind::Account); contact && *contact) {
+    if (auto contact = facade_->FindContactByIdentity(identity, core::ContactIdKind::Account); contact && *contact) {
       name = (*contact)->display_name.empty() ? (*contact)->server_nickname : (*contact)->display_name;
     }
     sheet.unreachable_members.emplace_back(identity, name.empty() ? identity : name);
@@ -945,7 +946,7 @@ GroupInfoScreen ChatPresenter::GroupInfoOf(const std::string& thread_id) {
         }
       }
       if (!contact) {
-        if (auto found = facade_->FindContactByIdentity(member.member_identity, mesh::ContactIdKind::Account);
+        if (auto found = facade_->FindContactByIdentity(member.member_identity, core::ContactIdKind::Account);
             found && *found) {
           contact = **found;
         }
@@ -1444,7 +1445,7 @@ std::optional<std::string> ChatPresenter::MentionedContact(const std::string& me
       runs[run_index].account_id == roster->local_account) {
     return std::nullopt;
   }
-  auto contact = facade_->FindContactByIdentity(runs[run_index].account_id, mesh::ContactIdKind::Account);
+  auto contact = facade_->FindContactByIdentity(runs[run_index].account_id, core::ContactIdKind::Account);
   if (!contact || !*contact) {
     return std::nullopt;
   }
@@ -1564,7 +1565,7 @@ OwnerLeaveSheet ChatPresenter::OwnerLeaveSheetOf(const std::string& thread_id) {
       }
     }
     if (!contact) {
-      if (auto found = facade_->FindContactByIdentity(identity, mesh::ContactIdKind::Account); found && *found) {
+      if (auto found = facade_->FindContactByIdentity(identity, core::ContactIdKind::Account); found && *found) {
         contact = **found;
       }
     }

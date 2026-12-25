@@ -6,7 +6,7 @@
 #include "core/people/LastGoodRelayStore.h"
 #include "core/people/MeshNodeReputation.h"
 #include "common/Error.h"
-#include "core/types/MeshConfig.h"
+#include "core/product/MeshConfig.h"
 #include "common/Module.h"
 #include "core/types/NetworkChange.h"
 #include "core/types/ServiceEndpoints.h"
@@ -20,7 +20,6 @@
 #include "mesh/l4/media_relay/MediaRelayTypes.h"
 #include "mesh/connectivity/MeshMediaRelay.h"
 #include "mesh/reachability/LanMdnsDiscovery.h"
-#include "mesh/types/DirectoryTypes.h"
 #include "mesh/types/IDirectoryClient.h"
 
 #include <atomic>

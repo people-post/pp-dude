@@ -2,6 +2,7 @@
 
 #include "delivery/ChatPayloadCodec.h"
 #include "core/people/PeerDisplayLabel.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <algorithm>
 #include <cctype>
@@ -44,13 +45,13 @@ std::optional<Contact> ContactOfAccount(const ContactCardPorts& ports, const std
 } // namespace
 
 std::string AccountOfContact(const Contact& contact) {
-  for (const mesh::ContactId& id : contact.remote.ids) {
-    if (id.kind == mesh::ContactIdKind::Account && id.primary && !id.value.empty()) {
+  for (const core::ContactId& id : contact.remote.ids) {
+    if (id.kind == core::ContactIdKind::Account && id.primary && !id.value.empty()) {
       return id.value;
     }
   }
-  for (const mesh::ContactId& id : contact.remote.ids) {
-    if (id.kind == mesh::ContactIdKind::Account && !id.value.empty()) {
+  for (const core::ContactId& id : contact.remote.ids) {
+    if (id.kind == core::ContactIdKind::Account && !id.value.empty()) {
       return id.value;
     }
   }

@@ -23,7 +23,7 @@
 #include "platform/PlatformUserHints.h"
 #include "core/types/Localized.h"
 #include "core/net/BackendGuestLlmClient.h"
-#include "core/people/AccountKeyResolver.h"
+#include "core/net/AccountKeyResolver.h"
 #include "core/net/HttpClient.h"
 #include "core/net/BackendLlmKeyRenewal.h"
 
@@ -198,6 +198,7 @@
 #include "view/Theme.h"
 #include "core/base/StartupTiming.h"
 #include "core/base/Metrics.h"
+#include "core/directory/DirectoryWords.h"
 #include "mesh/reachability/Reachability.h"
 #include "amp/link/IoLaneMutex.h"
 #include "platform/SdlEventWatchScope.h"
@@ -666,7 +667,7 @@ NodesAppPorts NodesAppPortsFor(const ShellNavigationPorts& navigation, const She
   app.page_open = navigation.has_transient;
   app.close_page = navigation.close_transient;
   app.message = [&facade, &contacts](const std::string& account_id) {
-    auto found = facade.FindContactByIdentity(account_id, mesh::ContactIdKind::Account);
+    auto found = facade.FindContactByIdentity(account_id, pp::core::ContactIdKind::Account);
     if (!found || !found->has_value()) {
       UserFeedback::Fail(ViewText("nodes.message.not_a_contact"));
       return;
@@ -1956,7 +1957,7 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
       display_name = support_discovery_->display_name;
     }
 
-    auto found = facade.FindContactByIdentity(account_id, mesh::ContactIdKind::Account);
+    auto found = facade.FindContactByIdentity(account_id, pp::core::ContactIdKind::Account);
     if (!found) {
       return WithSupportWords(found.error());
     }

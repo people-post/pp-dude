@@ -165,6 +165,7 @@
 #include "core/error/AppError.h"
 #include "core/net/BackendGuestLlmClient.h"
 #include "core/product/DeploymentProfile.h"
+#include "core/directory/DirectoryWords.h"
 #include "view/ContextMenuHost.h"
 #include "present/contacts/ContactsController.h"
 #include "present/contacts/PeoplePickerNotifyPorts.h"
@@ -1247,7 +1248,7 @@ void ChatController::OnCloseThread(const std::string& thread_id) {
                      std::vector<ContextMenuAction> actions;
                      for (const std::string& successor : successors) {
                        std::string label = successor;
-                       if (auto contact = facade_->FindContactByIdentity(successor, mesh::ContactIdKind::Account);
+                       if (auto contact = facade_->FindContactByIdentity(successor, core::ContactIdKind::Account);
                            contact && *contact) {
                          label =
                              (*contact)->display_name.empty() ? (*contact)->server_nickname : (*contact)->display_name;
@@ -2256,7 +2257,7 @@ void ChatController::OpenGroupSender(const std::string& message_id) {
   }
   auto contact = facade_->GetContact(sender);
   if (!contact || !*contact) {
-    contact = facade_->FindContactByIdentity(sender, mesh::ContactIdKind::Account);
+    contact = facade_->FindContactByIdentity(sender, core::ContactIdKind::Account);
   }
   // Pushed over the chat on phones (its back, or a swipe, returns to the chat); the desktop's pane.
   if (contact && *contact) {
