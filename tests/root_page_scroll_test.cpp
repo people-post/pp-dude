@@ -229,8 +229,7 @@ TEST_F(RootPageScrollTest, APageThatFitsFollowsTheFingerAndSpringsBackLikeALongO
     EXPECT_LT(pulled[1], -20.f) << "the page moves down with the finger";
     EXPECT_GT(pulled[1], -120.f) << "by less than the finger: it resists";
     EXPECT_FLOAT_EQ(pulled[1], pulled[0]) << "as far as a long page";
-    EXPECT_GT(settled[1], -12.f) << "and springs back to the top";
-    EXPECT_LE(settled[1], 0.f);
+    EXPECT_FLOAT_EQ(settled[1], 0.f) << "and springs back all the way to the top";
     EXPECT_FLOAT_EQ(settled[1], settled[0]) << "where a long page comes to rest";
   }
 }
@@ -271,8 +270,7 @@ TEST_F(RootPageScrollTest, OnHomeASidewaysDragStillOpensTheDrawerAndAPullDoesNot
       EXPECT_EQ(opened, 0) << "a pull is the page's";
       EXPECT_LT(top, -20.f) << "which follows it";
     }
-    EXPECT_GT(landing->Scroll().GetScrollTop(), -12.f) << "back at the top, as every root page comes to rest";
-    EXPECT_LE(landing->Scroll().GetScrollTop(), 0.f);
+    EXPECT_FLOAT_EQ(landing->Scroll().GetScrollTop(), 0.f) << "back at the top, as every root page comes to rest";
     Unload();
   }
 }
