@@ -850,8 +850,11 @@ def scenario_bystander_is_no_relay(lab):
                for text in logs.values()):
         raise ProbeError("no call went through a circuit: the scenario checks nothing here")
     for name, text in logs.items():
-        if "relay=" + log_id(carol_peer) in text:
-            raise ProbeError("%s: tried carol's phone as a circuit relay" % name)
+        # "EnsureViaCircuit skip relay=…" is a relay passed over without asking: not a try.
+        asked = [line for line in text.splitlines()
+                 if "relay=" + log_id(carol_peer) in line and "EnsureViaCircuit skip relay=" not in line]
+        if asked:
+            raise ProbeError("%s: tried carol's phone as a circuit relay: %s" % (name, asked[0]))
         if "circuit-relay service not ready" in text:
             raise ProbeError("%s: a peer that is no relay was asked for a circuit" % name)
     return timing
