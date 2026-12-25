@@ -393,6 +393,24 @@ TEST(StructuredTextParserTest, StorableTextKeepsSmallAnswersAndReducesHugeOnesTo
   EXPECT_EQ(cut.size() % 3, 0u);
 }
 
+TEST(StructuredTextParserTest, ASharedAnswerIsItsProseCutToWhatASentMessageMayHave) {
+  const std::string blocks = R"({"blocks":[{"type":"paragraph","text":"Here it is."}]})";
+  EXPECT_EQ(pp::dude::ai::StructuredTextParser::SharedText(blocks), "Here it is.");
+
+  // Longer than a message may be when sent, though the thread store would keep it: cut on a character boundary to at
+  // most kMaxSentTextBytes, the size comms' ValidateOutboundText takes.
+  std::string cjk;
+  while (cjk.size() <= pp::delivery::kMaxSentTextBytes + 3) {
+    cjk += "好";
+  }
+  ASSERT_LT(cjk.size(), pp::delivery::kMaxComposeTextBytes);
+  const std::string shared = pp::dude::ai::StructuredTextParser::SharedText(cjk);
+  EXPECT_LE(shared.size(), pp::delivery::kMaxSentTextBytes);
+  EXPECT_GT(shared.size(), pp::delivery::kMaxSentTextBytes - 3);
+  EXPECT_EQ(shared.size() % 3, 0u);
+  EXPECT_GT(cjk.size(), pp::delivery::kMaxSentTextBytes);
+}
+
 TEST(StructuredTextParserTest, ListBlockDrawsItsOwnMarkers) {
   // The engine draws no list markers; the block uses the same marker markup as Markdown lists.
   auto bullets =

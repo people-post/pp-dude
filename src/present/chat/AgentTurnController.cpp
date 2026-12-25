@@ -364,13 +364,17 @@ void AgentTurnController::SendSharedAssistantRelay(const std::string& thread_id,
   opts.ai_invoke_mode = mode == AtAiMode::SharedFull ? "shared_full" : "shared_reply";
   opts.update_preview = true;
   if ((*thread)->kind == ThreadKind::Group) {
-    (void)host_.Facade()->SendGroupMessage(thread_id, plain_text, opts);
+    if (auto sent = host_.Facade()->SendGroupMessage(thread_id, plain_text, opts); !sent) {
+      log().warning << "Shared answer not sent to thread " << thread_id << ": " << sent.error().message;
+    }
     return;
   }
   if (!(*thread)->participant_contact_ids.empty()) {
     opts.seq_owner_contact_id = (*thread)->participant_contact_ids.front();
   }
-  (void)host_.Facade()->SendUserMessage(thread_id, plain_text, opts);
+  if (auto sent = host_.Facade()->SendUserMessage(thread_id, plain_text, opts); !sent) {
+    log().warning << "Shared answer not sent to thread " << thread_id << ": " << sent.error().message;
+  }
 }
 
 void AgentTurnController::OnAttachAiImage() {
@@ -1468,7 +1472,7 @@ void AgentTurnController::FinishAssistantReply(const std::string& entry_id, cons
 
     if (shared) {
       // The peer gets prose, never the blocks document (fenced answers used to go out as raw JSON).
-      SendSharedAssistantRelay(active_thread, shared_ai_mode, StructuredTextParser::PlainText(raw_output));
+      SendSharedAssistantRelay(active_thread, shared_ai_mode, StructuredTextParser::SharedText(raw_output));
     }
   }
 

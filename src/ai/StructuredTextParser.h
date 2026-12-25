@@ -71,6 +71,12 @@ public:
   static std::string StorableText(const std::string& llm_output);
   /** Same, with an explicit byte budget (e.g. to leave room for text appended afterwards). */
   static std::string StorableText(const std::string& llm_output, size_t max_bytes);
+  /**
+   * The text an answer shared with a chat sends: its readable text (PlainText), cut on a character boundary to what a
+   * message may have when sent (kMaxSentTextBytes). A longer one would be refused by the send, and the answer neither
+   * sent nor kept.
+   */
+  static std::string SharedText(const std::string& llm_output);
   /** nullopt when `llm_output` is not a blocks document; otherwise its prose (empty when nothing is readable). */
   static std::optional<std::string> PlainTextIfBlocks(const std::string& llm_output);
 

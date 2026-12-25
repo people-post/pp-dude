@@ -1156,6 +1156,10 @@ std::string StructuredTextParser::StorableText(const std::string& llm_output, co
   return text;
 }
 
+std::string StructuredTextParser::SharedText(const std::string& llm_output) {
+  return StorableText(PlainText(llm_output), kMaxSentTextBytes);
+}
+
 std::optional<std::string> StructuredTextParser::PlainTextIfBlocks(const std::string& llm_output) {
   const auto payload = ExtractJsonPayload(llm_output);
   if (!payload) {
