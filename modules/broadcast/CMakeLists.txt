@@ -24,6 +24,7 @@ if(NOT PP_HEADLESS)
       PeerAnnouncePublisher.cpp
       PeerAnnounceRpcCodec.cpp
     PUBLIC_LIBS
+      pp_mesh_types
       pp_core_people_types
       pp_delivery_types
       pp_live_types
