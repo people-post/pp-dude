@@ -3,7 +3,8 @@
 #include "core/people/ContactReachability.h"
 #include "core/people/ContactTypes.h"
 #include "core/people/PeerDisplayLabel.h"
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryCodecs.h"
+#include "core/directory/DirectoryWords.h"
 #include "delivery/DirectChatTargetFromContact.h"
 #include "present/types/Names.h"
 #include "view/PeoplePickerLogic.h"
@@ -38,7 +39,7 @@ std::optional<Contact> ContactForMember(const MessagingPeoplePickerPorts& picker
     }
   }
   if (picker.find_contact_by_identity) {
-    if (auto found = picker.find_contact_by_identity(member.member_identity, mesh::ContactIdKind::Account);
+    if (auto found = picker.find_contact_by_identity(member.member_identity, core::ContactIdKind::Account);
         found && *found) {
       return **found;
     }
@@ -57,20 +58,20 @@ bool ContactIsSelectable(const Contact& contact, const MessagingContactsPorts& p
   if (ports.snapshot && ports.snapshot().messaging_ready && ports.is_contact_reachable) {
     return ports.is_contact_reachable(contact);
   }
-  if (target.peer_identity_kind == ContactIdKindToString(mesh::ContactIdKind::PeerId) && contact.multiaddrs.empty()) {
+  if (target.peer_identity_kind == ContactIdKindToString(core::ContactIdKind::PeerId) && contact.multiaddrs.empty()) {
     return false;
   }
   return true;
 }
 
 std::string ContactSubtitle(const Contact& contact) {
-  for (const mesh::ContactId& id : contact.ids) {
-    if (id.kind == mesh::ContactIdKind::Account && id.primary) {
+  for (const core::ContactId& id : contact.ids) {
+    if (id.kind == core::ContactIdKind::Account && id.primary) {
       return ShortPersonId(id.value);
     }
   }
-  for (const mesh::ContactId& id : contact.ids) {
-    if (id.kind == mesh::ContactIdKind::PeerId) {
+  for (const core::ContactId& id : contact.ids) {
+    if (id.kind == core::ContactIdKind::PeerId) {
       return ShortPersonId(id.value);
     }
   }
@@ -98,7 +99,7 @@ bool MatchesQuery(const Contact& contact, const std::string& query_lower) {
       ContainsIgnoreCase(contact.server_nickname, query_lower)) {
     return true;
   }
-  for (const mesh::ContactId& id : contact.ids) {
+  for (const core::ContactId& id : contact.ids) {
     if (ContainsIgnoreCase(id.value, query_lower)) {
       return true;
     }
@@ -278,7 +279,7 @@ PickRows CallMakeGroupRows(const PickSources& sources, const std::string& call_i
     row.title = title.c_str();
     std::optional<Contact> contact;
     if (sources.picker.find_contact_by_identity) {
-      if (auto found = sources.picker.find_contact_by_identity(identity, mesh::ContactIdKind::Account); found) {
+      if (auto found = sources.picker.find_contact_by_identity(identity, core::ContactIdKind::Account); found) {
         contact = *found;
       }
     }
@@ -291,7 +292,7 @@ PickRows CallMakeGroupRows(const PickSources& sources, const std::string& call_i
 
 std::string CallMemberName(const MessagingPeoplePickerPorts& picker, const std::string& identity) {
   if (picker.find_contact_by_identity) {
-    if (auto contact = picker.find_contact_by_identity(identity, mesh::ContactIdKind::Account); contact && *contact) {
+    if (auto contact = picker.find_contact_by_identity(identity, core::ContactIdKind::Account); contact && *contact) {
       if (std::string title = FormatContactTitle(**contact); !title.empty()) {
         return title;
       }

@@ -5,6 +5,7 @@
 // on the drawn elements.
 #include "i18n/LocalizationService.h"
 #include "present/contacts/PeoplePickerController.h"
+#include "core/directory/DirectoryWords.h"
 #include "view/shell/DataModelHost.h"
 #include "view/ShellLayout.h"
 #include "view/shell/ShellLayoutRml.h"
@@ -87,7 +88,7 @@ Contact Person(const std::string& id, const std::string& name) {
   Contact contact;
   contact.id = id;
   contact.display_name = name;
-  contact.ids.push_back(mesh::ContactId{mesh::ContactIdKind::Account, "acct-" + id, true});
+  contact.ids.push_back(pp::core::ContactId{pp::core::ContactIdKind::Account, "acct-" + id, true});
   return contact;
 }
 

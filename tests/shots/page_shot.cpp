@@ -22,6 +22,7 @@
 #include "present/document/Document.h"
 #include "present/document/DocumentPages.h"
 #include "config/SessionStore.h"
+#include "core/directory/DirectoryWords.h"
 #include "present/chat/ChatAiMode.h"
 #include "present/chat/GroupInfoPage.h"
 #include "present/contacts/PeoplePickerController.h"
@@ -419,7 +420,7 @@ std::string StartScene(ui::Context* context, const Options& options, Scene& scen
       Contact contact;
       contact.id = std::string("c-") + name;
       contact.display_name = name;
-      contact.ids.push_back(pbr::mesh::ContactId{pbr::mesh::ContactIdKind::Account, std::string("acct-") + name, true});
+      contact.ids.push_back(pp::core::ContactId{pp::core::ContactIdKind::Account, std::string("acct-") + name, true});
       people.push_back(contact);
     }
     MessagingContactsPorts contacts;

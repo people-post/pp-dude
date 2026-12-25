@@ -2,6 +2,8 @@
 // people of a call a group is made from. Each leaves us out, honours the search and keeps the ticks.
 #include "present/contacts/PeoplePickRows.h"
 
+#include "core/directory/DirectoryWords.h"
+
 #include <gtest/gtest.h>
 
 #include <optional>
@@ -16,7 +18,7 @@ Contact Person(const std::string& id, const std::string& name, const TrustLevel 
   contact.id = id;
   contact.display_name = name;
   contact.trust = trust;
-  contact.ids.push_back(mesh::ContactId{mesh::ContactIdKind::Account, "acct-" + id, true});
+  contact.ids.push_back(core::ContactId{core::ContactIdKind::Account, "acct-" + id, true});
   return contact;
 }
 
@@ -73,7 +75,7 @@ protected:
           std::vector<GroupRosterMember>{Member("acct-me", ""), Member("acct-cy", "cy"), Member("acct-ann", "ann"),
                                          Member("acct-dee", "dee"), Member("acct-stranger", "")});
     };
-    picker.find_contact_by_identity = [this](const std::string& identity, mesh::ContactIdKind) {
+    picker.find_contact_by_identity = [this](const std::string& identity, core::ContactIdKind) {
       for (const Contact& contact : people) {
         if ("acct-" + contact.id == identity) {
           return Roe<std::optional<Contact>>(std::optional<Contact>(contact));

@@ -6,7 +6,8 @@
 #include "view/Clipboard.h"
 #include "view/UserFeedback.h"
 #include "core/people/PeerDisplayLabel.h"
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryCodecs.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <optional>
 #include <utility>
@@ -79,7 +80,7 @@ bool ChatPeerSheet::OpenPeerPage() {
   }
   const std::optional<std::string> contact_id = DirectPeerContactId(*facade, *thread);
   const bool peer_is_account = !thread->peer_identity_value.empty() &&
-                               thread->peer_identity_kind == ContactIdKindToString(mesh::ContactIdKind::Account);
+                               thread->peer_identity_kind == ContactIdKindToString(core::ContactIdKind::Account);
   switch (ChooseChatPeerTarget(thread->kind, contact_id.has_value(), peer_is_account)) {
     case ChatPeerTarget::ContactPage:
       // Pushed over the chat, as a tap on a group member: in a wide window too (a pick's page would take the chat's

@@ -581,7 +581,7 @@ TEST_F(PeoplePickerPagesTest, ANewGroupIsAPickThenItsNamePushedOverWhereTheUserI
     Contact contact;
     contact.id = std::string("c-") + name;
     contact.display_name = name;
-    contact.ids.push_back(mesh::ContactId{mesh::ContactIdKind::Account, std::string("acct-") + name, true});
+    contact.ids.push_back(core::ContactId{core::ContactIdKind::Account, std::string("acct-") + name, true});
     people.push_back(contact);
   }
   MessagingContactsPorts contacts;
