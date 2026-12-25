@@ -20,11 +20,11 @@ namespace pp::dude::present {
 enum class ChatPeerTarget { Menu, ContactPage, MemberPage };
 
 /**
- * Phones (`compact`), a 1:1 chat: a contact opens their page, a person who is not a contact (and whose chat id is an
- * account id, which is what the member page looks up) opens the member page. A group chat, an AI chat, the desktop
- * and any other kind of id keep the menu.
+ * A 1:1 chat, in every layout (narrow and wide alike, Hongwei 2026-12-24): a contact opens their page, a person who is
+ * not a contact (and whose chat id is an account id, which is what the member page looks up) opens the member page;
+ * either is pushed over the chat. A group chat, an AI chat and any other kind of id keep the menu.
  */
-ChatPeerTarget ChooseChatPeerTarget(bool compact, ThreadKind kind, bool is_contact, bool peer_is_account);
+ChatPeerTarget ChooseChatPeerTarget(ThreadKind kind, bool is_contact, bool peer_is_account);
 
 /** The contact a 1:1 thread is with (as DirectActions found it for the menu), if the person is one. */
 std::optional<std::string> DirectPeerContactId(ConversationsFacade& facade, const Thread& thread);
@@ -43,8 +43,8 @@ public:
 
   /** The menu, under `position` (the header button). */
   void Open(ui::Vector2i position);
-  /** Phones, a 1:1 chat: opens the person's page instead of the menu. False when the menu should open instead. */
-  bool OpenPeerPage(bool compact);
+  /** A 1:1 chat: pushes the person's page over the chat instead of the menu. False when the menu should open. */
+  bool OpenPeerPage();
   /** The open stranger chat's bar: Add saves the person (the pill says so, no page opens); Block asks, then blocks. */
   void AddOpenStranger();
   void BlockOpenStranger();

@@ -984,6 +984,11 @@ bool AddGroupSenderName(std::string& content, const std::string& message_id, con
   return true;
 }
 
+void AddOnlyYouMark(std::string& content) {
+  content = "<div class=\"chat-message-meta\"><span class=\"chat-shared-badge chat-only-you-badge muted\">" +
+            EscapeRml(ViewText("chat.only_you_badge")) + "</span></div>" + content;
+}
+
 // #210: our message's send mark, just left of its bubble or card (inline before it, so the row's right alignment keeps
 // it beside the bubble's bottom). A clock while the send is under way (not tappable); the red mark when it did not go
 // out, a 44dp button whose tap says why (show_send_failure). Nothing for None.

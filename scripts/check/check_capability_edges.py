@@ -67,8 +67,9 @@ GROUPS: dict[str, list[str]] = {
     # The product's own base (rule 1, CR015): config and its file format, data paths, platform hooks, user-facing
     # text. The apps read it and pass capabilities values and ports.
     "product": ["config", "platform", "i18n", "core/product"],
-    # Identity (CR008): keys, cards, contacts, devices, the locker format.
-    "people": ["lib/people", "domain/peers", "common/directory", "core/people"],
+    # Identity (CR008): keys, cards, contacts, devices, the locker format; the people directory's words and codecs
+    # (pp-cpp-core's core/directory, pp-specs DG008).
+    "people": ["lib/people", "domain/peers", "common/directory", "core/people", "core/directory"],
     # The Brief backend client (CR008): registration, directory, blobs, push. Deployment-specific.
     "net": ["lib/net", "domain/registration", "core/net"],
     # Payment promises every paid service uses (pp-cpp-core's core/payment, over people).

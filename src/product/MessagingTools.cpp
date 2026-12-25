@@ -3,7 +3,7 @@
 #include "messaging/ModelFacingJson.h"
 
 #include "delivery/types/MessagingJson.h"
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryCodecs.h"
 #include "core/people/ContactJson.h"
 #include "common/ValueJson.h"
 #include "product/types/Names.h"
@@ -108,7 +108,7 @@ std::vector<ToolDescriptor> MessagingToolProvider::ListTools() {
           }
           std::vector<Value> out;
           out.reserve(hits->size());
-          for (const mesh::DirectoryHit& hit : *hits) {
+          for (const core::DirectoryHit& hit : *hits) {
             out.push_back(ObjectValue(DirectoryHitToJson(hit)));
           }
           return DumpJson(ArrayValue(std::move(out)));

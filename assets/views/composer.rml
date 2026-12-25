@@ -5,6 +5,28 @@
      an "Enter to send" hint sits over the empty field, and the microphone records on a click and sends on the next.
      .only-narrow / .only-wide show one copy of each such part. The Home card (home-composer-mount) is the narrow
      structure in either width, laid out by its own rules. -->
+<!-- The chat's AI mode (ChatAiMode, Hongwei 2026-12-24): what is sent asks the AI. Its bar says so, picks who sees
+     what (Only me / Share answer / Share all: the chat's @ai, @ai+ and @ai++) and says it in a line; × goes back to
+     the chat. The AI gets only the question. -->
+<div class="prompt-ai-mode" data-model="chat" data-if="ai_mode && !forward_selecting" keep-focus="">
+  <div class="prompt-ai-mode-row">
+    <svg class="prompt-ai-mode-icon" src="../icons/v2/sparkle-fill.svg" width="16" height="16"></svg>
+    <span class="prompt-ai-mode-title">{{i18n:ask_ai.title}}</span>
+    <button class="prompt-ai-mode-close" type="button" data-event-click="exit_ai_mode()"
+            title="{{i18n:chat.ai_mode.exit}}">
+      <svg src="../icons/close.svg" width="10" height="10" crop-to-content="true"></svg>
+    </button>
+  </div>
+  <div class="prompt-ai-mode-levels">
+    <button class="prompt-ai-mode-level" type="button" data-class-prompt-ai-mode-level--on="ai_mode_level == 'me'"
+            data-event-click="set_ai_mode_level('me')">{{i18n:chat.ai_mode.level.me}}</button>
+    <button class="prompt-ai-mode-level" type="button" data-class-prompt-ai-mode-level--on="ai_mode_level == 'answer'"
+            data-event-click="set_ai_mode_level('answer')">{{i18n:chat.ai_mode.level.answer}}</button>
+    <button class="prompt-ai-mode-level" type="button" data-class-prompt-ai-mode-level--on="ai_mode_level == 'all'"
+            data-event-click="set_ai_mode_level('all')">{{i18n:chat.ai_mode.level.all}}</button>
+  </div>
+  <p class="prompt-ai-mode-note">{{ai_mode_note}}</p>
+</div>
 <!-- The bar above the box: the message being replied to, or "Edit message" while one of ours is edited (a pencil before
      it; DEV/PLAN-message-edit.md). × ends either. -->
 <div class="prompt-quote" data-model="chat" data-if="(quote_reply || editing_message) && !forward_selecting"
@@ -22,13 +44,14 @@
           data-event-click="forward_next()">{{i18n:chat.forward.send}}</button>
 </div>
 <div class="prompt-composer" keep-focus="" data-model="chat" data-if="!forward_selecting"
-     data-class-prompt-composer--e2e="thread_is_private"
+     data-class-prompt-composer--e2e="thread_is_private" data-class-prompt-composer--ai="ai_mode"
      data-class-prompt-composer--disabled="composer_input_disabled &amp;&amp; !voice_recording">
   <!-- Status row above the input, only when something needs saying: an attachment uploading (the card below) /
-       preparing / failed (Retry, Cancel), the AI picture, the AI answer's stop key. A picture being sent shows as a
-       bubble in the transcript instead (attachment_in_transcript): then no card and no chip here. -->
+       preparing / failed (Retry, Cancel), the AI picture. A picture being sent shows as a bubble in the transcript
+       instead (attachment_in_transcript): then no card and no chip here. The AI answer's stop key is at the row's end,
+       in Send's place. -->
   <div class="prompt-composer-status"
-       data-if="!voice_recording && ((attachment_here && !attachment_in_transcript && !picking_busy) || image_chip || loading)">
+       data-if="!voice_recording && ((attachment_here && !attachment_in_transcript && !picking_busy) || image_chip)">
     <div class="prompt-attachment-chip"
          data-if="attachment_here && !attachment_in_transcript && !attachment_uploading && !picking_busy">
       <span class="prompt-attachment-chip-name">{{attachment_draft_name}}</span>
@@ -78,22 +101,20 @@
       <span class="prompt-attachment-chip-name">{{image_draft_name}}</span>
       <span class="prompt-attachment-chip-status" data-if="image_preparing">{{i18n:chat.image.preparing}}</span>
     </div>
-    <button class="prompt-stop-btn" type="button" data-if="loading" data-event-click="stop_turn()"
-            title="{{i18n:chat.stop}}">
-      <svg src="../icons/stop.svg" width="14" height="14" crop-to-content="true"></svg>
-    </button>
   </div>
   <div class="prompt-composer-row">
     <!-- Wide: the attach plus leads the row. -->
+    <!-- None in the AI mode (the AI gets only the question): attaching, capturing and talking go to the chat's
+         people. -->
     <button class="prompt-attach-btn only-wide" type="button"
-            data-if="show_attach_button && !voice_recording && !voice_finishing"
+            data-if="show_attach_button && !ai_mode && !voice_recording && !voice_finishing"
             data-event-click="attach_file()" data-attrif-disabled="attach_disabled" data-class-prompt-entry-off="attach_disabled"
             title="{{i18n:chat.attach_file}}">
       <svg src="../icons/v2/plus-bold.svg" width="20" height="20"></svg>
     </button>
     <!-- Narrow (TODO #202): the bold plus, a round 44dp button left of the pill. It opens its floating card (Camera /
          Photos / File: the chat's, or the AI's) and keeps its press as the round buttons do (press-hold). -->
-    <button class="prompt-plus-btn press-hold only-narrow" type="button" data-if="show_attach_button && !voice_mode"
+    <button class="prompt-plus-btn press-hold only-narrow" type="button" data-if="show_attach_button && !ai_mode && !voice_mode"
             data-event-click="attach_file()" data-attrif-disabled="attach_disabled" data-class-prompt-entry-off="attach_disabled"
             title="{{i18n:chat.attach_file}}">
       <svg class="prompt-plus-icon" src="../icons/v2/plus-bold.svg" width="24" height="24"></svg>
@@ -109,8 +130,10 @@
       <!-- The engine draws no placeholder, so a label sits over the empty input. Narrow: the thread's (draft_placeholder)
            or the chat's. Wide: the "Enter to send" hint. -->
       <p class="prompt-composer-label prompt-composer-label--thread only-narrow" data-if="draft == '' && thread_is_ai">{{draft_placeholder}}</p>
-      <p class="prompt-composer-label only-narrow" data-if="draft == '' && !thread_is_ai">{{i18n:chat.composer.placeholder}}</p>
-      <p class="prompt-composer-label prompt-composer-label--wide only-wide" data-if="draft == ''">{{i18n:chat.composer.hint_wide}}</p>
+      <p class="prompt-composer-label only-narrow" data-if="draft == '' && !thread_is_ai && !ai_mode">{{i18n:chat.composer.placeholder}}</p>
+      <p class="prompt-composer-label prompt-composer-label--ai only-narrow" data-if="draft == '' && ai_mode">{{i18n:chat.ai_mode.placeholder}}</p>
+      <p class="prompt-composer-label prompt-composer-label--wide only-wide" data-if="draft == '' && !ai_mode">{{i18n:chat.composer.hint_wide}}</p>
+      <p class="prompt-composer-label prompt-composer-label--wide prompt-composer-label--ai only-wide" data-if="draft == '' && ai_mode">{{i18n:chat.ai_mode.hint_wide}}</p>
       <!-- Only the Home card (inside #home-composer-mount) shows this one (Kenneth 2026-11-07: 我能为你做点什么？). -->
       <p class="prompt-composer-label prompt-composer-label--home" data-if="draft == ''">{{i18n:home.composer.placeholder}}</p>
       <!-- The Home card only (hidden elsewhere by CSS): a bold plus inside the box that opens a floating menu with
@@ -120,7 +143,7 @@
               title="{{i18n:chat.attach_file}}">
         <svg class="prompt-icon-home" src="../icons/v2/plus-bold.svg" width="26" height="26"></svg>
       </button>
-      <button class="prompt-capture-btn only-wide" type="button" data-if="show_capture && !voice_recording"
+      <button class="prompt-capture-btn only-wide" type="button" data-if="show_capture && !ai_mode && !voice_recording"
               data-event-click="attach_capture()" data-attrif-disabled="attach_disabled" data-class-prompt-entry-off="attach_disabled"
               title="{{i18n:chat.attach.capture}}">
         <svg src="../icons/v2/camera.svg" width="20" height="20"></svg>
@@ -178,6 +201,12 @@
             data-event-click="voice_cancel()" title="{{i18n:common.cancel}}">
       <svg src="../icons/close.svg" width="12" height="12" crop-to-content="true"></svg>
     </button>
+    <!-- While an AI answer runs, its stop key ends the row in Send's place, in every chat (Hongwei 2026-12-24): it
+         is drawn as Send is in each layout (the class), and Send and the microphones wait until it is done. -->
+    <button class="prompt-send-btn prompt-stop-btn" type="button" data-if="loading && !voice_recording"
+            data-class-prompt-pop-in="loading" data-event-click="stop_turn()" title="{{i18n:chat.stop}}">
+      <span class="prompt-send-disc"><svg src="../icons/stop.svg" width="14" height="14" crop-to-content="true"></svg></span>
+    </button>
     <!-- Send appears only when there is something to send; it and the microphone grow in as they take turns
          (prompt-pop-in, components.rcss). -->
     <button class="prompt-send-btn" type="button" data-if="!voice_mode && !voice_recording && draft != '' && !loading"
@@ -188,13 +217,13 @@
     <!-- An AI conversation and the Home card (no human chat) have no microphone yet (no speech-to-text): the round slot is always Send, drawn disabled
          while the field is empty (TODO #205). Human chats keep the microphone <-> Send switch. -->
     <button class="prompt-send-btn prompt-send-btn--idle" type="button" disabled="disabled"
-            data-if="!thread_is_private &amp;&amp; !thread_is_public &amp;&amp; !thread_is_group &amp;&amp; !voice_mode &amp;&amp; draft == '' &amp;&amp; !loading">
+            data-if="(ai_mode || (!thread_is_private &amp;&amp; !thread_is_public &amp;&amp; !thread_is_group)) &amp;&amp; !voice_mode &amp;&amp; draft == '' &amp;&amp; !loading">
       <span class="prompt-send-disc"><svg src="../icons/send.svg" width="14" height="14" crop-to-content="true"></svg></span>
     </button>
     <!-- Narrow (WhatsApp, Kenneth 2026-11-04): the microphone ends the row and gives its place to Send once there is
          text; it switches to voice mode. -->
     <button class="prompt-voice-toggle-btn prompt-voice-toggle-btn--end prompt-mic-btn only-narrow" type="button"
-            data-if="(show_voice || voice_entry_off) && !voice_mode && !voice_recording && draft == ''"
+            data-if="(show_voice || voice_entry_off) && !ai_mode && !voice_mode && !voice_recording && draft == '' && !loading"
             data-class-prompt-pop-in="draft == ''"
             data-event-click="voice_mode_toggle()" data-attrif-disabled="voice_toggle_disabled" data-class-prompt-entry-off="voice_toggle_disabled"
             title="{{i18n:chat.voice.mode_voice}}">
@@ -202,7 +231,7 @@
     </button>
     <!-- Wide: one click records, the next click sends. Lit (accent) while it records. -->
     <button class="prompt-voice-toggle-btn prompt-voice-toggle-btn--end prompt-mic-btn only-wide" type="button"
-            data-if="(show_voice || voice_entry_off) && (draft == '' || voice_recording)"
+            data-if="(show_voice || voice_entry_off) && !ai_mode && (draft == '' || voice_recording) && (!loading || voice_recording)"
             data-class-prompt-pop-in="draft == ''"
             data-class-prompt-voice-live="voice_recording" data-attrif-disabled="voice_finishing"
             data-event-click="voice_toggle()" data-class-prompt-entry-off="(attach_disabled || voice_blocked) &amp;&amp; !voice_recording"
@@ -211,7 +240,7 @@
     </button>
     <!-- Voice mode's way back to the keyboard, in every column (a window widened in voice mode keeps it). -->
     <button class="prompt-voice-toggle-btn prompt-voice-toggle-btn--end" type="button"
-            data-if="show_voice && voice_mode && !voice_recording"
+            data-if="show_voice && voice_mode && !voice_recording && !loading"
             data-event-click="voice_mode_toggle()" title="{{i18n:chat.voice.mode_keyboard}}">
       <svg src="../icons/keyboard.svg" width="18" height="18" crop-to-content="true"></svg>
     </button>

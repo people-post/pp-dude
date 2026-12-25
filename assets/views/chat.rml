@@ -66,7 +66,7 @@
     <button class="chat-suggestion" data-event-click="load_older_history()">{{i18n:chat.banner.load_older}}</button>
   </div>
   <div class="chat-messages-wrap">
-  <div id="chat-messages" class="messages" data-mount-id="messages"
+  <div id="chat-messages" class="messages page-scroll" data-mount-id="messages"
        data-event-scroll="messages_scroll()">
     <!-- No example-chips card inside an AI thread anymore (Kenneth 2026-11-05): the PP 助手 page already shows the
          quick actions at the bottom, so the in-chat card was redundant. Only the empty-body line remains. -->

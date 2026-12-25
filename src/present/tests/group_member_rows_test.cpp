@@ -1,4 +1,5 @@
 #include "core/people/types/ShortPersonId.h"
+#include "core/directory/DirectoryWords.h"
 #include "present/ChatPresenter.h"
 
 #include <gtest/gtest.h>
@@ -119,7 +120,7 @@ TEST(GroupInvitedRowTest, InviteeAlreadyOnTheRosterGetsNoRow) {
 // contact's account id), even when the roster stores the contact id, and a remark does not change it.
 TEST(GroupMemberRowTest, AvatarSeedIsTheContactsAccountIdNotTheRosterIdentity) {
   Contact contact = SavedContact("demo-contact-10", "David");
-  contact.ids = {{mesh::ContactIdKind::Account, "account:david-0001", true}};
+  contact.ids = {{pp::core::ContactIdKind::Account, "account:david-0001", true}};
   const GroupMemberRow row = BuildGroupMemberRow(Member("demo-contact-10"), contact, false);
   EXPECT_EQ(row.stable_id, "account:david-0001");
   contact.display_name = "Dave (work)";

@@ -41,6 +41,11 @@ struct AgentUiPorts {
   std::function<void(IThreadStore* store)> set_thread_store;
   /** The Home composer's question (no thread); never Full. */
   std::function<SubmitOutcome(const std::string& text, std::optional<std::string> user_payload)> submit;
+  /**
+   * A question about a chat with people for this device's AI only (a chat's AI mode at Only me): the answer stays on
+   * this device, as an `@ai` question's does (AtAiMode::Local).
+   */
+  std::function<SubmitOutcome(const std::string& thread_id, const std::string& question)> ask_locally;
   /** One question with one prepared image to an AI thread (brief preset only). */
   std::function<SubmitOutcome(const std::string& thread_id, const std::string& text, AgentImageTurn image)>
       submit_image_to_thread;

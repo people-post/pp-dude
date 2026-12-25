@@ -109,41 +109,29 @@ TEST_F(ChatAttachmentMenuTest, TheMessageMenuAddsTheItemsBeforeDelete) {
   EXPECT_NE(menus.find("host_.ShareAttachment(message_id, position)", for_request), std::string::npos);
 }
 
-// The side panel is the general assistant (the desktop counterpart of the phone's floating dot): its top-bar button is in
-// every chat with people, a group included; the phone's group "More" menu stays without "Ask AI" (the dot is there).
-TEST_F(ChatAttachmentMenuTest, TheTopBarAskAiIsInGroupsTooAndThePhonesGroupMenuStaysWithoutIt) {
-  const bool group_is_ai = false;
-  EXPECT_TRUE(TopBarOffersAskAi(true, true, true, group_is_ai)) << "a group chat on the wide layout";
-  EXPECT_TRUE(TopBarOffersAskAi(true, true, true, false)) << "a chat with one person";
-  EXPECT_FALSE(TopBarOffersAskAi(true, true, true, true)) << "an AI chat is the AI already";
-  EXPECT_FALSE(TopBarOffersAskAi(false, true, true, false)) << "no side slot (phone)";
-  EXPECT_FALSE(TopBarOffersAskAi(true, true, false, false)) << "no chat open";
-  EXPECT_FALSE(ThreadMenuOffersAskAi(true, false, /*thread_is_group=*/true)) << "the phone's group More menu";
-}
-
-// Backlog #158: a group's "⋯" menu has no "Ask AI" (it only popped the small window); a chat with one person keeps it;
-// the message menu's own "Ask AI" item is not gated by this rule.
-TEST_F(ChatAttachmentMenuTest, TheThreadMenuHasNoAskAiInAGroup) {
-  EXPECT_TRUE(ThreadMenuOffersAskAi(true, false, false)) << "a chat with one person";
-  EXPECT_FALSE(ThreadMenuOffersAskAi(true, false, true)) << "a group";
-  EXPECT_FALSE(ThreadMenuOffersAskAi(true, true, false)) << "an AI chat is the AI already";
-  EXPECT_FALSE(ThreadMenuOffersAskAi(false, false, false)) << "no panel (desktop)";
+// "Ask AI" switches the chat's AI mode (ChatAiMode): the phone's "⋯" has it behind ThreadMenuOffersAiMode, in groups
+// too; a message's own "Ask AI" (ForRequest) quotes the message and switches the mode on, in any chat with people.
+TEST_F(ChatAttachmentMenuTest, TheThreadMenuAndAMessagesAskAiSwitchTheChatsAiMode) {
   const std::string menus = ReadSource("src/present/chat/ChatMenus.cpp");
   const size_t thread_menu = menus.find("void ChatMenus::OpenThreadActions(");
   ASSERT_NE(thread_menu, std::string::npos);
-  const size_t gate = menus.find(
-      "ThreadMenuOffersAskAi(host_.AskAiPanelAvailable(), chat_.thread_is_ai, "
-      "chat_.thread_is_group)",
-      thread_menu);
+  const size_t gate =
+      menus.find("ThreadMenuOffersAiMode(host_.AskAiCompact(), host_.AiModeOffered(), host_.AiModeOn())", thread_menu);
   const size_t item = menus.find("\"ask_ai\",", thread_menu);
   ASSERT_NE(gate, std::string::npos);
   EXPECT_LT(gate, item) << "the item is behind the rule";
-  // The message menu's items ("ask_ai_message", "ask_ai_item") do not use it.
+  EXPECT_NE(menus.find("[this]() { host_.EnterAiMode(); }", item), std::string::npos);
   const size_t for_request = menus.find("std::vector<ContextMenuAction> ChatMenus::ForRequest(");
   ASSERT_NE(for_request, std::string::npos);
   ASSERT_LT(for_request, thread_menu);
-  EXPECT_EQ(menus.substr(for_request, thread_menu - for_request).find("ThreadMenuOffersAskAi"), std::string::npos)
-      << "ForRequest does not call it";
+  const std::string request = menus.substr(for_request, thread_menu - for_request);
+  const size_t message_item = request.find("\"ask_ai_message\"");
+  ASSERT_NE(message_item, std::string::npos);
+  EXPECT_NE(request.rfind("host_.AiModeOffered()", message_item), std::string::npos) << "any chat with people";
+  EXPECT_EQ(request.substr(message_item - 200, 200).find("ThreadKind::Direct"), std::string::npos)
+      << "not 1:1 only any more";
+  EXPECT_NE(request.find("host_.EnterAiMode();", message_item), std::string::npos);
+  EXPECT_EQ(request.find("\"@ai \""), std::string::npos) << "no literal typed into the field: the mode says it";
 }
 
 } // namespace

@@ -169,11 +169,6 @@ struct PaneSpec {
    * shell-overlay-body, which ShellHost pads by the safe areas. Desktop is unchanged.
    */
   bool full_screen = false;
-  /**
-   * PushLayer on phones, a page sheet whose view draws its own bar with a Cancel at the left (a sheet with steps,
-   * projects/nav-stacks § 4): the shell leaves out its close button. Desktop is unchanged.
-   */
-  bool own_bar = false;
   /** A phone page sheet's first stop (the reaction emoji picker opens at Small, about a third of the screen). */
   SheetDetent sheet_detent = SheetDetent::Large;
   /**
@@ -264,8 +259,6 @@ struct OverlayEntry {
   SheetDetent sheet_detent = SheetDetent::Large;
   /** PaneSpec::full_screen: edge to edge on phones. */
   bool full_screen = false;
-  /** PaneSpec::own_bar: a phone page sheet with no close button of the shell's. */
-  bool own_bar = false;
   /** PaneSpec::modal: the desktop panel that blocks the whole window. */
   bool modal = false;
 };
@@ -827,14 +820,6 @@ struct ShellState {
   bool ai_drawer_open = false;
   bool auxiliary_open = false;
   bool auxiliary_available = false;
-  /**
-   * Expanded layout, the open chat: the ask-AI side panel (the wide presentation of the phone's ask-AI sheet,
-   * DEV/DESIGN-desktop-ui.md step 3) is shown; `ask_side_drawer` says it overlays the conversation instead of sitting
-   * beside it (ShellLayout::AskSideMode). Not bound to the window model: the shell sets classes on its slot directly.
-   */
-  bool ask_side_open = false;
-  bool ask_side_drawer = false;
-
   /** Expanded layout only: secondary pane width (dp, clamped by ShellLayout) and user collapse. */
   int sidebar_width_dp = 320;
   bool sidebar_collapsed = false;

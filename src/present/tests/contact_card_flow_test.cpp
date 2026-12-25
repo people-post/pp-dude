@@ -4,6 +4,7 @@
 #include "i18n/LocalizationService.h"
 #include "present/chat/ContactCardFlow.h"
 #include "delivery/ChatPayloadCodec.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <gtest/gtest.h>
 
@@ -23,7 +24,7 @@ Contact MakeContact(const std::string& id, const std::string& name, const std::s
   Contact contact;
   contact.id = id;
   contact.local.display_name = name;
-  contact.remote.ids = {{mesh::ContactIdKind::Account, account, true}};
+  contact.remote.ids = {{core::ContactIdKind::Account, account, true}};
   SyncContactMirrors(contact);
   return contact;
 }

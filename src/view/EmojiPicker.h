@@ -83,7 +83,10 @@ public:
    * key while the panel is up) or a press in the field brings the keyboard back. Desktop: a panel that closes on a pick.
    */
   void OpenInsert(InsertTarget target);
-  /** On phones a page sheet that opens at about a third of the screen (Kenneth 2026-11-05 原话 81). */
+  /**
+   * Phones: the same emoji keyboard, with no delete key (Hongwei 2026-12-24); a pick reacts and closes it, as does a
+   * press anywhere else. Desktop: the panel.
+   */
   void OpenReact(std::string message_id, std::function<void(std::string emoji)> on_pick);
   void Close();
   /** The phone's emoji keyboard: closes it and brings the keyboard up in its field. */
@@ -148,7 +151,8 @@ private:
 
   /**
    * While the phone's emoji keyboard is up: a press in its field switches to the keyboard, a press on the transcript
-   * closes it. One bubbling listener on the document.
+   * closes it; for a reaction, a press anywhere outside it closes it and goes on. One bubbling listener on the
+   * document.
    */
   class PanelTaps : public ui::EventListener {
   public:
@@ -167,7 +171,7 @@ private:
   ui::Context* context_ = nullptr;
   int layer_id_ = -1;
   Mode mode_ = Mode::Insert;
-  /** True when Insert used mobile/compact bottom-chrome (IME slot) presentation. */
+  /** Shown as the emoji keyboard (phones and compact windows: the on-screen keyboard's place), not as a panel. */
   bool bottom_chrome_mode_ = false;
   std::string react_message_id_;
   InsertTarget insert_target_;

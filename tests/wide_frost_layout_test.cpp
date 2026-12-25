@@ -427,7 +427,7 @@ TEST_F(WideFrostLayoutTest, TheComposersStripsAndRecordingStayInsideTheFloatingP
          s.quote_reply_text = "Edit message";
        }},
       {"picture chip", ".prompt-composer-status", [](ChatScreenState& s) { s.image_chip = true; }},
-      {"stop key", ".prompt-composer-status", [](ChatScreenState& s) { s.loading = true; }},
+      {"stop key", ".prompt-stop-btn", [](ChatScreenState& s) { s.loading = true; }}, // in Send's place, in the row
       {"recording", ".prompt-voice-live-pill",
        [](ChatScreenState& s) {
          s.voice_recording = true;
@@ -463,7 +463,7 @@ TEST_F(WideFrostLayoutTest, TheComposersStripsAndRecordingStayInsideTheFloatingP
     EXPECT_GE(Top(inner), Top(p.material) - 0.5f) << "inside, not above the panel";
     EXPECT_LE(Bottom(inner), Bottom(p.material) + 0.5f);
     EXPECT_NEAR(Height(p.mount), Height(p.material) + 12.f, 0.5f);
-    if (std::string(c.inner) != ".prompt-voice-live-pill") {
+    if (std::string(c.inner) != ".prompt-voice-live-pill" && std::string(c.inner) != ".prompt-stop-btn") {
       EXPECT_GT(Height(p.material), plain_height) << "the panel grows to hold it";
     }
   }

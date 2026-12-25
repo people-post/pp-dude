@@ -215,6 +215,8 @@ public:
    * not (its turn still runs), the text goes back to that composer.
    */
   void SubmitHomeQuestion(const std::string& thread_id, const std::string& text, std::optional<std::string> payload);
+  /** A chat's AI mode at Only me: `question` to this device's AI for `thread_id` (AgentUiPorts::ask_locally). */
+  SubmitOutcome AskLocally(const std::string& thread_id, const std::string& question);
   /** The answer streaming in `thread_id` so far ("" when none). */
   std::string StreamingText(const std::string& thread_id) const;
   /** The question waiting in the queue for `thread_id` ("" when none). */

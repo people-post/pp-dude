@@ -112,25 +112,25 @@ TEST(PeoplePickerLogicTest, ACallGroupIsNamedAfterThePeopleInIt) {
   EXPECT_EQ(pp::dude::view::DefaultCallGroupTitle({"", ""}, ", ", "Group chat"), "Group chat");
 }
 
-// projects/nav-stacks § 4: the pickers that can go on to name a group have steps; their phone sheet has its own bar.
-TEST(PeoplePickerLogicTest, ThePickersThatMakeAGroupHaveSteps) {
-  using pp::dude::view::PeoplePickerHasSteps;
-  EXPECT_TRUE(PeoplePickerHasSteps(PeoplePickerMode::Free));
-  EXPECT_TRUE(PeoplePickerHasSteps(PeoplePickerMode::FromDm));
-  EXPECT_TRUE(PeoplePickerHasSteps(PeoplePickerMode::CallMakeGroup));
-  EXPECT_FALSE(PeoplePickerHasSteps(PeoplePickerMode::ChooseTargets));
-  EXPECT_FALSE(PeoplePickerHasSteps(PeoplePickerMode::GroupMembers));
-  EXPECT_FALSE(PeoplePickerHasSteps(PeoplePickerMode::GroupAddMember));
-  EXPECT_FALSE(PeoplePickerHasSteps(PeoplePickerMode::GroupCall));
-  EXPECT_FALSE(PeoplePickerHasSteps(PeoplePickerMode::CallAddGuest));
-  // Every pick that leads to the name step is one with steps.
+// The pickers that go on to name a group (a new group's pick, then its name: pushed pages, Hongwei 2026-12-24); every
+// pick whose button makes a group is one of them.
+TEST(PeoplePickerLogicTest, ThePickersThatMakeAGroupGoOnToNameIt) {
+  using pp::dude::view::PeoplePickerNamesGroup;
+  EXPECT_TRUE(PeoplePickerNamesGroup(PeoplePickerMode::Free));
+  EXPECT_TRUE(PeoplePickerNamesGroup(PeoplePickerMode::FromDm));
+  EXPECT_TRUE(PeoplePickerNamesGroup(PeoplePickerMode::CallMakeGroup));
+  EXPECT_FALSE(PeoplePickerNamesGroup(PeoplePickerMode::ChooseTargets));
+  EXPECT_FALSE(PeoplePickerNamesGroup(PeoplePickerMode::GroupMembers));
+  EXPECT_FALSE(PeoplePickerNamesGroup(PeoplePickerMode::GroupAddMember));
+  EXPECT_FALSE(PeoplePickerNamesGroup(PeoplePickerMode::GroupCall));
+  EXPECT_FALSE(PeoplePickerNamesGroup(PeoplePickerMode::CallAddGuest));
   for (const PeoplePickerMode mode :
        {PeoplePickerMode::Free, PeoplePickerMode::FromDm, PeoplePickerMode::CallMakeGroup,
         PeoplePickerMode::ChooseTargets, PeoplePickerMode::GroupMembers, PeoplePickerMode::GroupAddMember,
         PeoplePickerMode::GroupCall, PeoplePickerMode::CallAddGuest}) {
     for (const int picked : {1, 2, 5}) {
       if (ComputePeoplePickerCta(mode, picked) == PeoplePickerCta::CreateGroup) {
-        EXPECT_TRUE(PeoplePickerHasSteps(mode)) << static_cast<int>(mode);
+        EXPECT_TRUE(PeoplePickerNamesGroup(mode)) << static_cast<int>(mode);
       }
     }
   }

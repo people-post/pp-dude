@@ -1,7 +1,7 @@
 #pragma once
 
 #include "common/Error.h"
-#include "core/types/MeshConfig.h"
+#include "core/product/MeshConfig.h"
 #include "common/Module.h"
 #include "core/types/NetworkChange.h"
 #include "product/MeshConnectivityWiring.h"

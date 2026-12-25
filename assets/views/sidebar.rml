@@ -8,7 +8,7 @@
       </button>
     </div>
   </div>
-  <div id="sidebar-sessions" class="sidebar-sessions root-scroll" data-event-scroll="sessions_scroll()">
+  <div id="sidebar-sessions" class="sidebar-sessions root-scroll page-scroll" data-event-scroll="sessions_scroll()">
     <!-- One title row: "Chats", then the link status as a coloured dot and a word (ShellHost::SetChatsLink; the
          chats_link_* fields are window-model fields). The scan and compose buttons are in the fixed bar above, at the
          right. -->

@@ -124,7 +124,7 @@
 #include "app/Bootstrap.h"
 #include "common/Logger.h"
 #include "common/Utilities.h"
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryWords.h"
 #include "delivery/TextSpans.h"
 #include "messaging/MentionAlert.h"
 #include "delivery/PeerRequestAuth.h"
@@ -645,7 +645,7 @@ public:
     } else if (cmd == "refresh_contact") {
       // The contact page's *Refresh account info* for contact `account` (multi-relay R3): who was asked, and how.
       auto contact =
-          facade_->FindContactByIdentity(request->getString("account").value_or(""), mesh::ContactIdKind::Account);
+          facade_->FindContactByIdentity(request->getString("account").value_or(""), pp::core::ContactIdKind::Account);
       if (!contact || !*contact) {
         ReplyError(id, "no such contact");
         return;
@@ -658,7 +658,7 @@ public:
     } else if (cmd == "contact_relay") {
       // The contact page's relay line for contact `account`: its preferred relay and what it last answered (R3).
       auto contact =
-          facade_->FindContactByIdentity(request->getString("account").value_or(""), mesh::ContactIdKind::Account);
+          facade_->FindContactByIdentity(request->getString("account").value_or(""), pp::core::ContactIdKind::Account);
       if (!contact || !*contact) {
         ReplyError(id, "no such contact");
         return;
@@ -857,7 +857,7 @@ public:
       pbr::Emit(out);
     } else if (cmd == "rename_contact" || cmd == "remove_contact") {
       auto found =
-          Hub().Contacts().FindByIdentity(request->getString("account").value_or(""), mesh::ContactIdKind::Account);
+          Hub().Contacts().FindByIdentity(request->getString("account").value_or(""), pp::core::ContactIdKind::Account);
       if (!found || !*found) {
         ReplyError(id, "no such contact");
         return;
@@ -934,8 +934,8 @@ public:
               out.set("nickname", s.nickname);
               std::vector<Value> contacts;
               for (const Contact& contact : s.contacts) {
-                for (const mesh::ContactId& cid : contact.remote.ids) {
-                  if (cid.kind == mesh::ContactIdKind::Account) {
+                for (const pp::core::ContactId& cid : contact.remote.ids) {
+                  if (cid.kind == pp::core::ContactIdKind::Account) {
                     contacts.emplace_back(cid.value);
                   }
                 }
@@ -1189,7 +1189,7 @@ public:
     } else if (cmd == "share_contact") {
       // *Share contact* (ChatPresenter): contact `account` as a card into chat `thread`.
       auto contact =
-          facade_->FindContactByIdentity(request->getString("account").value_or(""), mesh::ContactIdKind::Account);
+          facade_->FindContactByIdentity(request->getString("account").value_or(""), pp::core::ContactIdKind::Account);
       if (!contact || !*contact) {
         ReplyError(id, "no such contact");
         return;
@@ -1226,7 +1226,7 @@ public:
     } else if (cmd == "chat_with") {
       // A direct chat with contact `account`, as from the contacts screen (no directory lookup).
       auto contact =
-          facade_->FindContactByIdentity(request->getString("account").value_or(""), mesh::ContactIdKind::Account);
+          facade_->FindContactByIdentity(request->getString("account").value_or(""), pp::core::ContactIdKind::Account);
       if (!contact || !*contact) {
         ReplyError(id, "no such contact");
         return;
@@ -1508,15 +1508,15 @@ private:
       ReplyError(id, "account required");
       return;
     }
-    AppRuntime::PostWorkerAndReplyOnUI<Roe<std::vector<mesh::DirectoryHit>>>(
+    AppRuntime::PostWorkerAndReplyOnUI<Roe<std::vector<pp::core::DirectoryHit>>>(
         WorkerLane::Normal, [this, account]() { return facade_->SearchPeople(account); },
-        [this, id, account](Roe<std::vector<mesh::DirectoryHit>> hits) {
+        [this, id, account](Roe<std::vector<pp::core::DirectoryHit>> hits) {
           if (!hits) {
             ReplyError(id, "search: " + hits.error().message);
             return;
           }
-          const mesh::DirectoryHit* found = nullptr;
-          for (const mesh::DirectoryHit& hit : *hits) {
+          const pp::core::DirectoryHit* found = nullptr;
+          for (const pp::core::DirectoryHit& hit : *hits) {
             if (hit.account_id && *hit.account_id == account) {
               found = &hit;
               break;
@@ -1535,7 +1535,7 @@ private:
               ReplyError(id, "start_conversation: " + opened.error().message);
               return;
             }
-            auto contact = facade_->FindContactByIdentity(account, mesh::ContactIdKind::Account);
+            auto contact = facade_->FindContactByIdentity(account, pp::core::ContactIdKind::Account);
             if (!contact || !*contact) {
               ReplyError(id, "contact missing after start_conversation");
               return;
@@ -1737,7 +1737,7 @@ private:
   void CreateGroup(int64_t id, const std::string& title, const std::vector<std::string>& accounts) {
     std::vector<std::string> contact_ids;
     for (const std::string& account : accounts) {
-      auto contact = facade_->FindContactByIdentity(account, mesh::ContactIdKind::Account);
+      auto contact = facade_->FindContactByIdentity(account, pp::core::ContactIdKind::Account);
       if (!contact || !*contact) {
         ReplyError(id, "not a contact: " + account);
         return;
@@ -1970,7 +1970,7 @@ private:
 
   /** Someone in a call by their account, as the picker names them: their contact, else their card's nickname. */
   std::string CallMemberName(const std::string& account) {
-    if (auto contact = facade_->FindContactByIdentity(account, mesh::ContactIdKind::Account); contact && *contact) {
+    if (auto contact = facade_->FindContactByIdentity(account, pp::core::ContactIdKind::Account); contact && *contact) {
       if (std::string name = FormatContactTitle(**contact); !name.empty()) {
         return name;
       }

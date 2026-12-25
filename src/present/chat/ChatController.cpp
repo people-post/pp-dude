@@ -50,6 +50,7 @@
 #include "present/chat/InboundMessageRoute.h"
 #include "present/chat/PushRegisterLogText.h"
 #include "view/chat/ChatPictureTextures.h"
+#include "view/chat/TranscriptMarkup.h"
 #include "present/ScreenAwakeHolds.h"
 #include "platform/Haptics.h"
 #include "platform/ImageThumbnail.h"
@@ -165,6 +166,7 @@
 #include "core/error/AppError.h"
 #include "core/net/BackendGuestLlmClient.h"
 #include "core/product/DeploymentProfile.h"
+#include "core/directory/DirectoryWords.h"
 #include "view/ContextMenuHost.h"
 #include "present/contacts/ContactsController.h"
 #include "present/contacts/PeoplePickerNotifyPorts.h"
@@ -172,6 +174,7 @@
 #include "common/ValueJson.h"
 
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -697,9 +700,6 @@ void ChatController::BindUnlockEnsure(UnlockEnsurePorts ports) {
 
 void ChatController::BindShellNavigation(ShellNavigationPorts ports) {
   shell_navigation_ = std::move(ports);
-  if (shell_navigation_.set_on_ask_side_changed) {
-    shell_navigation_.set_on_ask_side_changed([this](const bool open) { ask_side_.OnChanged(open); });
-  }
   chrome_.BindShellNavigation(shell_navigation_);
   working_set_.BindShellNavigation(shell_navigation_);
   pictures_.Page().BindShellNavigation(shell_navigation_);
@@ -1247,7 +1247,7 @@ void ChatController::OnCloseThread(const std::string& thread_id) {
                      std::vector<ContextMenuAction> actions;
                      for (const std::string& successor : successors) {
                        std::string label = successor;
-                       if (auto contact = facade_->FindContactByIdentity(successor, mesh::ContactIdKind::Account);
+                       if (auto contact = facade_->FindContactByIdentity(successor, core::ContactIdKind::Account);
                            contact && *contact) {
                          label =
                              (*contact)->display_name.empty() ? (*contact)->server_nickname : (*contact)->display_name;
@@ -1512,6 +1512,7 @@ void ChatController::OnProfileDataReset() {
   agent_.ClearForgottenThreads(); // the old profile's deleted conversations are not the new one's
   chat_.draft = "";
   DataModelHost::Instance().Dirty("chat", "draft");
+  ai_mode_.Reset(); // the old profile's chat and its question
   shell_.showing_archived = false;
   shell_.showing_archived_ai = false;
   session_window_.Reset();
@@ -1820,7 +1821,8 @@ void ChatController::OnLockPublicToThisDevice() {
 
 void ChatController::UpdateThreadChrome() {
   chrome_.Update();
-  SyncAskAiSide();
+  SyncAiModeButton();
+  SyncAiMode();
   RefreshBarEmojis();
   sends_.RefreshPendingAttachmentChip(/*force=*/false);
   if (const std::string thread_id = ActiveThreadId(); thread_id != voice_thread_) {
@@ -2078,9 +2080,17 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
   std::vector<TranscriptRow> transcript = facade_->BuildTranscript(thread_id, oldest_inclusive, newest_inclusive);
   // The stored text of each answer with news items: their link tables come from it, with no store read per row.
   std::map<std::string, std::string> news_texts;
+  // The AI's answers only this device has, in a chat with people: "Only you" above them.
+  std::set<std::string> only_you;
+  const auto thread = facade_->GetThread(thread_id);
+  const bool thread_is_ai = thread && *thread && (*thread)->kind == ThreadKind::Ai;
   for (const TranscriptRow& entry : transcript) {
     if (entry.message.content_rml && entry.message.content_rml->find(kNewsLinkClass) != std::string::npos) {
       news_texts.emplace(entry.message.id, entry.message.text);
+    }
+    if (OnlyYouSeesAnswer(entry.message.sender_contact_id == kAiAssistantContactId, entry.message.relay_visible,
+                          entry.message.ai_invoke_mode.has_value(), thread_is_ai)) {
+      only_you.insert(entry.message.id);
     }
   }
   std::vector<MessageDisplayRow> rows =
@@ -2088,6 +2098,13 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
                         !newest_inclusive.has_value(), presenter_.ViaNodeLabels());
   agent_.DecorateAiImageRows(rows, thread_id);
   news_.MarkReadItems(rows, thread_id, news_texts);
+  for (MessageDisplayRow& row : rows) {
+    if (!only_you.empty() && only_you.count(row.message_id.c_str()) > 0) {
+      std::string content = row.content_rml.c_str();
+      ::pp::dude::view::AddOnlyYouMark(content);
+      row.content_rml = content.c_str();
+    }
+  }
   ArmSendMarkRedraw(next_mark_change);
   TellResentTurnedRed(thread_id, red_ids);
   row_build_ns_ +=
@@ -2256,7 +2273,7 @@ void ChatController::OpenGroupSender(const std::string& message_id) {
   }
   auto contact = facade_->GetContact(sender);
   if (!contact || !*contact) {
-    contact = facade_->FindContactByIdentity(sender, mesh::ContactIdKind::Account);
+    contact = facade_->FindContactByIdentity(sender, core::ContactIdKind::Account);
   }
   // Pushed over the chat on phones (its back, or a swipe, returns to the chat); the desktop's pane.
   if (contact && *contact) {
@@ -2655,7 +2672,7 @@ void ChatController::SendDraft() {
   if (chat_.compose_disabled || chat_.image_preparing) {
     return;
   }
-  if (presenter_.EditingIn(CurrentDraftKey())) {
+  if (!ai_mode_.On() && presenter_.EditingIn(CurrentDraftKey())) { // the mode ends an edit; this is the guard
     SendEditedMessage();
     return;
   }
@@ -2687,12 +2704,17 @@ void ChatController::SendDraft() {
     }
     return;
   }
+  const std::string thread_id = ActiveThreadId();
+  // In the chat's AI mode the question asks the AI at the level lit: Only me goes to this device's AI as it is, a
+  // shared level as its `@ai+` / `@ai++` message (ChatAiModeController::Send). A question to the AI marks no one.
+  if (ai_mode_.Send(text)) {
+    return;
+  }
   const std::string out = presenter_.ComposeWithQuote(text);
   if (!ComposerSendAllowed(out)) {
     return; // the draft stays: an AI send in the thread whose turn runs, or one already queued here
   }
   // Mentions mark the typed text only (a prefix of `out`), never the quote under it (G015).
-  const std::string thread_id = ActiveThreadId();
   // Picks of members who left since are dropped here (read at send), as the receiver would not light them anyway.
   if (std::vector<TextSpan> spans = presenter_.SpansOnRoster(thread_id, mentions_.SpansFor(thread_id, text));
       presenter_.SendsWithMentions(thread_id, out, spans)) {
@@ -3024,6 +3046,9 @@ void ChatController::StartEditMessage(const std::string& message_id) {
   if (presenter_.EditingIn(thread_id)) {
     return; // one edit at a time: the words being edited stay as typed (the menu offers no "Edit" meanwhile)
   }
+  if (!ai_mode_.OffersEdit()) {
+    return; // the field holds a question for the AI (the menu offers no "Edit" meanwhile)
+  }
   const auto text = presenter_.BeginEdit(thread_id, message_id, chat_.draft.c_str());
   if (!text) {
     ShowToast(ViewText("chat.edit.too_late"));
@@ -3260,7 +3285,7 @@ void ChatController::OnShellLayoutSynced() {
   // SyncLayout remounts the shell DOM and resets scroll offsets — re-arm follow-tail.
   scroller_.OnShellRemounted();
   home_.SyncFavoriteSize(); // a turn or a resize changes the width the row divides
-  SyncAskAiSide();          // the layout changed: the top bar's Ask AI button is there on the wide layout only
+  SyncAiModeButton();       // the layout changed: the top bar's Ask AI button is there on the wide layout only
   if (!focus_draft_after_sync_) {
     return;
   }
@@ -3604,8 +3629,9 @@ std::string ChatController::CurrentDraftKey() const {
                                                                                  : ActiveThreadId();
 }
 
-void ChatController::PutTextBack(const std::string& key, const std::string& text, const DraftPutBack mode) {
-  SyncDraftOwner(); // so "shown" below is what the user sees now
+void ChatController::PutTextBack(const std::string& key, const std::string& raw, const DraftPutBack mode) {
+  SyncDraftOwner();                                    // so "shown" below is what the user sees now
+  const std::string text = ai_mode_.PutBack(key, raw); // in the AI mode the lit level applies, not a literal
   if (key.empty() || key != CurrentDraftKey()) {
     // Not the conversation on screen: its own composer gets the text, never the one shown.
     drafts_.PutBack(key, text, mode);
@@ -3633,7 +3659,9 @@ void ChatController::SyncDraftOwner() {
     StashComposerExtras(*drafts_.Owner());
   }
   RestoreComposerExtras(key);
-  const std::string current = chat_.draft.c_str();
+  // A question in the chat's AI mode leaves with the mode: never kept where Enter would send it to the chat.
+  const std::string current =
+      drafts_.Owner() ? ai_mode_.DraftLeavingChat(*drafts_.Owner(), chat_.draft.c_str()) : chat_.draft.c_str();
   const std::string next = drafts_.SwitchTo(key, current);
   if (next != current) {
     chat_.draft = next.c_str();
@@ -3648,6 +3676,23 @@ QueuedSendOutcome ChatController::RunQueuedAgentSend(const QueuedAgentSend& item
   if (!agent_.UseLlm()) {
     log().info << "Queued AI send dropped: no assistant configured";
     return QueuedSendOutcome::NotStarted;
+  }
+  if (item.ask_locally) {
+    // A chat's AI mode at Only me: to this device's AI, never on the chat's `@ai` path.
+    switch (agent_.AskLocally(item.thread_id, item.text)) {
+      case SubmitOutcome::Started:
+        agent_.MarkAgentBusy(item.thread_id);
+        SyncShellSessions();
+        if (item.thread_id == ActiveThreadId()) {
+          SyncDisplayFromThread();
+        }
+        return QueuedSendOutcome::Started;
+      case SubmitOutcome::Full:
+      case SubmitOutcome::BusyHere:
+        return QueuedSendOutcome::Busy;
+      case SubmitOutcome::Ignored:
+        return QueuedSendOutcome::NotStarted;
+    }
   }
   const bool expects = item.shared_confirmed || facade_->ExpectsAgentWork(item.thread_id, item.text, item.payload);
   auto routed = item.shared_confirmed ? facade_->RouteConfirmedSharedAi(item.thread_id, item.text)
@@ -3695,6 +3740,12 @@ void ChatController::CancelQueuedHere() {
       // The question was asked on Home: it goes back to Home's composer, not to whichever chat opened now.
       PutTextBack(ThreadDrafts::kHome, item->text, DraftPutBack::IfEmpty);
       return;
+    }
+  }
+  if (item->ask_locally && !ai_mode_.On()) {
+    EnterAiMode(); // a question for this device's AI only: back in the mode it was asked in, never a plain message
+    if (!ai_mode_.On()) {
+      return; // the chat has no AI mode now: the question goes
     }
   }
   PutTextBack(thread_id, item->text, DraftPutBack::IfEmpty);
@@ -4178,7 +4229,9 @@ ChatActions ChatController::MakeChatActions() {
   a.clear_history = [this] { OnClearHistory(); };
   a.forget_memory = [this] { OnForgetMemory(); };
   a.open_search = [this] { OnOpenSearch(); };
-  a.toggle_ask_ai_side = [this] { ToggleAskAiSide(); };
+  a.toggle_ai_mode = [this] { ToggleAiMode(); };
+  a.exit_ai_mode = [this] { ExitAiMode(); };
+  a.set_ai_mode_level = [this](const std::string& level) { SetAiModeLevel(level); };
   a.close_search = [this] { search_.Close(/*refocus_composer=*/true); };
   a.forward_tap = [this](const std::string& message_id) {
     if (!IsPendingUploadRowId(message_id)) {
@@ -4361,6 +4414,7 @@ bool ChatController::Setup(ui::Context* context) {
                               [this]() { pictures_.Page().OnSend(); })));
   }
   RegisterMentionPickerKeys();
+  RegisterAiModeKeys();
   RegisterNewsReaderKeys();
   // Enter in the chat's search box: the next older hit (the query just typed is searched first).
   for (const ui::Input::KeyIdentifier key : {ui::Input::KI_RETURN, ui::Input::KI_NUMPADENTER}) {
@@ -4634,6 +4688,7 @@ void ChatController::PollChatShowing() {
   }
   chat_showing_ = showing;
   if (!showing) {
+    ai_mode_.ChatHidden(); // a phone's Back to Chats: the mode and its question go, as on leaving the chat
     FinishPreviewsProbe();
     preview_batcher_.Clear(); // a redraw already scheduled finds nothing for rows no longer shown
     if (facade_) {
@@ -4998,7 +5053,7 @@ void ChatController::AskAiOpenEmoji(EmojiField field) {
 }
 
 bool ChatController::AskAiCompact() const {
-  return !ChromeSnapshot().side_panel_fits;
+  return ChromeSnapshot().column_layout == ColumnLayout::Stacked;
 }
 
 std::vector<AskAiRow> ChatController::AskAiRecentRows(const std::string& thread_id, const size_t limit) {
@@ -5023,36 +5078,196 @@ std::vector<AskAiRow> ChatController::AskAiRecentRows(const std::string& thread_
   return out;
 }
 
-bool ChatController::AskAiSideAvailable() const {
-  return ask_side_.Available(ChromeSnapshot().side_panel_fits);
+void ChatController::SyncAiModeButton() {
+  // The top bar's button (chat_bar.rml shows it on the wide layout): a chat with people, whose AI mode it switches.
+  const bool show = AiModeOffered();
+  if (show != chat_.show_ai_mode_button) {
+    chat_.show_ai_mode_button = show;
+    DataModelHost::Instance().Dirty("chat", "show_ai_mode_button");
+  }
 }
 
-void ChatController::ToggleAskAiSide() {
-  if (ask_ai_.IsOpen()) {
-    ask_side_.CloseAsUser([this] { ask_ai_.Close(); }); // the top bar's button: the composer takes the focus back
+bool ChatController::AiModeOffered() const {
+  return ChatOffersAiMode(messaging_ready_, !ActiveThreadId().empty(), chat_.thread_is_ai);
+}
+
+bool ChatController::AiModeOn() const {
+  return ai_mode_.On();
+}
+
+ChatAiModePorts ChatController::AiModePorts() {
+  ChatAiModePorts p;
+  p.active_thread = [this] { return ActiveThreadId(); };
+  p.offered = [this] { return AiModeOffered(); };
+  p.draft = [this] { return std::string(chat_.draft.c_str()); };
+  p.set_draft = [this](const std::string& text) {
+    if (chat_.draft != text.c_str()) {
+      chat_.draft = text.c_str();
+      DataModelHost::Instance().Dirty("chat", "draft");
+      DirtyChatChrome();
+    }
+  };
+  p.no_model = [this] { return NoAiModel(); };
+  p.show_model_setup = [this] { agent_.RefreshLlmSetupBanner(); };
+  p.editing = [this] { return presenter_.EditingIn(CurrentDraftKey()); };
+  p.cancel_edit = [this] { CancelEditMessage(); };
+  p.answer_pending = [this] {
+    const std::string thread_id = ActiveThreadId();
+    return agent_.Busy().BusyIn(thread_id) || agent_.HasQueued(thread_id);
+  };
+  p.with_quote = [this](const std::string& question) { return presenter_.ComposeWithQuote(question); };
+  p.ask_locally = [this](const std::string& thread_id, const std::string& question) {
+    AskAiLocally(thread_id, question);
+  };
+  p.send_shared = [this](const std::string& text) { SendAiModeShared(text); };
+  p.changed = [this] { SyncAiModeView(); };
+  return p;
+}
+
+void ChatController::EnterAiMode() {
+  if (chat_.voice_recording) {
+    return;
+  }
+  ai_mode_.Enter();
+  if (!ai_mode_.On()) {
+    return;
+  }
+  if (chat_.voice_mode) {
+    ToggleVoiceMode(); // a question is typed: the keyboard's row comes back
+  }
+  draft_input_.Focus();
+}
+
+void ChatController::ExitAiMode() {
+  ai_mode_.Leave();
+}
+
+void ChatController::ToggleAiMode() {
+  if (AiModeOn()) {
+    ExitAiMode();
+    draft_input_.Focus();
   } else {
-    (void)ask_ai_.Open(AskAiEntry::Side);
+    EnterAiMode();
   }
 }
 
-void ChatController::SyncAskAiSide() {
-  // The top bar's button: a chat with people on the wide layout (an AI chat is the AI already).
-  const bool show =
-      TopBarOffersAskAi(AskAiSideAvailable(), messaging_ready_, !ActiveThreadId().empty(), chat_.thread_is_ai);
-  if (show != chat_.show_ask_ai_side) {
-    chat_.show_ask_ai_side = show;
-    DataModelHost::Instance().Dirty("chat", "show_ask_ai_side");
+void ChatController::SetAiModeLevel(const std::string& word) {
+  ai_mode_.SetLevel(AiModeLevelOfWord(word));
+}
+
+void ChatController::OpenAskAiFromDot() {
+  // Over a chat with people, the dot asks in that chat (its AI mode); anywhere else it opens the ask-AI panel.
+  if (ChromeSnapshot().chat_shows && AiModeOffered()) {
+    EnterAiMode();
+    return;
   }
-  // The panel stays open while the user moves between chats, but not into an AI chat.
-  if (chat_.thread_is_ai && ask_side_.IsOpen()) {
-    ask_ai_.Close();
+  (void)ask_ai_.Open(AskAiEntry::Dot);
+}
+
+void ChatController::SyncAiMode() {
+  ai_mode_.Follow();
+}
+
+void ChatController::SyncAiModeView() {
+  const bool on = ai_mode_.On();
+  const AiModeLevel level = ai_mode_.Level();
+  const ui::String word = AiModeLevelWord(level);
+  const ui::String note = on ? ui::String(ViewText(std::string("chat.ai_mode.note.") + AiModeLevelWord(level))) : "";
+  if (on == chat_.ai_mode && word == chat_.ai_mode_level && note == chat_.ai_mode_note) {
+    return;
   }
+  chat_.ai_mode = on;
+  chat_.ai_mode_level = word;
+  chat_.ai_mode_note = note;
+  DataModelHost::Instance().Dirty("chat", "ai_mode");
+  DataModelHost::Instance().Dirty("chat", "ai_mode_level");
+  DataModelHost::Instance().Dirty("chat", "ai_mode_note");
+}
+
+void ChatController::ClearSentAiQuestion(const std::string& thread_id) {
+  mentions_.ForgetThread(thread_id);
+  chat_.draft = "";
+  DirtyChatChrome();
+  scroller_.RequestScrollToLatest();
+  CancelQuoteReply();
+}
+
+void ChatController::AskAiLocally(const std::string& thread_id, const std::string& question) {
+  if (!messaging_ready_ || thread_id.empty()) {
+    return; // the mode is only on with messaging up; the question stays in the field
+  }
+  const auto queue = [this, &thread_id, &question]() {
+    QueuedAgentSend item{.thread_id = thread_id, .text = question, .ask_locally = true};
+    if (!agent_.QueueSend(std::move(item))) {
+      ShowToast(ViewText("chat.ai_queue.already"));
+      return;
+    }
+    ClearSentAiQuestion(thread_id);
+    SyncShellSessions();
+  };
+  switch (DecideSend(/*is_ai_send=*/true, agent_.CanStart(thread_id), agent_.Busy().BusyIn(thread_id),
+                     agent_.HasQueued(thread_id))) {
+    case SendDecision::BlockedHere:
+      log().info << "Send kept in the composer: a reply is still loading in this thread";
+      return;
+    case SendDecision::AlreadyQueued:
+      ShowToast(ViewText("chat.ai_queue.already"));
+      return;
+    case SendDecision::Queue:
+      queue();
+      return;
+    case SendDecision::Send:
+      break;
+  }
+  if (!agent_.AgentCloudReady()) {
+    agent_.RefreshLlmSetupBanner(); // the question stays in the field
+    return;
+  }
+  switch (agent_.AskLocally(thread_id, question)) {
+    case SubmitOutcome::Started:
+      ClearSentAiQuestion(thread_id);
+      agent_.MarkAgentBusy(thread_id);
+      SyncDisplayFromThread();
+      return;
+    case SubmitOutcome::Full:
+    case SubmitOutcome::BusyHere:
+      queue(); // a turn the UI had not heard of yet: nothing was taken
+      return;
+    case SubmitOutcome::Ignored:
+      return;
+  }
+}
+
+void ChatController::SendAiModeShared(const std::string& text) {
+  if (!ComposerSendAllowed(text)) {
+    return; // the draft stays: an AI send in the thread whose turn runs, or one already queued here
+  }
+  ClearSentAiQuestion(ActiveThreadId());
+  SendUserText(text);
+}
+
+void ChatController::RegisterAiModeKeys() {
+  if (!input_) {
+    return;
+  }
+  // Escape leaves the AI mode from its field (the `@` picker, open over it, takes Escape first). While an answer runs or
+  // a question waits in this chat, Escape stops or cancels that first (OnComposerEscape).
+  input_->Register(KeyBinding{
+      .key = ui::Input::KI_ESCAPE,
+      .when =
+          [this](ui::Context* ctx) {
+            return FocusIs(ctx, "draft-input") && ai_mode_.EscapeLeaves() && !mentions_.IsOpen();
+          },
+      .action =
+          [this]() {
+            ExitAiMode();
+            return false;
+          },
+      .priority = 55,
+  });
 }
 
 int ChatController::AskAiPushSheet(const PaneSpec& spec, std::function<void()> on_closed) {
-  if (spec.key == "ask_ai_side") {
-    return ask_side_.Open(std::move(on_closed)); // the wide layout's side slot (one view, the same panel): not a layer
-  }
   if (!shell_navigation_.push_layer) {
     return -1;
   }
@@ -5064,9 +5279,6 @@ int ChatController::AskAiPushSheet(const PaneSpec& spec, std::function<void()> o
 }
 
 void ChatController::AskAiCloseSheet(const int layer_id) {
-  if (ask_side_.Close(layer_id)) {
-    return; // the side slot: its OnChanged(false) tells the panel
-  }
   if (layer_id >= 0 && shell_navigation_.close_layer) {
     shell_navigation_.close_layer(layer_id); // the coordinator hears it closing and tells the panel
   }
@@ -5078,13 +5290,13 @@ void ChatController::OpenPeerSheet(const ui::Vector2i at) {
   if (messaging_ready_ && facade_ && chat_.show_peer_sheet) {
     auto thread = facade_->GetActiveThread();
     const bool group = thread && thread->kind == ThreadKind::Group && thread->group_id;
-    if (ChooseChatHeaderTarget(AskAiCompact(), group) == ChatHeaderTarget::GroupInfo) {
-      (void)group_info_.Open(thread->id);
+    // A group chat: its info page, pushed over the chat in every layout.
+    if (group && group_info_.Open(thread->id)) {
       return;
     }
   }
-  // Phones, a 1:1 chat: straight to their page (DEV/PLAN-fewer-taps-1.md 2); the menu stays elsewhere.
-  if (peer_sheet_.OpenPeerPage(AskAiCompact())) {
+  // A 1:1 chat: straight to their page (DEV/PLAN-fewer-taps-1.md 2), in every layout; the menu stays elsewhere.
+  if (peer_sheet_.OpenPeerPage()) {
     return;
   }
   peer_sheet_.Open(at);

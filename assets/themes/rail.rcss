@@ -588,105 +588,6 @@
   height: 20dp;
 }
 
-/* ---- The ask-AI side panel (DEV/DESIGN-desktop-ui.md step 3): the phone's ask-AI sheet, in a slot at the right of the
-   open chat. 340dp wide. Beside the conversation (a flex column of the row) while the conversation keeps 420dp; else a
-   drawer over its right edge, below the header strip so the header's Ask AI button stays reachable. ShellHost picks the
-   mode (ApplyAskSideFit) and only toggles these classes. ---- */
-.shell-body--rail .shell-ask-side {
-  display: none;
-  position: relative;
-  flex: 0 0 340dp;
-  width: 340dp;
-  min-width: 340dp;
-  flex-direction: column;
-  box-sizing: border-box;
-  border-left-width: 0.5dp;
-}
-
-.shell-body--rail .shell-ask-side--open {
-  display: flex;
-}
-
-.shell-body--rail .shell-ask-side--open.shell-ask-side--drawer {
-  position: absolute;
-  top: 64dp;
-  right: 0;
-  bottom: 0;
-  z-index: 4;
-}
-
-.shell-body--rail .shell-ask-side-body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.shell-body--rail .shell-ask-side-close {
-  position: absolute;
-  top: 14dp;
-  right: 10dp;
-  z-index: 5;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36dp;
-  height: 36dp;
-  min-width: 36dp;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 18dp;
-  cursor: pointer;
-}
-
-.shell-body--rail .shell-ask-side-close svg {
-  width: 14dp;
-  height: 14dp;
-}
-
-/* The panel's own title row, as the conversation's header strip: the title at the left, "Open in AI chat" and the X at
-   the right (the sheet's centred 44dp row and its X belong to the phone). */
-.shell-body--rail .shell-ask-side .sheet-header {
-  position: relative;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-shrink: 0;
-  height: 64dp;
-  margin: 0;
-  padding: 0 96dp 0 16dp;
-  box-sizing: border-box;
-  border-bottom-width: 0.5dp;
-}
-
-.shell-body--rail .shell-ask-side .sheet-header .sheet-title {
-  display: block;
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  font-size: 17dp;
-  line-height: 64dp;
-  font-weight: bold;
-  text-align: left;
-  white-space: nowrap;
-}
-
-.shell-body--rail .shell-ask-side .ask-ai-open-chat {
-  top: 10dp;
-  right: 50dp;
-}
-
-.shell-body--rail .shell-ask-side .sheet-icon-disc {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 30dp;
-  height: 30dp;
-  border-radius: 15dp;
-}
-
 /* The top bar's "Ask AI": a pill with the sparkle and the words, between search and More. */
 .shell-body--rail .chat-header-ask-btn {
   flex-shrink: 0;
@@ -755,7 +656,8 @@
 
 /* ---- Scrollbars (desktop): the engine reserves 16dp for a scrollbar that has no slider look, so a long page scrolled with
    no hint. Transcripts get a 6dp thumb (as the composer's), lists and pages a 3dp one (lists with the A-Z index have no bar: the index is the way around); no arrows, no track, and the
-   bar's colour is in colors.rcss.tmpl. The phone keeps its width-0 rules (.shell-layer-compact / .shell-chat-overlay).
+   bar's colour is in colors.rcss.tmpl. A page's scroller (`page-scroll`, components.rcss) has it with a pointer only,
+   in a narrow window's stacked column too: by touch it draws none.
    Only the sliderbar takes a drag (WidgetScroll), and a press needs something to land on: the sliderbar has transparent
    side borders (a background is painted inside the borders, so the thumb is the visible rest; the engine rounds border
    widths to whole dp and rounds a corner only while its radius exceeds the border, so the thumb is square-ended). The
@@ -765,14 +667,7 @@
    (3 + 6 + 5), 12dp in a list (4 + 3 + 5). The transcript runs up under the 64dp header (top: -64dp), so its bar starts
    64dp lower: its thumb is never beneath
    the header. ---- */
-.shell-body--rail .messages scrollbarvertical,
-.shell-body--rail .sidebar-sessions scrollbarvertical,
-.shell-body--rail .ai-list-sessions scrollbarvertical,
-.shell-body--rail .settings-list-view scrollbarvertical,
-.shell-body--rail .settings-detail-body scrollbarvertical,
-.shell-body--rail .contact-detail-scroll scrollbarvertical,
-.shell-body--rail .blocked-page scrollbarvertical,
-.shell-body--rail .document-page scrollbarvertical,
+.shell-body--rail .input--pointer .page-scroll scrollbarvertical,
 .shell-body--rail .news-reader-scroll scrollbarvertical,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical {
@@ -781,32 +676,7 @@
   pointer-events: auto;
 }
 
-/* The contacts list has the A-Z index to get around by (wheel and trackpad still scroll), so it has no bar: no opt-in
-   above, so it takes no input (foundation.rcss), and no width. */
-.shell-body--rail .contacts-list-view scrollbarvertical {
-  width: 0dp;
-}
-
-.shell-body--rail .chat-messages-wrap .messages scrollbarvertical {
-  width: 14dp;
-  margin-top: 64dp;
-  margin-bottom: 12dp; /* the track ends level with the composer card's bottom, not at the window's edge */
-}
-
-.shell-body--rail .messages scrollbarvertical sliderbar {
-  width: 6dp;
-  min-height: 24dp;
-  border-left: 3dp transparent;
-  border-right: 5dp transparent;
-}
-
-.shell-body--rail .sidebar-sessions scrollbarvertical sliderbar,
-.shell-body--rail .ai-list-sessions scrollbarvertical sliderbar,
-.shell-body--rail .settings-list-view scrollbarvertical sliderbar,
-.shell-body--rail .settings-detail-body scrollbarvertical sliderbar,
-.shell-body--rail .contact-detail-scroll scrollbarvertical sliderbar,
-.shell-body--rail .blocked-page scrollbarvertical sliderbar,
-.shell-body--rail .document-page scrollbarvertical sliderbar,
+.shell-body--rail .input--pointer .page-scroll scrollbarvertical sliderbar,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderbar,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderbar,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical sliderbar {
@@ -816,25 +686,11 @@
   border-right: 5dp transparent;
 }
 
-.shell-body--rail .messages scrollbarvertical sliderarrowdec,
-.shell-body--rail .sidebar-sessions scrollbarvertical sliderarrowdec,
-.shell-body--rail .ai-list-sessions scrollbarvertical sliderarrowdec,
-.shell-body--rail .settings-list-view scrollbarvertical sliderarrowdec,
-.shell-body--rail .settings-detail-body scrollbarvertical sliderarrowdec,
-.shell-body--rail .contact-detail-scroll scrollbarvertical sliderarrowdec,
-.shell-body--rail .blocked-page scrollbarvertical sliderarrowdec,
-.shell-body--rail .document-page scrollbarvertical sliderarrowdec,
+.shell-body--rail .input--pointer .page-scroll scrollbarvertical sliderarrowdec,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderarrowdec,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderarrowdec,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical sliderarrowdec,
-.shell-body--rail .messages scrollbarvertical sliderarrowinc,
-.shell-body--rail .sidebar-sessions scrollbarvertical sliderarrowinc,
-.shell-body--rail .ai-list-sessions scrollbarvertical sliderarrowinc,
-.shell-body--rail .settings-list-view scrollbarvertical sliderarrowinc,
-.shell-body--rail .settings-detail-body scrollbarvertical sliderarrowinc,
-.shell-body--rail .contact-detail-scroll scrollbarvertical sliderarrowinc,
-.shell-body--rail .blocked-page scrollbarvertical sliderarrowinc,
-.shell-body--rail .document-page scrollbarvertical sliderarrowinc,
+.shell-body--rail .input--pointer .page-scroll scrollbarvertical sliderarrowinc,
 .shell-body--rail .news-reader-scroll scrollbarvertical sliderarrowinc,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical sliderarrowinc,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical sliderarrowinc {
@@ -842,18 +698,32 @@
   height: 0;
 }
 
-.shell-body--rail .messages scrollbarvertical slidertrack,
-.shell-body--rail .sidebar-sessions scrollbarvertical slidertrack,
-.shell-body--rail .ai-list-sessions scrollbarvertical slidertrack,
-.shell-body--rail .settings-list-view scrollbarvertical slidertrack,
-.shell-body--rail .settings-detail-body scrollbarvertical slidertrack,
-.shell-body--rail .contact-detail-scroll scrollbarvertical slidertrack,
-.shell-body--rail .blocked-page scrollbarvertical slidertrack,
-.shell-body--rail .document-page scrollbarvertical slidertrack,
+.shell-body--rail .input--pointer .page-scroll scrollbarvertical slidertrack,
 .shell-body--rail .news-reader-scroll scrollbarvertical slidertrack,
 .shell-body--rail .shell-modal-stage .people-picker-list scrollbarvertical slidertrack,
 .shell-body--rail .shell-modal-stage .people-picker-preview scrollbarvertical slidertrack {
   background-color: transparent;
+}
+
+/* After the pages' bar above, so these win: the contacts list has the A-Z index to get around by (wheel and trackpad
+   still scroll), so it has no bar (no width, and no input: foundation.rcss); the transcript's bar is wider, with a 6dp
+   thumb, and starts under its header. */
+.shell-body--rail .input--pointer .contacts-list-view scrollbarvertical {
+  width: 0dp;
+  pointer-events: none;
+}
+
+.shell-body--rail .input--pointer .chat-messages-wrap .messages scrollbarvertical {
+  width: 14dp;
+  margin-top: 64dp;
+  margin-bottom: 12dp; /* the track ends level with the composer card's bottom, not at the window's edge */
+}
+
+.shell-body--rail .input--pointer .messages scrollbarvertical sliderbar {
+  width: 6dp;
+  min-height: 24dp;
+  border-left: 3dp transparent;
+  border-right: 5dp transparent;
 }
 
 /* ---- Composer ---- */
@@ -903,6 +773,10 @@
 }
 
 .shell-body--rail .shell-pane-composer .prompt-quote {
+  margin: 0 0 8dp 0;
+}
+
+.shell-body--rail .shell-pane-composer .prompt-ai-mode {
   margin: 0 0 8dp 0;
 }
 

@@ -4,7 +4,8 @@
 #include "core/people/MeshHopPolicy.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/MeshRole.h"
-#include "core/types/MeshConfig.h"
+#include "core/product/MeshConfig.h"
+#include "core/directory/DirectoryWords.h"
 #include "common/runtime/AppRuntime.h"
 #include "product/types/Names.h"
 #include "common/runtime/AppRuntime.h"
@@ -49,7 +50,7 @@ protected:
     Contact contact;
     contact.id = id;
     contact.local.trust = trust;
-    contact.remote.ids = {{mesh::ContactIdKind::PeerId, peer_id, true}};
+    contact.remote.ids = {{core::ContactIdKind::PeerId, peer_id, true}};
     contact.remote.multiaddrs = {"/ip4/10.0.0.9/udp/4001/adp/2/p2p/" + peer_id};
     SyncContactMirrors(contact);
     ASSERT_TRUE(contacts_->Upsert(contact));

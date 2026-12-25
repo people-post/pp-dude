@@ -13,7 +13,7 @@
 #include "core/crypto/MlDsa.h"
 #include "crypto/PeerId.h"
 
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryCodecs.h"
 
 #include <gtest/gtest.h>
 
@@ -155,7 +155,7 @@ TEST_F(AmpPeerAnnounceTransportTest, PushTipRoundTripWithStoreBackedResolver) {
   record.signing_public_key_b64 =
       WriteTypedBlobB64(pp::crypto::BlobKind::kSignaturePublicKey, keys->public_key).value();
   record.source = "test";
-  store.Put(ContactIdKindToString(mesh::ContactIdKind::PeerId), *peer_id, record);
+  store.Put(ContactIdKindToString(core::ContactIdKind::PeerId), *peer_id, record);
 
   b_svc_->SetPublisherKeyResolver([&store](const std::string& tip_peer_id) -> std::optional<std::vector<uint8_t>> {
     return ResolvePeerAnnouncePublisherKey(

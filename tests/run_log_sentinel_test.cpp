@@ -8,6 +8,7 @@
 #include "present/contacts/ContactsController.h"
 #include "present/contacts/ContactsTickGate.h"
 #include "run_log_sentinel_capture.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <gtest/gtest.h>
 
@@ -34,7 +35,7 @@ protected:
     nav.push_layer = [](const PaneSpec&) { return 1; };
     controller_.BindShellNavigation(nav);
     MessagingContactsPorts ports;
-    ports.search_people = [this](const std::string& query) -> Roe<std::vector<mesh::DirectoryHit>> {
+    ports.search_people = [this](const std::string& query) -> Roe<std::vector<pp::core::DirectoryHit>> {
       {
         std::lock_guard<std::mutex> lock(mutex_);
         ++searches_;
@@ -42,10 +43,10 @@ protected:
       if (fail_) {
         return Error(std::string("no answer for ") + query); // a server echo of the query, as some do
       }
-      mesh::DirectoryHit hit;
+      pp::core::DirectoryHit hit;
       hit.display_name = std::string("Found ") + kSentinel;
       hit.nickname = std::string("found-") + kSentinel;
-      return std::vector<mesh::DirectoryHit>{hit};
+      return std::vector<pp::core::DirectoryHit>{hit};
     };
     controller_.BindContactsPorts(ports);
     controller_.OpenAddContactPage();

@@ -24,6 +24,7 @@
 #include <thread>
 #include <vector>
 #include "present/types/Names.h"
+#include "core/directory/DirectoryWords.h"
 
 namespace pp::dude::present {
 namespace {
@@ -58,7 +59,7 @@ protected:
     ports.initialized = []() { return true; };
     ports.backend = [this]() { return ui_; };
     ports.local_account_identity = [this]() { return std::optional<std::string>(local_identity_); };
-    ports.find_contact_by_identity = [this](const std::string&, mesh::ContactIdKind) -> Roe<std::optional<Contact>> {
+    ports.find_contact_by_identity = [this](const std::string&, core::ContactIdKind) -> Roe<std::optional<Contact>> {
       return contact_;
     };
     CallPresenter::Callbacks callbacks;

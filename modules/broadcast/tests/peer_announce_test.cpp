@@ -10,7 +10,7 @@
 #include "core/crypto/MlDsa.h"
 #include "crypto/PeerId.h"
 
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryCodecs.h"
 #include "delivery/types/ThreadChannel.h"
 
 #include <gtest/gtest.h>
@@ -203,7 +203,7 @@ StoredSigningKeyLookup Lookup(const StoredKeys& keys) {
   };
 }
 
-const std::string kPeerIdKind = ContactIdKindToString(mesh::ContactIdKind::PeerId);
+const std::string kPeerIdKind = ContactIdKindToString(core::ContactIdKind::PeerId);
 
 TEST(PeerAnnounceKeyResolveTest, PrefersLocalDeviceKey) {
   auto keys = MlDsa::GenerateKeyPair();
@@ -229,7 +229,7 @@ TEST(PeerAnnounceKeyResolveTest, ResolvesPeerIdStoreAndRejectsAccountKind) {
   EXPECT_EQ(*resolved, keys->public_key);
 
   const StoredKeys account_only{
-      {{ContactIdKindToString(mesh::ContactIdKind::Account), *peer_id}, Base64Encode(keys->public_key)}};
+      {{ContactIdKindToString(core::ContactIdKind::Account), *peer_id}, Base64Encode(keys->public_key)}};
   EXPECT_FALSE(ResolvePeerAnnouncePublisherKey(*peer_id, "other-local", {}, Lookup(account_only)));
   EXPECT_FALSE(ResolvePeerAnnouncePublisherKey(*peer_id, "other-local", {}, nullptr));
 }
@@ -248,7 +248,7 @@ TEST(PeerAnnounceKeyResolveTest, RejectsPeerIdBindMismatch) {
 TEST(AnnounceDmReplyTest, PrefersAccountThreadWhenContactKnown) {
   auto plan = PlanAnnounceDmReply("12D3KooWPublisher", "c1", "account:alice", "Alice");
   ASSERT_TRUE(plan) << plan.error().message;
-  EXPECT_EQ(plan->target.peer_identity_kind, ContactIdKindToString(mesh::ContactIdKind::Account));
+  EXPECT_EQ(plan->target.peer_identity_kind, ContactIdKindToString(core::ContactIdKind::Account));
   EXPECT_EQ(plan->target.peer_identity_value, "account:alice");
   EXPECT_EQ(plan->target.channel, ThreadChannel::E2ePublic);
   EXPECT_EQ(plan->contact_id, "c1");
@@ -258,7 +258,7 @@ TEST(AnnounceDmReplyTest, PrefersAccountThreadWhenContactKnown) {
 TEST(AnnounceDmReplyTest, FallsBackToPeerIdThread) {
   auto plan = PlanAnnounceDmReply("12D3KooWPublisher", "", "", "");
   ASSERT_TRUE(plan) << plan.error().message;
-  EXPECT_EQ(plan->target.peer_identity_kind, ContactIdKindToString(mesh::ContactIdKind::PeerId));
+  EXPECT_EQ(plan->target.peer_identity_kind, ContactIdKindToString(core::ContactIdKind::PeerId));
   EXPECT_EQ(plan->target.peer_identity_value, "12D3KooWPublisher");
   EXPECT_EQ(plan->thread_title, "12D3KooWPublisher");
 }

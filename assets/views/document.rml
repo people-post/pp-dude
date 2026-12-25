@@ -8,7 +8,7 @@
      markup the model writes with all its text escaped (DocumentMarkup, projects/in-app-reader IR010); a wide table
      scrolls sideways, a wide figure is drawn narrower. An attachment's HTML or PDF says above its blocks that it is a
      simple view, kept in the app, and what another app costs (document_lead). -->
-<div class="document-page nav-bar-scroll" data-model="document" data-event-scroll="document_scroll()">
+<div class="document-page nav-bar-scroll page-scroll" data-model="document" data-event-scroll="document_scroll()">
   <div class="document-actions row only-wide" data-if="document_open_elsewhere">
     <button class="stack-bar-text-btn" type="button"
             data-event-click="document_open_elsewhere()">{{i18n:document.open_elsewhere}}</button>

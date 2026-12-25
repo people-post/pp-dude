@@ -2,7 +2,7 @@
 #include "present/NodeUsers.h"
 
 #include <gtest/gtest.h>
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryCodecs.h"
 
 namespace pp::dude::present {
 namespace {
@@ -49,11 +49,11 @@ TEST(NodeUsersTest, OnlyAKeptCardCountsAndEachAnswerIsRememberedAMinute) {
 TEST(NodeUsersTest, ADirectChatNamesItsAccountAndNothingElseDoes) {
   Thread direct;
   direct.kind = ThreadKind::Direct;
-  direct.peer_identity_kind = ContactIdKindToString(mesh::ContactIdKind::Account);
+  direct.peer_identity_kind = ContactIdKindToString(core::ContactIdKind::Account);
   direct.peer_identity_value = "account:a";
   EXPECT_EQ(DirectChatAccount(direct), "account:a");
   Thread by_peer = direct;
-  by_peer.peer_identity_kind = ContactIdKindToString(mesh::ContactIdKind::PeerId);
+  by_peer.peer_identity_kind = ContactIdKindToString(core::ContactIdKind::PeerId);
   EXPECT_EQ(DirectChatAccount(by_peer), "") << "a chat known by PeerId only";
   Thread group = direct;
   group.kind = ThreadKind::Group;

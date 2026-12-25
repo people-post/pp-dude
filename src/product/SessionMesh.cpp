@@ -3,7 +3,7 @@
 #include "amp/link/IoLaneMutex.h"
 #include "core/base/StartupTiming.h"
 #include "common/runtime/AppRuntime.h"
-#include "core/people/AccountKeyResolver.h"
+#include "core/net/AccountKeyResolver.h"
 #include "core/people/DirectoryShadowCache.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "net_binding/MeshRecordsNetwork.h"
@@ -13,6 +13,7 @@
 #include "core/people/ContactIdentity.h"
 #include "core/people/MeshHopPolicy.h"
 #include "core/people/RegistrationStatus.h"
+#include "core/directory/DirectoryWords.h"
 #include "mesh/dht/DhtRecordCodec.h"
 #include "mesh/reach/PeerReachSelect.h"
 #include "mesh/reachability/Reachability.h"
@@ -601,13 +602,13 @@ void SessionMesh::PrefetchPeerReachability(const std::string& identity) {
   // A017: warm Amp endpoints only — no PeerSessionManager EnsureConnection.
   std::string peer_id;
   if (ProfileData* profile = session_.Profile(); profile != nullptr && profile->contacts) {
-    if (auto hit = profile->contacts->FindByIdentity(identity, mesh::ContactIdKind::Account)) {
+    if (auto hit = profile->contacts->FindByIdentity(identity, core::ContactIdKind::Account)) {
       if (hit->has_value()) {
         peer_id = PeerIdFromContact(**hit);
       }
     }
     if (peer_id.empty()) {
-      if (auto hit = profile->contacts->FindByIdentity(identity, mesh::ContactIdKind::PeerId)) {
+      if (auto hit = profile->contacts->FindByIdentity(identity, core::ContactIdKind::PeerId)) {
         if (hit->has_value()) {
           peer_id = PeerIdFromContact(**hit);
         }

@@ -1,6 +1,6 @@
 #include "product/CallsParticipant.h"
 
-#include "core/people/AccountKeyResolver.h"
+#include "core/net/AccountKeyResolver.h"
 #include "core/types/Localized.h"
 
 #include "storage/ProfileStorage.h"

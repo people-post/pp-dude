@@ -16,6 +16,7 @@
 #include <string>
 #include <vector>
 #include "present/types/Names.h"
+#include "core/directory/DirectoryWords.h"
 
 namespace pp::dude::present {
 namespace {
@@ -26,7 +27,7 @@ Contact MakeContact(const std::string& id, const std::string& name, const std::s
   contact.id = id;
   contact.local.display_name = name;
   contact.local.trust = trust;
-  contact.remote.ids = {{mesh::ContactIdKind::Account, account, true}};
+  contact.remote.ids = {{core::ContactIdKind::Account, account, true}};
   SyncContactMirrors(contact);
   return contact;
 }

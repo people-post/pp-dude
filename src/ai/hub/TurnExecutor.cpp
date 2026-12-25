@@ -5,6 +5,7 @@
 #include "ai/ToolResultFormatter.h"
 #include "ai/hub/PeopleDiscoveryContactAdapt.h"
 #include "core/people/ContactJson.h"
+#include "core/directory/DirectoryWords.h"
 #include "common/ValueJson.h"
 #include "ai/types/Names.h"
 
@@ -32,7 +33,7 @@ Value ToolCallsToJson(const std::vector<PlannedToolCall>& planned, const std::st
   return ArrayValue(std::move(out));
 }
 
-void ParsePeopleToolJson(const std::string& raw, std::vector<mesh::DirectoryHit>& hits,
+void ParsePeopleToolJson(const std::string& raw, std::vector<core::DirectoryHit>& hits,
                          std::vector<Contact>& contacts) {
   auto parsed = ParseValue(raw);
   if (!parsed) {
@@ -174,7 +175,7 @@ TurnExecutionResult TurnExecutor::Execute(const TurnPlan& plan, const ToolRegist
   }
 
   if (plan.render_mode == RenderMode::PeopleList && !result.needs_permission) {
-    std::vector<mesh::DirectoryHit> hits;
+    std::vector<core::DirectoryHit> hits;
     std::vector<Contact> contacts;
     for (const std::string& raw : raw_results) {
       ParsePeopleToolJson(raw, hits, contacts);
@@ -185,7 +186,7 @@ TurnExecutionResult TurnExecutor::Execute(const TurnPlan& plan, const ToolRegist
     if (!hits.empty() && contacts.empty() && FindTool(tools, "list_contacts")) {
       auto local = tools.Execute("list_contacts", Object{}, options.cancel);
       if (local) {
-        std::vector<mesh::DirectoryHit> ignored_hits;
+        std::vector<core::DirectoryHit> ignored_hits;
         ParsePeopleToolJson(*local, ignored_hits, contacts);
       }
     }
@@ -205,7 +206,7 @@ TurnExecutionResult TurnExecutor::Execute(const TurnPlan& plan, const ToolRegist
       }
     }
     for (const Contact& contact : contacts) {
-      for (const mesh::ContactId& id : contact.ids) {
+      for (const core::ContactId& id : contact.ids) {
         if (!id.value.empty()) {
           people_options.known_local_identity_values.insert(id.value);
         }

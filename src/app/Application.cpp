@@ -23,7 +23,7 @@
 #include "platform/PlatformUserHints.h"
 #include "core/types/Localized.h"
 #include "core/net/BackendGuestLlmClient.h"
-#include "core/people/AccountKeyResolver.h"
+#include "core/net/AccountKeyResolver.h"
 #include "core/net/HttpClient.h"
 #include "core/net/BackendLlmKeyRenewal.h"
 
@@ -198,6 +198,7 @@
 #include "view/Theme.h"
 #include "core/base/StartupTiming.h"
 #include "core/base/Metrics.h"
+#include "core/directory/DirectoryWords.h"
 #include "mesh/reachability/Reachability.h"
 #include "amp/link/IoLaneMutex.h"
 #include "platform/SdlEventWatchScope.h"
@@ -404,8 +405,8 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
         if (key == "contact_detail") {
           contacts.OnDetailPagePopped(page_id);
         }
-        if (key == "people_picker") {
-          people_picker.OnPagePopped(page_id); // a group's member list or its Add members
+        if (key == "people_picker" || key == PeoplePickerController::kNamePageKey) {
+          people_picker.OnPagePopped(page_id); // a group's member list or its Add members, a new group's pages
         }
         if (key == "new_chat") {
           contacts.OnNewChatDismissed();
@@ -431,7 +432,7 @@ void WireShellPresentationEvents(ShellHost& shell, BadgeAggregator* badges, Sett
       return {}; // the chat's centre is its own header
     }
     const std::string& key = entry.page.spec.key;
-    if (key == "people_picker") {
+    if (key == "people_picker" || key == PeoplePickerController::kNamePageKey) {
       return people_picker.PageTitle(entry.page.id);
     }
     if (key == "group_info") {
@@ -666,7 +667,7 @@ NodesAppPorts NodesAppPortsFor(const ShellNavigationPorts& navigation, const She
   app.page_open = navigation.has_transient;
   app.close_page = navigation.close_transient;
   app.message = [&facade, &contacts](const std::string& account_id) {
-    auto found = facade.FindContactByIdentity(account_id, mesh::ContactIdKind::Account);
+    auto found = facade.FindContactByIdentity(account_id, pp::core::ContactIdKind::Account);
     if (!found || !found->has_value()) {
       UserFeedback::Fail(ViewText("nodes.message.not_a_contact"));
       return;
@@ -1956,7 +1957,7 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
       display_name = support_discovery_->display_name;
     }
 
-    auto found = facade.FindContactByIdentity(account_id, mesh::ContactIdKind::Account);
+    auto found = facade.FindContactByIdentity(account_id, pp::core::ContactIdKind::Account);
     if (!found) {
       return WithSupportWords(found.error());
     }
@@ -3286,6 +3287,7 @@ bool Application::MountPresenters(ui::Context* context) {
   contacts_notify.set_group_admin = [this](GroupAdminCard card) { contacts_->SetGroupAdminCard(std::move(card)); };
   contacts_notify.open_new_chat = [this]() { contacts_->OpenNewChatPage(); };
   contacts_notify.open_add_contact = [this]() { contacts_->OnAddContact(); };
+  contacts_notify.close_start_pages = [this]() { contacts_->CloseStartPages(); };
   contacts_notify.message_contact = [this](const std::string& id) { contacts_->MessageContact(id); };
   // The member page opened from a 1:1 chat: its Block and Add are the chat menu's own (ChatPresenter).
   contacts_->BindStrangerBlocker([this](const std::string& account_id) { return chat_->BlockStranger(account_id); });

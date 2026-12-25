@@ -1,122 +1,66 @@
-<!-- The people picker (PeoplePickerController): choose people, for a group's place (its members, Add members) or for a
-     choice that returns (Forward to, a new chat, a call's members). A page or a phone's page sheet: the title, the
-     search, the list, and the footer (what is about to be sent, the buttons); a sheet with steps has its own bar. On a
-     computer, Forward to is a centred card in the shell's modal frame (its x closes it): the title, the search, what is
-     about to be sent, the chats, one row with Cancel and Send. The card's look is the frame's (components.rcss,
-     .shell-modal-stage .people-picker); what is about to be sent is written twice (people_picker_preview.rml), under
-     the search for the card and in the footer for a page. -->
-<div class="people-picker stack" data-model="people_picker" data-class-people-picker--choose="choose_mode"
-     data-class-people-picker--steps="has_steps" data-class-people-picker--at-name="step == 'name'">
-  <!-- A sheet with steps (choose people, then name the group; projects/nav-stacks § 4): on phones one bar over both
-       steps, iOS-like: Cancel, then the back on the name step, at the left; the step's title; the step's button (Next,
-       then Create) at the right. The steps slide under it. The desktop's panel has none: each step keeps its title row
-       and its buttons. -->
-  <div class="people-picker-bar row" data-if="has_steps">
-    <!-- Two sides of one width, so the title stays centred. The back is the sheet's quiet disc, like its X. -->
-    <div class="people-picker-bar-side row">
-      <button class="people-picker-bar-text" type="button" data-if="step == 'select'"
-              data-event-click="cancel_picker()">{{i18n:common.cancel}}</button>
-      <button class="people-picker-bar-back" type="button" data-if="step == 'name'" data-event-click="back_picker()">
-        <span class="sheet-icon-disc"><svg src="../icons/v2/back.svg" width="16" height="16"></svg></span>
-      </button>
+<!-- The people picker (PeoplePickerController): choose people, for a group's place (its members, Add members), for a
+     new group (pushed pages: this pick, then people_picker_name.rml names the group) or for a task that returns
+     (Forward to, a call's people: a phone's page sheet). The title, the search, the list, and the footer (what is about
+     to be sent, the buttons). On a computer, Forward to is a centred card in the shell's modal frame (its x closes it):
+     the title, the search, what is about to be sent, the chats, one row with Cancel and Send. The card's look is the
+     frame's (components.rcss, .shell-modal-stage .people-picker); what is about to be sent is written twice
+     (people_picker_preview.rml), under the search for the card and in the footer for a page. -->
+<div class="people-picker stack" data-model="people_picker" data-class-people-picker--choose="choose_mode">
+  <div class="people-picker-select stack">
+    <div class="people-picker-header sheet-header row">
+      <p class="people-picker-title sheet-title">{{title}}</p>
     </div>
-    <p class="people-picker-bar-title">{{title}}</p>
-    <div class="people-picker-bar-side people-picker-bar-side--end row">
-      <button class="people-picker-bar-text people-picker-bar-action" type="button" data-if="step == 'select'"
-              data-event-click="confirm_picker()" data-attrif-disabled="!cta_enabled"
-              data-class-people-picker-bar-action--off="!cta_enabled">{{cta_label}}</button>
-      <button class="people-picker-bar-text people-picker-bar-action" type="button" data-if="step == 'name'"
-              data-event-click="create_group()">{{i18n:people_picker.cta_create_group}}</button>
-    </div>
-  </div>
 
-  <!-- Both steps stay built: the one not shown is set aside by the stylesheet (people-picker--at-name), so the step
-       change can slide them. -->
-  <div class="people-picker-steps">
-    <div class="people-picker-select stack">
-      <div class="people-picker-header sheet-header row">
-        <p class="people-picker-title sheet-title">{{title}}</p>
+    <div class="people-picker-search">
+      <input class="field people-picker-search-field" type="text" data-value="search_query"
+             data-event-change="on_search_changed()" placeholder="{{i18n:people_picker.search_placeholder}}"/>
+      <span class="people-picker-search-hint"
+            data-if="search_query == ''">{{i18n:people_picker.search_placeholder}}</span>
+    </div>
+
+    <!-- The card's copy: under the search (the footer's shows on a page). -->
+    {{include:people_picker_preview}}
+
+    <!-- On a page the list is its scroller (as_page), scrolling as every page does; in a task's sheet it is the sheet's
+         list. -->
+    <div class="people-picker-list" data-class-page-scroll="as_page" data-class-nav-bar-scroll="as_page">
+      <button class="btn btn-secondary" type="button" data-if="show_add_members"
+              data-event-click="add_members()">{{i18n:people_picker.add_members}}</button>
+      <div data-for="row : rows"
+           class="people-picker-row"
+           data-class-people-picker-row--selected="row.selected"
+           data-class-people-picker-row--locked="row.locked || row.disabled"
+           data-event-click="toggle_contact(row.id)">
+        <div class="people-picker-check" data-if="show_checks">
+          <p class="people-picker-check-mark" data-if="row.selected">✓</p>
+        </div>
+        <div class="people-picker-row-body">
+          <p class="people-picker-row-title">{{row.title}}</p>
+          <p class="people-picker-row-subtitle text muted" data-if="row.subtitle != ''">{{row.subtitle}}</p>
+        </div>
+        <p class="text muted people-picker-locked-label" data-if="row.locked">{{i18n:people_picker.in_chat}}</p>
       </div>
 
-      <div class="people-picker-search">
-        <input class="field people-picker-search-field" type="text" data-value="search_query"
-               data-event-change="on_search_changed()" placeholder="{{i18n:people_picker.search_placeholder}}"/>
-        <span class="people-picker-search-hint"
-              data-if="search_query == ''">{{i18n:people_picker.search_placeholder}}</span>
-      </div>
+      <p class="text muted" data-if="rows.size == 0 && search_query == ''">{{empty_hint}}</p>
+      <p class="text muted" data-if="rows.size == 0 && search_query != ''">{{i18n:people_picker.no_matches}}</p>
+      <p class="text muted" data-if="full_hint != ''">{{full_hint}}</p>
+      <p class="text muted" data-if="invite_hint != ''">{{invite_hint}}</p>
+    </div>
 
-      <!-- The card's copy: under the search (the footer's shows on a page). -->
+    <div class="people-picker-footer stack">
       {{include:people_picker_preview}}
-
-      <div class="people-picker-list">
-        <button class="btn btn-secondary" type="button" data-if="show_add_members"
-                data-event-click="add_members()">{{i18n:people_picker.add_members}}</button>
-        <div data-for="row : rows"
-             class="people-picker-row"
-             data-class-people-picker-row--selected="row.selected"
-             data-class-people-picker-row--locked="row.locked || row.disabled"
-             data-event-click="toggle_contact(row.id)">
-          <div class="people-picker-check" data-if="show_checks">
-            <p class="people-picker-check-mark" data-if="row.selected">✓</p>
-          </div>
-          <div class="people-picker-row-body">
-            <p class="people-picker-row-title">{{row.title}}</p>
-            <p class="people-picker-row-subtitle text muted" data-if="row.subtitle != ''">{{row.subtitle}}</p>
-          </div>
-          <p class="text muted people-picker-locked-label" data-if="row.locked">{{i18n:people_picker.in_chat}}</p>
-        </div>
-
-        <p class="text muted" data-if="rows.size == 0 && search_query == ''">{{empty_hint}}</p>
-        <p class="text muted" data-if="rows.size == 0 && search_query != ''">{{i18n:people_picker.no_matches}}</p>
-        <p class="text muted" data-if="full_hint != ''">{{full_hint}}</p>
-        <p class="text muted" data-if="invite_hint != ''">{{invite_hint}}</p>
-      </div>
-
-      <div class="people-picker-footer stack">
-        {{include:people_picker_preview}}
-        <label class="people-picker-video-option row" data-if="show_call_video_option">
-          <input type="checkbox" data-value="call_video_allowed"/>
-          <span>{{i18n:people_picker.allow_video}}</span>
-        </label>
-        <div class="row people-picker-footer-actions">
-          <button class="btn btn-secondary people-picker-cancel" type="button" data-if="show_cta"
-                  data-event-click="cancel_picker()">{{i18n:common.cancel}}</button>
-          <button class="btn btn-secondary" type="button" data-if="!show_cta"
-                  data-event-click="cancel_picker()">{{i18n:common.close}}</button>
-          <button class="btn btn-primary people-picker-send" type="button" data-if="show_cta" data-event-click="confirm_picker()"
-                  data-class-people-picker-cta--off="choose_mode && !cta_enabled" data-attrif-disabled="!cta_enabled">
-            <span>{{cta_label}}</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <div class="people-picker-name stack">
-      <div class="people-picker-header sheet-header row">
-        <p class="people-picker-title sheet-title">{{title}}</p>
-      </div>
-
-      <p class="text muted people-picker-name-help">{{group_title_help}}</p>
-
-      <label class="settings-field people-picker-name-field">
-        <span class="text muted">{{i18n:people_picker.group_title_prompt}}</span>
-        <input class="field" type="text" data-value="group_title"
-               placeholder="{{i18n:people_picker.default_group_title}}"/>
+      <label class="people-picker-video-option row" data-if="show_call_video_option">
+        <input type="checkbox" data-value="call_video_allowed"/>
+        <span>{{i18n:people_picker.allow_video}}</span>
       </label>
-
-      <div class="people-picker-members stack">
-        <p class="text muted people-picker-members-label">{{i18n:people_picker.members_label}}</p>
-        <div class="people-picker-member-chips row">
-          <div data-for="member : member_summary" class="people-picker-member-chip">
-            <span>{{member.title}}</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="people-picker-footer row">
-        <button class="btn btn-secondary" type="button" data-event-click="back_picker()">{{i18n:common.back}}</button>
-        <button class="btn btn-primary" type="button" data-event-click="create_group()">
-          {{i18n:people_picker.cta_create_group}}
+      <div class="row people-picker-footer-actions">
+        <button class="btn btn-secondary people-picker-cancel" type="button" data-if="show_cta"
+                data-event-click="cancel_picker()">{{i18n:common.cancel}}</button>
+        <button class="btn btn-secondary" type="button" data-if="!show_cta"
+                data-event-click="cancel_picker()">{{i18n:common.close}}</button>
+        <button class="btn btn-primary people-picker-send" type="button" data-if="show_cta" data-event-click="confirm_picker()"
+                data-class-people-picker-cta--off="choose_mode && !cta_enabled" data-attrif-disabled="!cta_enabled">
+          <span>{{cta_label}}</span>
         </button>
       </div>
     </div>

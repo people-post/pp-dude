@@ -3,7 +3,7 @@
 #include "present/chat/ChatPeerSheet.h"
 #include "present/contacts/ContactsController.h"
 
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryWords.h"
 #include "i18n/LocalizationService.h"
 #include "core/people/ContactTypes.h"
 
@@ -28,39 +28,37 @@ std::string ReadAsset(const std::string& relative) {
 
 // --- what the chat header's person opens ---------------------------------------------------------------------------
 
-TEST(ChatPeerTargetTest, PhoneOneToOneOpensThePersonsPage) {
-  EXPECT_EQ(ChooseChatPeerTarget(true, ThreadKind::Direct, /*is_contact=*/true, true), ChatPeerTarget::ContactPage);
-  EXPECT_EQ(ChooseChatPeerTarget(true, ThreadKind::Direct, true, false), ChatPeerTarget::ContactPage)
+TEST(ChatPeerTargetTest, AOneToOneOpensThePersonsPageInEveryLayout) {
+  // Narrow and wide alike (Hongwei 2026-12-24): no layout is asked.
+  EXPECT_EQ(ChooseChatPeerTarget(ThreadKind::Direct, /*is_contact=*/true, true), ChatPeerTarget::ContactPage);
+  EXPECT_EQ(ChooseChatPeerTarget(ThreadKind::Direct, true, false), ChatPeerTarget::ContactPage)
       << "a contact opens whatever kind of id the chat has";
-  EXPECT_EQ(ChooseChatPeerTarget(true, ThreadKind::Direct, /*is_contact=*/false, /*peer_is_account=*/true),
+  EXPECT_EQ(ChooseChatPeerTarget(ThreadKind::Direct, /*is_contact=*/false, /*peer_is_account=*/true),
             ChatPeerTarget::MemberPage);
 }
 
 TEST(ChatPeerTargetTest, AStrangerWhoseChatIdIsNotAnAccountKeepsTheMenu) {
-  EXPECT_EQ(ChooseChatPeerTarget(true, ThreadKind::Direct, false, false), ChatPeerTarget::Menu);
+  EXPECT_EQ(ChooseChatPeerTarget(ThreadKind::Direct, false, false), ChatPeerTarget::Menu);
 }
 
-TEST(ChatPeerTargetTest, GroupsAiAndTheDesktopKeepTheMenu) {
+TEST(ChatPeerTargetTest, GroupsAndAiKeepTheMenu) {
   for (const bool contact : {false, true}) {
     for (const bool account : {false, true}) {
-      EXPECT_EQ(ChooseChatPeerTarget(true, ThreadKind::Group, contact, account), ChatPeerTarget::Menu);
-      EXPECT_EQ(ChooseChatPeerTarget(true, ThreadKind::Ai, contact, account), ChatPeerTarget::Menu);
-      EXPECT_EQ(ChooseChatPeerTarget(false, ThreadKind::Direct, contact, account), ChatPeerTarget::Menu);
-      EXPECT_EQ(ChooseChatPeerTarget(false, ThreadKind::Group, contact, account), ChatPeerTarget::Menu);
+      EXPECT_EQ(ChooseChatPeerTarget(ThreadKind::Group, contact, account), ChatPeerTarget::Menu);
+      EXPECT_EQ(ChooseChatPeerTarget(ThreadKind::Ai, contact, account), ChatPeerTarget::Menu);
     }
   }
 }
 
 // The three dots' first item "Add people…" is offered exactly when the header opens a contact's page (the menu
-// asks ChooseChatPeerTarget with the same inputs), so phone + 1:1 + contact only; the desktop's popup still has it.
+// asks ChooseChatPeerTarget with the same inputs): a 1:1 chat with a contact, in every layout.
 TEST(ChatPeerTargetTest, AddPeopleMovesToTheThreeDotsOnlyWhereTheHeaderOpensTheContactPage) {
-  const auto offered = [](bool compact, ThreadKind kind, bool contact) {
-    return ChooseChatPeerTarget(compact, kind, contact, false) == ChatPeerTarget::ContactPage;
+  const auto offered = [](ThreadKind kind, bool contact) {
+    return ChooseChatPeerTarget(kind, contact, false) == ChatPeerTarget::ContactPage;
   };
-  EXPECT_TRUE(offered(true, ThreadKind::Direct, true));
-  EXPECT_FALSE(offered(true, ThreadKind::Direct, false)) << "not a contact: nobody to add people through";
-  EXPECT_FALSE(offered(false, ThreadKind::Direct, true)) << "desktop: the popup menu has it";
-  EXPECT_FALSE(offered(true, ThreadKind::Group, true));
+  EXPECT_TRUE(offered(ThreadKind::Direct, true));
+  EXPECT_FALSE(offered(ThreadKind::Direct, false)) << "not a contact: nobody to add people through";
+  EXPECT_FALSE(offered(ThreadKind::Group, true));
 }
 
 // --- the pages ------------------------------------------------------------------------------------------------------
@@ -197,9 +195,9 @@ protected:
       thread.id = "thread-of-" + contact_id;
       return thread;
     };
-    ports.search_people = [this](const std::string& query) -> Roe<std::vector<mesh::DirectoryHit>> {
+    ports.search_people = [this](const std::string& query) -> Roe<std::vector<pp::core::DirectoryHit>> {
       lookups_.push_back(query);
-      return std::vector<mesh::DirectoryHit>{};
+      return std::vector<pp::core::DirectoryHit>{};
     };
     controller_.BindContactsPorts(ports);
     CallActionsPorts calls;
@@ -218,7 +216,7 @@ protected:
     Contact contact;
     contact.id = id;
     contact.display_name = id;
-    contact.remote.ids = {{mesh::ContactIdKind::Account, account, true}};
+    contact.remote.ids = {{pp::core::ContactIdKind::Account, account, true}};
     contact.local.trust = trust;
     SyncContactMirrors(contact);
     contacts_[id] = contact;

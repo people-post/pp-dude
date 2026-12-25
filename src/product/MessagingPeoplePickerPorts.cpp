@@ -2,6 +2,7 @@
 
 #include "messaging/hub/ConversationsHub.h"
 #include "product/types/Names.h"
+#include "core/directory/DirectoryWords.h"
 
 namespace pp::dude::product {
 
@@ -40,7 +41,7 @@ MessagingPeoplePickerPorts MakeMessagingPeoplePickerPorts(ConversationsHub& hub)
   ports.is_local_owner = [&hub](const std::string& group_id) {
     return InGroups<Roe<bool>>(hub, Error(kGroupsClosed), [&](auto& groups) { return groups.IsLocalOwner(group_id); });
   };
-  ports.find_contact_by_identity = [&hub](const std::string& identity_value, const mesh::ContactIdKind kind) {
+  ports.find_contact_by_identity = [&hub](const std::string& identity_value, const core::ContactIdKind kind) {
     return hub.Contacts().FindByIdentity(identity_value, kind);
   };
   ports.create_group = [&hub](const std::string& title, const std::vector<std::string>& member_contact_ids) {

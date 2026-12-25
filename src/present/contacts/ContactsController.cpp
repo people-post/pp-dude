@@ -20,7 +20,7 @@
 #include "core/net/certificate/RelayOrigins.h"
 #include "delivery/DirectChatTargetFromContact.h"
 #include "delivery/types/MessagingJson.h"
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryCodecs.h"
 #include "core/people/types/ShortPersonId.h"
 #include "platform/ui/RmlUi_Backend.h"
 #include "present/AccountInvite.h"
@@ -104,15 +104,15 @@ bool IsContactDetailTransientActive(const ShellChromeSnapshot& chrome) {
   return chrome.contact_detail_transient;
 }
 
-std::string IdentityKindLabel(const mesh::ContactIdKind kind) {
+std::string IdentityKindLabel(const core::ContactIdKind kind) {
   switch (kind) {
-    case mesh::ContactIdKind::Account:
+    case core::ContactIdKind::Account:
       return ViewText("contacts.id_kind.account");
-    case mesh::ContactIdKind::PeerId:
+    case core::ContactIdKind::PeerId:
       return ViewText("contacts.id_kind.peer");
-    case mesh::ContactIdKind::Blockchain:
+    case core::ContactIdKind::Blockchain:
       return ViewText("contacts.id_kind.blockchain");
-    case mesh::ContactIdKind::Custom:
+    case core::ContactIdKind::Custom:
       return ViewText("contacts.id_kind.custom");
   }
   return ViewText("contacts.id_kind.generic");
@@ -131,13 +131,13 @@ std::string TrustDisplayLabel(const TrustLevel level) {
 }
 
 std::string PrimaryIdentityValue(const Contact& contact) {
-  if (const std::string account = PrimaryIdOfKind(contact, mesh::ContactIdKind::Account); !account.empty()) {
+  if (const std::string account = PrimaryIdOfKind(contact, core::ContactIdKind::Account); !account.empty()) {
     return account;
   }
-  if (const std::string peer = PrimaryIdOfKind(contact, mesh::ContactIdKind::PeerId); !peer.empty()) {
+  if (const std::string peer = PrimaryIdOfKind(contact, core::ContactIdKind::PeerId); !peer.empty()) {
     return peer;
   }
-  for (const mesh::ContactId& id : contact.ids) {
+  for (const core::ContactId& id : contact.ids) {
     if (id.primary) {
       return id.value;
     }
@@ -183,7 +183,7 @@ ContactsController::ContactListRow ToContactListRow(const Contact& contact, cons
   ContactsController::ContactListRow row;
   row.id = contact.id.c_str();
   if (uses_node) {
-    row.uses_node = uses_node(PrimaryIdOfKind(contact, mesh::ContactIdKind::Account));
+    row.uses_node = uses_node(PrimaryIdOfKind(contact, core::ContactIdKind::Account));
   }
   const std::string title = ContactEffectiveTitle(contact);
   row.title = title.empty() ? ViewText("people_picker.unnamed").c_str() : title.c_str();
@@ -238,7 +238,7 @@ bool ContactMatchesQuery(const Contact& contact, const std::string& query) {
     return text;
   };
   const std::string needle = lower(query);
-  for (const mesh::ContactId& id : contact.ids) {
+  for (const core::ContactId& id : contact.ids) {
     if (lower(id.value).find(needle) != std::string::npos) {
       return true;
     }
@@ -257,8 +257,8 @@ ContactsController::ContactDetail ToContactDetail(const Contact& contact, const 
   if (!contact.remote.nickname.empty()) {
     detail.their_nickname = ViewText("contacts.remark.their_nickname", {{"nickname", contact.remote.nickname}}).c_str();
   }
-  detail.account_id = PrimaryIdOfKind(contact, mesh::ContactIdKind::Account).c_str();
-  detail.peer_id = PrimaryIdOfKind(contact, mesh::ContactIdKind::PeerId).c_str();
+  detail.account_id = PrimaryIdOfKind(contact, core::ContactIdKind::Account).c_str();
+  detail.peer_id = PrimaryIdOfKind(contact, core::ContactIdKind::PeerId).c_str();
   if (!detail.account_id.empty()) {
     detail.subtitle = ShortPersonId(detail.account_id.c_str()).c_str();
   } else if (!detail.peer_id.empty()) {
@@ -307,7 +307,7 @@ ContactsController::ContactDetail ToContactDetail(const Contact& contact, const 
   }
 
   detail.identities.reserve(contact.ids.size());
-  for (const mesh::ContactId& id : contact.ids) {
+  for (const core::ContactId& id : contact.ids) {
     ContactsController::ContactIdentityRow row;
     row.label = IdentityKindLabel(id.kind).c_str();
     row.value = id.value.c_str();
@@ -317,9 +317,9 @@ ContactsController::ContactDetail ToContactDetail(const Contact& contact, const 
   }
 
   if (ports.snapshot && ports.snapshot().initialized) {
-    const std::string account_id = PrimaryIdOfKind(contact, mesh::ContactIdKind::Account);
+    const std::string account_id = PrimaryIdOfKind(contact, core::ContactIdKind::Account);
     if (!account_id.empty() && ports.get_signing_key) {
-      if (auto key = ports.get_signing_key(ContactIdKindToString(mesh::ContactIdKind::Account), account_id)) {
+      if (auto key = ports.get_signing_key(ContactIdKindToString(core::ContactIdKind::Account), account_id)) {
         if (auto bytes = RawSigningPublicKey(key->signing_public_key_b64)) {
           if (auto digest = PskFingerprint::Compute(*bytes)) {
             detail.signing_fingerprint = PskFingerprint::FormatDisplay(*digest).c_str();
@@ -386,7 +386,7 @@ void ApplyMessagingEligibility(ContactsController::ContactDetail& detail, const 
     }
     return;
   }
-  if (target.peer_identity_kind == ContactIdKindToString(mesh::ContactIdKind::PeerId) && contact.multiaddrs.empty()) {
+  if (target.peer_identity_kind == ContactIdKindToString(core::ContactIdKind::PeerId) && contact.multiaddrs.empty()) {
     detail.can_message = false;
     detail.message_hint = ViewText("contacts.hint.direct_no_relay").c_str();
     return;
@@ -1198,6 +1198,11 @@ void ContactsController::OnNewChatDismissed() {
   new_chat_open_ = false;
 }
 
+void ContactsController::CloseStartPages() {
+  CloseAddContactPage();
+  CloseNewChatPage();
+}
+
 void ContactsController::CloseNewChatPage() {
   if (!new_chat_open_) {
     return;
@@ -1392,13 +1397,17 @@ void ContactsController::OnNewChatAction(const std::string& action) {
     OnAddContact();
     return;
   }
+  if (action == "group") {
+    // A new group's pick is pushed over New chat, in every layout: its back comes back here; the group's chat opens
+    // by its route once it is made (Chats, its stack back to its list).
+    OnNewGroup();
+    return;
+  }
   CloseNewChatPage();
   if (action == "ai") {
     if (chat_ports_.new_ai_chat) {
       chat_ports_.new_ai_chat();
     }
-  } else if (action == "group") {
-    OnNewGroup();
   }
 }
 
@@ -1661,9 +1670,9 @@ void ContactsController::AddContactByQuery(const std::string& query) {
     return;
   }
   // The directory is an HTTP call: off the UI thread, the outcome comes back here.
-  AppRuntime::PostWorkerAndReplyOnUI<Roe<std::vector<mesh::DirectoryHit>>>(
+  AppRuntime::PostWorkerAndReplyOnUI<Roe<std::vector<core::DirectoryHit>>>(
       WorkerLane::Normal, [search = contacts_ports_.search_people, query]() { return search(query); },
-      [this, alive = alive_, query](Roe<std::vector<mesh::DirectoryHit>> hits) {
+      [this, alive = alive_, query](Roe<std::vector<core::DirectoryHit>> hits) {
         if (!*alive) {
           return; // the controller was destroyed while the directory answered
         }
@@ -1759,7 +1768,7 @@ std::string LookupFailureForLog(Error err) {
 
 } // namespace
 
-void ContactsController::OnPeopleSearched(const std::string& query, Roe<std::vector<mesh::DirectoryHit>> hits) {
+void ContactsController::OnPeopleSearched(const std::string& query, Roe<std::vector<core::DirectoryHit>> hits) {
   if (!hits) {
     // Not-found never arrives as an error: SearchDirectoryPeople turns it into an empty hit list.
     if (ClassifyPeopleLookupError(hits.error()) == PeopleLookupFailure::DirectoryUnreachable) {
@@ -1783,7 +1792,7 @@ void ContactsController::OnPeopleSearched(const std::string& query, Roe<std::vec
   constexpr size_t kMaxChoices = 10;
   std::vector<ContextMenuAction> actions;
   for (size_t i = 0; i < hits->size() && i < kMaxChoices; ++i) {
-    const mesh::DirectoryHit& hit = (*hits)[i];
+    const core::DirectoryHit& hit = (*hits)[i];
     const std::string name = !hit.display_name.empty()
                                  ? hit.display_name
                                  : (!hit.nickname.empty() ? hit.nickname : ViewText("people.result.unknown_person"));
@@ -1807,7 +1816,7 @@ void ContactsController::OnPeopleSearched(const std::string& query, Roe<std::vec
   ShowMenuAt({160, 120}, std::move(actions), ViewText("contacts.add"));
 }
 
-void ContactsController::OfferHit(const mesh::DirectoryHit& hit, const std::string& query) {
+void ContactsController::OfferHit(const core::DirectoryHit& hit, const std::string& query) {
   const std::string account = PrimaryAccountIdFromHit(hit).value_or("");
   // A hit without an Account ID shows its hit id in the dialog and skips the known-contact check.
   const std::string shown_id = !account.empty() ? account : hit.hit_id;
@@ -1833,7 +1842,7 @@ void ContactsController::OfferHit(const mesh::DirectoryHit& hit, const std::stri
   }
 }
 
-void ContactsController::AddContactFromHit(const mesh::DirectoryHit& hit) {
+void ContactsController::AddContactFromHit(const core::DirectoryHit& hit) {
   if (!contacts_ports_.add_contact_from_directory_hit) {
     return;
   }
@@ -2756,15 +2765,15 @@ void ContactsController::RunAddSearch() {
     return;
   }
   const uint64_t generation = add_search_generation_;
-  AppRuntime::PostWorkerAndReplyOnUI<Roe<std::vector<mesh::DirectoryHit>>>(
+  AppRuntime::PostWorkerAndReplyOnUI<Roe<std::vector<core::DirectoryHit>>>(
       WorkerLane::Normal, [search = contacts_ports_.search_people, query]() { return search(query); },
-      [query, generation](Roe<std::vector<mesh::DirectoryHit>> hits) {
+      [query, generation](Roe<std::vector<core::DirectoryHit>> hits) {
         ContactsController::Instance().OnAddSearched(query, generation, std::move(hits));
       });
 }
 
 void ContactsController::OnAddSearched(const std::string& /*query*/, const uint64_t generation,
-                                       Roe<std::vector<mesh::DirectoryHit>> hits) {
+                                       Roe<std::vector<core::DirectoryHit>> hits) {
   if (!add_open_ || generation != add_search_generation_) {
     return; // typed on, or the sheet closed
   }
@@ -2781,7 +2790,7 @@ void ContactsController::OnAddSearched(const std::string& /*query*/, const uint6
   }
   view().add_no_results = hits->empty();
   for (size_t i = 0; i < hits->size() && i < kAddMaxHits; ++i) {
-    const mesh::DirectoryHit& hit = (*hits)[i];
+    const core::DirectoryHit& hit = (*hits)[i];
     const std::string name = !hit.display_name.empty()
                                  ? hit.display_name
                                  : (!hit.nickname.empty() ? hit.nickname : ViewText("people.result.unknown_person"));
@@ -2810,7 +2819,7 @@ void ContactsController::OnAddPick(const std::string& index) {
   if (i >= add_hits_.size()) {
     return;
   }
-  const mesh::DirectoryHit hit = add_hits_[i];
+  const core::DirectoryHit hit = add_hits_[i];
   const std::string query = util::Trim(view().add_query.c_str());
   CloseAddContactPage();
   OfferHit(hit, query);
@@ -2830,8 +2839,11 @@ void ContactsController::OnAddAction(const std::string& action) {
   } else if (action == "invite") {
     OnAddShare({});
   } else if (action == "group") {
-    CloseAddContactPage();
-    CloseNewChatPage(); // as New chat's own New group: the group's chat must not open under it
+    // As New chat's own New group: its pick pushed over this page, which its back comes back to. On a computer this
+    // is a modal sheet, not a page: it goes first, or the pick would be pushed under it.
+    if (!add_is_transient_) {
+      CloseAddContactPage();
+    }
     OnNewGroup();
   }
 }

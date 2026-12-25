@@ -50,6 +50,7 @@
 #include "present/CallDemoScenes.h"
 #include "view/chat/MessageTimeLabel.h"
 #include "core/product/DevTools.h"
+#include "core/directory/DirectoryWords.h"
 #include "present/CallMetricsTracker.h"
 #include "view/CallConflictCopy.h"
 #include "calls/CallMediaErrorText.h"
@@ -1282,7 +1283,7 @@ std::string CallController::DisplayNameForIdentity(const std::string& identity) 
   if (identity.empty() || !call_ports_.find_contact_by_identity) {
     return {};
   }
-  if (auto contact = call_ports_.find_contact_by_identity(identity, mesh::ContactIdKind::Account)) {
+  if (auto contact = call_ports_.find_contact_by_identity(identity, core::ContactIdKind::Account)) {
     if (*contact) {
       std::string name = (*contact)->display_name.empty() ? (*contact)->server_nickname : (*contact)->display_name;
       if (!name.empty()) {

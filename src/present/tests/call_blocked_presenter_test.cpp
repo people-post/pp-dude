@@ -4,6 +4,7 @@
 #include "delivery/types/RelayEnvelope.h"
 #include "i18n/LocalizationService.h"
 #include "core/runtime/AppLifecycle.h"
+#include "core/directory/DirectoryWords.h"
 #include "calls/CallTypes.h"
 
 #include <gtest/gtest.h>
@@ -176,7 +177,7 @@ TEST_F(CallBlockedPresenterTest, NobodySaysIncomingCallsAreOff) {
 TEST_F(CallBlockedPresenterTest, ACallerTheUserBlockedLeavesNoTrace) {
   CallFunctionalPorts ports;
   ports.record_blocked_call = [this](const BlockedCallInvite& blocked) { recorded_.push_back(blocked); };
-  ports.find_contact_by_identity = [](const std::string& identity, mesh::ContactIdKind) -> Roe<std::optional<Contact>> {
+  ports.find_contact_by_identity = [](const std::string& identity, core::ContactIdKind) -> Roe<std::optional<Contact>> {
     Contact contact;
     contact.local.trust = identity == "account:blocked" ? TrustLevel::Blocked : TrustLevel::Unknown;
     return std::optional<Contact>(contact);

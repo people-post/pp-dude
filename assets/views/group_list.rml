@@ -2,7 +2,7 @@
      line. A tap opens the chat (group_list_open); a long press or a right click gives the Chats list's own menu for the
      group (rows carry `session-id`, ChatMenus::ForRequest). Stacked, the title is the stack bar's; in a split column the
      page is a centred column of 640dp at most under its own large title (components.rcss, .column--wide). -->
-<div class="blocked-page group-list-page nav-bar-scroll" data-model="contacts">
+<div class="blocked-page group-list-page nav-bar-scroll page-scroll" data-model="contacts">
   <div class="group-list-column">
     <p class="page-large-title">{{i18n:groups.title}}</p>
     <div class="cd-card blocked-list" data-if="group_list_rows.size > 0">
