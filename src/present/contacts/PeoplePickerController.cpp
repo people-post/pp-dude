@@ -463,6 +463,9 @@ void PeoplePickerController::PresentPickPage() {
 }
 
 void PeoplePickerController::PushNamePage(const std::vector<std::string>& member_contact_ids) {
+  if (name_page_id_ >= 0) {
+    return; // a second tap on Next while the name page slides in: one name page
+  }
   pending_member_ids_ = member_contact_ids;
   view().member_summary.clear();
   view().member_summary.reserve(member_contact_ids.size());
@@ -1343,6 +1346,9 @@ void PeoplePickerController::FinishOpenThread(const std::string& thread_id) {
   Close();
   if (shell_navigation_.close_page_sheets) {
     shell_navigation_.close_page_sheets(); // a chat opened from sheets stacked over each other: all of them go
+  }
+  if (contacts_notify_.close_start_pages) {
+    contacts_notify_.close_start_pages(); // New chat, Add contact: on any tab's stack (OpenChat clears only Chats')
   }
   if (chat_ports_.select_thread) {
     chat_ports_.select_thread(thread_id); // its route: on Chats over its list, in every layout

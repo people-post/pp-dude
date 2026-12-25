@@ -1198,6 +1198,11 @@ void ContactsController::OnNewChatDismissed() {
   new_chat_open_ = false;
 }
 
+void ContactsController::CloseStartPages() {
+  CloseAddContactPage();
+  CloseNewChatPage();
+}
+
 void ContactsController::CloseNewChatPage() {
   if (!new_chat_open_) {
     return;
@@ -2834,7 +2839,12 @@ void ContactsController::OnAddAction(const std::string& action) {
   } else if (action == "invite") {
     OnAddShare({});
   } else if (action == "group") {
-    OnNewGroup(); // as New chat's own New group: its pick pushed over this page, which its back comes back to
+    // As New chat's own New group: its pick pushed over this page, which its back comes back to. On a computer this
+    // is a modal sheet, not a page: it goes first, or the pick would be pushed under it.
+    if (!add_is_transient_) {
+      CloseAddContactPage();
+    }
+    OnNewGroup();
   }
 }
 

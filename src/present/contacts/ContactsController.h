@@ -263,6 +263,9 @@ public:
 
   /** Phone Chats "plus": pushes the full-screen New chat page (new group / add contact / contacts by letter). */
   void OpenNewChatPage();
+  /** New chat and Add contact, where a chat or a group is started from, close: what was started opens in their
+   *  place. */
+  void CloseStartPages();
   /** Opens (or starts) the chat with a contact, as a pick on the New chat page does (Home's Favorites). */
   void MessageContact(const std::string& contact_id);
   /**
