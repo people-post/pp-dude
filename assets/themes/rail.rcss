@@ -755,8 +755,8 @@
 
 /* ---- Scrollbars (desktop): the engine reserves 16dp for a scrollbar that has no slider look, so a long page scrolled with
    no hint. Transcripts get a 6dp thumb (as the composer's), lists and pages a 3dp one (lists with the A-Z index have no bar: the index is the way around); no arrows, no track, and the
-   bar's colour is in colors.rcss.tmpl. A page's scroller (`page-scroll`, components.rcss) has it with a pointer only:
-   by touch, and in a stacked column, it draws none.
+   bar's colour is in colors.rcss.tmpl. A page's scroller (`page-scroll`, components.rcss) has it with a pointer only,
+   in a narrow window's stacked column too: by touch it draws none.
    Only the sliderbar takes a drag (WidgetScroll), and a press needs something to land on: the sliderbar has transparent
    side borders (a background is painted inside the borders, so the thumb is the visible rest; the engine rounds border
    widths to whole dp and rounds a corner only while its radius exceeds the border, so the thumb is square-ended). The

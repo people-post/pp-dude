@@ -5886,6 +5886,12 @@ select selectbox option {
   padding: 0 16dp 16dp 16dp;
 }
 
+/* In a split's column the page keeps its own title, under the column's back bar: 12dp of air, as a sheet's title has
+   under its edge (the phone's title row is the bar's, below). */
+.shell-page .people-picker .sheet-header {
+  padding-top: 12dp;
+}
+
 /* On a page the picker's scroller (the pick's list, the name page's body: `page-scroll`) runs to the page's edges, so a
    drag anywhere across it scrolls it, as on every page; its rows keep the 16dp sides. */
 .shell-page .people-picker-list.page-scroll,
@@ -15972,7 +15978,10 @@ input.checkbox {
      all). The `#shell-columns` id puts this over any page's own `overflow`. No scrollbar is drawn or kept: the
      engine keeps 16dp for an (undrawn) one once a page overflows, so its cards keep their margins on both sides.
    - By pointer (a computer) it keeps plain overflow: a wheel moves only a page that overflows, with the rail's thin
-     thumb (rail.rcss); a stacked column draws no bar in either.
+     thumb (rail.rcss), a narrow window's stacked column too (the rail's rule is the stronger). Without the rail, a
+     stacked column keeps no width for a bar.
+   - Pulled past its edge, it cuts what it holds at its box, though it all fits (the engine does since pp-cpp-ui
+     0.13.3): a short chat on a tablet no longer draws its bubbles over the system's and the app's status bars.
    The scrollers' hooks stay their own: `root-scroll` (the large title, ShellLargeTitleScroll) and `nav-bar-scroll`
    (the stack bar, ShellNavBarScroll). RootPageScrollTest holds every page to this. */
 .page-scroll {

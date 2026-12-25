@@ -43,6 +43,9 @@ public:
   static void Tap(PeoplePickerController& picker, const std::string& id) { picker.OnToggleContact(id); }
   static void Confirm(PeoplePickerController& picker) { picker.OnConfirm(); }
   static void Cancel(PeoplePickerController& picker) { picker.OnCancel(); }
+  static void GroupChanged(PeoplePickerController& picker, const std::string& group_id) {
+    picker.OnGroupChanged(group_id); // what GroupMemberActions tells after a re-invite, a role or a removal
+  }
   static bool ConfirmEnabled(const PeoplePickerController& picker) { return picker.view().cta_enabled; }
   static std::string ConfirmLabel(const PeoplePickerController& picker) { return picker.view().cta_label.c_str(); }
   static std::string Title(const PeoplePickerController& picker) { return picker.view().title.c_str(); }
@@ -526,6 +529,28 @@ TEST_F(PeoplePickerPagesTest, CancellingAddMembersPopsOnlyItsPage) {
   Access::Cancel(picker);
   EXPECT_EQ(Keys(), (std::vector<std::string>{"people_picker"}));
   EXPECT_EQ(Access::Title(picker), ViewText("people_picker.title_group_members"));
+}
+
+// A re-invite (or a role, or a removal) in a group reads the member list again only when the list shows that group.
+TEST_F(PeoplePickerPagesTest, AChangeInItsGroupReadsTheListAgainAndAnotherGroupsDoesNot) {
+  std::vector<GroupRosterMember> roster{{.member_identity = "acct:ann"}, {.member_identity = "acct:bo"}};
+  MessagingPeoplePickerPorts ports;
+  ports.get_thread = [](const std::string& thread_id) -> Roe<std::optional<Thread>> {
+    Thread thread;
+    thread.id = thread_id;
+    thread.kind = ThreadKind::Group;
+    thread.group_id = "g1";
+    return std::optional<Thread>(thread);
+  };
+  ports.list_group_roster = [&roster](const std::string&) -> Roe<std::vector<GroupRosterMember>> { return roster; };
+  picker.BindPickerPorts(ports);
+  picker.OpenForGroupMembers("t1");
+  ASSERT_EQ(Access::Rows(picker).size(), 2u);
+  roster.push_back({.member_identity = "acct:cy"});
+  Access::GroupChanged(picker, "g2");
+  EXPECT_EQ(Access::Rows(picker).size(), 2u) << "another group's change";
+  Access::GroupChanged(picker, "g1");
+  EXPECT_EQ(Access::Rows(picker).size(), 3u) << "its own group's: read again";
 }
 
 TEST_F(PeoplePickerPagesTest, AddMembersFromTheGroupsInfoIsAPageOverItThatClosesThePicker) {

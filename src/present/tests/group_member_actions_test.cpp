@@ -113,7 +113,7 @@ TEST_F(GroupMemberActionsTest, OurOwnRowAndSomeoneNotInTheGroupDoNothing) {
   EXPECT_TRUE(cards.empty());
 }
 
-TEST_F(GroupMemberActionsTest, AMemberWhoIsNotTheOwnerGetsTheirPageButNoCard) {
+TEST_F(GroupMemberActionsTest, AMemberWhoIsNotTheOwnerGetsTheirPageAndACardWithTheirRoleOnly) {
   we_own = false;
   our_role = MemberRole::Member;
   actions.TapInChat("t-group", "acct-ann");
@@ -163,6 +163,43 @@ TEST_F(GroupMemberActionsTest, RemoveAsksThenRemovesAndTheirPageCloses) {
   EXPECT_EQ(closed, 1);
   EXPECT_EQ(chats_told, 1);
   EXPECT_EQ(changed, (std::vector<std::string>{"g1"}));
+}
+
+// The owner re-invites someone invited and not joined: once the invite is sent, the holder is told the group changed
+// (the member list reads it again, the row says invited again); one not sent says so and changes nothing.
+TEST_F(GroupMemberActionsTest, AReinviteSentTellsTheHolderAndOneNotSentSaysSo) {
+  std::vector<std::string> invited;
+  GroupInviteBatchResult answer;
+  picker.invite_members_async = [&](const std::string& group_id, std::vector<std::string> ids,
+                                    std::function<void(GroupInviteBatchResult)> done) {
+    invited.push_back(group_id + ":" + ids.front());
+    done(answer);
+  };
+  std::vector<std::string> toasts;
+  feedback.show_toast = [&toasts](const std::string& text, ToastDuration) { toasts.push_back(text); };
+  GroupMemberActions reinviting{{picker, contacts, notify, feedback},
+                                [this](const std::string& group_id) { changed.push_back(group_id); }};
+  GroupMemberRow row;
+  row.identity = "acct-ann";
+  row.contact_id = "c-ann";
+  row.title = "Ann";
+  row.invited = true;
+  reinviting.Tap(row, "g1", MemberRole::Owner, /*is_self=*/false);
+  ASSERT_EQ(cards.size(), 1u);
+  ASSERT_TRUE(cards[0].can_reinvite);
+
+  answer.failed.emplace_back("c-ann", "no route");
+  cards[0].reinvite();
+  EXPECT_EQ(invited, (std::vector<std::string>{"g1:c-ann"}));
+  EXPECT_TRUE(changed.empty());
+  EXPECT_EQ(toasts.size(), 1u);
+
+  answer.failed.clear();
+  answer.sent.push_back("c-ann");
+  cards[0].reinvite();
+  EXPECT_EQ(invited.size(), 2u);
+  EXPECT_EQ(changed, (std::vector<std::string>{"g1"}));
+  EXPECT_EQ(toasts.size(), 1u);
 }
 
 TEST_F(GroupMemberActionsTest, ARowFromTheMemberListTapsTheSame) {

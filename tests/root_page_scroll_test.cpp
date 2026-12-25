@@ -12,9 +12,11 @@
 #include <ui/dom/Element.h>
 #include <ui/dom/ElementDocument.h>
 #include <ui/dom/ElementScroll.h>
+#include <ui/dom/ElementUtilities.h>
 #include <ui/paint/RenderInterface.h>
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -343,6 +345,29 @@ TEST_F(RootPageScrollTest, AWheelDoesNotMoveAPageThatFits) {
   }
 }
 
+// A chat of a few messages, pulled down past its top on a tablet or a phone: its bubbles are cut at the transcript's
+// box, not drawn over what is above it (they were drawn over the system's and the app's status bars on a tablet).
+TEST_F(RootPageScrollTest, AShortChatPulledPastItsTopIsCutAtItsBox) {
+  const std::vector<RootPage> pages = Pages();
+  const auto chat =
+      std::find_if(pages.begin(), pages.end(), [](const RootPage& page) { return std::string(page.name) == "Chat"; });
+  ASSERT_NE(chat, pages.end());
+  for (const Frame frame : {Frame::TabletSplit, Frame::Phone}) {
+    SCOPED_TRACE(frame == Frame::Phone ? "phone" : "tablet");
+    ui::Element* transcript = Load(*chat, frame);
+    ASSERT_NE(transcript, nullptr);
+    ASSERT_LE(transcript->Scroll().GetScrollHeight(), transcript->GetClientHeight()) << "the premise: it fits";
+    PullDown(120.f);
+    ASSERT_LT(transcript->Scroll().GetScrollTop(), -20.f) << "pulled past its top";
+    ui::Rectanglei clip;
+    ASSERT_TRUE(ui::ElementUtilities::GetClippingRegion(transcript->GetFirstChild(), clip)) << "nothing cuts it";
+    EXPECT_GE(static_cast<float>(clip.Top()), transcript->GetAbsoluteTop() - 1.f);
+    EXPECT_LE(static_cast<float>(clip.Bottom()), transcript->GetAbsoluteTop() + transcript->GetOffsetHeight() + 1.f);
+    Release();
+    Unload();
+  }
+}
+
 // A tablet's split column shows a pushed page as the phone does: it follows a finger and springs back even when it
 // fits, with no width kept for a scrollbar and no thumb drawn. Me → Profile there took no drag at all: its scroller
 // kept `auto`, and an `auto` scroller that fits is passed over for a touch.
@@ -363,8 +388,7 @@ TEST_F(RootPageScrollTest, APushedPageInATabletsSplitFollowsTheFingerAsOnAPhone)
       PullDown(120.f);
       EXPECT_LT(scroller->Scroll().GetScrollTop(), -20.f) << "the page moves down with the finger";
       Release();
-      EXPECT_GT(scroller->Scroll().GetScrollTop(), -12.f) << "and springs back to the top";
-      EXPECT_LE(scroller->Scroll().GetScrollTop(), 0.f);
+      EXPECT_FLOAT_EQ(scroller->Scroll().GetScrollTop(), 0.f) << "and springs back all the way to the top";
       Unload();
     }
   }
@@ -554,6 +578,17 @@ TEST_F(RootPageScrollTest, EveryPageScrollsAsThePersonsPageDoes) {
         ASSERT_EQ(moved.size(), 1u) << "one thing moves";
         EXPECT_EQ(moved.front(), scroller) << "the page's scroller";
         const float pulled = scroller->Scroll().GetScrollTop();
+        // Pulled past its edge, what it holds is cut at its box, though it all fits (a short chat on a tablet drew its
+        // bubbles over the status bars).
+        ui::Element* held = scroller->GetFirstChild();
+        while (held && !held->IsVisible()) {
+          held = held->GetNextSibling();
+        }
+        ASSERT_NE(held, nullptr);
+        ui::Rectanglei clip;
+        ASSERT_TRUE(ui::ElementUtilities::GetClippingRegion(held, clip)) << "nothing cuts it";
+        EXPECT_GE(static_cast<float>(clip.Top()), scroller->GetAbsoluteTop() - 1.f);
+        EXPECT_LE(static_cast<float>(clip.Bottom()), scroller->GetAbsoluteTop() + scroller->GetOffsetHeight() + 1.f);
         Release();
         const float settled = scroller->Scroll().GetScrollTop();
         if (i == 3 && start.x > 10.f) {
