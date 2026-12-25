@@ -4,7 +4,7 @@
 #include "scan/QrScanPolicy.h"
 #include "media/CameraCaptureOrientation.h"
 #include "media/VideoYuv.h"
-#include "core/base/Metrics.h"
+#include "common/Metrics.h"
 #include <algorithm>
 #include <chrono>
 #include <condition_variable>
@@ -149,7 +149,7 @@ public:
       }
     }
     if (text) {
-      MetricsLine("scan.result")
+      logging::MetricsLine("scan.result")
           .Add("decoded", true)
           .Add("elapsed_ms", policy_.ElapsedMs(now))
           .Add("zoom_changes", policy_.ZoomChanges())
@@ -194,7 +194,11 @@ private:
     software_zoom_ = native ? 1.f : target;
     zoom = target;
     policy_.OnZoomChanged(now);
-    MetricsLine("scan.zoom").Add("factor", static_cast<double>(zoom)).Add("native", native).Add("hunt", hunt).Emit();
+    logging::MetricsLine("scan.zoom")
+        .Add("factor", static_cast<double>(zoom))
+        .Add("native", native)
+        .Add("hunt", hunt)
+        .Emit();
   }
   CameraDeviceLease& camera_;
   int rotation_;
@@ -222,7 +226,7 @@ struct ScanCaptureStats {
     if (elapsed_ms < 1000) {
       return;
     }
-    MetricsLine("scan.capture")
+    logging::MetricsLine("scan.capture")
         .Add("frames", frames)
         .Add("elapsed_ms", static_cast<int64_t>(elapsed_ms))
         .Add("polls", polls)

@@ -244,7 +244,7 @@ void CallController::SyncOngoingCall() {
 }
 
 namespace {
-constexpr ShareWord kScreenAwakeReasons[] = {"video_call", "ended", "hold", "no_video"};
+constexpr logging::ShareWord kScreenAwakeReasons[] = {"video_call", "ended", "hold", "no_video"};
 } // namespace
 
 void CallController::SyncScreenAwake() {
@@ -277,7 +277,7 @@ void CallController::SyncScreenAwake() {
   SyncProximityScreenOff(CallWantsProximityScreenOff(facts));
   screen_awake_reason_ = CallScreenAwakeReason(facts);
   if (screen_awake_.Set(CallWantsScreenOn(facts), util::MonotonicNowMs())) {
-    MetricsLine("screen.keep_on")
+    logging::MetricsLine("screen.keep_on")
         .Add("on", screen_awake_.On())
         .Pick("reason", screen_awake_reason_, kScreenAwakeReasons)
         .Emit();
@@ -302,7 +302,7 @@ void CallController::ReleaseScreenAwake(const char* reason) {
   SetProximityScreenOff(false); // no call, no sensor: whatever path ends the call or the window passes here
   screen_awake_reason_ = reason;
   if (screen_awake_.ForceOff()) {
-    MetricsLine("screen.keep_on").Add("on", false).Pick("reason", reason, kScreenAwakeReasons).Emit();
+    logging::MetricsLine("screen.keep_on").Add("on", false).Pick("reason", reason, kScreenAwakeReasons).Emit();
   }
 }
 
@@ -828,9 +828,10 @@ void CallController::EmitPerfThreads(const int64_t now_ms) {
   if (prev_sample_ms == 0) {
     return; // the first sample only sets the baseline
   }
-  static constexpr ShareWord kKeys[] = {"t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8"};
-  static constexpr ShareWord kMsKeys[] = {"t1_ms", "t2_ms", "t3_ms", "t4_ms", "t5_ms", "t6_ms", "t7_ms", "t8_ms"};
-  MetricsLine line("perf.threads");
+  static constexpr logging::ShareWord kKeys[] = {"t1", "t2", "t3", "t4", "t5", "t6", "t7", "t8"};
+  static constexpr logging::ShareWord kMsKeys[] = {"t1_ms", "t2_ms", "t3_ms", "t4_ms",
+                                                   "t5_ms", "t6_ms", "t7_ms", "t8_ms"};
+  logging::MetricsLine line("perf.threads");
   line.Add("interval_ms", now_ms - prev_sample_ms)
       .Add("proc_cpu_ms",
            (vitals.cpu_s >= 0 && prev_proc_cpu_s >= 0) ? (vitals.cpu_s - prev_proc_cpu_s) * 1000.0 : -1.0)
@@ -881,8 +882,8 @@ void CallController::EmitPerfThreads(const int64_t now_ms) {
   log().info << raw.str();
 }
 
-void CallController::EmitMetrics(const std::vector<ShareableLine>& lines) {
-  for (const ShareableLine& line : lines) {
+void CallController::EmitMetrics(const std::vector<logging::ShareableLine>& lines) {
+  for (const logging::ShareableLine& line : lines) {
     line.Emit();
   }
 }
@@ -939,7 +940,7 @@ void CallController::RenderAwaitingRing() {
 }
 
 void CallController::EmitWakeRingMetric(const CallPresenter::WakeStep& view) {
-  MetricsLine line("call.wake_ring");
+  logging::MetricsLine line("call.wake_ring");
   line.Add("outcome", CallWakePlaceholder::OutcomeWord(view.outcome));
   line.Add("shown_ms", view.shown_ms);
   if (view.ready_ms) {
@@ -2029,11 +2030,11 @@ void CallController::SetDevDetachUi(std::function<bool()> detach) {
 namespace {
 
 /** call.ui_detached (DEV/PLAN-client-metrics.md): the phase and what happened, never an id. */
-void EmitUiDetached(const char* phase, const ShareWord result) {
-  static constexpr ShareWord kPhases[] = {"Idle",         "Ringing",      "Accepting",       "OutboundCalling",
-                                          "JoinedLocal",  "MediaPending", "MediaConnecting", "InCall",
-                                          "ConnectFailed"};
-  MetricsLine line("call.ui_detached");
+void EmitUiDetached(const char* phase, const logging::ShareWord result) {
+  static constexpr logging::ShareWord kPhases[] = {"Idle",         "Ringing",      "Accepting",       "OutboundCalling",
+                                                   "JoinedLocal",  "MediaPending", "MediaConnecting", "InCall",
+                                                   "ConnectFailed"};
+  logging::MetricsLine line("call.ui_detached");
   line.Pick("phase", phase, kPhases);
   line.Add("result", result);
   line.Emit();
@@ -2324,12 +2325,13 @@ void CallController::ApplyMediaHealth(IMediaView& media, CallUiBackend& backend,
         VideoThreadStuckMs(view.engine.video_fetch_ms, view.engine.video_stage, view.engine.video_stage_ms);
     const bool stuck = stuck_ms > 0;
     if (stuck && !video_thread_stuck_) {
-      static constexpr ShareWord kStages[] = {"idle",          "wait_camera",  "open_camera", "configure_encoder",
-                                              "reset_encoder", "close_camera", "set_bitrate", "wait_frame",
-                                              "convert",       "encode",       "send",        "sleep"};
+      static constexpr logging::ShareWord kStages[] = {
+          "idle",          "wait_camera",  "open_camera", "configure_encoder",
+          "reset_encoder", "close_camera", "set_bitrate", "wait_frame",
+          "convert",       "encode",       "send",        "sleep"};
       log().warning << "video thread stuck stage=" << view.engine.video_stage
                     << " stage_ms=" << view.engine.video_stage_ms << " fetch_ms=" << view.engine.video_fetch_ms;
-      MetricsLine("call.video_thread_stuck")
+      logging::MetricsLine("call.video_thread_stuck")
           .Pick("stage", view.engine.video_stage, kStages)
           .Add("stuck_ms", stuck_ms)
           .Emit();

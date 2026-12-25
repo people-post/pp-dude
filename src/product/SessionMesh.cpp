@@ -1,21 +1,22 @@
 #include "product/SessionMesh.h"
 
 #include "amp/link/IoLaneMutex.h"
-#include "core/base/StartupTiming.h"
+#include "common/StartupTiming.h"
 #include "common/runtime/AppRuntime.h"
 #include "core/net/AccountKeyResolver.h"
 #include "core/people/DirectoryShadowCache.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "net_binding/MeshRecordsNetwork.h"
+#include "product/AddressDisclosurePolicy.h"
 #include "product/ProductStack.h"
 #include "delivery/DirectChatTargetFromContact.h"
-#include "core/people/ContactAddressDisclosure.h"
 #include "core/people/ContactIdentity.h"
-#include "core/people/MeshHopPolicy.h"
+#include "core/people/ContactPeerSets.h"
 #include "core/people/RegistrationStatus.h"
 #include "core/directory/DirectoryWords.h"
 #include "mesh/dht/DhtRecordCodec.h"
 #include "mesh/reach/PeerReachSelect.h"
+#include "mesh/reach/relays/CircuitHopList.h"
 #include "mesh/reachability/Reachability.h"
 
 #include <algorithm>
@@ -126,7 +127,7 @@ void SessionMesh::ScheduleMeshBringUp() {
     return;
   }
   AppRuntime::PostWorkerNormal([this]() {
-    StartupPhase phase("ConversationsHub::MeshBringUpAsync"); // the startup mark keeps its name
+    logging::StartupPhase phase("ConversationsHub::MeshBringUpAsync"); // the startup mark keeps its name
     BringUpMesh();
   });
 }
@@ -170,7 +171,7 @@ void SessionMesh::RestartMesh() {
 }
 
 Roe<void> SessionMesh::StartMesh() {
-  StartupPhase phase("ConversationsHub::StartMesh"); // the startup mark keeps its name
+  logging::StartupPhase phase("ConversationsHub::StartMesh"); // the startup mark keeps its name
   ConversationsHub& hub = Hub();
   if (hub.ShutdownRequested() || AppRuntime::IsShuttingDown()) {
     return Error("shutdown in progress");
@@ -385,7 +386,7 @@ void SessionMesh::PublishAddressDisclosure(const MeshConfig& mesh) {
       }
     }
   }
-  mesh_.PublishAddressDisclosure(BuildAddressDisclosurePolicy(audience, book, own_devices));
+  mesh_.PublishAddressDisclosure(AddressDisclosurePolicyFor(audience, book, own_devices));
 }
 
 bool SessionMesh::WantsEphemeralListen() const {
@@ -410,7 +411,7 @@ void SessionMesh::ApplyMeshAdmissionPolicies() {
   std::unordered_set<std::string> contact_ids;
   if (ProfileData* profile = session_.Profile(); profile != nullptr && profile->contacts) {
     if (auto listed = profile->contacts->List()) {
-      for (const std::string& id : ContactPeerIds(*listed)) {
+      for (const std::string& id : pp::core::ContactPeerIds(*listed)) {
         contact_ids.insert(id);
       }
     }
@@ -497,7 +498,7 @@ void SessionMesh::OnLocalNetworkChanged(const NetworkChange& change) {
 // --- Queries and endpoints ----------------------------------------------------------------------------------------
 
 std::vector<mesh::MeshDirectoryNode> SessionMesh::DirectoryNodes() const {
-  return DirectoryNodesForDial(mesh_.DirectoryNodesSnapshot());
+  return mesh::DirectoryNodesForDial(mesh_.DirectoryNodesSnapshot());
 }
 
 void SessionMesh::RegisterMeshDirectoryEndpoints() {
@@ -560,9 +561,9 @@ MeshConnectivityWiringInputs SessionMesh::MeshInputs() {
     const mesh::ReachabilitySignals signals = host->OperatorSnapshot().reachability.signals;
     return signals.seed_dial_ok || signals.seed_dial_error.empty();
   };
-  reach.node_reputation = [this]() -> std::shared_ptr<MeshNodeReputation> { return mesh_.NodeReputation(); };
+  reach.node_reputation = [this]() -> std::shared_ptr<mesh::MeshNodeReputation> { return mesh_.NodeReputation(); };
   reach.observe_node = [this](const std::string& peer_id) {
-    ObservedNode seen;
+    mesh::ObservedNode seen;
     mesh::MeshHost* host = mesh_.Host();
     if (host != nullptr) {
       // Under the io lock on purpose: rare (once per directory node, on a worker), and capabilities are not in what the

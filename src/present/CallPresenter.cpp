@@ -12,7 +12,7 @@
 #include "live/LiveAdaptation.h"
 #include "media/types/IMediaView.h"
 #include "calls/hub/CallUiBackend.h"
-#include "core/base/Metrics.h"
+#include "common/Metrics.h"
 #include "core/directory/DirectoryWords.h"
 #include "pricing/types/PricingTypes.h"
 #include "common/runtime/AppRuntime.h"
@@ -1074,11 +1074,11 @@ void CallPresenter::TrackPlayoutStuck(CallMediaFrameFacts& facts, const CallScre
   const CallPlayoutStuck::Result result = playout_stuck_.Update(sample);
   facts.playout_stuck = result.stuck;
   if (result.became_stuck) {
-    static constexpr ShareWord kKinds[] = {"one_to_one", "group"};
+    static constexpr logging::ShareWord kKinds[] = {"one_to_one", "group"};
     const int64_t after_s =
         facts.live_since_ms > 0 ? std::max<int64_t>(0, facts.now_ms - facts.live_since_ms) / 1000 : 0;
     log().warning << "playout stuck call_id=" << facts.call_id << " group=" << s.group << " after_s=" << after_s;
-    MetricsLine("call.playout_stuck")
+    logging::MetricsLine("call.playout_stuck")
         .Pick("kind", s.group ? "group" : "one_to_one", kKinds)
         .Add("after_s", after_s)
         .Emit();
@@ -1111,11 +1111,11 @@ void CallPresenter::EmitHoldStuckEnd(const CallHoldStuck::Result& result, const 
   if (!result.ended) {
     return;
   }
-  static constexpr ShareWord kKinds[] = {"one_to_one", "group"};
-  static constexpr ShareWord kEnds[] = {"recovered", "call_ended"};
+  static constexpr logging::ShareWord kKinds[] = {"one_to_one", "group"};
+  static constexpr logging::ShareWord kEnds[] = {"recovered", "call_ended"};
   log().info << "hold stuck over group=" << group << " held_s=" << result.counted_ms / 1000
              << " end=" << (result.end == CallHoldStuck::End::Recovered ? "recovered" : "call_ended");
-  MetricsLine("call.hold_stuck")
+  logging::MetricsLine("call.hold_stuck")
       .Pick("kind", group ? "group" : "one_to_one", kKinds)
       .Add("held_s", result.counted_ms / 1000)
       .Pick("end", result.end == CallHoldStuck::End::Recovered ? "recovered" : "call_ended", kEnds)

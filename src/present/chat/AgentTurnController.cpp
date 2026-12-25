@@ -18,7 +18,7 @@
 #include "present/chat/DeliveryNoticeText.h"
 #include "present/chat/TranscriptRml.h"
 #include "view/chat/AttachmentBackfillPolicy.h"
-#include "core/base/Metrics.h"
+#include "common/Metrics.h"
 #include "messaging/hub/ConversationsFacade.h"
 #include "view/shell/ShellSetupPorts.h"
 #include "view/chat/ChatDataModel.h"

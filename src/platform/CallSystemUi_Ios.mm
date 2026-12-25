@@ -13,7 +13,7 @@
 #include "platform/CallKitDiagnostics.h"
 #include "platform/CallPushAge.h"
 #include "platform/CallSystemUi.h"
-#include "core/base/Diag.h"
+#include "common/Diag.h"
 #include "core/types/IPushDeviceRegistrar.h"
 #include "common/Logger.h"
 #include "common/Utilities.h"
@@ -76,8 +76,8 @@ NSString* UnknownCallerName() {
   return [[NSBundle mainBundle] localizedStringForKey:@"CALL_INCOMING_TITLE" value:@"Incoming call" table:nil];
 }
 
-void Note(const ShareWord what, const double wait_sec = -1) {
-  DiagLine line("call.system");
+void Note(const logging::ShareWord what, const double wait_sec = -1) {
+  logging::DiagLine line("call.system");
   line.Add("what", what);
   if (wait_sec >= 0) {
     line.Add("ms", std::chrono::milliseconds(static_cast<int64_t>(wait_sec * 1000)));
@@ -86,8 +86,8 @@ void Note(const ShareWord what, const double wait_sec = -1) {
 }
 
 /** A push event; `age_ms` when the relay said when it sent the push (P017). */
-void NotePush(const ShareWord what, const CallPushAge& age) {
-  DiagLine line("call.system");
+void NotePush(const logging::ShareWord what, const CallPushAge& age) {
+  logging::DiagLine line("call.system");
   line.Add("what", what);
   if (age.known) {
     line.Add("age_ms", age.age_ms);

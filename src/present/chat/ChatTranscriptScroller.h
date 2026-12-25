@@ -4,7 +4,7 @@
 #include "view/ChatWidgetTypes.h"
 #include "view/chat/TranscriptViewport.h"
 #include "messaging/hub/ConversationsFacade.h"
-#include "core/base/ShareableLine.h"
+#include "common/ShareableLine.h"
 
 #include <ui/base/Types.h>
 
@@ -120,7 +120,7 @@ public:
   enum class FirstScreen { Ok, Short, Miss };
   FirstScreen FirstScreenResult() const { return first_screen_; }
   /** chat.open's `first_screen` value. */
-  static constexpr ShareWord FirstScreenWord(const FirstScreen result) {
+  static constexpr logging::ShareWord FirstScreenWord(const FirstScreen result) {
     switch (result) {
       case FirstScreen::Ok:
         return "ok";

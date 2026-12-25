@@ -966,6 +966,7 @@
     "pin.link_err_not_for_this_device": "That code is not for this device. Scan the one your main device shows now.",
     "pin.link_err_unreadable": "That is not a code from your main device.",
     "pin.link_err_newer": "Your main device has a newer version of PP. Update this app, then try again.",
+    "pin.import_err_other_account": "This device already holds another account, and a device holds one account, so this one can't come onto it.",
     "pin.paste_button": "Paste",
     "pin.link_pasted": "Pasted. Tap Continue below.",
     "pin.clear_pasted": "Clear",
