@@ -419,6 +419,7 @@ public:
 };
 
 // The shell's geometry, enough for the hit tests: the drawer 86% wide, 60px rows whose swipe buttons sit outside them.
+// No chat model is bound here, so the parts its `ai_mode` hides (the AI mode's bar and labels) are hidden by a rule.
 constexpr const char* kShellRml = R"(<rml><head><style>
 body { display: block; width: 400px; height: 800px; margin: 0; }
 div, p, button, span { display: block; }
@@ -438,6 +439,7 @@ div, p, button, span { display: block; }
 .session-swipe--start { right: 100%; }
 .session-swipe-btn { width: 74px; height: 60px; }
 #home-landing { height: 500px; }
+.prompt-ai-mode, .prompt-composer-label--ai { display: none; }
 </style></head><body><input id="probe" type="text" style="width: 100px; height: 20px;"/>
 <div id="shell-root"></div><div id="shell-statusbar-strip" class="shell-statusbar-strip"></div>
 <div id="shell-home-indicator-strip" class="shell-home-indicator-strip"></div></body></rml>)";

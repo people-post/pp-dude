@@ -18,7 +18,7 @@
 #include "present/chat/DeliveryNoticeText.h"
 #include "present/chat/TranscriptRml.h"
 #include "view/chat/AttachmentBackfillPolicy.h"
-#include "core/base/Metrics.h"
+#include "common/Metrics.h"
 #include "messaging/hub/ConversationsFacade.h"
 #include "view/shell/ShellSetupPorts.h"
 #include "view/chat/ChatDataModel.h"
@@ -1007,6 +1007,13 @@ void AgentTurnController::SubmitHomeQuestion(const std::string& thread_id, const
   MarkAgentBusy(thread_id);      // "thinking" shows in the chat it was typed in
   home_turn_thread_ = thread_id; // but it runs in the Home session: stop and recovery ask that one
   NoteHomeTurnStarted();
+}
+
+SubmitOutcome AgentTurnController::AskLocally(const std::string& thread_id, const std::string& question) {
+  if (!agent_ports_.ask_locally) {
+    return SubmitOutcome::Ignored;
+  }
+  return agent_ports_.ask_locally(thread_id, question);
 }
 
 void AgentTurnController::NoteHomeTurnStarted() {

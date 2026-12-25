@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/base/Diag.h"
+#include "common/Diag.h"
 
 #include <chrono>
 #include <cstdint>
@@ -203,8 +203,8 @@ private:
 
   Kind CurrentKind() const { return call_ ? Kind::Call : Kind::Msg; }
 
-  void Report(const ShareWord what, const Kind kind) const {
-    DiagLine line("notification.tap");
+  void Report(const logging::ShareWord what, const Kind kind) const {
+    logging::DiagLine line("notification.tap");
     line.Add("what", what);
     switch (kind) {
       case Kind::Call:

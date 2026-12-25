@@ -1,7 +1,7 @@
 #include "present/settings/CasLibraryCommands.h"
 
 #include "delivery/RelayClients.h"
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryCodecs.h"
 #include "delivery/types/ChatBlobTypes.h"
 #include "content/CasLibrary.h"
 #include "core/net/OrgBackendClients.h"
@@ -80,9 +80,9 @@ void FetchCasPublicTipForSettingsAsync(std::shared_ptr<CasStore> content, std::s
   }
   ChatBlobRequest request;
   request.op = ChatBlobOp::FetchPublic;
-  request.requester_identity_kind = ContactIdKindToString(mesh::ContactIdKind::Account);
+  request.requester_identity_kind = ContactIdKindToString(core::ContactIdKind::Account);
   request.requester_identity_value = local_account_id;
-  request.peer_identity_kind = ContactIdKindToString(mesh::ContactIdKind::Account);
+  request.peer_identity_kind = ContactIdKindToString(core::ContactIdKind::Account);
   request.peer_identity_value = peer_account_id;
   request.content_hash_hex = BytesToHex(*content_id);
   request.channel = ThreadChannel::E2e;

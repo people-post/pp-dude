@@ -11,9 +11,8 @@
 #include "core/runtime/AppRuntimeMeshExecutors.h"
 #include "common/Logger.h"
 #include "core/types/ProtocolIds.h"
-#include "core/people/MeshHopPolicy.h"
+#include "mesh/reach/relays/CircuitHopList.h"
 #include "mesh/discovery/AmpDirectoryProtocol.h"
-#include "mesh/discovery/NameDirectory.h"
 #include "mesh/host/MeshPorts.h"
 #include "common/runtime/AppRuntime.h"
 
@@ -83,7 +82,7 @@ MeshAdmission ComputeMeshAdmission(const bool node, const bool prefer_contacts, 
                                              ? mesh::RelayStrangers::Never
                                              : mesh::RelayStrangers::UnlessUnreachable;
   // The scope a provider serves does not depend on its reachability (only the strangers rule does).
-  const mesh::RelayScopeMask serve_mask = ProviderServeScopeMask(mesh::MeshReachabilityClass::Unknown, node);
+  const mesh::RelayScopeMask serve_mask = mesh::ProviderServeScopeMask(mesh::MeshReachabilityClass::Unknown, node);
 
   MeshAdmission admission;
   admission.circuit.serve_scope_mask = serve_mask;
@@ -591,7 +590,7 @@ void ProductMesh::LoadLastGoodRelays(const std::string& profile_data_dir) {
       return; // a mesh restart in one profile: what this run noted (a save may still be queued) stands
     }
   }
-  auto store = std::make_shared<LastGoodRelayStore>(path);
+  auto store = std::make_shared<mesh::LastGoodRelayStore>(path);
   store->Load();
   log().info << "last good relays loaded count=" << store->Relays().size();
   std::lock_guard lock(relay_memory_mu_);
@@ -628,7 +627,7 @@ void ProductMesh::OnRelayChosen(const std::string& relay_peer_id) {
   }
 }
 
-std::shared_ptr<MeshNodeReputation> ProductMesh::NodeReputation() const {
+std::shared_ptr<mesh::MeshNodeReputation> ProductMesh::NodeReputation() const {
   std::lock_guard lock(reputation_mu_);
   return node_reputation_;
 }
@@ -638,7 +637,7 @@ void ProductMesh::StartDirectoryCache(mesh::IDirectoryClient& directory, const s
                                       const bool refresh_now) {
   StopDirectoryCache();
   {
-    auto reputation = std::make_shared<MeshNodeReputation>();
+    auto reputation = std::make_shared<mesh::MeshNodeReputation>();
     reputation->SetPersistPath(MeshNodeReputationPath(profile_data_dir));
     reputation->Load();
     std::lock_guard lock(reputation_mu_);
@@ -647,13 +646,12 @@ void ProductMesh::StartDirectoryCache(mesh::IDirectoryClient& directory, const s
   mesh::IDirectoryClient* client = &directory;
   directory_cache_ = std::make_unique<mesh::MeshDirectoryCache>(
       [client]() -> Roe<std::vector<mesh::MeshDirectoryNode>> {
-        // Sync fetcher: HTTP INameDirectory (tests / async-unset path).
-        mesh::DirectoryClientNameDirectory names(*client);
-        auto records = names.ListService("mesh_node");
-        if (!records) {
-          return records.error();
+        // Sync fetcher: the directory's node list over HTTP (tests / async-unset path).
+        auto hits = client->ListMeshNodes();
+        if (!hits) {
+          return hits.error();
         }
-        return mesh::MeshDirectoryNodesFromNameRecords(*records);
+        return mesh::MeshDirectoryNodesFromHits(*hits);
       },
       AppRuntimeMeshExecutors().blocking);
   directory_cache_->SetPersistPath(MeshDirectoryNodesPath(profile_data_dir));
@@ -670,13 +668,12 @@ void ProductMesh::StartDirectoryCache(mesh::IDirectoryClient& directory, const s
       [this, client](std::function<void(Roe<std::vector<mesh::MeshDirectoryNode>>)> done) {
         auto fetch_http = [client, done]() {
           AppRuntime::PostWorkerNormal([client, done]() {
-            mesh::DirectoryClientNameDirectory names(*client);
-            auto records = names.ListService("mesh_node");
-            if (!records) {
-              done(records.error());
+            auto hits = client->ListMeshNodes();
+            if (!hits) {
+              done(hits.error());
               return;
             }
-            done(mesh::MeshDirectoryNodesFromNameRecords(*records));
+            done(mesh::MeshDirectoryNodesFromHits(*hits));
           });
         };
         if (mesh_ && mesh_->IsRunning()) {
@@ -726,7 +723,7 @@ void ProductMesh::StopDirectoryCache() {
   directory_cache_.reset();
   directory_retry_fast_ = false;
   std::lock_guard lock(reputation_mu_);
-  node_reputation_ = std::make_shared<MeshNodeReputation>(); // the closed profile's stays on its disk
+  node_reputation_ = std::make_shared<mesh::MeshNodeReputation>(); // the closed profile's stays on its disk
 }
 
 void ProductMesh::StopLanMdns() {

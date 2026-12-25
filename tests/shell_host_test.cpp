@@ -889,13 +889,6 @@ TEST(ShellHostPhoneTabsTest, BackClosesTheTopOfTheStackWhateverItIs) {
   EXPECT_EQ(host.BackTarget(), DismissTarget::Transient);
   EXPECT_TRUE(host.HandleDismiss());
   EXPECT_FALSE(ShellLayout::Stack(host.State()).HasPages());
-
-  // A sheet with its own bar (a picker with steps) keeps that to the layer the shell draws, which then has no X.
-  host.PushLayer({.key = "people_picker", .page_sheet = true, .own_bar = true});
-  ASSERT_EQ(host.State().overlay_stack.size(), 1u);
-  EXPECT_TRUE(host.State().overlay_stack.back().own_bar);
-  EXPECT_TRUE(host.HandleDismiss()) << "the system back still closes it";
-  EXPECT_TRUE(host.State().overlay_stack.empty());
 }
 
 // One back resolver for the swipe, the system back and the arrow: for each kind of settings page it names the right

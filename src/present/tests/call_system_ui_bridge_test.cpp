@@ -1,6 +1,6 @@
 #include "present/CallSystemUiBridge.h"
 
-#include "core/base/Diag.h"
+#include "common/Diag.h"
 #include "platform/CallPushAge.h"
 #include "calls/CallTypes.h"
 
@@ -428,7 +428,7 @@ public:
 // #555: the phone's call screen's events are shareable lines — a word and safe numbers, never the call's id.
 TEST_F(CallSystemUiBridgeTest, ItsEventsAreShareableDiagLines) {
   auto diag = std::make_shared<DiagCapture>();
-  DiagLog().addHandler(diag);
+  logging::DiagLog().addHandler(diag);
   ui_.pending_push = true;
   ui_.callbacks_.answer("");
   bridge_.Sync(Ring("c1"), "", false);

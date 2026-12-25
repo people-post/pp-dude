@@ -2,6 +2,7 @@
 
 #include "core/people/ContactTypes.h"
 #include "core/people/types/PeopleDiscoveryBlocks.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <vector>
 #include "ai/types/Names.h"
@@ -26,7 +27,7 @@ inline std::vector<PeopleDiscoveryContactView> ToPeopleDiscoveryContactViews(con
   return views;
 }
 
-inline std::string BuildPeopleDiscoveryBlocksJson(const std::vector<mesh::DirectoryHit>& directory_hits,
+inline std::string BuildPeopleDiscoveryBlocksJson(const std::vector<core::DirectoryHit>& directory_hits,
                                                   const std::vector<Contact>& contacts,
                                                   const PeopleDiscoveryBuildOptions& options = {}) {
   return BuildPeopleDiscoveryBlocksJson(directory_hits, ToPeopleDiscoveryContactViews(contacts), options);

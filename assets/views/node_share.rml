@@ -3,7 +3,7 @@
      that failed says why. Back leaves. -->
 <div class="settings-detail-panel stack" data-model="settings">
   <div class="settings-detail-view stack">
-    <div class="settings-detail-body nav-bar-scroll stack">
+    <div class="settings-detail-body nav-bar-scroll page-scroll stack">
       <div class="settings-section settings-section--grouped stack node-share">
         <p class="text muted group-foot" data-if="node_share.busy">{{i18n:nodes.share.reading}}</p>
         <p class="text error group-foot" data-if="node_share.error != ''">{{node_share.error}}</p>

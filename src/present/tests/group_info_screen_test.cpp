@@ -123,13 +123,30 @@ TEST(GroupInfoScreenTest, TheOwnerHeadsTheCardEvenBeforeUnreachableMembers) {
   EXPECT_EQ(screen.preview[1].title, "Zed"); // then the list's own order: the unreachable first, to re-invite
 }
 
+// The old group menu had "Rename for me" next to "Rename for everyone": the page has it next to the Name row whenever
+// that row renames the group for everyone; otherwise the Name row is our own name for it.
+TEST(GroupInfoScreenTest, RenameForMeIsBesideANameRowThatRenamesForEveryone) {
+  const GroupInfoScreen owner = BuildGroupInfoScreen(Facts(/*owner=*/true));
+  EXPECT_TRUE(owner.rename_for_everyone);
+  EXPECT_TRUE(owner.show_rename_for_me);
+
+  GroupInfoFacts member = Facts(/*owner=*/false);
+  member.preset = GroupPreset::Managed;
+  const GroupInfoScreen seen = BuildGroupInfoScreen(member);
+  EXPECT_TRUE(seen.show_rename);
+  EXPECT_FALSE(seen.rename_for_everyone);
+  EXPECT_FALSE(seen.show_rename_for_me);
+}
+
 TEST(GroupInfoScreenTest, RenamedForMeOffersRestoringTheName) {
   GroupInfoFacts facts = Facts(/*owner=*/false);
   facts.has_local_title = true;
   EXPECT_TRUE(BuildGroupInfoScreen(facts).show_restore_name);
 }
 
-TEST(GroupInfoScreenTest, DissolvedGroupShowsOnlyNameAndMute) {
+// An ended group keeps its name in our list: we can still name it for ourselves, or take our name off (the old menu
+// offered both there too).
+TEST(GroupInfoScreenTest, DissolvedGroupShowsItsNameMuteAndOurOwnName) {
   GroupInfoFacts facts = Facts(/*owner=*/true);
   facts.dissolved = true;
   facts.muted = true;
@@ -140,8 +157,11 @@ TEST(GroupInfoScreenTest, DissolvedGroupShowsOnlyNameAndMute) {
   EXPECT_EQ(screen.title, "Weekend hike");
   EXPECT_FALSE(screen.show_members);
   EXPECT_FALSE(screen.show_calls);
-  EXPECT_FALSE(screen.show_rename);
-  EXPECT_FALSE(screen.show_restore_name);
+  EXPECT_TRUE(screen.show_rename);
+  EXPECT_FALSE(screen.rename_for_everyone) << "for ourselves only";
+  EXPECT_FALSE(screen.show_rename_for_me) << "the Name row is that one";
+  EXPECT_TRUE(screen.show_restore_name);
+  EXPECT_FALSE(screen.show_preset);
   EXPECT_FALSE(screen.show_add_member);
   EXPECT_FALSE(screen.show_leave);
   EXPECT_FALSE(screen.show_dissolve);

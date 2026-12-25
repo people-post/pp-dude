@@ -47,6 +47,7 @@ bool GroupInfoModel::Register(ui::Context* context) {
     ctor.Bind("show_members", &view_.show_members);
     ctor.Bind("show_calls", &view_.show_calls);
     ctor.Bind("show_rename", &view_.show_rename);
+    ctor.Bind("show_rename_for_me", &view_.show_rename_for_me);
     ctor.Bind("show_restore_name", &view_.show_restore_name);
     ctor.Bind("show_add_member", &view_.show_add_member);
     ctor.Bind("show_leave", &view_.show_leave);
@@ -64,6 +65,7 @@ bool GroupInfoModel::Register(ui::Context* context) {
     ctor.BindEventCallback("group_info_video", DataEvent([this] { Run(actions_.call, true); }));
     ctor.BindEventCallback("group_info_mute", DataEvent([this] { Run(actions_.mute); }));
     ctor.BindEventCallback("group_info_rename", DataEvent([this] { Run(actions_.rename); }));
+    ctor.BindEventCallback("group_info_rename_for_me", DataEvent([this] { Run(actions_.rename_for_me); }));
     ctor.BindEventCallback("group_info_restore_name", DataEvent([this] { Run(actions_.restore_name); }));
     ctor.BindEventCallback("group_info_view_all", DataEvent([this] { Run(actions_.view_all); }));
     ctor.BindEventCallback("group_info_add_member", DataEvent([this] { Run(actions_.add_member); }));

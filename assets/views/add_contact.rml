@@ -1,6 +1,6 @@
 <div class="ac-page" data-model="contacts">
   <!-- Full-screen page on phones (Kenneth 2026-11-07), like New chat: the list runs up under the stack bar. -->
-  <div class="ac-scroll nav-bar-scroll">
+  <div class="ac-scroll nav-bar-scroll page-scroll">
     <!-- Two big cards side by side (Kenneth 2026-11-07): scan, and my own QR code. Same handlers the tiles used. -->
     <div class="ac-top-cards" data-if="add_query == ''">
       <div class="ac-top-card" data-if="can_scan" data-event-click="add_action('scan')">

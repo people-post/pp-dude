@@ -3,7 +3,7 @@
 #include "messaging/attachments/AttachmentContent.h"
 #include "common/Logger.h"
 #include "common/Utilities.h"
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryCodecs.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "core/crypto/AttachmentContentHash.h"
 #include "platform/AssetIO.h"
@@ -544,7 +544,7 @@ Roe<bool> DemoDataSeeder::SeedOnce(const DemoSeedDeps& deps) {
     row.id = contact.id;
     row.remote.nickname = contact.name;
     row.remote.fetched_at = deps.now_ms;
-    row.remote.ids = {mesh::ContactId{mesh::ContactIdKind::Account, DemoAccountId(contact.id), true}};
+    row.remote.ids = {core::ContactId{core::ContactIdKind::Account, DemoAccountId(contact.id), true}};
     row.local.trust = TrustLevel::Friendly;
     SyncContactMirrors(row);
     if (auto put = deps.contacts.Upsert(row); !put) {
@@ -558,7 +558,7 @@ Roe<bool> DemoDataSeeder::SeedOnce(const DemoSeedDeps& deps) {
     const DemoContact& contact = kContacts[static_cast<size_t>(chat.contact)];
     const std::string thread_id = ThreadIdForDirect(static_cast<int>(i));
     Thread thread = ThreadFor(thread_id, ThreadKind::Direct, contact.name, {contact.id}, chat.lines, chat.unread, deps);
-    thread.peer_identity_kind = ContactIdKindToString(mesh::ContactIdKind::Account);
+    thread.peer_identity_kind = ContactIdKindToString(core::ContactIdKind::Account);
     thread.peer_identity_value = DemoAccountId(contact.id);
     if (auto put = deps.threads.UpsertThread(thread); !put) {
       return put.error();
@@ -586,15 +586,15 @@ Roe<bool> DemoDataSeeder::SeedOnce(const DemoSeedDeps& deps) {
 
   {
     if (deps.put_directory_hit) {
-      mesh::DirectoryHit hit;
+      core::DirectoryHit hit;
       hit.hit_id = kStrangerAccount;
       hit.nickname = kStrangerName;
       hit.account_id = std::string(kStrangerAccount);
-      hit.ids = {mesh::ContactId{mesh::ContactIdKind::Account, kStrangerAccount, true}};
+      hit.ids = {core::ContactId{core::ContactIdKind::Account, kStrangerAccount, true}};
       deps.put_directory_hit(hit);
     }
     Thread thread = ThreadFor(kStrangerThreadId, ThreadKind::Direct, kStrangerName, {}, StrangerLines(), 2, deps);
-    thread.peer_identity_kind = ContactIdKindToString(mesh::ContactIdKind::Account);
+    thread.peer_identity_kind = ContactIdKindToString(core::ContactIdKind::Account);
     thread.peer_identity_value = kStrangerAccount;
     if (auto put = deps.threads.UpsertThread(thread); !put) {
       return put.error();
@@ -764,7 +764,7 @@ Roe<DemoSeedDeps> MakeDemoSeedDeps(ConversationsHub& hub) {
                       LocalMidnightMs(now_ms),
                       now_ms,
                       ReadDemoAsset,
-                      [&hub](const mesh::DirectoryHit& hit) { hub.DirectoryShadows().Put(hit); },
+                      [&hub](const core::DirectoryHit& hit) { hub.DirectoryShadows().Put(hit); },
                       hub.ThreadMentions(),
                       nullptr,
                       identity->account_id};

@@ -23,8 +23,6 @@ using GroupInfoView = ::pp::dude::view::GroupInfoView;
 class GroupInfoPageHost {
 public:
   virtual ~GroupInfoPageHost() = default;
-  /** The page is a phone surface; the desktop keeps the header's small menu. */
-  virtual bool GroupInfoCompact() const = 0;
   virtual GroupInfoScreen GroupInfoRead(const std::string& thread_id) = 0;
   /** Pushes the page over the chat; returns its page id. */
   virtual int GroupInfoPushPage(const PaneSpec& spec) = 0;
@@ -55,8 +53,8 @@ public:
 };
 
 /**
- * The phone's group info page (DEV/PLAN-ui-batch8-group-pages.md 1, mockup 06-GroupInfo): pushed over a group chat from
- * its title, its back returning to the chat. The group's photo and name, voice / video / mute, its name, the first
+ * The group info page (DEV/PLAN-ui-batch8-group-pages.md 1, mockup 06-GroupInfo): pushed over a group chat from its
+ * title, in every layout (Hongwei 2026-12-24), its back returning to the chat. The group's photo and name, voice / video / mute, its name, the first
  * members, Add member (the owner), See all, Leave and (the owner) Dissolve. The rows are ChatPresenter's
  * (GroupInfoScreen); each button runs the action the chat already has. Places it leads to (a member's page, the member
  * list) are pushed over it; tasks (menus, dialogs, the invite link) come up over it as sheets. Either way their back or
@@ -70,7 +68,7 @@ public:
 
   bool Register(ui::Context* context) { return model_.Register(context); }
 
-  /** Pushed over group chat `thread_id` (false: not a phone, or not a group). */
+  /** Pushed over group chat `thread_id` (false: not a group). */
   bool Open(const std::string& thread_id);
   void Close();
   bool IsOpen() const { return page_id_ >= 0; }
@@ -89,6 +87,7 @@ public:
   void Call(bool video);
   void Mute();
   void Rename();
+  void RenameForMe();
   void RestoreName();
   void ViewAll();
   void AddMember();
@@ -113,6 +112,7 @@ private:
       .call = [this](const bool video) { Call(video); },
       .mute = [this] { Mute(); },
       .rename = [this] { Rename(); },
+      .rename_for_me = [this] { RenameForMe(); },
       .restore_name = [this] { RestoreName(); },
       .view_all = [this] { ViewAll(); },
       .add_member = [this] { AddMember(); },
@@ -125,9 +125,5 @@ private:
   }};
   std::chrono::steady_clock::time_point last_read_{};
 };
-
-/** What the chat title opens: the group info page (a group chat on a phone), else the small menu. */
-enum class ChatHeaderTarget { Menu, GroupInfo };
-ChatHeaderTarget ChooseChatHeaderTarget(bool compact, bool group_chat);
 
 } // namespace pp::dude::present

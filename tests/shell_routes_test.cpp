@@ -194,10 +194,8 @@ TEST(ShellRoutesTest, ASettingsSectionShowsInTheWidePaneAndGoesWithIt) {
 TEST(ShellRoutesTest, WhatTheLayoutShowsIsInTheSnapshot) {
   const ShellChromeSnapshot phone = Snap(Host(ColumnLayout::Stacked, NavTab::Home));
   EXPECT_TRUE(phone.home_shows_widgets);
-  EXPECT_FALSE(phone.side_panel_fits);
   const ShellChromeSnapshot wide = Snap(Host(ColumnLayout::Split, NavTab::Home));
   EXPECT_FALSE(wide.home_shows_widgets) << "the centred composer";
-  EXPECT_TRUE(wide.side_panel_fits);
 }
 
 // A chat opened from Settings shows on Chats; Me keeps its section for the way back, as every tab keeps its stack

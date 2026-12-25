@@ -153,10 +153,14 @@ struct ChatScreenState {
   bool show_thread_menu = false;
   /** The "⋯" menu offers "Search" (a chat is open and messaging is ready). */
   bool show_search = false;
-  /** A split only (chat_bar.rml's .only-wide key): the header's "Ask AI" button shows (a chat with people, messaging ready), and
-   *  the side panel it toggles is open. */
-  bool show_ask_ai_side = false;
-  bool ask_ai_side_open = false;
+  /** A split only (chat_bar.rml's .only-wide key): the header's "Ask AI" button shows (a chat with people, messaging
+   *  ready); it switches the chat's AI mode. */
+  bool show_ai_mode_button = false;
+  /** The chat's AI mode is on (ChatAiMode): the composer asks the AI, at `ai_mode_level` ("me", "answer" or "all"),
+   *  and `ai_mode_note` says who sees what. */
+  bool ai_mode = false;
+  ui::String ai_mode_level = "me";
+  ui::String ai_mode_note;
   /** Search inside the open chat: the search box replaces the header, the step bar replaces the composer. */
   /** Choosing messages to forward (phones): the title bar says how many, the composer gives way to the Forward button. */
   bool forward_selecting = false;

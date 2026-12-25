@@ -44,7 +44,7 @@
            data-event-change="ai_sessions_search_changed()"/>
     <p class="chat-search-label" data-if="ai_sessions_query == ''">{{i18n:ai_drawer.search_placeholder}}</p>
   </div>
-  <div class="ai-list-sessions" id="ai-list-sessions" data-event-scroll="ai_sessions_scroll()">
+  <div class="ai-list-sessions page-scroll" id="ai-list-sessions" data-event-scroll="ai_sessions_scroll()">
     <!-- The vault or the identity could not be opened (DEV/DESIGN-register-later.md § 1): the AI home's line, here too
          (a stacked AI page shows it itself). -->
     <div class="account-choice-box account-choice-failed only-wide" data-model="account" data-if="view == 'failed'">

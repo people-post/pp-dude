@@ -8,7 +8,7 @@
 #include "conversation/types/IGroupRosterStore.h"
 #include "messaging/types/IThreadMentionsStore.h"
 #include "core/people/ContactsStore.h"
-#include "mesh/types/DirectoryTypes.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <cstdint>
 #include <functional>
@@ -58,7 +58,7 @@ struct DemoSeedDeps {
    * Gives the non-contact who wrote first a directory name, as the directory would (the demo has none); kept in
    * memory only. Unset: the chat shows the bare id.
    */
-  std::function<void(const mesh::DirectoryHit&)> put_directory_hit;
+  std::function<void(const core::DirectoryHit&)> put_directory_hit;
   /** Home's Mentions widget: the unread-mention marker of the group line that mentions everyone. Unset: none. */
   const IThreadMentionsStore* mentions = nullptr;
   /** Home's Calls widget: two missed calls and one we made today go here (profile.db). Unset: no calls. */

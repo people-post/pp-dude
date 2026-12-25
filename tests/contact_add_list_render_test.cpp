@@ -7,6 +7,7 @@
 #include "present/contacts/ContactsTickGate.h"
 #include "view/shell/DataModelHost.h"
 #include "account/ContactLocator.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <ui/base/SystemInterface.h>
 #include <ui/core/Core.h>
@@ -74,7 +75,7 @@ protected:
     nav.snapshot = [this]() {
       ShellChromeSnapshot chrome;
       chrome.column_layout = ColumnLayout::Stacked;
-      chrome.touch_platform = true; // a phone
+      chrome.touch_platform = touch_; // a phone, unless a test says otherwise
       chrome.nav_tab = tab_;
       chrome.contact_detail_transient = !pages_.empty() && pages_.back() == "contact_detail";
       chrome.top_page_key = pages_.empty() ? "" : pages_.back();
@@ -132,10 +133,10 @@ protected:
       }
       return std::optional<Contact>{};
     };
-    ports.search_people = [](const std::string&) -> Roe<std::vector<mesh::DirectoryHit>> {
-      return std::vector<mesh::DirectoryHit>{BeaHit()};
+    ports.search_people = [](const std::string&) -> Roe<std::vector<pp::core::DirectoryHit>> {
+      return std::vector<pp::core::DirectoryHit>{BeaHit()};
     };
-    ports.add_contact_from_directory_hit = [this](const mesh::DirectoryHit&) -> Roe<Contact> { return StoreBea(); };
+    ports.add_contact_from_directory_hit = [this](const pp::core::DirectoryHit&) -> Roe<Contact> { return StoreBea(); };
     // As MessagingContactsPorts does: the contact is stored and reported on this thread; its card is asked of the
     // person's devices and relays and answers seconds later, on another thread.
     ports.add_from_locator = [this](const std::string&, std::function<void(Roe<std::string>)> added,
@@ -175,17 +176,17 @@ protected:
     contact.id = id;
     contact.display_name = name;
     contact.remote.nickname = name;
-    contact.remote.ids = {{mesh::ContactIdKind::Account, "account:" + id, true}};
+    contact.remote.ids = {{pp::core::ContactIdKind::Account, "account:" + id, true}};
     SyncContactMirrors(contact);
     return contact;
   }
-  static mesh::DirectoryHit BeaHit() {
-    mesh::DirectoryHit hit;
+  static pp::core::DirectoryHit BeaHit() {
+    pp::core::DirectoryHit hit;
     hit.hit_id = "account:c-bea";
     hit.account_id = "account:c-bea";
     hit.display_name = "Bea";
     hit.nickname = "Bea";
-    hit.ids = {{mesh::ContactIdKind::Account, "account:c-bea", true}};
+    hit.ids = {{pp::core::ContactIdKind::Account, "account:c-bea", true}};
     return hit;
   }
   Contact StoreBea() {
@@ -245,6 +246,7 @@ protected:
   std::vector<Contact> store_;
   std::vector<std::string> pages_; // the shell's pushed pages, top last
   NavTab tab_ = NavTab::Sessions;
+  bool touch_ = true;
   std::vector<std::string> toasts_;
   std::function<void(bool)> confirm_;
   QrScanResultCallback decoded_;
@@ -281,6 +283,45 @@ TEST_F(ContactAddListRenderTest, AScannedPersonIsInTheNewChatListWithThePillBefo
 
 // The Scan beside Me (own-node-screens ON003): a relay's link goes to where relays are added, with nothing said here;
 // a person's code still asks whether to add them.
+// On a computer Add contact is a modal sheet, not a page: its New group closes it first, or the group's pick would be
+// pushed under it. On a phone it stays, the pick pushed over it, and the pick's back comes back to it.
+TEST_F(ContactAddListRenderTest, NewGroupOnAComputersAddContactClosesItFirst) {
+  std::vector<bool> add_open_at_pick;
+  ChatSessionPorts chat;
+  chat.open_new_group = [this, &add_open_at_pick]() { add_open_at_pick.push_back(controller_.AddContactPageOpen()); };
+  controller_.BindChatPorts(chat);
+  touch_ = false;
+  int closed = 0;
+  ShellNavigationPorts nav;
+  nav.snapshot = []() {
+    ShellChromeSnapshot chrome;
+    chrome.column_layout = ColumnLayout::Split;
+    return chrome;
+  };
+  nav.push_layer = [](const PaneSpec&) { return 7; };
+  nav.close_layer = [&closed](int) { ++closed; };
+  controller_.BindShellNavigation(nav);
+  controller_.OpenAddContactPage();
+  ASSERT_TRUE(controller_.AddContactPageOpen());
+  Tap(".ac-tile", 1); // New group
+  EXPECT_EQ(add_open_at_pick, std::vector<bool>{false}) << "closed before the pick";
+  EXPECT_EQ(closed, 1);
+  controller_.BindShellNavigation({});
+  controller_.BindChatPorts({});
+}
+
+TEST_F(ContactAddListRenderTest, NewGroupOnAPhonesAddContactLeavesItUnderThePick) {
+  std::vector<bool> add_open_at_pick;
+  ChatSessionPorts chat;
+  chat.open_new_group = [this, &add_open_at_pick]() { add_open_at_pick.push_back(controller_.AddContactPageOpen()); };
+  controller_.BindChatPorts(chat);
+  OpenAddContactFromNewChat();
+  Tap(".ac-tile", 1); // New group
+  EXPECT_EQ(add_open_at_pick, std::vector<bool>{true});
+  EXPECT_EQ(pages_, (std::vector<std::string>{"new_chat", "add_contact"}));
+  controller_.BindChatPorts({});
+}
+
 TEST_F(ContactAddListRenderTest, AScannedRelayLinkGoesToMyRelaysAndAPersonsCodeStaysHere) {
   std::vector<std::string> offered;
   controller_.BindRelayLinkOffer([&offered](const std::string& text) {

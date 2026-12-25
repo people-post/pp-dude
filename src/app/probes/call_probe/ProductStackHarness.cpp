@@ -1,7 +1,7 @@
 #include "app/probes/call_probe/ProductStackHarness.h"
 #include "storage/ProfileStorage.h"
 #include "core/runtime/AppRuntimeMeshExecutors.h"
-#include "core/people/ContactAddressDisclosure.h"
+#include "product/AddressDisclosurePolicy.h"
 #include "product/MeshNetworkReaction.h"
 #include "product/MeshConnectivityWiring.h"
 #include "core/types/ProtocolIds.h"
@@ -14,8 +14,7 @@
 #include "core/people/ContactIdentity.h"
 #include "core/people/ContactTypes.h"
 #include "calls/types/CallLifecycleTypes.h"
-#include "core/people/types/DirectoryJson.h"
-#include "mesh/types/DirectoryTypes.h"
+#include "core/directory/DirectoryCodecs.h"
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/CryptoUtil.h"
 #include "config/Config.h"
@@ -23,7 +22,6 @@
 #include "common/runtime/AppRuntime.h"
 #include "live/types/MediaSessionsOwner.h"
 #include "platform/os/OsThreadStackDump.h"
-#include "core/people/MeshHopPolicy.h"
 #include "mesh/dht/AmpDhtProtocol.h"
 #include "mesh/testing/host_testing.h"
 #include "mesh/reachability/Reachability.h"
@@ -327,7 +325,7 @@ void ProductStackHarness::PublishAddressDisclosure() {
       book = std::move(*listed);
     }
   }
-  address_disclosure_.Publish(BuildAddressDisclosurePolicy(app_config_.mesh.direct_connections, book));
+  address_disclosure_.Publish(AddressDisclosurePolicyFor(app_config_.mesh.direct_connections, book));
 }
 
 Roe<void> ProductStackHarness::EnableDht(const std::string& bootstrap_ma, ByteVector signing_secret,
@@ -407,8 +405,8 @@ Roe<void> ProductStackHarness::UpsertPeerContact(const std::string& account_id, 
   Contact contact;
   contact.id = util::GenerateUuid();
   contact.display_name = account_id;
-  contact.ids.push_back({mesh::ContactIdKind::Account, account_id, true});
-  contact.ids.push_back({mesh::ContactIdKind::PeerId, peer_id, true});
+  contact.ids.push_back({pp::core::ContactIdKind::Account, account_id, true});
+  contact.ids.push_back({pp::core::ContactIdKind::PeerId, peer_id, true});
   if (!multiaddr.empty()) {
     contact.multiaddrs.push_back(multiaddr);
   }
@@ -503,7 +501,7 @@ Roe<void> ProductStackHarness::EnsureOriginThread(const std::string& thread_id, 
   thread.channel = ThreadChannel::E2ePublic;
   thread.title = peer_account;
   thread.updated_at = util::NowUnixMs();
-  thread.peer_identity_kind = ContactIdKindToString(mesh::ContactIdKind::Account);
+  thread.peer_identity_kind = ContactIdKindToString(pp::core::ContactIdKind::Account);
   thread.peer_identity_value = peer_account;
   thread.participant_contact_ids = {local_account_, peer_account};
   if (auto up = store_->UpsertThread(thread); !up) {
@@ -560,7 +558,8 @@ std::string ProductStackHarness::AmpDialKeyForAccount(const std::string& account
     return it->second;
   }
   if (contacts_) {
-    if (auto found = contacts_->FindByIdentity(account_id, mesh::ContactIdKind::Account); found && found->has_value()) {
+    if (auto found = contacts_->FindByIdentity(account_id, pp::core::ContactIdKind::Account);
+        found && found->has_value()) {
       const std::string peer_id = PeerIdFromContact(**found);
       if (!peer_id.empty()) {
         return peer_id;

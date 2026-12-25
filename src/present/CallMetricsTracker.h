@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/base/Metrics.h"
+#include "common/Metrics.h"
 #include "live/types/LiveHealth.h"
 #include "media/DeviceVitals.h"
 
@@ -13,10 +13,10 @@
 namespace pp::dude::present {
 
 // Fixed vocabularies for Pick (constexpr: see ShareableLine::Pick).
-inline constexpr ShareWord kCallRoles[] = {"caller", "callee"};
+inline constexpr logging::ShareWord kCallRoles[] = {"caller", "callee"};
 /** CallDirectPath::MediaPathKind. */
-inline constexpr ShareWord kCallPaths[] = {"direct", "punched", "circuit"};
-inline constexpr ShareWord kAudioIo[] = {"vpio", "sdl", "none"};
+inline constexpr logging::ShareWord kCallPaths[] = {"direct", "punched", "circuit"};
+inline constexpr logging::ShareWord kAudioIo[] = {"vpio", "sdl", "none"};
 
 /**
  * Per-call operational metrics (DEV/PLAN-client-metrics.md). The UI feeds what it already knows —
@@ -45,20 +45,20 @@ public:
   };
 
   /** Placing a call. Returns the previous call's final line if one was still tracked. */
-  std::vector<ShareableLine> NoteOutbound(const std::string& call_id, bool video, int64_t now_ms,
-                                          const DeviceVitals& vitals) {
-    std::vector<ShareableLine> out = Begin(call_id, "caller", video, now_ms, vitals);
+  std::vector<logging::ShareableLine> NoteOutbound(const std::string& call_id, bool video, int64_t now_ms,
+                                                   const DeviceVitals& vitals) {
+    std::vector<logging::ShareableLine> out = Begin(call_id, "caller", video, now_ms, vitals);
     call_.outbound_ms = now_ms;
     return out;
   }
 
   /** The ring dialog for an incoming call. Returns the previous call's final line, if any. */
-  std::vector<ShareableLine> NoteRing(const std::string& call_id, bool video, int64_t now_ms,
-                                      const DeviceVitals& vitals) {
+  std::vector<logging::ShareableLine> NoteRing(const std::string& call_id, bool video, int64_t now_ms,
+                                               const DeviceVitals& vitals) {
     if (call_.id == call_id) {
       return {};
     }
-    std::vector<ShareableLine> out = Begin(call_id, "callee", video, now_ms, vitals);
+    std::vector<logging::ShareableLine> out = Begin(call_id, "callee", video, now_ms, vitals);
     call_.ring_ms = now_ms;
     return out;
   }
@@ -80,9 +80,9 @@ public:
   }
 
   /** Each media-health tick of the active call; returns lines to emit (call.setup on connect). */
-  std::vector<ShareableLine> NoteMedia(const std::string& call_id, const MediaTick& tick, int64_t now_ms,
-                                       const DeviceVitals& vitals) {
-    std::vector<ShareableLine> out;
+  std::vector<logging::ShareableLine> NoteMedia(const std::string& call_id, const MediaTick& tick, int64_t now_ms,
+                                                const DeviceVitals& vitals) {
+    std::vector<logging::ShareableLine> out;
     if (call_.id != call_id || call_id.empty()) {
       return out;
     }
@@ -145,14 +145,14 @@ public:
   }
 
   /** How late the UI thread ran a probe task (UiLatencyProbe). Returns ui.stall when long. */
-  std::vector<ShareableLine> NoteUiLatency(int64_t latency_ms) {
-    std::vector<ShareableLine> out;
+  std::vector<logging::ShareableLine> NoteUiLatency(int64_t latency_ms) {
+    std::vector<logging::ShareableLine> out;
     if (call_.id.empty() || latency_ms < kStallMs || latency_ms >= kStallMaxMs) {
       return out;
     }
     ++call_.stalls;
     call_.stall_max_ms = std::max(call_.stall_max_ms, latency_ms);
-    out.push_back(MetricsLine("ui.stall").RandomId("call", call_.id).Add("stuck_ms", latency_ms));
+    out.push_back(logging::MetricsLine("ui.stall").RandomId("call", call_.id).Add("stuck_ms", latency_ms));
     return out;
   }
 
@@ -160,8 +160,8 @@ public:
    * Every UI frame. call_live: a call is still under way (lifecycle not Idle, or the UI shows one).
    * Returns the final line once no call has been live for kEndGraceMs.
    */
-  std::vector<ShareableLine> Tick(bool call_live, int64_t now_ms, const DeviceVitals& vitals) {
-    std::vector<ShareableLine> out;
+  std::vector<logging::ShareableLine> Tick(bool call_live, int64_t now_ms, const DeviceVitals& vitals) {
+    std::vector<logging::ShareableLine> out;
     if (call_.id.empty()) {
       return out;
     }
@@ -253,9 +253,9 @@ private:
 
   static uint64_t Delta(uint64_t now, uint64_t base) { return now >= base ? now - base : now; }
 
-  std::vector<ShareableLine> Begin(const std::string& call_id, const char* role, bool video, int64_t now_ms,
-                                   const DeviceVitals& vitals) {
-    std::vector<ShareableLine> out;
+  std::vector<logging::ShareableLine> Begin(const std::string& call_id, const char* role, bool video, int64_t now_ms,
+                                            const DeviceVitals& vitals) {
+    std::vector<logging::ShareableLine> out;
     if (!call_.id.empty() && call_.id != call_id) {
       out.push_back(EndLine(call_.last_seen_ms, vitals));
     }
@@ -270,11 +270,11 @@ private:
     return out;
   }
 
-  void NoteVitals(const DeviceVitals& vitals, std::vector<ShareableLine>& out) {
+  void NoteVitals(const DeviceVitals& vitals, std::vector<logging::ShareableLine>& out) {
     if (vitals.thermal < 0 || vitals.thermal == call_.thermal_last) {
       return;
     }
-    out.push_back(MetricsLine("device.thermal")
+    out.push_back(logging::MetricsLine("device.thermal")
                       .RandomId("call", call_.id)
                       .Add("state", ThermalStateName(vitals.thermal))
                       .Add("from", ThermalStateName(call_.thermal_last)));
@@ -282,8 +282,8 @@ private:
     call_.thermal_max = std::max(call_.thermal_max, vitals.thermal);
   }
 
-  ShareableLine SetupLine(const ShareWord result, int64_t now_ms) const {
-    MetricsLine line("call.setup");
+  logging::ShareableLine SetupLine(const logging::ShareWord result, int64_t now_ms) const {
+    logging::MetricsLine line("call.setup");
     line.RandomId("call", call_.id)
         .Pick("role", call_.role, kCallRoles)
         .Add("video", call_.video)
@@ -306,17 +306,17 @@ private:
   }
 
   /** How a call that never connected ended. Returns, not a nested ?: — MSVC flags that as C4701 (-Werror). */
-  ShareWord UnconnectedResult() const {
+  logging::ShareWord UnconnectedResult() const {
     if (call_.declined) {
       return "declined";
     }
     if (call_.role == "callee") {
-      return call_.accept_ms ? ShareWord("failed") : ShareWord("missed");
+      return call_.accept_ms ? logging::ShareWord("failed") : logging::ShareWord("missed");
     }
     return "not_connected";
   }
 
-  ShareableLine EndLine(int64_t end_ms, const DeviceVitals& vitals) const {
+  logging::ShareableLine EndLine(int64_t end_ms, const DeviceVitals& vitals) const {
     if (call_.connected_ms == 0) {
       return SetupLine(UnconnectedResult(), end_ms);
     }
@@ -329,7 +329,7 @@ private:
     }
     auto pct = [&](int64_t ms) { return quality_total > 0 ? static_cast<int64_t>(ms * 100 / quality_total) : 0; };
     const double secs = static_cast<double>(duration_ms) / 1000.0;
-    MetricsLine line("call.summary");
+    logging::MetricsLine line("call.summary");
     line.RandomId("call", call_.id)
         .Pick("role", call_.role, kCallRoles)
         .Add("video", call_.video)

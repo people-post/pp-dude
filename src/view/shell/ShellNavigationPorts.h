@@ -54,8 +54,6 @@ struct ShellChromeSnapshot {
   /** The open chat shows: it is its column's top (the phone's chat page over the list, the wide chat column) and the
    *  call's picture does not fill the window over it. Layers over it are `layer_over_chat`. */
   bool chat_shows = false;
-  /** There is room beside the chat for its side panel (ask AI); without it the panel is a sheet. */
-  bool side_panel_fits = false;
   /** Home shows its widgets (the brief, New messages); without them Home is the centred composer. */
   bool home_shows_widgets = false;
   /** The tabs include Contacts; without it the contacts list is a page pushed on the shown stack. */
@@ -123,7 +121,6 @@ inline ShellChromeSnapshot ProjectShellChromeSnapshot(const ShellState& state) {
   const bool compact = state.column_layout == ColumnLayout::Stacked;
   snap.chat_shows =
       compact ? snap.compact_chat_open : snap.primary_pane_key == "chat" && !snap.call_picture_covers_chat;
-  snap.side_panel_fits = !compact;
   snap.home_shows_widgets = compact;
   snap.contacts_tab = ShellLayout::ContactsTabShown(state);
   return snap;
@@ -185,11 +182,6 @@ struct ShellNavigationPorts {
   std::function<void(bool available)> set_auxiliary_available;
   std::function<void()> open_auxiliary;
   std::function<void()> close_auxiliary;
-  /** The wide chat's ask-AI side panel (ShellHost::OpenAskSide); `changed` runs after it opens or closes, by any path. */
-  /** True when it opened (the wide layout, a chat shown). */
-  std::function<bool()> open_ask_side;
-  std::function<void(bool by_user)> close_ask_side;
-  std::function<void(std::function<void(bool open)> changed)> set_on_ask_side_changed;
   std::function<int(const PaneSpec& spec)> push_layer;
   std::function<void(int layer_id)> close_layer;
   /** The layer push_layer returned is still open (a sheet stacked over others learns it was closed). */

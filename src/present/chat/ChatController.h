@@ -16,7 +16,7 @@
 #include "platform/ui/DropCollector.h"
 #include "present/chat/AgentTurnController.h"
 #include "present/chat/AskAiPanel.h"
-#include "present/chat/AskAiSideSlot.h"
+#include "present/chat/ChatAiModeController.h"
 #include "present/chat/AskAiThreads.h"
 #include "present/chat/ChatListCards.h"
 #include "present/chat/ChatSearch.h"
@@ -391,7 +391,8 @@ public:
   /** Phone Chats list swipe: runs the same item the long-press menu offers. */
   void OnSessionSwipeAction(const std::string& thread_id, SessionSwipeAction action);
   /** A tap on the phone AI dot: the ask-AI panel over the current page (DESIGN-pp-ui §8.14). */
-  void OpenAskAiFromDot() { (void)ask_ai_.Open(AskAiEntry::Dot); }
+  /** The phone's AI dot: over a chat with people, that chat's AI mode; anywhere else the ask-AI panel. */
+  void OpenAskAiFromDot();
   /** Escape after the shell closed nothing (desktop). Not in the composer: NotInComposer. */
   enum class ComposerEscape { NotInComposer, Handled, Idle };
   ComposerEscape OnComposerEscape();
@@ -661,7 +662,6 @@ private:
   bool AskAiPanelShows(const std::string& thread_id) const override { return ask_ai_.Shows(thread_id); }
   // The ask-AI panel's side of the screen (AskAiPanelHost).
   bool AskAiCompact() const override;
-  bool AskAiSideAvailable() const override;
   void AskAiOpenEmoji(EmojiField field) override;
   std::string AskAiSharedThread(bool create) override { return ask_threads_.SharedThread(create); }
   std::string AskAiNewThread() override { return ask_threads_.NewThread(); }
@@ -707,15 +707,15 @@ private:
   }
   bool AskAiAttentive() const override;
   void AskAiMarkRead(const std::string& thread_id) override;
-  /** ChatMenusHost: "⋯ → Ask AI" (phones, chats with people). */
-  bool AskAiPanelAvailable() const override { return AskAiCompact(); }
-  void OpenAskAiPanel() override { (void)ask_ai_.Open(AskAiEntry::ChatMenu); }
+  /** ChatMenusHost: the chat's AI mode ("⋯ → Ask AI" on phones, a message's "Ask AI"). */
+  bool AiModeOffered() const override;
+  bool AiModeOn() const override;
+  void EnterAiMode() override;
   /** Opens the thread in the full chat page (Sessions tab, chat pane, the phone's chat page). */
   void ShowThreadInChat(const std::string& thread_id);
   /** The chat title: the group info page (a group chat on a phone), else the small peer menu. */
   void OpenPeerSheet(ui::Vector2i at);
   // The group info page's side of the screen (GroupInfoPageHost).
-  bool GroupInfoCompact() const override { return AskAiCompact(); }
   GroupInfoScreen GroupInfoRead(const std::string& thread_id) override;
   int GroupInfoPushPage(const PaneSpec& spec) override;
   void GroupInfoClosePage(int page_id) override;
@@ -993,11 +993,25 @@ private:
   AskAiPanel ask_ai_{*this, agent_};
   /** Its chats: the shared AI chat, the questions stored there, PP Support's chat and the privacy card. */
   AskAiThreads ask_threads_{*this};
-  /** The wide layout's side slot it opens in (AskAiEntry::Side). */
-  AskAiSideSlot ask_side_{shell_navigation_, chat_};
-  void ToggleAskAiSide();
-  /** The top bar's "Ask AI" button (wide layout) and closing the panel when the chat becomes an AI chat. */
-  void SyncAskAiSide();
+  /** The top bar's "Ask AI" button (wide layout): shown in a chat that has an AI mode, which it switches. */
+  void SyncAiModeButton();
+  /** The open chat's AI mode (Hongwei 2026-12-24): the composer asks the AI at the level picked. */
+  ChatAiModePorts AiModePorts();
+  ChatAiModeController ai_mode_{AiModePorts()};
+  void ExitAiMode();
+  void ToggleAiMode();
+  void SetAiModeLevel(const std::string& word);
+  /** The open chat changed or lost its AI mode: the mode follows (ChatAiModeController::Follow). */
+  void SyncAiMode();
+  /** The chat screen's ai_mode fields from ai_mode_; off when the open chat is another one or has no AI mode. */
+  void SyncAiModeView();
+  /** Only me: `question` to this device's AI, never on the chat's `@ai` path; the field clears once it is taken. */
+  void AskAiLocally(const std::string& thread_id, const std::string& question);
+  /** A shared level: its `@ai+` / `@ai++` message on the chat's `@ai` path, as a typed one goes. */
+  void SendAiModeShared(const std::string& text);
+  /** The AI mode's question went (or waits in the queue): the field, its quote and its mentions clear. */
+  void ClearSentAiQuestion(const std::string& thread_id);
+  void RegisterAiModeKeys();
   std::function<void(const std::string& section_id)> open_settings_section_;
   FlowCoordinatorPorts flow_coordinator_;
   /** The screen's menus (long press / right-click, header buttons, pickers' fallbacks). */

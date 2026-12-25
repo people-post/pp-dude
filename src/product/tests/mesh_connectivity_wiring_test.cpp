@@ -1,10 +1,13 @@
 #include "product/MeshConnectivityWiring.h"
 
 #include "core/people/ContactsStore.h"
-#include "core/people/MeshHopPolicy.h"
+#include "mesh/reach/relays/CircuitHopList.h"
+#include "mesh/reach/relays/MeshNodeReputation.h"
+#include "mesh/reach/relays/RelaySetRules.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/MeshRole.h"
-#include "core/types/MeshConfig.h"
+#include "core/product/MeshConfig.h"
+#include "core/directory/DirectoryWords.h"
 #include "common/runtime/AppRuntime.h"
 #include "product/types/Names.h"
 #include "common/runtime/AppRuntime.h"
@@ -49,7 +52,7 @@ protected:
     Contact contact;
     contact.id = id;
     contact.local.trust = trust;
-    contact.remote.ids = {{mesh::ContactIdKind::PeerId, peer_id, true}};
+    contact.remote.ids = {{core::ContactIdKind::PeerId, peer_id, true}};
     contact.remote.multiaddrs = {"/ip4/10.0.0.9/udp/4001/adp/2/p2p/" + peer_id};
     SyncContactMirrors(contact);
     ASSERT_TRUE(contacts_->Upsert(contact));
@@ -109,7 +112,7 @@ TEST_F(MeshConnectivityWiringTest, TrustedRelaysOnlyNarrowsEveryRelayRole) {
   EXPECT_EQ(std::find(open_surface.begin(), open_surface.end(), kPlain), open_surface.end())
       << "a contact that is no circuit relay is not offered as one (#379)";
 
-  const std::vector<std::string> seeds = Ids(CollectSeedHopCandidates(OrgSeeds()));
+  const std::vector<std::string> seeds = Ids(mesh::CollectSeedHopCandidates(OrgSeeds()));
   ASSERT_FALSE(seeds.empty());
   std::vector<std::string> seeds_and_friend = seeds;
   seeds_and_friend.push_back(kFriend);
@@ -124,7 +127,7 @@ TEST_F(MeshConnectivityWiringTest, TrustedRelaysOnlyNarrowsEveryRelayRole) {
 // Seeds a probe found unreachable are neither on the rendezvous surface nor a park target: Accept
 // waits for the park, and waiting on seeds that cannot connect held every answer for 12 s.
 TEST_F(MeshConnectivityWiringTest, UnreachableSeedsAreNoParkTarget) {
-  const std::vector<std::string> seeds = Ids(CollectSeedHopCandidates(OrgSeeds()));
+  const std::vector<std::string> seeds = Ids(mesh::CollectSeedHopCandidates(OrgSeeds()));
   ASSERT_FALSE(seeds.empty());
   const auto reachable = Ids(ComputeMeshHopPolicy(Inputs(false)).Seeds());
   for (const std::string& seed : seeds) {
@@ -157,7 +160,7 @@ TEST_F(MeshConnectivityWiringTest, ABackendWithoutCompiledSeedsGetsInThroughTheD
   EXPECT_EQ(Ids(policy.Seeds()), std::vector<std::string>{kVolunteer});
   const auto surface = Ids(policy.Rendezvous());
   EXPECT_NE(std::find(surface.begin(), surface.end(), kVolunteer), surface.end());
-  for (const std::string& seed : Ids(CollectSeedHopCandidates(compiled))) {
+  for (const std::string& seed : Ids(mesh::CollectSeedHopCandidates(compiled))) {
     EXPECT_EQ(std::find(surface.begin(), surface.end(), seed), surface.end()) << seed;
   }
 }
@@ -201,7 +204,7 @@ TEST_F(MeshConnectivityWiringTest, TheRendezvousSurfaceDemotesLiarsSpreadsOperat
                                                 row("12D3KooWHonest", "account:honest", "4.1.0")};
   };
   in.observe_node = [](const std::string& peer_id) {
-    ObservedNode seen;
+    mesh::ObservedNode seen;
     if (peer_id == "12D3KooWLiar") { // reached: it runs 4.1.0, not the 9.9.9 it registered
       seen.told = true;
       seen.amp_wire = 2;
@@ -209,7 +212,7 @@ TEST_F(MeshConnectivityWiringTest, TheRendezvousSurfaceDemotesLiarsSpreadsOperat
     }
     return seen;
   };
-  auto reputation = std::make_shared<MeshNodeReputation>();
+  auto reputation = std::make_shared<mesh::MeshNodeReputation>();
   in.node_reputation = [reputation]() { return reputation; };
 
   const auto surface = ComputeMeshHopPolicy(in).Rendezvous();
@@ -225,8 +228,8 @@ TEST_F(MeshConnectivityWiringTest, TheRendezvousSurfaceDemotesLiarsSpreadsOperat
   EXPECT_GE(at("12D3KooWLiar"), last - 1) << "the liar is still offered, behind every anchor and honest node";
   EXPECT_GE(at("12D3KooWLiarTwo"), last - 1) << "its operator is demoted with it";
   EXPECT_LT(at("12D3KooWHonest"), at("12D3KooWLiar"));
-  EXPECT_TRUE(reputation->IsDemoted("12D3KooWLiar", "account:liar", MeshNodeReputation::NowMs()));
-  EXPECT_FALSE(reputation->IsDemoted("12D3KooWHonest", "account:honest", MeshNodeReputation::NowMs()));
+  EXPECT_TRUE(reputation->IsDemoted("12D3KooWLiar", "account:liar", mesh::MeshNodeReputation::NowMs()));
+  EXPECT_FALSE(reputation->IsDemoted("12D3KooWHonest", "account:honest", mesh::MeshNodeReputation::NowMs()));
 }
 
 // K015 (#577): the relays that last carried a circuit go to the park first after a start — those it may still
@@ -244,8 +247,8 @@ TEST_F(MeshConnectivityWiringTest, TheLastGoodRelaysTheParkMayUseLeadTheHopPolic
   EXPECT_EQ(ComputeMeshHopPolicy(trusted).last_good_relays, std::vector<std::string>{kSeedB})
       << "trusted relays only: the directory's volunteer is no park target";
 
-  auto reputation = std::make_shared<MeshNodeReputation>();
-  reputation->NoteContradiction(kVolunteer, "", MeshNodeReputation::NowMs());
+  auto reputation = std::make_shared<mesh::MeshNodeReputation>();
+  reputation->NoteContradiction(kVolunteer, "", mesh::MeshNodeReputation::NowMs());
   in.node_reputation = [reputation]() { return reputation; };
   EXPECT_EQ(ComputeMeshHopPolicy(in).last_good_relays, std::vector<std::string>{kSeedB}) << "a demoted node";
 }

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/base/Metrics.h"
+#include "common/Metrics.h"
 #include "core/diagnostics/OsCurrentMemory.h"
 #include "view/ChatWidgetTypes.h"
 
@@ -55,16 +55,16 @@ struct ChatPageReading {
  * chat.window: the rows on the page and the memory, a second after a page of older rows (`page`: a local page's
  * reading, empty for a peer's older history), or after the chat was left (`exited`: rows=0, no page fields).
  */
-inline MetricsLine ChatWindowLine(const std::vector<MessageDisplayRow>& rows, const bool exited,
-                                  const std::optional<ChatPageReading>& page, const CurrentMemoryMb& memory) {
-  MetricsLine line("chat.window");
+inline logging::MetricsLine ChatWindowLine(const std::vector<MessageDisplayRow>& rows, const bool exited,
+                                           const std::optional<ChatPageReading>& page, const CurrentMemoryMb& memory) {
+  logging::MetricsLine line("chat.window");
   line.Add("rows", exited ? int64_t{0} : static_cast<int64_t>(rows.size()));
   if (!exited) {
     line.Add("pictures", static_cast<int64_t>(CountPictureBubbleRows(rows)));
   }
   line.Add("footprint_mb", memory.footprint_mb).Add("rss_mb", memory.rss_mb);
   if (!exited && page) {
-    line.Add("added", page->added).Add("cause", page->fill ? ShareWord("fill") : ShareWord("scroll"));
+    line.Add("added", page->added).Add("cause", page->fill ? logging::ShareWord("fill") : logging::ShareWord("scroll"));
     if (page->frames_before_fix) {
       line.Add("frames_before_fix", *page->frames_before_fix);
     }
@@ -86,15 +86,15 @@ struct ChatSyncReading {
 };
 
 /** chat.sync_slow: one display sync over 8 ms, what it cost and what started it (`cause`: attachment / other). */
-inline MetricsLine ChatSyncSlowLine(const ChatSyncReading& reading) {
-  MetricsLine line("chat.sync_slow");
+inline logging::MetricsLine ChatSyncSlowLine(const ChatSyncReading& reading) {
+  logging::MetricsLine line("chat.sync_slow");
   line.Add("ms", reading.ms)
       .Add("backfill_ms", reading.backfill_ms) // the whole-thread attachment check, when it ran in this sync
       .Add("build_ms", reading.build_ms)
       .Add("attachment_ms", reading.attachment_ms)
       .Add("rows", reading.rows)
       .Add("thread_changed", reading.thread_changed)
-      .Add("cause", reading.attachment_cause ? ShareWord("attachment") : ShareWord("other"));
+      .Add("cause", reading.attachment_cause ? logging::ShareWord("attachment") : logging::ShareWord("other"));
   return line;
 }
 

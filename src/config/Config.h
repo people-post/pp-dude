@@ -6,7 +6,7 @@
 #include "common/Error.h"
 #include "common/Module.h"
 #include "mesh/types/AddressDisclosure.h"
-#include "core/types/MeshConfig.h"
+#include "core/product/MeshConfig.h"
 #include "core/product/BackendTable.h"
 #include "core/product/DevTools.h"
 #include "core/types/ServiceEndpoints.h"

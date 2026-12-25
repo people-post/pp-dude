@@ -114,7 +114,7 @@ TEST_F(CallSpotlightControllerTest, TimeWithThePictureOffScreenIsNoTileTimeInThe
   std::string summary;
   for (int i = 0; i < 10 && metrics.Tracking(); ++i) {
     now += 500;
-    for (const ShareableLine& line : metrics.Tick(false, now, DeviceVitals{})) {
+    for (const logging::ShareableLine& line : metrics.Tick(false, now, DeviceVitals{})) {
       summary = line.str();
     }
   }

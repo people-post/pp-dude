@@ -355,7 +355,7 @@ TEST_F(ChatsHeaderTest, TitleRowIsOneRowWithTheTitleAndTheStatusDot) {
   ASSERT_NE(status, std::string::npos);
   EXPECT_LT(word, status) << "the title first, the status after it on the same row";
   EXPECT_NE(row.find("{{chats_link_text}}"), std::string::npos);
-  EXPECT_NE(rml.find("<div id=\"sidebar-sessions\" class=\"sidebar-sessions root-scroll\" "
+  EXPECT_NE(rml.find("<div id=\"sidebar-sessions\" class=\"sidebar-sessions root-scroll page-scroll\" "
                      "data-event-scroll=\"sessions_scroll()\">"),
             std::string::npos)
       << "the default collapse threshold";

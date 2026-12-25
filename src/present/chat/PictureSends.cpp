@@ -2,7 +2,7 @@
 
 #include "common/runtime/AppRuntime.h"
 #include "core/base/ImageMetadata.h"
-#include "core/base/Metrics.h"
+#include "common/Metrics.h"
 #include "core/base/PathUtf8.h"
 #include "messaging/AttachmentCache.h"
 #include "platform/ImageThumbnail.h"
@@ -302,7 +302,7 @@ PictureSendHost PictureSends::MakePictureSendHost() {
   };
   host.first_preview_shown = [this]() {
     if (picker_done_ms_ > 0) {
-      MetricsLine("picture.preview_open").Add("first_ms", SteadyNowMs() - picker_done_ms_).Emit();
+      logging::MetricsLine("picture.preview_open").Add("first_ms", SteadyNowMs() - picker_done_ms_).Emit();
       picker_done_ms_ = 0;
     }
   };
@@ -498,7 +498,7 @@ void PictureSends::OnPictureQueueDone(const PictureSendReport& report) {
   const bool went = report.exit == PictureSendExit::Finished || report.exit == PictureSendExit::Cancelled ||
                     report.exit == PictureSendExit::Offline;
   if (went) {
-    MetricsLine("picture.send_batch")
+    logging::MetricsLine("picture.send_batch")
         .Add("count", report.sent + report.NotSent() + report.in_flight)
         .Add("original", queue_ && queue_->Original())
         .Add("not_sent", report.NotSent())

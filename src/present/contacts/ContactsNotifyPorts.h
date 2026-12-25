@@ -72,6 +72,8 @@ struct ContactsNotifyPorts {
   std::function<void()> open_new_chat;
   /** The Add contact page (scan, my QR code, search by account ID): the empty Chats page's button, the AI "Find someone". */
   std::function<void()> open_add_contact;
+  /** New chat and Add contact close (a chat or a group made from them opens in their place, on whichever stack). */
+  std::function<void()> close_start_pages;
   /** Home's Favorites, a starred contact with no chat yet: opens (or starts) the chat their page's Message would. */
   std::function<void(const std::string& contact_id)> message_contact;
 };

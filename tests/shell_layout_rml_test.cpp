@@ -354,8 +354,8 @@ TEST(ShellLayoutRmlTest, ThePhoneBacksAreRoundButtons) {
 
   EXPECT_FALSE(Has(desktop, "shell-stack-bar")) << "the desktop has no stack bar";
 
-  // The views' own backs: only the group picker's (a sheet with steps, nv6). Settings' home is a tab's first page and
-  // has none; its sections, a page over one, and Contacts are entries of the stack and use the bar's (NV006, NV007).
+  // The views' own backs: none. Settings' home is a tab's first page and has none; its sections, a page over one,
+  // Contacts and a new group's pages are entries of the stack and use the bar's (NV006, NV007).
   const std::string settings = ReadAsset("views/settings.rml");
   EXPECT_FALSE(Has(settings, "settings-back-btn"));
   EXPECT_FALSE(Has(settings, "back_to_list()"));
@@ -365,13 +365,9 @@ TEST(ShellLayoutRmlTest, ThePhoneBacksAreRoundButtons) {
   EXPECT_TRUE(Has(settings, "{{i18n:settings.title}}"));
   EXPECT_FALSE(Has(ReadAsset("views/contacts.rml"), "pane-nav-back"));
   EXPECT_FALSE(Has(ReadAsset("views/contacts.rml"), "hidden_tab_back"));
-  // The people picker's name step goes back from its sheet's own bar, with the sheet's quiet disc (like its X).
-  const std::string picker = ReadAsset("views/people_picker.rml");
-  EXPECT_FALSE(Has(picker, "people-picker-back-circle"));
-  EXPECT_TRUE(Has(picker,
-                  "<button class=\"people-picker-bar-back\" type=\"button\" data-if=\"step == 'name'\" "
-                  "data-event-click=\"back_picker()\">\n"
-                  "        <span class=\"sheet-icon-disc\"><svg src=\"../icons/v2/back.svg\""));
+  for (const char* picker : {"views/people_picker.rml", "views/people_picker_name.rml"}) {
+    EXPECT_FALSE(Has(ReadAsset(picker), "back.svg")) << picker << ": a new group's pages go back by the stack's";
+  }
   // The scanner's back over the camera is the same round button (dark glass), with no text.
   const std::string scan = ReadAsset("views/qr_scan.rml");
   EXPECT_TRUE(Has(scan, "class=\"qr-scan-back shell-circle-btn\" type=\"button\" data-event-click=\"cancel_scan()\""));
@@ -458,13 +454,8 @@ TEST(ShellLayoutRmlTest, TheChatsListStaysUnderAPushedChatWithItsDim) {
   char shift[48];
   std::snprintf(shift, sizeof(shift), "transform: translateX(-%.0f%%);", Slide::kUnderShiftPercent);
   EXPECT_EQ(css.find(shift, resting), css.find("transform:", resting)) << "the code's shift is the stylesheet's";
-  // No page slides by percent: a page just built has no width when its move starts (Slide). The one percent slide is
-  // a sheet's steps, laid out long before their class changes (SlideLayoutTest.ASheetsStepsSlideLikeAPushAndBack).
-  const std::string steps = ".shell-page-sheet .people-picker--steps .people-picker-name {\n  transform: ";
-  const size_t percent = css.find("translateX(100%)");
-  ASSERT_NE(percent, std::string::npos);
-  EXPECT_EQ(css.find(steps + "translateX(100%)"), percent - steps.size()) << "the picker's steps only";
-  EXPECT_EQ(css.find("translateX(100%)", percent + 1), std::string::npos) << "no percent slides for pages (Slide)";
+  // No page slides by percent: a page just built has no width when its move starts (Slide).
+  EXPECT_EQ(css.find("translateX(100%)"), std::string::npos) << "no percent slides for pages (Slide)";
   EXPECT_NE(ReadAsset("themes/colors-light.rcss").find(".shell-under-dim {"), std::string::npos);
 
   state.nav_stacks = {};
@@ -482,6 +473,28 @@ PaneState Pushed(const char* key, const int id) {
   return page;
 }
 } // namespace
+
+// A pushed page is the same page in both layouts: its pane is a `shell-page` on the phone (in the window, under the
+// stack bar) and in a split (in the detail column, pushed with its back or a list's pick), so its look and touch
+// scrolling key on the page, not on the phone's layer (projects/adaptive-layout CURRENT_STATE § One page mechanism).
+TEST(ShellLayoutRmlTest, APushedPageHasOneFrameInBothLayouts) {
+  for (const ColumnLayout layout : {ColumnLayout::Stacked, ColumnLayout::Split}) {
+    for (const bool picked : {false, true}) {
+      SCOPED_TRACE(std::string(layout == ColumnLayout::Split ? "split" : "stacked") + (picked ? ", picked" : ""));
+      ShellState state = WithChatPane(layout);
+      PaneState page = Pushed("group_info", 1);
+      page.picked = picked;
+      PushPage(state, page);
+      const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
+      const size_t pane = rml.find("id=\"pane-group_info\"");
+      ASSERT_NE(pane, std::string::npos);
+      const size_t open = rml.rfind("<div class=\"", pane);
+      const std::string classes = rml.substr(open, pane - open);
+      EXPECT_TRUE(Has(classes, " shell-page\"") || Has(classes, " shell-page ")) << classes;
+      EXPECT_EQ(Count(rml, "shell-page\""), 1u) << "one page frame";
+    }
+  }
+}
 
 // A page pushed over a chat (a person, the group's info) covers it as the chat covers the Chats list: the chat stays
 // drawn under it, drifted and dimmed, so the push and a swipe back show it beside the page.
@@ -686,24 +699,6 @@ TEST(ShellLayoutRmlTest, ASheetCarriesTheClassOfItsStop) {
   EXPECT_FALSE(Has(rml, "--half"));
   EXPECT_FALSE(Has(rml, "--small"));
   EXPECT_FALSE(Has(rml, "--large"));
-}
-
-// A sheet with steps draws its own bar, with its Cancel at the left (PaneSpec::own_bar, projects/nav-stacks § 4): the
-// shell leaves out its X; the grab handle stays.
-TEST(ShellLayoutRmlTest, ASheetWithItsOwnBarHasNoX) {
-  ShellState state = WithChatPane(ColumnLayout::Stacked);
-  OverlayEntry sheet;
-  sheet.id = 7;
-  sheet.key = "people_picker";
-  sheet.page_sheet = true;
-  state.overlay_stack.push_back(sheet);
-  EXPECT_TRUE(Has(ShellLayoutRml(state, false, "").ShellRoot(), "shell-page-sheet-close"));
-  state.overlay_stack.back().own_bar = true;
-  const std::string rml = ShellLayoutRml(state, false, "").ShellRoot();
-  EXPECT_FALSE(Has(rml, "shell-page-sheet-close"));
-  EXPECT_FALSE(Has(rml, "close.svg"));
-  EXPECT_TRUE(Has(rml, "<div class=\"shell-page-sheet-grabber\"></div>"));
-  EXPECT_TRUE(Has(rml, "id=\"overlay-body-7\""));
 }
 
 // The phone scanner (Kenneth 2026-11-04, WeChat style): a full-screen layer with no scrim, frame or X of the shell's;

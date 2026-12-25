@@ -6,6 +6,7 @@
 #include "conversation/LiveSessionConversation.h"
 #include "conversation/types/LiveInvitePolicy.h"
 #include "core/types/Localized.h"
+#include "core/directory/DirectoryWords.h"
 #include "common/ValueJson.h"
 #include "common/Utilities.h"
 #include "common/runtime/AppRuntime.h"
@@ -171,7 +172,7 @@ CallFunctionalPorts MakeCallFunctionalPorts(CallUiBackend& backend, Conversation
   ports.initialized = [&hub]() { return hub.IsInitialized(); };
   ports.backend = [&backend]() -> CallUiBackend* { return &backend; };
   ports.get_thread = [&hub](const std::string& thread_id) { return hub.Store().GetThread(thread_id); };
-  ports.find_contact_by_identity = [&hub](const std::string& identity, const mesh::ContactIdKind kind) {
+  ports.find_contact_by_identity = [&hub](const std::string& identity, const core::ContactIdKind kind) {
     return hub.Contacts().FindByIdentity(identity, kind);
   };
   ports.identity_icon_local_path = [&hub](const std::string& identity) { return hub.IdentityIconLocalPath(identity); };

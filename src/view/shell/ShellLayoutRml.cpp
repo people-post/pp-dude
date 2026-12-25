@@ -176,22 +176,6 @@ std::string ShellLayoutRml::PaneSlot(const std::string& key, const char* extra_c
   return out.str();
 }
 
-std::string ShellLayoutRml::AskSideSlot() const {
-  // Always there beside an open chat, hidden until opened: opening, closing and the beside / drawer choice only change
-  // classes (ShellHost::RefreshAskSide / ApplyAskSideFit), never remount the conversation. The panel's own view is
-  // mounted into #shell-ask-side-mount while it is open. The close button sits outside that mount, so it survives the
-  // panel being cleared from inside its own click.
-  std::ostringstream out;
-  out << "<div class=\"shell-ask-side" << (state_.ask_side_open ? " shell-ask-side--open" : "")
-      << (state_.ask_side_drawer ? " shell-ask-side--drawer" : "") << "\" id=\"shell-ask-side\">";
-  out << "<button class=\"shell-ask-side-close\" type=\"button\" title=\"" << ViewText("common.close")
-      << "\" data-event-click=\"close_ask_side()\">";
-  out << "<svg src=\"../icons/close.svg\" width=\"14\" height=\"14\" crop-to-content=\"true\"></svg></button>";
-  out << "<div class=\"shell-ask-side-body\" id=\"shell-ask-side-mount\"></div>";
-  out << "</div>";
-  return out.str();
-}
-
 std::string ShellLayoutRml::ExpandedBase() const {
   std::ostringstream out;
   out << "<div class=\"shell-layer shell-layer-base\" data-model=\"window\">";
@@ -231,9 +215,6 @@ std::string ShellLayoutRml::ExpandedBase() const {
       // The chat page carries its call slot itself (chat.rml: under the header strip, which is part of that page).
       out << PaneSlot(pane->spec.key, "shell-pane-primary", pane->spec.provides_composer, 0,
                       /*with_call_slot=*/pane->spec.key != "chat");
-      if (pane->spec.key == "chat") {
-        out << AskSideSlot();
-      }
     }
   } else if (state_.nav_tab == NavTab::Sessions || state_.nav_tab == NavTab::Contacts || state_.nav_tab == NavTab::Me) {
     // Nothing picked in the list: say what to do, where the page will be.
@@ -379,7 +360,9 @@ std::string ShellLayoutRml::CompactBase() const {
 
 std::string ShellLayoutRml::ColumnPage(const PaneState& page) const {
   // A pushed page in the wide layout's detail column, with a bar of its own and its back (none for a list's pick with
-  // nothing under it: the list is beside it).
+  // nothing under it: the list is beside it). Its pane is a `shell-page`, as the phone's is (TransientPage): a page's
+  // own look and scroll key on that, the same in both layouts; only where it sits and its bar differ
+  // (projects/adaptive-layout CURRENT_STATE § One page mechanism).
   std::ostringstream out;
   const bool back = ShellLayout::ColumnBackShown(state_);
   out << "<div class=\"shell-pane shell-pane-primary shell-column-page" << (back ? " shell-column-page--back" : "")
@@ -394,7 +377,7 @@ std::string ShellLayoutRml::ColumnPage(const PaneState& page) const {
   }
   // A list's pick is the column's own page, with the call's place at its top as the chat has; a page pushed over
   // something covers it, and the call's card floats (CallPaneCoveredByPage).
-  out << PaneSlot(page.spec.key, back ? "shell-pane-transient" : "shell-pane-picked", false, 0,
+  out << PaneSlot(page.spec.key, back ? "shell-pane-transient shell-page" : "shell-pane-picked shell-page", false, 0,
                   /*with_call_slot=*/!back);
   out << "</div>";
   return out.str();
@@ -415,14 +398,14 @@ std::string ShellLayoutRml::TransientLayer() const {
 
 std::string ShellLayoutRml::TransientPage(const PaneState& page, const bool under) const {
   std::ostringstream out;
-  // The phone's pushed page (the wide layout's are in its column: ColumnPage) gets the compact class too, so the phone
-  // styles of the page it shows apply. Its bar is the stack bar (chevron, title, items and material: projects/nav-stacks
+  // The phone's pushed page (the wide layout's are in its column: ColumnPage), a `shell-page` as that one is. The
+  // layer has the compact class too, for the phone styles not yet moved onto the page. Its bar is the stack bar (chevron, title, items and material: projects/nav-stacks
   // NV001), above this layer; the page runs up under it.
   out << "<div class=\"shell-layer shell-layer-transient shell-layer-compact"
       << (under ? " shell-layer-transient--under" : "") << "\" id=\""
       << (under ? "shell-transient-under" : "shell-transient-layer") << "\" data-model=\"window\">";
   if (!under || !ShellLayout::TransientUnderBlank(state_)) {
-    out << PaneSlot(page.spec.key, "shell-pane-transient");
+    out << PaneSlot(page.spec.key, "shell-pane-transient shell-page");
   }
   if (under) {
     out << "<div class=\"shell-under-dim\"></div>";
@@ -452,8 +435,7 @@ std::string ShellLayoutRml::Overlays() const {
     if (overlay.page_sheet && !state_.rail) {
       // Phone page sheet: the scrim dims the page behind; ShellHost slides the sheet in and attaches its drag
       // (ShellPageSheetGesture). The view keeps its own Cancel and its title row (.sheet-header); the close button
-      // sits at the right end of that row: a 44dp target around a small grey disc with the X. A sheet with its own bar
-      // (PaneSpec::own_bar: a sheet with steps) has its Cancel there instead of the X.
+      // sits at the right end of that row: a 44dp target around a small grey disc with the X.
       // The stop's class sets the top edge (ShellHost switches to full height while the keyboard is up); at half and
       // small the page behind is dimmed less.
       const SheetDetent detent = overlay.sheet_detent;
@@ -473,14 +455,12 @@ std::string ShellLayoutRml::Overlays() const {
           << (ChromeFrostEnabled() ? " shell-page-sheet--frost" : "") << "\" id=\"shell-page-sheet-" << overlay.id
           << "\">";
       out << "<div class=\"shell-page-sheet-grabber\"></div>";
-      if (!overlay.own_bar) {
-        out << "<button class=\"shell-close-btn shell-page-sheet-close\" type=\"button\" "
-               "data-event-click=\"close_layer("
-            << overlay.id << ")\">";
-        out << "<span class=\"sheet-icon-disc\"><svg src=\"../icons/v2/close.svg\" width=\"12\" "
-               "height=\"12\"></svg></span>";
-        out << "</button>";
-      }
+      out << "<button class=\"shell-close-btn shell-page-sheet-close\" type=\"button\" "
+             "data-event-click=\"close_layer("
+          << overlay.id << ")\">";
+      out << "<span class=\"sheet-icon-disc\"><svg src=\"../icons/v2/close.svg\" width=\"12\" "
+             "height=\"12\"></svg></span>";
+      out << "</button>";
       // The compact class: a phone page shown in a sheet (New chat) keeps its phone styles.
       out << "<div class=\"shell-overlay-body shell-layer-compact\" id=\"overlay-body-" << overlay.id << "\"></div>";
       out << "</div></div>";

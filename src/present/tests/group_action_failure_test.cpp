@@ -25,6 +25,13 @@ TEST_F(GroupActionFailureTest, EngineErrorsMapToLocalizedLines) {
             "Only the group owner can do this.");
   EXPECT_EQ(GroupActionFailureText(Error("Group title required")), "Enter a name");
   EXPECT_EQ(GroupActionFailureText(Error(group_roster_sync::kGroupDissolvedError)), "This group was dissolved.");
+  EXPECT_EQ(GroupActionFailureText(Error(kGroupRenameNotSetError)),
+            "The name wasn't changed. Try again once the group's owner has been online.");
+  EXPECT_EQ(GroupActionFailureText(Error(kGroupLinksAtMostError)),
+            "You already have 2 invite links for this group. Revoke one to make another.");
+  EXPECT_EQ(
+      GroupActionFailureText(Error(kGroupLinkPlaceSoonError)),
+      "A link of yours that someone revoked still counts until the group's owner has been online. Try again later.");
 }
 
 TEST_F(GroupActionFailureTest, AnUnknownErrorNeverShowsItsRawText) {

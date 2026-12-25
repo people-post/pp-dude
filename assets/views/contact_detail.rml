@@ -1,8 +1,8 @@
-<!-- A contact's page (ContactsModel's `selected`): the avatar, the name, the four tiles, the cards, Block / Remove. A
-     stacked page (a phone) pushed on the tab's stack: the page is its own scroller. A split's detail column: the
-     scroller is full width (its scrollbar at the pane's edge) and the page a 640dp column in it (rail.rcss). -->
-<div class="contact-detail-scroll">
-<div class="contact-detail-panel nav-bar-scroll stack" data-model="contacts">
+<!-- A contact's page (ContactsModel's `selected`): the avatar, the name, the four tiles, the cards, Block / Remove. The
+     page's scroller is full width in every layout (the page's nav-bar-scroll; in a split its scrollbar at the pane's
+     edge), the page's column in it (a split's is 640dp, rail.rcss). -->
+<div class="contact-detail-scroll nav-bar-scroll page-scroll">
+<div class="contact-detail-panel stack" data-model="contacts">
   <div class="contacts-detail-header stack">
     <div class="contact-detail-avatar-row row">
       <!-- The node mark: they receive on an independent node, their own or a friend's (NodeUsers). -->

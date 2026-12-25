@@ -3,7 +3,7 @@
 // grabber, no side rail; as on the iPhone, four rows of emoji scrolling sideways under the name of the category in view,
 // drawn by one element (no element per emoji); along the bottom, above the home indicator, the categories (recently
 // used first) and the delete key. A pick goes to the field and the keyboard stays up; the emoji key again closes it and
-// focuses the field.
+// focuses the field. A reaction has the same keyboard without the delete key, and its pick closes it.
 #include "FontEngineInterfaceHarfBuzz.h"
 #include "common/runtime/AppRuntime.h"
 #include "i18n/LocalizationService.h"
@@ -19,6 +19,7 @@
 #include <ui/dom/Context.h>
 #include <ui/dom/Element.h>
 #include <ui/dom/ElementDocument.h>
+#include <ui/dom/EventListener.h>
 #include <ui/paint/RenderInterface.h>
 #include <gtest/gtest.h>
 
@@ -136,6 +137,7 @@ protected:
                             Asset("themes/colors-light.rcss") +
                             "</style></head><body style=\"padding: 0; width: 390dp; height: 844dp;\">"
                             "<textarea id=\"draft-input\"></textarea>"
+                            "<button id=\"emoji-key\" style=\"display: block; width: 44dp; height: 44dp;\"></button>"
                             "<div class=\"shell-emoji-keyboard-mount\" id=\"shell-emoji-keyboard-mount\"></div>"
                             "</body></rml>";
     document = context->LoadDocumentFromMemory(rml);
@@ -149,6 +151,7 @@ protected:
       // ShellHost::SetBottomChrome: the layer's markup, the picker's body in it, the keyboard's height and the home
       // indicator's padding (ApplySafeAreaLayout).
       chrome_open = true;
+      chrome = spec;
       ui::Element* mount = document->GetElementById("shell-emoji-keyboard-mount");
       const ShellState state;
       mount->SetInnerRML(ShellLayoutRml(state, true, spec.key).BottomChrome());
@@ -192,6 +195,12 @@ protected:
                          focus_asked = focus_asked || restore_focus;
                        },
                        [this] { ++erased; }});
+    Step();
+  }
+
+  /** "More..." on a message: the same keyboard, for a reaction. */
+  void OpenReact() {
+    picker.OpenReact("message-1", [this](std::string emoji) { reacted.push_back(std::move(emoji)); });
     Step();
   }
 
@@ -255,6 +264,17 @@ protected:
   ui::ElementDocument* document = nullptr;
   EmojiPicker picker;
   bool chrome_open = false;
+  BottomChromeSpec chrome;
+  std::vector<std::string> reacted;
+  /** The composer's emoji key, as its click handler. */
+  struct OpenInsertOnClick : ui::EventListener {
+    explicit OpenInsertOnClick(EmojiKeyboardLayoutTest& test) : test(test) {}
+    void ProcessEvent(ui::Event&) override {
+      test.picker.OpenInsert(
+          {"draft-input", [&inserted = test.inserted](const std::string& emoji, bool) { inserted.push_back(emoji); }});
+    }
+    EmojiKeyboardLayoutTest& test;
+  } open_insert_on_click{*this};
   std::vector<std::string> inserted;
   bool focus_asked = false;
   int erased = 0;
@@ -462,6 +482,68 @@ TEST_F(EmojiKeyboardLayoutTest, PicksAndDeletesGoToTheFieldAndTheEmojiKeyTakesTh
   EXPECT_FALSE(chrome_open);
   EXPECT_EQ(context->GetFocusElement(), document->GetElementById("draft-input"));
   EXPECT_EQ(flushed, 1);
+}
+
+TEST_F(EmojiKeyboardLayoutTest, AReactionHasTheSameKeyboardWithNoDeleteKeyAndAPickClosesIt) {
+  OpenReact();
+  ASSERT_TRUE(picker.IsOpen());
+  ASSERT_TRUE(chrome_open) << "the keyboard's place, not a sheet";
+  EXPECT_EQ(chrome.key, "emoji_react") << "its own key: the emoji key keeps its emoji";
+  EXPECT_TRUE(chrome.rml_path.ends_with("emoji_picker.rml")) << chrome.rml_path;
+  ui::Element* panel = document->GetElementById("shell-emoji-keyboard-panel");
+  ASSERT_NE(panel, nullptr);
+  EXPECT_FLOAT_EQ(At(panel).y, kHeight - kKeyboard);
+  for (const char* cls : {"emoji-sheet-top", "emoji-picker-header", "emoji-picker-rail"}) {
+    ui::Element* part = One(cls);
+    ASSERT_NE(part, nullptr) << cls;
+    EXPECT_FALSE(part->IsVisible()) << cls << ": no title, grabber, X or side rail";
+  }
+  EXPECT_FALSE(document->GetElementById("emoji-picker-body")->IsVisible()) << "no list";
+  ElementEmojiGrid* grid = Grid();
+  ASSERT_NE(grid, nullptr);
+  ASSERT_NE(grid->Grid(), nullptr) << "the four rows, as for a field";
+  EXPECT_EQ(Head(), Tr("emoji.category.recently_used"));
+  const ui::ElementList tabs = All("emoji-keyboard-tab");
+  ASSERT_EQ(tabs.size(), EmojiCatalog::StaticCategories().size() + 1);
+  EXPECT_TRUE(All("emoji-keyboard-delete").empty()) << "nothing to delete";
+  EXPECT_NEAR(At(tabs.back()).x + SizeOf(tabs.back()).x, kWidth - 4.f - 1.f, 0.5f) << "the categories fill the bar";
+
+  const float row = SizeOf(grid).y / 4.f;
+  const std::vector<std::string> smileys = EmojiCatalog::BuildWithRecent({kRecent})[CategoryIndex("smileys")].glyphs;
+  Tap(At(grid) + ui::Vector2f(kColumn * 1.5f, row / 2.f));
+  Step();
+  EXPECT_EQ(reacted, (std::vector<std::string>{smileys[0]}));
+  EXPECT_TRUE(inserted.empty());
+  EXPECT_EQ(remembered, 1);
+  EXPECT_FALSE(picker.IsOpen()) << "one reaction: it closes";
+  EXPECT_FALSE(chrome_open);
+  EXPECT_EQ(flushed, 1);
+}
+
+TEST_F(EmojiKeyboardLayoutTest, AReactionsKeyboardClosesOnAPressElsewhereAndTheEmojiKeyOpensTheFields) {
+  // A press in the field: the keyboard goes and the press goes on (the field takes it, so its keyboard comes up).
+  OpenReact();
+  ui::Element* field = document->GetElementById("draft-input");
+  Tap(At(field) + ui::Vector2f(4.f, 4.f));
+  Step();
+  EXPECT_FALSE(picker.IsOpen());
+  EXPECT_FALSE(chrome_open);
+  EXPECT_EQ(context->GetFocusElement(), field);
+  EXPECT_TRUE(reacted.empty());
+
+  // The emoji key: its press (outside the keyboard) comes before its click, which opens the field's keyboard (the
+  // composer's handler: OpenInsert); the close the press asked for, run after that, leaves that one up.
+  OpenReact();
+  ASSERT_TRUE(picker.IsOpen());
+  ui::Element* emoji_key = document->GetElementById("emoji-key");
+  emoji_key->AddEventListener(ui::EventId::Click, &open_insert_on_click);
+  Tap(At(emoji_key) + ui::Vector2f(4.f, 4.f));
+  Step();
+  emoji_key->RemoveEventListener(ui::EventId::Click, &open_insert_on_click);
+  EXPECT_TRUE(picker.IsOpen());
+  EXPECT_EQ(chrome.key, "emoji_picker");
+  EXPECT_EQ(All("emoji-keyboard-delete").size(), 1u) << "the field's, with its delete key";
+  EXPECT_TRUE(reacted.empty());
 }
 
 TEST_F(EmojiKeyboardLayoutTest, APressShowsTheEmojiBiggerOverItsPlaceTillTheFingerLifts) {

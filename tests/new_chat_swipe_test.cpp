@@ -6,6 +6,7 @@
 
 #include "i18n/LocalizationService.h"
 #include "core/people/ContactTypes.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>
@@ -484,7 +485,7 @@ protected:
     Contact contact;
     contact.id = id;
     contact.display_name = id;
-    contact.remote.ids = {{mesh::ContactIdKind::Account, account, true}};
+    contact.remote.ids = {{pp::core::ContactIdKind::Account, account, true}};
     contact.local.trust = trust;
     SyncContactMirrors(contact);
     contacts_[id] = contact;

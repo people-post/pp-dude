@@ -131,8 +131,10 @@ void BindChatScreenState(ui::DataModelConstructor& ctor, ChatScreenState& state)
   ctor.Bind("show_sync_with_peer", &state.show_sync_with_peer);
   ctor.Bind("show_thread_menu", &state.show_thread_menu);
   ctor.Bind("show_search", &state.show_search);
-  ctor.Bind("show_ask_ai_side", &state.show_ask_ai_side);
-  ctor.Bind("ask_ai_side_open", &state.ask_ai_side_open);
+  ctor.Bind("show_ai_mode_button", &state.show_ai_mode_button);
+  ctor.Bind("ai_mode", &state.ai_mode);
+  ctor.Bind("ai_mode_level", &state.ai_mode_level);
+  ctor.Bind("ai_mode_note", &state.ai_mode_note);
   ctor.Bind("forward_selecting", &state.forward_selecting);
   ctor.Bind("forward_count_label", &state.forward_count_label);
   ctor.Bind("forward_can_next", &state.forward_can_next);
@@ -362,8 +364,10 @@ void DirtyChatHeader() {
   DataModelHost::Instance().Dirty("chat", "show_sync_with_peer");
   DataModelHost::Instance().Dirty("chat", "show_thread_menu");
   DataModelHost::Instance().Dirty("chat", "show_search");
-  DataModelHost::Instance().Dirty("chat", "show_ask_ai_side");
-  DataModelHost::Instance().Dirty("chat", "ask_ai_side_open");
+  DataModelHost::Instance().Dirty("chat", "show_ai_mode_button");
+  DataModelHost::Instance().Dirty("chat", "ai_mode");
+  DataModelHost::Instance().Dirty("chat", "ai_mode_level");
+  DataModelHost::Instance().Dirty("chat", "ai_mode_note");
   DataModelHost::Instance().Dirty("chat", "show_gap_banner");
   DataModelHost::Instance().Dirty("chat", "show_compromised_banner");
   DataModelHost::Instance().Dirty("chat", "show_locked_out_banner");

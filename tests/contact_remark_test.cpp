@@ -3,6 +3,7 @@
 #include "i18n/LocalizationService.h"
 #include "present/contacts/ContactsController.h"
 #include "core/people/ContactTypes.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <gtest/gtest.h>
 
@@ -23,7 +24,7 @@ protected:
     Contact contact;
     contact.id = "c1";
     contact.remote.nickname = "Ada";
-    contact.remote.ids = {{mesh::ContactIdKind::Account, "account:ada", true}};
+    contact.remote.ids = {{pp::core::ContactIdKind::Account, "account:ada", true}};
     SyncContactMirrors(contact);
     return contact;
   }

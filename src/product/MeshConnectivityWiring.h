@@ -1,11 +1,12 @@
 #pragma once
 
-#include "core/people/RelaySetRules.h"
+#include "mesh/reach/relays/MeshNodeReputation.h"
+#include "mesh/reach/relays/RelaySetRules.h"
 #include "common/Lifetime.h"
 #include "mesh/types/MeshHopTypes.h"
 #include "mesh/connectivity/MeshConnectivity.h"
 #include "core/people/ContactsStore.h"
-#include "core/types/MeshConfig.h"
+#include "core/product/MeshConfig.h"
 
 #include <atomic>
 #include <chrono>
@@ -29,9 +30,9 @@ struct MeshConnectivityWiringInputs {
   /** False once a seed dial failed: the rendezvous surface and the park skip org seeds. */
   std::function<bool()> seed_dial_ok;
   /** N032: this profile's verdicts on mesh nodes (the current profile's; never null when set). */
-  std::function<std::shared_ptr<MeshNodeReputation>()> node_reputation;
+  std::function<std::shared_ptr<mesh::MeshNodeReputation>()> node_reputation;
   /** N032: what was seen of a node itself (its channel-0 extension, a dial that met another wire version). */
-  std::function<ObservedNode(const std::string& peer_id)> observe_node;
+  std::function<mesh::ObservedNode(const std::string& peer_id)> observe_node;
   /**
    * K015: the relays that last carried this device's circuits, most recent first (the mesh owner's
    * `LastGoodRelayStore`, kept across restarts). The park dials those it may park on first. None: none.

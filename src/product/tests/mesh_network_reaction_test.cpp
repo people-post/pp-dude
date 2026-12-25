@@ -1,6 +1,6 @@
 #include "product/MeshNetworkReaction.h"
 
-#include "core/base/Diag.h"
+#include "common/Diag.h"
 
 #include <gtest/gtest.h>
 #include <memory>
@@ -23,7 +23,7 @@ struct Capture : logging::Handler {
 // the error goes to the developer log.
 TEST(MeshNetworkReactionTest, ADeadSocketIsADiagLineAndItsErrorStaysInTheDeveloperLog) {
   auto diag = std::make_shared<Capture>();
-  DiagLog().addHandler(diag);
+  logging::DiagLog().addHandler(diag);
   auto dev = std::make_shared<Capture>();
   logging::Logger log = logging::getLogger("MeshNetworkReactionTest");
   log.addHandler(dev);
@@ -46,7 +46,7 @@ TEST(MeshNetworkReactionTest, ADeadSocketIsADiagLineAndItsErrorStaysInTheDevelop
 
 TEST(MeshNetworkReactionTest, ALiveSocketOnANetworkChangeIsOneQuietDiagLine) {
   auto diag = std::make_shared<Capture>();
-  DiagLog().addHandler(diag);
+  logging::DiagLog().addHandler(diag);
   auto dev = std::make_shared<Capture>();
   logging::Logger log = logging::getLogger("MeshNetworkReactionTest.Live");
   log.addHandler(dev);
@@ -64,7 +64,7 @@ TEST(MeshNetworkReactionTest, ALiveSocketOnANetworkChangeIsOneQuietDiagLine) {
 // A receive that failed (iOS's defunct socket) asked for the check: support sees why (#596).
 TEST(MeshNetworkReactionTest, ACheckAReceiveErrorAskedForSaysSo) {
   auto diag = std::make_shared<Capture>();
-  DiagLog().addHandler(diag);
+  logging::DiagLog().addHandler(diag);
   logging::Logger log = logging::getLogger("MeshNetworkReactionTest.ReceiveError");
   mesh::UdpSocketCheck check;
   check.reason = mesh::UdpSocketCheckReason::ReceiveError;

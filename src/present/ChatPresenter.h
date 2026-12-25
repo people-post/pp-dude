@@ -342,12 +342,14 @@ struct GroupInfoScreen {
   /** The member card's first rows: the owner first, then as the member list sorts them. */
   std::vector<GroupMemberRow> preview;
   std::string self_identity;
-  /** Hidden for a dissolved group (G016): members, calls, renaming, leaving. */
+  /** Hidden for a dissolved group (G016): members, calls, leaving. Its name is still ours to change, for ourselves. */
   bool show_members = false;
   bool show_calls = false;
   bool show_rename = false;
   /** Whoever the preset lets rename (G017) renames the group for everyone; anyone else names it for themselves. */
   bool rename_for_everyone = false;
+  /** "Rename for me" beside the Name row when that row renames it for everyone (else the Name row is this one). */
+  bool show_rename_for_me = false;
   bool show_restore_name = false;
   /** Whoever the preset lets invite (G019). */
   bool show_add_member = false;

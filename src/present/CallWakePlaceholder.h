@@ -2,7 +2,7 @@
 
 #include "calls/CallScreen.h"
 #include "calls/CallTypes.h"
-#include "core/base/ShareableLine.h"
+#include "common/ShareableLine.h"
 
 #include <cstdint>
 #include <optional>
@@ -65,7 +65,7 @@ public:
 
   View Step(const Input& in);
   /** `call.wake_ring`'s outcome word (ring / timeout / blocked / expired). */
-  static ShareWord OutcomeWord(Outcome outcome);
+  static logging::ShareWord OutcomeWord(Outcome outcome);
 
 private:
   /** The alert was delivered more than the caller rings for before now. */

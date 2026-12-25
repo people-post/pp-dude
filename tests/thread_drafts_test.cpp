@@ -102,7 +102,7 @@ std::string ControllerSource() {
 TEST(ThreadDraftsSourcePinTest, PutTextBackMergesBothBranchesThroughTheOneRule) {
   const std::string source = ControllerSource();
   const size_t start = source.find(
-      "void ChatController::PutTextBack(const std::string& key, const std::string& text, "
+      "void ChatController::PutTextBack(const std::string& key, const std::string& raw, "
       "const DraftPutBack mode) {");
   ASSERT_NE(start, std::string::npos);
   const std::string body = source.substr(start, source.find("\n}\n", start) - start);
@@ -111,6 +111,8 @@ TEST(ThreadDraftsSourcePinTest, PutTextBackMergesBothBranchesThroughTheOneRule) 
   ASSERT_NE(off_screen, std::string::npos);
   ASSERT_NE(on_screen, std::string::npos);
   EXPECT_LT(body.find("key != CurrentDraftKey()"), off_screen) << "never the chat shown";
+  EXPECT_LT(body.find("const std::string text = ai_mode_.PutBack(key, raw);"), off_screen)
+      << "in the chat's AI mode the lit level applies, not a literal";
   EXPECT_NE(source.find("PutTextBack(thread_id, text, DraftPutBack::IfEmpty);"), std::string::npos);
   EXPECT_NE(source.find("PutTextBack(thread_id, text, DraftPutBack::Prepend);"), std::string::npos);
 }

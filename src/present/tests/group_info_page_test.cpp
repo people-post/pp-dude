@@ -33,14 +33,12 @@ GroupMemberRow Row(const std::string& identity, const std::string& title, const 
 
 class FakeHost : public GroupInfoPageHost {
 public:
-  bool compact = true;
   GroupInfoScreen screen;
   std::vector<PaneSpec> pushed;
   std::vector<int> open_pages;
   std::vector<std::string> calls;
   bool on_another_tab = false; // the page waits on a tab left (projects/nav-stacks NV002)
 
-  bool GroupInfoCompact() const override { return compact; }
   GroupInfoScreen GroupInfoRead(const std::string& thread_id) override {
     calls.push_back("read:" + thread_id);
     return screen.thread_id == thread_id ? screen : GroupInfoScreen{};
@@ -105,13 +103,6 @@ protected:
   GroupInfoPage page{host};
 };
 
-TEST(GroupInfoPageChoiceTest, AGroupChatTitleOpensThePageOnPhonesOnly) {
-  EXPECT_EQ(ChooseChatHeaderTarget(/*compact=*/true, /*group_chat=*/true), ChatHeaderTarget::GroupInfo);
-  EXPECT_EQ(ChooseChatHeaderTarget(/*compact=*/true, /*group_chat=*/false), ChatHeaderTarget::Menu);
-  EXPECT_EQ(ChooseChatHeaderTarget(/*compact=*/false, /*group_chat=*/true), ChatHeaderTarget::Menu);
-  EXPECT_EQ(ChooseChatHeaderTarget(/*compact=*/false, /*group_chat=*/false), ChatHeaderTarget::Menu);
-}
-
 TEST_F(GroupInfoPageTest, PushedAsAPageOverTheChat) {
   host.screen = BuildGroupInfoScreen(Facts(/*owner=*/true));
   ASSERT_TRUE(page.Open("t1"));
@@ -124,11 +115,8 @@ TEST_F(GroupInfoPageTest, PushedAsAPageOverTheChat) {
   EXPECT_EQ(host.pushed.size(), 1u);
 }
 
-TEST_F(GroupInfoPageTest, NothingOnTheDesktopOrForAChatThatIsNotAGroup) {
+TEST_F(GroupInfoPageTest, NothingForAChatThatIsNotAGroup) {
   host.screen = BuildGroupInfoScreen(Facts(/*owner=*/true));
-  host.compact = false;
-  EXPECT_FALSE(page.Open("t1"));
-  host.compact = true;
   EXPECT_FALSE(page.Open("direct-1"));
   EXPECT_TRUE(host.pushed.empty());
 }
@@ -170,6 +158,15 @@ TEST_F(GroupInfoPageTest, ButtonsRunTheChatsOwnActions) {
   }
 }
 
+TEST_F(GroupInfoPageTest, WhoRenamesForEveryoneCanStillRenameForThemselves) {
+  host.screen = BuildGroupInfoScreen(Facts(/*owner=*/true));
+  ASSERT_TRUE(page.Open("t1"));
+  EXPECT_TRUE(page.View().show_rename_for_me);
+  page.RenameForMe();
+  EXPECT_TRUE(host.Called("rename_me:t1"));
+  EXPECT_FALSE(host.Called("rename_everyone:t1"));
+}
+
 TEST_F(GroupInfoPageTest, OurOwnRowDoesNothing) {
   host.screen = BuildGroupInfoScreen(Facts(/*owner=*/true));
   ASSERT_TRUE(page.Open("t1"));
@@ -184,6 +181,9 @@ TEST_F(GroupInfoPageTest, AManagedGroupsMemberRenamesForThemselvesAndHasNoOwnerB
   host.screen = BuildGroupInfoScreen(facts);
   ASSERT_TRUE(page.Open("t1"));
   EXPECT_TRUE(page.View().show_restore_name);
+  EXPECT_FALSE(page.View().show_rename_for_me) << "the Name row is their own name for it";
+  page.RenameForMe();
+  EXPECT_FALSE(host.Called("rename_me:t1")) << "no second row to tap";
   page.Rename();
   page.RestoreName();
   page.AddMember();
@@ -268,9 +268,10 @@ TEST_F(GroupInfoPageTest, MuteShowsItsStateAndOffersUnmuteWhenOn) {
   EXPECT_TRUE(host.Called("mute_menu_with_unmute:t1"));
 }
 
-TEST_F(GroupInfoPageTest, ADissolvedGroupShowsOnlyItsNameAndMute) {
+TEST_F(GroupInfoPageTest, ADissolvedGroupShowsItsNameMuteAndOurOwnName) {
   GroupInfoFacts facts = Facts(/*owner=*/true);
   facts.dissolved = true;
+  facts.has_local_title = true;
   host.screen = BuildGroupInfoScreen(facts);
   ASSERT_TRUE(page.Open("t1"));
   const GroupInfoView& view = page.View();
@@ -278,11 +279,17 @@ TEST_F(GroupInfoPageTest, ADissolvedGroupShowsOnlyItsNameAndMute) {
   EXPECT_EQ(std::string(view.count_label.c_str()), "");
   EXPECT_FALSE(view.show_members);
   EXPECT_FALSE(view.show_calls);
-  EXPECT_FALSE(view.show_rename);
+  EXPECT_TRUE(view.show_rename);
+  EXPECT_FALSE(view.show_rename_for_me);
+  EXPECT_TRUE(view.show_restore_name);
   EXPECT_FALSE(view.show_add_member);
   EXPECT_FALSE(view.show_leave);
   EXPECT_FALSE(view.show_dissolve);
   EXPECT_TRUE(view.members.empty());
+  page.Rename();
+  page.RestoreName();
+  EXPECT_TRUE(host.Called("rename_me:t1")) << "named for ourselves, an ended group too";
+  EXPECT_TRUE(host.Called("restore:t1"));
   page.Call(false);
   page.Leave();
   EXPECT_FALSE(host.Called("voice:t1"));
