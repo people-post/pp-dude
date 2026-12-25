@@ -32,7 +32,15 @@ function(pp_add_node_standalone)
       -DCMAKE_CXX_COMPILER=${CMAKE_CXX_COMPILER}
       -DPP_NODE_BUILD_TESTS=OFF
       -DPP_NODE_BUILD_LAB=OFF)
-  get_property(_ours GLOBAL PROPERTY PP_PINS)
+  # This tree's own list, as scripts/check/check_node_set.py reads it: not every pin this configure saw, which takes in
+  # the lists of the libraries it builds.
+  file(STRINGS "${CMAKE_CURRENT_FUNCTION_LIST_DIR}/PpPins.cmake" _our_pins REGEX "^pp_pin\\(")
+  set(_ours)
+  foreach(_line IN LISTS _our_pins)
+    if(_line MATCHES "^pp_pin\\(([a-z0-9-]+)")
+      list(APPEND _ours "${CMAKE_MATCH_1}")
+    endif()
+  endforeach()
   file(STRINGS "${PP_NODE_DIR}/cmake/PpPins.cmake" _node_pins REGEX "^pp_pin\\(")
   foreach(_line IN LISTS _node_pins)
     if(_line MATCHES "^pp_pin\\(([a-z0-9-]+)" AND CMAKE_MATCH_1 IN_LIST _ours)
