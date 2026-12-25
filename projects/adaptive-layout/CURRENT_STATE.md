@@ -15,7 +15,7 @@
   - `open_contacts()`: the Contacts tab, or the list pushed on the phone.
   - Settings sections are list picks too (`show_page("settings_section")`), and a row's page is pushed over the
     section (`push_page("settings_page")`), as are Storage's Manage and items pages; the local backs they used went.
-  - Snapshot facts in place of layout reads: `chat_shows`, `side_panel_fits`, `home_shows_widgets`, `TabShown`,
+  - Snapshot facts in place of layout reads: `chat_shows`, `home_shows_widgets`, `TabShown`,
     `PageShows`.
   - Going to the phone layout drops the wide column's page without a notice: the owner's layout-change code pushes it
     again, as today, until step 3.
@@ -30,7 +30,8 @@
     reset's, and runs each section's back.
   - A layout change keeps every stack. The shell maps the Contacts tab and the phone's contacts page onto each other;
     the contacts controller only marks its views changed.
-  - The ask-AI side panel closes whenever the column stops showing the chat (one check before each layout sync).
+  - The ask-AI side panel closed whenever the column stopped showing the chat; since 2026-12-24 there is no side
+    panel (a chat's AI mode instead).
 - al2 step 1 is built: the widths (DESIGN § 2).
   - `ShellLayout::ApplyWindowWidth`: the rail from 600dp (`ShellState::rail`), the column beside the 64dp rail split
     from 700dp (`column_layout`, `column_width_dp`), each edge with the 8dp hysteresis. `ForDevice`, the iPad's 900dp

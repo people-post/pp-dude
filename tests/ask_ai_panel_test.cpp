@@ -109,10 +109,7 @@ public:
   std::vector<std::string> toasts;
 
   bool AskAiCompact() const override { return compact; }
-  /** The wide layout's side slot exists (compact false). */
-  bool side_available = false;
-  bool AskAiSideAvailable() const override { return side_available; }
-  /** Everything the panel asked the chat screen about, by thread (a side panel asks only about its own). */
+  /** Everything the panel asked the chat screen about, by thread (the panel asks only about its own). */
   std::vector<std::string> threads_asked;
   std::string AskAiSharedThread(bool create) override {
     if (shared_thread.empty() && create) {
@@ -277,27 +274,22 @@ protected:
 
 TEST_F(AskAiPanelTest, EveryEntryOpensAPlainPageSheet) {
   // Every sheet opens at 4/5 (Kenneth 2026-11-04): the panel asks for no height of its own.
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
-  ASSERT_EQ(panel_host_.sheets.size(), 1u);
-  EXPECT_TRUE(panel_host_.sheets[0].page_sheet);
-  EXPECT_EQ(panel_host_.sheets[0].key, "ask_ai");
-  panel_host_.AskAiCloseSheet(0);
-
   ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   panel_host_.AskAiCloseSheet(0);
   ASSERT_TRUE(panel_.OpenAndAsk(AskAiEntry::HomeChip, "你能做什么？"));
   panel_host_.AskAiCloseSheet(0);
   ASSERT_TRUE(panel_.OpenSupport("「发送崩溃报告」是什么意思？"));
-  ASSERT_EQ(panel_host_.sheets.size(), 4u);
+  ASSERT_EQ(panel_host_.sheets.size(), 3u);
   for (const PaneSpec& spec : panel_host_.sheets) {
     EXPECT_TRUE(spec.page_sheet);
     EXPECT_EQ(spec.key, "ask_ai");
   }
 }
 
+// The wide layout has no panel: a chat asks the AI in its own AI mode (ChatAiMode), and every entry is the phone's.
 TEST_F(AskAiPanelTest, TheDesktopHasNoPanel) {
   panel_host_.compact = false;
-  EXPECT_FALSE(panel_.Open(AskAiEntry::ChatMenu));
+  EXPECT_FALSE(panel_.Open(AskAiEntry::Dot));
   EXPECT_FALSE(panel_.OpenAndAsk(AskAiEntry::HomeChip, "hi"));
   EXPECT_FALSE(panel_.OpenSupport("q"));
   EXPECT_TRUE(panel_host_.sheets.empty());
@@ -306,8 +298,8 @@ TEST_F(AskAiPanelTest, TheDesktopHasNoPanel) {
 }
 
 TEST_F(AskAiPanelTest, OpenWhileOpenPushesNoSecondSheet) {
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   EXPECT_EQ(panel_host_.sheets.size(), 1u);
 }
 
@@ -385,44 +377,8 @@ TEST_F(AskAiPanelTest, ClosingAndTappingTheDotAgainStartsAnotherEmptyPanel) {
   EXPECT_EQ(panel_host_.sent.back().thread_id, "ai-new-2");
 }
 
-// Every entry that calls the panel up from somewhere else (the chat menu, the dot, the wide side panel) starts a NEW
-// conversation; the Home chip, inside the AI's own page, continues the shared one.
-TEST_F(AskAiPanelTest, TheChatMenuOpensEmptyEvenWithASharedConversationAndMakesNoChatUntilAQuestionIsSent) {
-  panel_host_.messages["ai-used-last"] = {{true, "earlier"}, {false, "earlier answer"}};
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
-  EXPECT_TRUE(panel_.View().rows.empty()) << "none of the last AI chat shows";
-  panel_.Close();
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
-  panel_.Close();
-  EXPECT_EQ(panel_host_.new_threads, 0) << "opened and closed without a question leaves no empty AI chat";
-}
-
-TEST_F(AskAiPanelTest, TheChatMenusFirstQuestionMakesExactlyOneNewChatFollowUpsStayAndReopeningStartsEmpty) {
-  panel_host_.messages["ai-used-last"] = {{true, "earlier"}, {false, "earlier answer"}};
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
-  panel_.SetDraftForTest("first");
-  panel_.Send();
-  ASSERT_EQ(panel_host_.sent.size(), 1u);
-  EXPECT_EQ(panel_host_.sent[0].thread_id, "ai-new-1");
-  EXPECT_EQ(panel_host_.new_threads, 1);
-  EXPECT_EQ(panel_host_.messages["ai-used-last"].size(), 2u) << "the earlier AI chat is untouched";
-  EndSharedTurn("ai-new-1", "answer");
-  panel_.SetDraftForTest("second");
-  panel_.Send();
-  EXPECT_EQ(panel_host_.sent[1].thread_id, "ai-new-1");
-  EXPECT_EQ(panel_host_.new_threads, 1);
-  panel_.OpenInChat();
-  ASSERT_EQ(panel_host_.opened_in_chat.size(), 1u);
-  EXPECT_EQ(panel_host_.opened_in_chat[0], "ai-new-1");
-
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
-  EXPECT_TRUE(panel_.View().rows.empty()) << "closed and opened again starts empty";
-  panel_.SetDraftForTest("again");
-  panel_.Send();
-  EXPECT_EQ(panel_host_.sent.back().thread_id, "ai-new-2");
-  EXPECT_EQ(panel_host_.new_threads, 2);
-}
-
+// The floating dot calls the panel up from somewhere else and starts a NEW conversation (above); the Home chip, inside
+// the AI's own page, continues the shared one.
 TEST_F(AskAiPanelTest, TheHomeChipStillContinuesTheSharedConversation) {
   panel_host_.messages["ai-used-last"] = {{true, "earlier"}, {false, "earlier answer"}};
   ASSERT_TRUE(panel_.OpenAndAsk(AskAiEntry::HomeChip, "what can you do?"));
@@ -432,10 +388,9 @@ TEST_F(AskAiPanelTest, TheHomeChipStillContinuesTheSharedConversation) {
   EXPECT_EQ(panel_.View().rows.size(), 3u) << "the conversation so far, and the question";
 }
 
-// The chat menu after the dot (or the side panel) is still a fresh panel; a Home chip after a dot panel continues the
-// most recent AI chat, which is the dot's new one.
+// A Home chip after a dot panel continues the most recent AI chat, which is the dot's new one.
 TEST_F(AskAiPanelTest, AHomeChipAfterAFreshPanelContinuesTheMostRecentChat) {
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   panel_.SetDraftForTest("first");
   panel_.Send();
   panel_host_.AskAiCloseSheet(0);
@@ -497,7 +452,7 @@ TEST_F(AskAiPanelTest, AGuestsOneTurnQueuesTheQuestionOnceAndShowsIt) {
 }
 
 TEST_F(AskAiPanelTest, AnUnansweredQuestionShowsPlainWordsAndSupport) {
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   panel_.SetDraftForTest("why?");
   panel_.Send();
   EndSharedTurn("ai-new-1", std::nullopt); // timed out, no answer stored
@@ -522,18 +477,18 @@ TEST_F(AskAiPanelTest, NoAssistantSetUpIsAnErrorNotASilence) {
 }
 
 TEST_F(AskAiPanelTest, ThePrivacyCardShowsOnlyUntilGotIt) {
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   EXPECT_TRUE(panel_.View().show_intro);
   panel_.DismissIntro();
   EXPECT_FALSE(panel_.View().show_intro);
   EXPECT_EQ(panel_host_.intro_marks, 1);
   panel_host_.AskAiCloseSheet(0);
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   EXPECT_FALSE(panel_.View().show_intro);
 }
 
 TEST_F(AskAiPanelTest, WhenPPSupportCannotBeReachedItsSheetSaysWhyAndSendsNothing) {
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   panel_host_.support_opens = false;
   panel_.AskSupportOwnAi();
   EXPECT_TRUE(panel_host_.support.empty());
@@ -563,7 +518,7 @@ TEST(AskAiPanelSourceTest, UnavailableSupportShowsOneSettingsWordingNotTheGeneri
 }
 
 TEST_F(AskAiPanelTest, TheQuestionMarkClosesTheSheetAndAsksSupportOnceWithoutMarkingTheCardSeen) {
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   ASSERT_TRUE(panel_.View().show_intro);
   panel_.AskSupportOwnAi();
   EXPECT_EQ(panel_host_.closes, 1);
@@ -576,7 +531,7 @@ TEST_F(AskAiPanelTest, TheQuestionMarkClosesTheSheetAndAsksSupportOnceWithoutMar
   EXPECT_TRUE(panel_.View().support);
   EXPECT_FALSE(panel_.View().show_intro) << "no AI card on PP 客服's sheet";
   panel_host_.AskAiCloseSheet(0);
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   EXPECT_TRUE(panel_.View().show_intro) << "only \"Got it\" marks it seen";
 }
 
@@ -595,7 +550,7 @@ TEST_F(AskAiPanelTest, WithNoAccountEveryWayToPPSupportOpensTheCardAndSendsNothi
   gate.Refresh();
   AccountGate::Install(&gate);
 
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   panel_.AskSupportOwnAi(); // the intro card's "?"
   EXPECT_TRUE(card_up);
   EXPECT_TRUE(panel_host_.support.empty()) << "nothing sent to PP Support";
@@ -836,7 +791,7 @@ protected:
 };
 
 TEST_F(AskAiInputRowTest, APickedPictureShowsAThumbnailThatCanBeRemoved) {
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   EXPECT_TRUE(panel_.View().show_media);
   EXPECT_FALSE(panel_.View().has_picture);
   panel_.PickPicture(/*camera=*/false);
@@ -859,7 +814,7 @@ TEST_F(AskAiInputRowTest, APickedPictureShowsAThumbnailThatCanBeRemoved) {
 }
 
 TEST_F(AskAiInputRowTest, ANonImageOrTooLargePictureSaysWhyAndShowsNoThumbnail) {
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   prepare_error_ = AiImagePrepError::TooLarge; // the existing 1.5 MB path refused it
   panel_.PickPicture(false);
   EXPECT_FALSE(panel_.View().has_picture);
@@ -871,7 +826,7 @@ TEST_F(AskAiInputRowTest, ANonImageOrTooLargePictureSaysWhyAndShowsNoThumbnail) 
 }
 
 TEST_F(AskAiInputRowTest, APictureQuestionGoesToThePanelsNewChat) {
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   panel_.PickPicture(false);
   panel_.SetDraftForTest("What is this?");
   panel_.Send();
@@ -885,7 +840,7 @@ TEST_F(AskAiInputRowTest, APictureQuestionGoesToThePanelsNewChat) {
 }
 
 TEST_F(AskAiInputRowTest, APictureAloneIsSentWithoutText) {
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   panel_.PickPicture(true);
   panel_.Send();
   ASSERT_EQ(sends_.size(), 1u);
@@ -893,7 +848,7 @@ TEST_F(AskAiInputRowTest, APictureAloneIsSentWithoutText) {
 }
 
 TEST_F(AskAiInputRowTest, AFullOrBusyThreadKeepsThePictureAndTheText) {
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   panel_.PickPicture(false);
   panel_.SetDraftForTest("again");
   send_result_ = AgentTurnController::ImageSend::Full;
@@ -911,7 +866,7 @@ TEST_F(AskAiInputRowTest, AFullOrBusyThreadKeepsThePictureAndTheText) {
 }
 
 TEST_F(AskAiInputRowTest, TheSettingsQuestionMarkHasNoCameraNorAttachmentAndNoPicture) {
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   panel_.PickPicture(false);
   ASSERT_TRUE(panel_.View().has_picture);
   ASSERT_TRUE(panel_.OpenSupport("「发送崩溃报告」是什么意思？"));
@@ -924,7 +879,7 @@ TEST_F(AskAiInputRowTest, TheSettingsQuestionMarkHasNoCameraNorAttachmentAndNoPi
   EXPECT_TRUE(sends_.empty()) << "PP 客服's chat is words only here";
   EXPECT_EQ(panel_host_.support.back(), "and more?");
   panel_host_.AskAiCloseSheet(0);
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   EXPECT_TRUE(panel_.View().show_media);
   EXPECT_TRUE(panel_.View().has_picture) << "the shared mode's picture is still waiting";
 }
@@ -1018,87 +973,17 @@ TEST(AskAiPanelSourceTest, APanelCardIsAnsweredInItsOwnChat) {
   EXPECT_EQ(handle.find("CloseApprovalCard(ActiveThreadId()"), std::string::npos);
 }
 
-// --- the wide layout's side panel (AskAiEntry::Side, DEV/DESIGN-desktop-ui.md step 3) ------------------------------
-
-class AskAiSidePanelTest : public AskAiPanelTest {
-protected:
-  AskAiSidePanelTest() {
-    panel_host_.compact = false;
-    panel_host_.side_available = true;
-  }
-};
-
-TEST_F(AskAiSidePanelTest, TheSideEntryOpensTheSameViewInTheSideSlotAndNothingElseDoesOnTheWideLayout) {
-  EXPECT_FALSE(panel_.Open(AskAiEntry::ChatMenu)) << "the sheet is the phone's";
-  EXPECT_FALSE(panel_.OpenSupport("how?")) << "PP 客服 is a phone sheet too";
-  EXPECT_TRUE(panel_host_.sheets.empty());
-  ASSERT_TRUE(panel_.Open(AskAiEntry::Side));
-  ASSERT_EQ(panel_host_.sheets.size(), 1u);
-  EXPECT_EQ(panel_host_.sheets[0].key, "ask_ai_side") << "the host puts the one ask_ai view in its side slot";
-  EXPECT_TRUE(panel_.IsOpen());
-  EXPECT_TRUE(panel_.Open(AskAiEntry::Side));
-  EXPECT_EQ(panel_host_.sheets.size(), 1u) << "opening again pushes nothing";
-  panel_.Close();
-  EXPECT_FALSE(panel_.IsOpen());
-}
-
-// The side panel is the desktop counterpart of the phone's floating dot: the same rule, the same code (`fresh_`).
-TEST_F(AskAiSidePanelTest, TheSidePanelOpensEmptyAndMakesNoChatUntilAQuestionIsSent) {
-  panel_host_.messages["ai-used-last"] = {{true, "earlier"}, {false, "earlier answer"}};
-  ASSERT_TRUE(panel_.Open(AskAiEntry::Side));
-  EXPECT_TRUE(panel_.View().rows.empty()) << "none of the last AI chat shows";
-  panel_.Close();
-  ASSERT_TRUE(panel_.Open(AskAiEntry::Side));
-  panel_.Close();
-  EXPECT_EQ(panel_host_.new_threads, 0) << "opened and closed without a question leaves no empty AI chat";
-}
-
-TEST_F(AskAiSidePanelTest, TheFirstQuestionStartsANewChatFollowUpsStayAndReopeningStartsAnother) {
-  panel_host_.messages["ai-used-last"] = {{true, "earlier"}, {false, "earlier answer"}};
-  ASSERT_TRUE(panel_.Open(AskAiEntry::Side));
-  panel_.SetDraftForTest("first");
-  panel_.Send();
-  ASSERT_EQ(panel_host_.sent.size(), 1u);
-  EXPECT_EQ(panel_host_.sent[0].thread_id, "ai-new-1");
-  EXPECT_EQ(panel_host_.messages["ai-used-last"].size(), 2u) << "the earlier AI chat is untouched";
-  EndSharedTurn("ai-new-1", "answer");
-  EXPECT_TRUE(panel_.Open(AskAiEntry::Side)) << "a second open while open keeps the conversation";
-  panel_.SetDraftForTest("second");
-  panel_.Send();
-  EXPECT_EQ(panel_host_.sent[1].thread_id, "ai-new-1");
-  EXPECT_EQ(panel_host_.new_threads, 1);
-  panel_.OpenInChat();
-  ASSERT_EQ(panel_host_.opened_in_chat.size(), 1u);
-  EXPECT_EQ(panel_host_.opened_in_chat[0], "ai-new-1") << "Open in AI chat opens the panel's own conversation";
-  EXPECT_FALSE(panel_.IsOpen());
-
-  ASSERT_TRUE(panel_.Open(AskAiEntry::Side));
-  EXPECT_TRUE(panel_.View().rows.empty()) << "closed and opened again starts empty";
-  panel_.SetDraftForTest("again");
-  panel_.Send();
-  EXPECT_EQ(panel_host_.sent.back().thread_id, "ai-new-2");
-}
-
-TEST_F(AskAiSidePanelTest, ThePhoneKeepsItsSheetAndHasNoSideEntry) {
-  panel_host_.compact = true;
-  panel_host_.side_available = false;
-  EXPECT_FALSE(panel_.Open(AskAiEntry::Side));
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
-  EXPECT_EQ(panel_host_.sheets.back().key, "ask_ai");
-  EXPECT_TRUE(panel_host_.sheets.back().page_sheet);
-}
-
-// Privacy red line: asking from the side panel sends the question the user typed and nothing of the chat beside it: no
+// Privacy red line: asking from the panel sends the question the user typed and nothing of the chat under it: no
 // message, no chat title, no participant name. The panel never learns the open chat (it has no way to ask the screen for
 // it), and its question goes to the shared AI conversation, never to the open chat's thread.
-TEST_F(AskAiSidePanelTest, ARequestFromTheSidePanelContainsOnlyTheQuestionAndNothingFromTheOpenChat) {
+TEST_F(AskAiPanelTest, ARequestFromThePanelContainsOnlyTheQuestionAndNothingFromTheOpenChat) {
   const std::string marker = "MARKER-7f3a-open-chat";
   panel_host_.messages["chat-with-ann"] = {{false, "message " + marker}, {true, "my reply " + marker}};
   const std::string open_chat_title =
       "Ann " + marker; // the chat's title and its peer: held by the screen, not the panel
   const std::string question = "How do I say hello in French?";
 
-  ASSERT_TRUE(panel_.Open(AskAiEntry::Side));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   panel_.SetDraftForTest(question);
   panel_.Send();
 
@@ -1119,24 +1004,6 @@ TEST_F(AskAiSidePanelTest, ARequestFromTheSidePanelContainsOnlyTheQuestionAndNot
   for (const AskAiRow& row : panel_.View().rows) {
     EXPECT_EQ(std::string(row.content_rml.c_str()).find(marker), std::string::npos) << "none of the chat on the panel";
   }
-}
-
-// "Ask AI" on a message quotes it into the composer (the phone's path, ChatMenus::StartQuoteReply) and the panel promises
-// not to carry chat content, so on the wide layout nothing but the top bar's Side entry opens it: the chat menu's entry,
-// the dot, a Home chip and a settings "?" are the phone's sheets and open nothing there, whatever calls them.
-TEST_F(AskAiSidePanelTest, OnTheWideLayoutNoEntryButTheTopBarsOpensTheSidePanel) {
-  EXPECT_FALSE(panel_.Open(AskAiEntry::ChatMenu));
-  EXPECT_FALSE(panel_.Open(AskAiEntry::Dot));
-  EXPECT_FALSE(panel_.Open(AskAiEntry::HomeChip));
-  EXPECT_FALSE(panel_.OpenAndAsk(AskAiEntry::HomeChip, "what can you do?"));
-  EXPECT_FALSE(panel_.OpenAndAsk(AskAiEntry::ChatMenu, "a quoted message"));
-  EXPECT_FALSE(panel_.OpenSupport("how?"));
-  EXPECT_FALSE(panel_.IsOpen());
-  EXPECT_TRUE(panel_host_.sheets.empty());
-  EXPECT_TRUE(panel_host_.sent.empty());
-  EXPECT_EQ(panel_host_.new_threads, 0);
-  ASSERT_TRUE(panel_.Open(AskAiEntry::Side));
-  EXPECT_EQ(panel_host_.sheets.size(), 1u);
 }
 
 // --- copying one answer (a long press / right click on a bubble) -------------------------------------------------
@@ -1206,7 +1073,7 @@ protected:
 
 // One answer, and one of the user's own questions, copy just their own plain text; outside the bubbles there is no menu.
 TEST_F(AskAiPanelCopyTest, LongPressOnOneItemCopiesJustThatItemsPlainText) {
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   ui::ElementList rows;
   document_->GetElementsByClassName(rows, "ask-ai-row");
   ASSERT_EQ(rows.size(), 2u);
@@ -1251,7 +1118,7 @@ TEST_F(RunLogSentinelPanelTest, ASupportQuestionIsNeverLogged) {
 }
 
 TEST_F(RunLogSentinelPanelTest, AnAiQuestionTypedInThePanelIsNeverLogged) {
-  ASSERT_TRUE(panel_.Open(AskAiEntry::ChatMenu));
+  ASSERT_TRUE(panel_.Open(AskAiEntry::Dot));
   panel_.SetDraftForTest(std::string("what is ") + kSentinel);
   panel_.Send();
   ASSERT_EQ(panel_host_.sent.size(), 1u);

@@ -2723,6 +2723,55 @@ input.checkbox:checked {
   border-color: {{secure-tint}};
 }
 
+/* A chat's AI mode: its bar and its field take the AI's colour, as an AI chat's header does (the field's border at rest
+   as deep as another field's when typed in: the mode is a state to be seen). Through the row, over the phone's
+   floating-pill rule. */
+.prompt-composer.prompt-composer--ai .prompt-composer-row .prompt-composer-pill {
+  border-color: {{x-ai-focus}};
+}
+
+.prompt-ai-mode {
+  background-color: {{x-ai-tint}};
+}
+
+.prompt-ai-mode-icon {
+  image-color: {{mention}};
+}
+
+.prompt-ai-mode-title {
+  color: {{mention}};
+}
+
+.prompt-ai-mode-close {
+  background-color: transparent;
+}
+
+.prompt-ai-mode-close svg {
+  image-color: {{label-2}};
+}
+
+.prompt-ai-mode-levels {
+  background-color: {{fill-2}};
+}
+
+.prompt-ai-mode-level {
+  background-color: transparent;
+  color: {{label-2}};
+}
+
+.prompt-ai-mode-level--on {
+  background-color: {{bg-card}};
+  color: {{mention}};
+}
+
+.prompt-ai-mode-note {
+  color: {{label-2}};
+}
+
+.prompt-composer-label--ai {
+  color: {{mention}};
+}
+
 /* The field being typed in: its border takes the accent (an end-to-end chat: its own secure colour, deeper), eased in
    by components.rcss. Above every rule that sets the pill's border; the Home field has none, so it stays plain. */
 .prompt-composer .prompt-composer-row .prompt-composer-pill:focus {
@@ -2731,6 +2780,10 @@ input.checkbox:checked {
 
 .prompt-composer.prompt-composer--e2e .prompt-composer-row .prompt-composer-pill:focus {
   border-color: {{x-secure-focus}};
+}
+
+.prompt-composer.prompt-composer--ai .prompt-composer-row .prompt-composer-pill:focus {
+  border-color: {{x-ai-focus}};
 }
 
 .prompt-composer--disabled {
@@ -4969,33 +5022,6 @@ input.checkbox:checked {
 
 .shell-body--rail .chat-header-ask-btn--on svg {
   image-color: {{label-on-accent}};
-}
-
-.shell-body--rail .shell-ask-side {
-  background-color: {{bg}};
-  border-left-color: {{separator}};
-}
-
-.shell-body--rail .shell-ask-side .sheet-header {
-  border-bottom-color: {{separator}};
-}
-
-.shell-body--rail .shell-ask-side .sheet-header .sheet-title {
-  color: {{label}};
-}
-
-.shell-body--rail .shell-ask-side .sheet-icon-disc {
-  background-color: {{fill-2}};
-}
-
-.shell-body--rail .shell-ask-side-close,
-.shell-body--rail .shell-ask-side-close:hover,
-.shell-body--rail .shell-ask-side-close:focus {
-  background-color: transparent;
-}
-
-.shell-body--rail .shell-ask-side-close svg {
-  image-color: {{label-2}};
 }
 
 .shell-body--rail .shell-statusbar-popover {

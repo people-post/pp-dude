@@ -646,9 +646,10 @@ protected:
     Fill(root, "pane-bar-chat", Asset("views/chat_bar.rml"));
     std::string composer = Asset("views/composer.rml");
     if (all_keys) { // no data model here: the keys that show only on a bound flag (+, camera, microphone) are made plain
-      for (const char* gate : {"data-if=\"show_attach_button && !voice_recording && !voice_finishing\"",
-                               "data-if=\"show_capture && !voice_recording\"",
-                               "data-if=\"(show_voice || voice_entry_off) && (draft == '' || voice_recording)\""}) {
+      for (const char* gate :
+           {"data-if=\"show_attach_button && !ai_mode && !voice_recording && !voice_finishing\"",
+            "data-if=\"show_capture && !ai_mode && !voice_recording\"",
+            "data-if=\"(show_voice || voice_entry_off) && !ai_mode && (draft == '' || voice_recording)\""}) {
         const size_t at = composer.find(gate);
         ASSERT_NE(at, std::string::npos) << gate;
         composer.erase(at, std::string(gate).size());

@@ -161,7 +161,9 @@ bool RegisterChatModel(ui::Context* context, ChatScreenState& state, ChatActions
         Bind(ctor, "clear_history", a.clear_history);
         Bind(ctor, "forget_memory", a.forget_memory);
         Bind(ctor, "open_search", a.open_search);
-        Bind(ctor, "toggle_ask_ai_side", a.toggle_ask_ai_side);
+        Bind(ctor, "toggle_ai_mode", a.toggle_ai_mode);
+        Bind(ctor, "exit_ai_mode", a.exit_ai_mode);
+        Bind<std::string>(ctor, "set_ai_mode_level", a.set_ai_mode_level);
         Bind(ctor, "close_search", a.close_search);
         Bind<std::string>(ctor, "forward_tap", a.forward_tap);
         Bind(ctor, "forward_cancel", a.forward_cancel);

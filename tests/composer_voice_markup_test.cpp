@@ -54,10 +54,11 @@ public:
     ASSERT_NE(context, nullptr);
     ASSERT_TRUE(DataModelHost::Instance().Register(context, "chat", [this](ui::DataModelConstructor& ctor) {
       BindChatScreenState(ctor, state);
-      for (const char* name : {"send_message", "stop_turn", "voice_press", "voice_click", "voice_send", "voice_cancel",
-                               "voice_mode_toggle", "attach_file", "open_emoji_insert", "draft_changed",
-                               "cancel_quote_reply", "retry_attachment_send", "discard_attachment_send",
-                               "cancel_attachment_send", "remove_image", "attach_capture"}) {
+      for (const char* name :
+           {"send_message", "stop_turn", "voice_press", "voice_click", "voice_send", "voice_cancel",
+            "voice_mode_toggle", "attach_file", "open_emoji_insert", "draft_changed", "cancel_quote_reply",
+            "retry_attachment_send", "discard_attachment_send", "cancel_attachment_send", "remove_image",
+            "attach_capture", "exit_ai_mode", "set_ai_mode_level"}) {
         ctor.BindEventCallback(name, [](ui::DataModelHandle, ui::Event&, const ui::VariantList&) {});
       }
     }));
@@ -117,7 +118,14 @@ public:
                             "voice_countdown",
                             "voice_cancel_zone",
                             "voice_timer",
-                            "voice_hint"}) {
+                            "voice_hint",
+                            "thread_is_private",
+                            "thread_is_public",
+                            "thread_is_group",
+                            "thread_is_ai",
+                            "ai_mode",
+                            "ai_mode_level",
+                            "ai_mode_note"}) {
       DataModelHost::Instance().Dirty("chat", key);
     }
     context->Update();
@@ -1146,6 +1154,61 @@ TEST_F(ComposerVoiceMarkupTest, TheUploadRingReplacesTheBar) {
 }
 TEST_F(ComposerWideTest, TheUploadRingReplacesTheBar) {
   CheckUploadRing(*this, state);
+}
+
+// A chat's AI mode (ChatAiMode): the bar above the composer (Ask AI, ×, the three levels with the picked one lit, the
+// line that says who sees what), the field in the AI's colour with its own label, and nothing that would go to the
+// chat's people instead (attach, camera, microphone): the round slot is Send, drawn off while the field is empty.
+// `phone`: the phone's chat, whose harness lays the bar out, and which keeps a disabled Send for an empty field (a wide
+// composer has none: its mic's place stays empty, as with voice off).
+void ExpectAiMode(ComposerVoiceMarkupTest& test, ChatScreenState& state, const char* attach_cls, const bool phone) {
+  state.thread_is_private = true; // a chat with one person
+  state.show_voice = true;
+  state.show_capture = true;
+  state.show_attach_button = true;
+  state.draft = "";
+  state.ai_mode = false;
+  test.Apply();
+  EXPECT_EQ(test.Shown("prompt-ai-mode"), 0) << "off: no bar";
+  EXPECT_EQ(test.Shown(attach_cls), 1);
+  EXPECT_EQ(test.Shown("prompt-mic-btn"), 1);
+  state.ai_mode = true;
+  state.ai_mode_level = "answer";
+  state.ai_mode_note = "The answer is sent to the chat Only your question goes to the AI.";
+  test.Apply();
+  EXPECT_EQ(test.Shown("prompt-ai-mode"), 1);
+  EXPECT_EQ(test.Shown("prompt-ai-mode-close"), 1);
+  EXPECT_EQ(test.Shown("prompt-ai-mode-level"), 3);
+  EXPECT_EQ(test.Shown("prompt-ai-mode-level--on"), 1) << "one level lit";
+  ui::ElementList levels;
+  test.document->GetElementsByClassName(levels, "prompt-ai-mode-level");
+  ASSERT_EQ(levels.size(), 3u);
+  EXPECT_TRUE(levels[1]->IsClassSet("prompt-ai-mode-level--on")) << "Share answer";
+  for (ui::Element* level : levels) {
+    if (phone) {
+      EXPECT_GT(level->GetBox().GetSize().x, 40.f) << "each level has room for its words";
+    }
+  }
+  EXPECT_EQ(test.Shown("prompt-ai-mode-note"), 1);
+  EXPECT_EQ(test.Shown("prompt-composer--ai"), 1) << "the field in the AI's colour";
+  EXPECT_EQ(test.Shown("prompt-composer-label--ai"), 1);
+  EXPECT_EQ(test.Shown(attach_cls), 0) << "nothing to attach for the AI";
+  EXPECT_EQ(test.Shown("prompt-capture-btn"), 0);
+  EXPECT_EQ(test.Shown("prompt-mic-btn"), 0) << "no voice message to the chat";
+  EXPECT_EQ(test.Shown("prompt-send-btn--idle"), phone ? 1 : 0) << "on a phone, Send, off until there is a question";
+  state.draft = "what is a relay?";
+  test.Apply();
+  EXPECT_EQ(test.Shown("prompt-composer-label--ai"), 0);
+  EXPECT_EQ(test.Shown("prompt-send-btn--idle"), 0);
+  EXPECT_EQ(test.Shown("prompt-send-btn"), 1);
+}
+
+TEST_F(ComposerPhoneRowTest, TheAiModeHasItsBarAndOnlyTheFieldAndSend) {
+  ExpectAiMode(*this, state, "prompt-plus-btn", /*phone=*/true);
+}
+
+TEST_F(ComposerWideTest, TheAiModeHasItsBarAndOnlyTheFieldAndSend) {
+  ExpectAiMode(*this, state, "prompt-attach-btn", /*phone=*/false);
 }
 
 } // namespace

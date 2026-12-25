@@ -76,13 +76,8 @@ ChatMenus::ChatMenus(ChatMenusHost& host, ChatPresenter& presenter, const ChatSc
       call_actions_(call_actions),
       people_picker_notify_(people_picker_notify) {}
 
-bool ThreadMenuOffersAskAi(const bool panel_available, const bool thread_is_ai, const bool thread_is_group) {
-  return panel_available && !thread_is_ai && !thread_is_group;
-}
-
-bool TopBarOffersAskAi(const bool side_available, const bool messaging_ready, const bool has_thread,
-                       const bool thread_is_ai) {
-  return side_available && messaging_ready && has_thread && !thread_is_ai;
+bool ThreadMenuOffersAiMode(const bool stacked, const bool offered, const bool on) {
+  return stacked && offered && !on;
 }
 
 void InsertEditAction(std::vector<ContextMenuAction>& actions, std::function<void()> start_edit) {
@@ -167,15 +162,17 @@ std::vector<ContextMenuAction> ChatMenus::ForRequest(const ContextMenuRequest& r
       // still reads as a label followed by the address.
       shared += "\n" + ViewText("feed.result.open") + url;
     }
-    // In a direct chat the question needs the "@ai " prefix; an AI thread takes it as it is.
-    auto active = facade->GetActiveThread();
-    const std::string prefix = active && active->kind == ThreadKind::Direct ? "@ai " : "";
-    // The list panel closes so the composer with the quote bar is what the user sees next.
+    // A chat with people asks in its AI mode; an AI thread takes the question as it is. The list panel closes so the
+    // composer with the quote bar is what the user sees next.
+    const bool in_ai_mode = host_.AiModeOffered();
     actions.push_back({"ask_ai_item", ViewText("chat.menu.ask_ai"), nullptr,
-                       [this, shared, prefix]() {
-                         AppRuntime::PostUI([this, shared, prefix]() {
+                       [this, shared, in_ai_mode]() {
+                         AppRuntime::PostUI([this, shared, in_ai_mode]() {
                            working_set_.Clear();
-                           host_.StartQuoteReply(shared, prefix);
+                           host_.StartQuoteReply(shared);
+                           if (in_ai_mode) {
+                             host_.EnterAiMode();
+                           }
                          });
                        },
                        "../icons/v2/sparkle.svg"});
@@ -259,10 +256,14 @@ std::vector<ContextMenuAction> ChatMenus::ForRequest(const ContextMenuRequest& r
       actions.push_back({"copy_message", ViewText("common.copy"), nullptr, [text]() { CopyToClipboard(text); },
                          "../icons/v2/copy.svg"});
     }
-    // Ask AI: the message goes into the quote bar and "@ai " into the input; the user adds the question.
-    if (open_thread && open_thread->kind == ThreadKind::Direct && !chat_.editing_message) {
+    // Ask AI: the message goes into the quote bar and the chat into its AI mode; the user adds the question.
+    if (open_thread && host_.AiModeOffered() && !chat_.editing_message) {
       actions.push_back({"ask_ai_message", ViewText("chat.menu.ask_ai"), nullptr,
-                         [this, text]() { host_.StartQuoteReply(text, "@ai "); }, "../icons/v2/sparkle.svg"});
+                         [this, text]() {
+                           host_.StartQuoteReply(text);
+                           host_.EnterAiMode();
+                         },
+                         "../icons/v2/sparkle.svg"});
     }
   }
   // Edit: our own text, within its 15 minutes (DEV/PLAN-message-edit.md); right under Copy. While the chat is editing a
@@ -655,14 +656,13 @@ void ChatMenus::OpenThreadActions(const ui::Vector2i position) {
         "../icons/sync.svg",
     });
   }
-  // Phones, a chat with one person (design §8.15): the ask-AI panel over this chat. An AI chat is the AI already;
-  // a group has none (backlog #158: it only popped the small window; a message's own "Ask AI" is the way there).
-  if (ThreadMenuOffersAskAi(host_.AskAiPanelAvailable(), chat_.thread_is_ai, chat_.thread_is_group)) {
+  // Phones: the chat's AI mode (the wide layout's header has it as a button), in a chat with people, 1:1 or group.
+  if (ThreadMenuOffersAiMode(host_.AskAiCompact(), host_.AiModeOffered(), host_.AiModeOn())) {
     actions.push_back({
         "ask_ai",
         ViewText("ask_ai.title"),
         nullptr,
-        [this]() { host_.OpenAskAiPanel(); },
+        [this]() { host_.EnterAiMode(); },
         "../icons/v2/sparkle-fill.svg",
     });
   }

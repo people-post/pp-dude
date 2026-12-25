@@ -87,23 +87,21 @@ public:
   virtual void SaveAttachmentAs(const std::string& message_id) = 0;
   /** "Share…" (phones): the system share sheet for the message's attachment, pointing at `position` on an iPad. */
   virtual void ShareAttachment(const std::string& message_id, ui::Vector2i position) = 0;
-  /** The ask-AI panel exists here (phones): the chat's "⋯" offers "Ask AI". */
-  virtual bool AskAiPanelAvailable() const = 0;
-  /** Opens the ask-AI panel over the chat; nothing of the chat goes to the AI. */
-  virtual void OpenAskAiPanel() = 0;
+  /** The open chat has an AI mode (a chat with people, messaging up; ChatOffersAiMode). */
+  virtual bool AiModeOffered() const = 0;
+  /** The open chat's AI mode is on. */
+  virtual bool AiModeOn() const = 0;
+  /** Switches the open chat's AI mode on (Only me) and puts the focus in its field. */
+  virtual void EnterAiMode() = 0;
+  /** The chat is stacked (a phone's page): its "⋯" has the "Ask AI" the wide header has as a button. */
+  virtual bool AskAiCompact() const = 0;
 };
 
 /**
- * Whether a thread's "⋯" menu offers "Ask AI" (the small assistant window): phones only, in a chat with one person
- * (an AI chat is the AI already). Not in a group: there the way to ask is a long press / right click on a message.
+ * Whether a thread's "⋯" menu offers "Ask AI" (the chat's AI mode): where the chat is stacked (the wide layout has the
+ * header's button), in a chat that has the mode, while it is off.
  */
-bool ThreadMenuOffersAskAi(bool panel_available, bool thread_is_ai, bool thread_is_group);
-
-/**
- * Whether the wide layout's chat top bar shows "Ask AI" (the side panel, the general assistant): in any chat with
- * people, a group included (the phone's group menu has none: the phone has the floating AI dot); not in an AI chat.
- */
-bool TopBarOffersAskAi(bool side_available, bool messaging_ready, bool has_thread, bool thread_is_ai);
+bool ThreadMenuOffersAiMode(bool stacked, bool offered, bool on);
 
 /** Puts "Edit" (running `start_edit`) right under "Copy" in a message's menu, or last when there is no Copy. */
 void InsertEditAction(std::vector<ContextMenuAction>& actions, std::function<void()> start_edit);

@@ -75,7 +75,8 @@ TEST(NewsReaderWiringTest, TheReaderIsAModalPanelThatIsRefusedWhileAnotherModalF
   EXPECT_NE(keys.find("KI_TAB"), std::string::npos);
   EXPECT_NE(keys.find("return news_.IsUp();"), std::string::npos) << "Tab stays in the sheet while it is up";
   const std::string setup = ReadFile(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
-  EXPECT_NE(setup.find("RegisterMentionPickerKeys();\n  RegisterNewsReaderKeys();"), std::string::npos);
+  EXPECT_NE(setup.find("RegisterMentionPickerKeys();\n  RegisterAiModeKeys();\n  RegisterNewsReaderKeys();"),
+            std::string::npos);
   const std::string app = ReadFile(std::string(PP_SOURCE_DIR) + "/src/app/Application.cpp");
   EXPECT_NE(app.find("flow_ports.is_modal_active = [this]() { return flow_->IsActive(); };"), std::string::npos);
   // The scrim and the stage reach out of #shell-root over the title bar strip and the status bar.

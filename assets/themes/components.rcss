@@ -858,6 +858,91 @@ select selectbox option {
   background-color: rgba(128, 128, 128, 0.14);
 }
 
+/* A chat's AI mode (ChatAiMode, composer.rml): a bar above the composer, in the AI's colour (colors.rcss.tmpl). A row
+   (the sparkle, "Ask AI", ×), the three levels as one segmented row, and the line that says who sees what. */
+.prompt-ai-mode {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6dp;
+  margin: 0 12dp 6dp 12dp;
+  padding: 8dp 10dp;
+  border-radius: 12dp;
+}
+
+.prompt-ai-mode-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6dp;
+}
+
+.prompt-ai-mode-icon {
+  flex-shrink: 0;
+  width: 16dp;
+  height: 16dp;
+}
+
+.prompt-ai-mode-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14dp;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.prompt-ai-mode-close {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24dp;
+  height: 24dp;
+  padding: 0;
+  border: 0;
+  border-radius: 12dp;
+  cursor: pointer;
+}
+
+.prompt-ai-mode-levels {
+  display: flex;
+  flex-direction: row;
+  gap: 2dp;
+  padding: 2dp;
+  border-radius: 9dp;
+}
+
+.prompt-ai-mode-level {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 30dp;
+  padding: 0 6dp;
+  border: 0;
+  border-radius: 7dp;
+  font-size: 13dp;
+  line-height: 30dp;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.prompt-ai-mode-level--on {
+  font-weight: bold;
+}
+
+/* A phone's field in the AI mode starts where the plus was (there is nothing to attach for the AI). */
+.shell-chat-overlay .prompt-composer--ai .prompt-composer-pill {
+  margin-left: 0;
+}
+
+.prompt-ai-mode-note {
+  margin: 0;
+  font-size: 12dp;
+  line-height: 16dp;
+}
+
 /* Editing a sent message: a pencil before "Edit message", in the bar's accent (shown only in that state). */
 .prompt-edit-bar-icon {
   display: none;

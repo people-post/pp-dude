@@ -393,7 +393,6 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
     ctor.BindEventCallback("toggle_sidebar", DataEvent<>([this]() { ToggleSidebarCollapsed(); }));
     ctor.BindEventCallback("toggle_auxiliary", DataEvent<>([this]() { ToggleAuxiliary(); }));
     ctor.BindEventCallback("open_auxiliary", DataEvent<>([this]() { OpenAuxiliary(); }));
-    ctor.BindEventCallback("close_ask_side", DataEvent<>([this]() { CloseAskSide(/*by_user=*/true); }));
     ctor.BindEventCallback("select_nav_tab",
                            DataEvent<std::string>([this](const std::string& tab) { OnNavTabClicked(tab); }));
     // The stack bar's chevron: back as the system back takes it (the top thing first), sliding out as a swipe's
@@ -788,212 +787,6 @@ void ShellHost::CloseAuxiliary() {
   RequestSyncLayout();
 }
 
-bool ShellHost::AskSideSlotShown() const {
-  return state_.column_layout == ColumnLayout::Split && ShellLayout::ColumnKey(state_) == "chat";
-}
-
-bool ShellHost::OpenAskSide() {
-  // The call's picture filling the window has no chat column to sit beside: no panel until Restore.
-  if (state_.column_layout != ColumnLayout::Split || !AskSideSlotShown() || CallPictureFillsWindow(state_)) {
-    return false;
-  }
-  if (state_.ask_side_open) {
-    return true;
-  }
-  state_.ask_side_open = true;
-  RefreshAskSide(/*opening=*/true);
-  if (on_ask_side_changed_) {
-    on_ask_side_changed_(true);
-  }
-  return true;
-}
-
-void ShellHost::CloseAskSide(const bool by_user) {
-  if (!state_.ask_side_open) {
-    return;
-  }
-  state_.ask_side_open = false;
-  state_.ask_side_drawer = false;
-  RefreshAskSide(/*opening=*/false, /*refocus_chat=*/by_user);
-  if (on_ask_side_changed_) {
-    on_ask_side_changed_(false);
-  }
-}
-
-void ShellHost::RefreshAskSide(const bool opening, const bool refocus_chat) {
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return;
-  }
-  ui::ElementDocument* doc = context_->GetDocument(0);
-  ui::Element* slot = doc->GetElementById("shell-ask-side");
-  if (!slot) {
-    return; // no chat shown: the slot is drawn (open) by the next layout that has one
-  }
-  if (state_.ask_side_open) {
-    if (opening) {
-      (void)ApplyAskSideFit(doc, /*opening=*/true);
-    }
-    slot->SetClass("shell-ask-side--open", true);
-    slot->SetClass("shell-ask-side--drawer", state_.ask_side_drawer);
-    if (ui::Element* mount = doc->GetElementById("shell-ask-side-mount"); mount && mount->GetNumChildren() == 0) {
-      const std::string body = ViewCatalog::LoadBody("ask_ai");
-      if (!body.empty()) {
-        RmlMount::MountInner(mount, body);
-      }
-    }
-    if (opening) {
-      // The field takes the typing at once; the view is in the DOM after the mount above.
-      AppRuntime::PostUI([this]() {
-        if (!state_.ask_side_open || !context_ || context_->GetNumDocuments() == 0) {
-          return;
-        }
-        if (ui::Element* input = context_->GetDocument(0)->GetElementById("ask-ai-input")) {
-          input->Focus();
-        }
-      });
-    }
-    return;
-  }
-  slot->SetClass("shell-ask-side--open", false);
-  slot->SetClass("shell-ask-side--drawer", false);
-  (void)ApplyAskSideDrawerEdges(slot, nullptr, 1.f); // not a drawer any more: the measured edges go
-  // Never clear the view from inside its own click (its "Open in AI chat" closes the panel): the next UI turn.
-  AppRuntime::PostUI([this, refocus_chat]() {
-    if (state_.ask_side_open || !context_ || context_->GetNumDocuments() == 0) {
-      return;
-    }
-    ui::ElementDocument* later = context_->GetDocument(0);
-    if (ui::Element* mount = later->GetElementById("shell-ask-side-mount"); mount && mount->GetNumChildren() > 0) {
-      RmlMount::MountInner(mount, {});
-    }
-    // Back to typing in the chat, only when the user closed the panel (its button, Escape) with a chat showing: a
-    // close the user did not start (a layout switch, moving into an AI chat, "Open in AI chat") leaves focus alone.
-    if (refocus_chat && AskSideSlotShown()) {
-      if (ui::Element* draft = later->GetElementById("draft-input")) {
-        draft->Focus();
-      }
-    }
-  });
-}
-
-bool ShellHost::ApplyAskSideFit(ui::ElementDocument* doc, const bool opening) {
-  if (!doc || !context_ || !state_.ask_side_open || state_.column_layout != ColumnLayout::Split) {
-    return false;
-  }
-  ui::Element* slot = doc->GetElementById("shell-ask-side");
-  ui::Element* row = slot ? slot->GetParentNode() : nullptr;
-  if (!row) {
-    return false;
-  }
-  const float ratio =
-      context_->GetDensityIndependentPixelRatio() > 0.f ? context_->GetDensityIndependentPixelRatio() : 1.f;
-  const auto width_dp = [ratio](ui::Element* element) {
-    return element->GetBox().GetSize(ui::BoxArea::Border).x / ratio;
-  };
-  const float row_dp = width_dp(row);
-  if (row_dp <= 0.f) {
-    return false; // not laid out yet
-  }
-  // What the conversation column would be with the panel beside it and the list at its narrowest: the row, less every
-  // other column (the nav rail, the splitters, an auxiliary pane), less the list's floor and the panel. Read from the
-  // row, not from the conversation pane, so the answer does not move with the mode it picks.
-  ui::Element* primary = doc->GetElementById("pane-chat");
-  ui::Element* list = doc->GetElementById("shell-nav-content-mount");
-  float others_dp = 0.f;
-  for (int i = 0; i < row->GetNumChildren(); ++i) {
-    ui::Element* child = row->GetChild(i);
-    // The splitters straddle the neighbouring panes' borders (negative margins): they take no room of their own.
-    if (child != slot && child != primary && child != list && !child->IsClassSet("shell-splitter")) {
-      others_dp += width_dp(child);
-    }
-  }
-  const float list_floor_dp = list && width_dp(list) > 0.f ? static_cast<float>(ShellLayout::kSidebarMinWidthDp) : 0.f;
-  const float conversation_dp = row_dp - others_dp - list_floor_dp - static_cast<float>(ShellLayout::kAskSideWidthDp);
-  const bool drawer = ShellLayout::AskSideIsDrawer(
-      conversation_dp, opening ? std::nullopt : std::optional<bool>(state_.ask_side_drawer));
-  bool changed = false;
-  if (drawer != state_.ask_side_drawer) {
-    state_.ask_side_drawer = drawer;
-    slot->SetClass("shell-ask-side--drawer", drawer);
-    changed = true;
-  }
-  if (drawer && InCallChat() && CallSlotContentNow() == CallSlotContent::Picture) {
-    // A call's picture in this chat and a drawer over it do not go together (the drawer would be a sliver under the
-    // picture): the picture collapses to the card, whose Show video brings it back (and closes the drawer).
-    SetCallPicture(CallPicture::Collapsed);
-    return true; // measured again once the card is laid out
-  }
-  return ApplyAskSideDrawerEdges(slot, primary, ratio) || changed;
-}
-
-bool ShellHost::ApplyAskSideDrawerEdges(ui::Element* slot, ui::Element* conversation, const float ratio) {
-  // A drawer is absolutely placed in the window's layer, so its right and bottom are measured: the right edge is the
-  // conversation's (not the window's: a contact-detail pane may sit on the right of it) and the bottom is the top of
-  // the composer strip (so the drawer never covers the Send button). A call's card or picture in the conversation's
-  // slot (under the header) pushes its top down to the slot's bottom: a live call's keys are never under it. Not a
-  // drawer: the inline edges go.
-  std::pair<int, int> edges{-1, -1};
-  int top_dp = -1;
-  if (state_.ask_side_drawer && conversation) {
-    ui::Element* layer = slot->GetOffsetParent();
-    if (layer) {
-      const ui::Vector2f layer_at = layer->GetAbsoluteOffset(ui::BoxArea::Padding);
-      const ui::Vector2f layer_size = layer->GetBox().GetSize(ui::BoxArea::Padding);
-      const ui::Vector2f chat_at = conversation->GetAbsoluteOffset(ui::BoxArea::Border);
-      const ui::Vector2f chat_size = conversation->GetBox().GetSize(ui::BoxArea::Border);
-      float strip_top = chat_at.y + chat_size.y;
-      for (int i = 0; i < conversation->GetNumChildren(); ++i) {
-        if (ui::Element* child = conversation->GetChild(i); child->IsClassSet("shell-pane-composer-bar")) {
-          strip_top = std::min(strip_top, child->GetAbsoluteOffset(ui::BoxArea::Border).y);
-        }
-      }
-      edges.first =
-          std::max(0, static_cast<int>(std::lround((layer_at.x + layer_size.x - chat_at.x - chat_size.x) / ratio)));
-      edges.second = std::max(0, static_cast<int>(std::lround((layer_at.y + layer_size.y - strip_top) / ratio)));
-      top_dp = AskSideDrawerTopDp(layer_at.y, ratio);
-      if (top_dp >= 0 && layer_size.y / ratio - static_cast<float>(edges.second) - static_cast<float>(top_dp) <
-                             static_cast<float>(ShellLayout::kAskSideDrawerMinHeightDp)) {
-        // Under the call's card there is no room for the drawer: not open as one at all (never open and invisible).
-        AppRuntime::PostUI([this]() { CloseAskSide(); });
-      }
-    }
-  }
-  // What is applied is kept on the slot itself (an attribute), so a layout that draws the slot anew starts clean.
-  const std::string applied =
-      edges.first < 0 ? std::string()
-                      : std::to_string(edges.first) + "," + std::to_string(edges.second) + "," + std::to_string(top_dp);
-  if (applied == slot->GetAttribute("ask-edges", ui::String()).c_str()) {
-    return false;
-  }
-  slot->SetAttribute("ask-edges", applied.c_str());
-  if (edges.first < 0) {
-    slot->RemoveProperty("right");
-    slot->RemoveProperty("bottom");
-  } else {
-    slot->SetProperty("right", (std::to_string(edges.first) + "dp").c_str());
-    slot->SetProperty("bottom", (std::to_string(edges.second) + "dp").c_str());
-  }
-  if (top_dp < 0) {
-    slot->RemoveProperty("top"); // the RCSS's: under the header strip
-  } else {
-    slot->SetProperty("top", (std::to_string(top_dp) + "dp").c_str());
-  }
-  return true;
-}
-
-int ShellHost::AskSideDrawerTopDp(const float layer_top_px, const float ratio) const {
-  if (!context_ || context_->GetNumDocuments() == 0) {
-    return -1;
-  }
-  ui::Element* call_slot = context_->GetDocument(0)->GetElementById("pane-call-slot-chat");
-  if (!call_slot || call_slot->GetBox().GetSize(ui::BoxArea::Border).y <= 0.f) {
-    return -1; // no call in this chat's slot: the RCSS's top
-  }
-  const float bottom =
-      call_slot->GetAbsoluteOffset(ui::BoxArea::Border).y + call_slot->GetBox().GetSize(ui::BoxArea::Border).y;
-  return std::max(0, static_cast<int>(std::lround((bottom - layer_top_px) / ratio)));
-}
-
 bool ShellHost::PlaceFloatingCallCard(ui::ElementDocument* doc) {
   ui::Element* mount = doc->GetElementById("shell-call-in-progress-mount");
   if (!mount || !context_) {
@@ -1038,7 +831,6 @@ void ShellHost::ClearTabContext(const bool keep_compact_chat) {
     for (NavStack& stack : state_.nav_stacks) {
       stack.CloseChat();
     }
-    CloseAskSideWhenNoChat();
   }
   for (NavStack& stack : state_.nav_stacks) {
     // Top first, each pushed page's owner is told it is gone (New chat / Add contact flags, a settings section).
@@ -1052,15 +844,6 @@ void ShellHost::LeaveShownPage() {
   pending_dismiss_.reset();
   DetachDismissGestures();
   CloseAiDrawer();
-}
-
-void ShellHost::CloseAskSideWhenNoChat() {
-  // The side panel belongs to the chat column: with anything else in its place nobody can see it, so it closes (the
-  // phone's dot panel is a sheet that must be closed before leaving). Its owner hears it closed, so nothing keeps
-  // treating it as on screen (an unread mark held back for an answer nobody sees).
-  if (state_.ask_side_open && state_.column_layout == ColumnLayout::Split && ShellLayout::ColumnKey(state_) != "chat") {
-    CloseAskSide();
-  }
 }
 
 void ShellHost::SelectNavTab(NavTab tab) {
@@ -1091,7 +874,6 @@ void ShellHost::SelectNavTab(NavTab tab) {
     NavStack& home = ShellLayout::StackOf(state_, NavTab::Home);
     PopStackToChat(home);
     home.CloseChat();
-    CloseAskSideWhenNoChat();
   }
   state_.nav_tab = tab;
   ShellLayout::SyncNavTabString(state_);
@@ -1108,7 +890,6 @@ void ShellHost::SelectNavTab(NavTab tab) {
     }
     NotifyPagesShown(); // the tab's pages come back into their views' models
   }
-  CloseAskSideWhenNoChat();
   RequestSyncLayout();
 }
 
@@ -1385,7 +1166,6 @@ int ShellHost::ShowPage(const PaneSpec& spec) {
   NavStack& stack = ShellLayout::Stack(state_);
   PopStackToChat(stack);
   stack.CloseChat();
-  CloseAskSideWhenNoChat();
   return PushPage(spec, /*picked=*/true);
 }
 
@@ -2050,12 +1830,6 @@ bool ShellHost::HandleDismiss() {
   }
   if (flow_coordinator_.handle_dismiss && flow_coordinator_.handle_dismiss()) {
     RequestSyncLayout();
-    return true;
-  }
-  // The wide chat's ask-AI panel: after every layer, dialog and pushed page, before the rest.
-  if (state_.ask_side_open && AskSideSlotShown() && state_.overlay_stack.empty() &&
-      !ShellLayout::Stack(state_).HasPages()) {
-    CloseAskSide(/*by_user=*/true);
     return true;
   }
   // Then RequestDismiss: (2) a layer, a pushed page, the auxiliary sheet or the chat overlay; (3) nothing left (a tab's first page): the caller's own (PlatformNavigation minimises on phones).
@@ -2987,7 +2761,6 @@ void ShellHost::FlushPendingSyncLayout() {
     // before the new front is built (a field it focuses brings a keyboard of its own).
     ReleaseKeyboard();
   }
-  CloseAskSideWhenNoChat(); // whatever took the chat column's place (a page, a back, a tab)
   try {
     SyncLayout();
   } catch (const std::exception& e) {
@@ -4153,14 +3926,6 @@ void ShellHost::MountPaneBodies() {
         top && top->kind == NavEntryKind::Page ? std::string() : ShellLayout::ColumnKey(state_);
     if (!primary_key.empty()) {
       mount_key(primary_key);
-      if (primary_key == "chat" && state_.ask_side_open && context_ && context_->GetNumDocuments() > 0) {
-        if (ui::Element* mount = context_->GetDocument(0)->GetElementById("shell-ask-side-mount")) {
-          const std::string body = ViewCatalog::LoadBody("ask_ai");
-          if (!body.empty()) {
-            RmlMount::MountInner(mount, body);
-          }
-        }
-      }
       if (primary_key == "home") {
         MountComposer();
       } else if (const PaneState* pane = FindPane(primary_key)) {
@@ -4892,16 +4657,6 @@ void ShellHost::SetCallPicture(const CallPicture picture) {
   }
   const bool left_full_window = state_.call_picture == CallPicture::FillWindow;
   state_.call_picture = picture;
-  // The picture filling the window has no chat column and nothing to sit beside: an open Ask AI panel closes (it is
-  // never a sliver over the picture, and OpenAskSide refuses while the picture fills the window).
-  if (picture == CallPicture::FillWindow && state_.ask_side_open) {
-    CloseAskSide();
-  }
-  // The picture back in the chat closes an ask-AI drawer over it (they do not go together: ApplyAskSideFit).
-  if ((picture == CallPicture::TwoThirds || picture == CallPicture::FillColumn) && state_.ask_side_open &&
-      state_.ask_side_drawer && InCallChat()) {
-    CloseAskSide();
-  }
   // Out of the full window (Restore, Escape) the normal arrangement is back, with the call's chat: from another page
   // that chat opens now (as the card's click does), not while the picture covers the window.
   if (left_full_window && picture != CallPicture::Collapsed && !state_.call_in_progress.thread_id.empty() &&
@@ -5157,9 +4912,6 @@ void ShellHost::Update(ui::Context* context) {
     if (previous == ColumnLayout::Stacked && state_.column_layout == ColumnLayout::Split && state_.call_ring.active) {
       StartRingTapGuard(); // the ring's card shows for the first time (the window widened, an iPad turned)
     }
-    if (state_.column_layout == ColumnLayout::Stacked && state_.ask_side_open) {
-      CloseAskSide(); // the phone has its own sheet; the side panel does not follow into the narrow layout
-    }
     OnLayoutChanged(rail_before);
     if (keyboard_.Owner()) {
       keyboard_.Take(); // the same field in front, in the other layout's terms: the keyboard stays
@@ -5237,11 +4989,6 @@ void ShellHost::NotifyFrameEnd(ui::Context* context) {
       focus->ScrollIntoView(false);
       context->RequestNextUpdate(0.0);
     }
-  }
-
-  // The ask-AI side panel: beside or drawer from the row as laid out; a change is laid out on the next frame.
-  if (state_.ask_side_open && context->GetNumDocuments() > 0 && ApplyAskSideFit(context->GetDocument(0), false)) {
-    context->RequestNextUpdate(0.0);
   }
 
   using clock = std::chrono::steady_clock;
