@@ -1369,6 +1369,8 @@
     "chat.group.err.link_not_allowed": "只有群主和管理员可以为这个群创建邀请链接。",
     "chat.group.err.link_revoke_not_allowed": "只有创建者、管理员或群主可以撤销这个链接。",
     "chat.group.err.link_gone": "这个邀请链接已失效。",
+    "chat.group.err.links_at_most": "你在这个群已有 2 个邀请链接。撤销一个后才能再创建。",
+    "chat.group.err.link_place_soon": "你被他人撤销的链接在群主上线前仍占名额，请稍后再试。",
     "chat.group.choose_preset": "谁可以邀请成员和改群名…",
     "chat.group.err.generic": "暂时无法更新群。请稍后再试。",
     "chat.group.remove_unreachable": "移除失联成员：{name}",
