@@ -45,6 +45,12 @@
             <svg class="cd-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
           </span>
         </button>
+        <button class="cd-row" type="button" data-if="show_rename_for_me" data-event-click="group_info_rename_for_me()">
+          <span class="cd-row-body">
+            <span class="cd-row-text">{{i18n:chat.group.rename_for_me}}</span>
+            <svg class="cd-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
+          </span>
+        </button>
         <button class="cd-row" type="button" data-if="show_restore_name" data-event-click="group_info_restore_name()">
           <span class="cd-row-body"><span class="cd-row-text cd-row-text--accent">{{i18n:group_info.restore_name}}</span></span>
         </button>

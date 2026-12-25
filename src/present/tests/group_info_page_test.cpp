@@ -158,6 +158,15 @@ TEST_F(GroupInfoPageTest, ButtonsRunTheChatsOwnActions) {
   }
 }
 
+TEST_F(GroupInfoPageTest, WhoRenamesForEveryoneCanStillRenameForThemselves) {
+  host.screen = BuildGroupInfoScreen(Facts(/*owner=*/true));
+  ASSERT_TRUE(page.Open("t1"));
+  EXPECT_TRUE(page.View().show_rename_for_me);
+  page.RenameForMe();
+  EXPECT_TRUE(host.Called("rename_me:t1"));
+  EXPECT_FALSE(host.Called("rename_everyone:t1"));
+}
+
 TEST_F(GroupInfoPageTest, OurOwnRowDoesNothing) {
   host.screen = BuildGroupInfoScreen(Facts(/*owner=*/true));
   ASSERT_TRUE(page.Open("t1"));
@@ -172,6 +181,9 @@ TEST_F(GroupInfoPageTest, AManagedGroupsMemberRenamesForThemselvesAndHasNoOwnerB
   host.screen = BuildGroupInfoScreen(facts);
   ASSERT_TRUE(page.Open("t1"));
   EXPECT_TRUE(page.View().show_restore_name);
+  EXPECT_FALSE(page.View().show_rename_for_me) << "the Name row is their own name for it";
+  page.RenameForMe();
+  EXPECT_FALSE(host.Called("rename_me:t1")) << "no second row to tap";
   page.Rename();
   page.RestoreName();
   page.AddMember();
@@ -256,9 +268,10 @@ TEST_F(GroupInfoPageTest, MuteShowsItsStateAndOffersUnmuteWhenOn) {
   EXPECT_TRUE(host.Called("mute_menu_with_unmute:t1"));
 }
 
-TEST_F(GroupInfoPageTest, ADissolvedGroupShowsOnlyItsNameAndMute) {
+TEST_F(GroupInfoPageTest, ADissolvedGroupShowsItsNameMuteAndOurOwnName) {
   GroupInfoFacts facts = Facts(/*owner=*/true);
   facts.dissolved = true;
+  facts.has_local_title = true;
   host.screen = BuildGroupInfoScreen(facts);
   ASSERT_TRUE(page.Open("t1"));
   const GroupInfoView& view = page.View();
@@ -266,11 +279,17 @@ TEST_F(GroupInfoPageTest, ADissolvedGroupShowsOnlyItsNameAndMute) {
   EXPECT_EQ(std::string(view.count_label.c_str()), "");
   EXPECT_FALSE(view.show_members);
   EXPECT_FALSE(view.show_calls);
-  EXPECT_FALSE(view.show_rename);
+  EXPECT_TRUE(view.show_rename);
+  EXPECT_FALSE(view.show_rename_for_me);
+  EXPECT_TRUE(view.show_restore_name);
   EXPECT_FALSE(view.show_add_member);
   EXPECT_FALSE(view.show_leave);
   EXPECT_FALSE(view.show_dissolve);
   EXPECT_TRUE(view.members.empty());
+  page.Rename();
+  page.RestoreName();
+  EXPECT_TRUE(host.Called("rename_me:t1")) << "named for ourselves, an ended group too";
+  EXPECT_TRUE(host.Called("restore:t1"));
   page.Call(false);
   page.Leave();
   EXPECT_FALSE(host.Called("voice:t1"));

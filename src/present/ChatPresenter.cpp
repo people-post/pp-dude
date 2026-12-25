@@ -189,6 +189,8 @@ GroupInfoScreen BuildGroupInfoScreen(const GroupInfoFacts& facts) {
   screen.dissolved = facts.dissolved;
   screen.muted = facts.muted;
   screen.self_identity = facts.self_identity;
+  screen.show_rename = true; // for ourselves at least, an ended group too (its name in our list)
+  screen.show_restore_name = facts.has_local_title;
   if (facts.dissolved) {
     return screen; // G016: the name, "Group dissolved" and mute; nobody left to list, call or leave
   }
@@ -204,10 +206,9 @@ GroupInfoScreen BuildGroupInfoScreen(const GroupInfoFacts& facts) {
   screen.preview = std::move(rows);
   screen.show_members = true;
   screen.show_calls = true;
-  screen.show_rename = true;
   const MemberRole role = facts.is_owner ? MemberRole::Owner : facts.viewer_role;
   screen.rename_for_everyone = GroupAllows(GroupAction::Rename, role, facts.preset);
-  screen.show_restore_name = facts.has_local_title;
+  screen.show_rename_for_me = screen.rename_for_everyone;
   screen.show_add_member = GroupAllows(GroupAction::Invite, role, facts.preset);
   screen.show_preset = true;
   screen.preset_editable = GroupAllows(GroupAction::SetPreset, role, facts.preset);

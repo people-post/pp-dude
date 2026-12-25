@@ -87,6 +87,7 @@ public:
   void Call(bool video);
   void Mute();
   void Rename();
+  void RenameForMe();
   void RestoreName();
   void ViewAll();
   void AddMember();
@@ -111,6 +112,7 @@ private:
       .call = [this](const bool video) { Call(video); },
       .mute = [this] { Mute(); },
       .rename = [this] { Rename(); },
+      .rename_for_me = [this] { RenameForMe(); },
       .restore_name = [this] { RestoreName(); },
       .view_all = [this] { ViewAll(); },
       .add_member = [this] { AddMember(); },

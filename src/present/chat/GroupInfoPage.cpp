@@ -88,6 +88,7 @@ void GroupInfoPage::Apply(const GroupInfoScreen& screen) {
   model_.state().show_members = screen.show_members;
   model_.state().show_calls = screen.show_calls;
   model_.state().show_rename = screen.show_rename;
+  model_.state().show_rename_for_me = screen.show_rename_for_me;
   model_.state().show_restore_name = screen.show_restore_name;
   model_.state().show_add_member = screen.show_add_member;
   model_.state().show_leave = screen.show_leave;
@@ -139,6 +140,12 @@ void GroupInfoPage::Mute() {
 void GroupInfoPage::Rename() {
   if (IsOpen() && screen_.show_rename) {
     host_.GroupInfoRename(thread_id_, screen_.rename_for_everyone);
+  }
+}
+
+void GroupInfoPage::RenameForMe() {
+  if (IsOpen() && screen_.show_rename_for_me) {
+    host_.GroupInfoRename(thread_id_, /*for_everyone=*/false);
   }
 }
 
