@@ -36,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PINS = ROOT / "cmake" / "PpPins.cmake"
 RECORDS = ROOT / "cmake" / "PpNodeProofs.txt"
 NODE = "pp-node"
+COMMS = "pp-cpp-comms"
 
 PIN_LINE = re.compile(r"^pp_pin\(([a-z0-9-]+)\s+TAG\s+([^\s)]+)", re.M)
 HEAD_LINE = re.compile(
@@ -135,6 +136,12 @@ def judge(ours: dict[str, str], lists: dict[str, dict[str, str]], records: list[
                 continue
             if version(used) is not None and version(asked) is not None and version(used) < version(asked):
                 failures.append(f"{repo} {used} is older than {library} {ours[library]} asks for ({asked})")
+    # DG012 4: pp-cpp-comms' pins stay equal to ours. A lag is said here, not refused: its own release moves them.
+    comms = lists.get(COMMS, {})
+    lag = [f"{repo} {comms[repo]} (here: {tag})"
+           for repo, tag in sorted(ours.items()) if repo in comms and comms[repo] != tag]
+    if lag:
+        notes.append(f"pp-cpp-comms {ours[COMMS]}'s own list differs from this set: {', '.join(lag)}")
     node_list = lists.get(NODE, {})
     ahead = {repo: (node_list[repo], tag) for repo, tag in ours.items() if repo in node_list and tag != node_list[repo]}
     if not ahead:
