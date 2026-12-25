@@ -37,6 +37,9 @@ PINS = ROOT / "cmake" / "PpPins.cmake"
 RECORDS = ROOT / "cmake" / "PpNodeProofs.txt"
 NODE = "pp-node"
 COMMS = "pp-cpp-comms"
+# The one proof whose line names no steps: before pp-node #165 every line had none; since, every line names its steps'
+# branch and commit. It ran main's steps (33a0ef27). No later line may leave them out.
+BEFORE_STEPS = {"https://github.com/people-post/pp-node/actions/runs/51809887829"}
 
 PIN_LINE = re.compile(r"^pp_pin\(([a-z0-9-]+)\s+TAG\s+([^\s)]+)", re.M)
 HEAD_LINE = re.compile(
@@ -107,6 +110,8 @@ def why_not(record: Record, ours: dict[str, str], node_list: dict[str, str], com
     """None when `record` proves this set; else why not."""
     if record.tag != ours[NODE]:
         return f"it proves {record.tag}"
+    if record.steps_branch is None and record.run not in BEFORE_STEPS:
+        return "its line names no steps (only a run from before pp-node #165 may)"
     if record.kind != "proof" or record.result != "green" or record.steps_branch not in (None, "main"):
         steps = f" of {record.steps_branch}'s steps" if record.steps_branch else ""
         return f"it is a {record.kind} {record.result}{steps}"
@@ -134,14 +139,17 @@ def judge(ours: dict[str, str], lists: dict[str, dict[str, str]], records: list[
             used = ours.get(repo)
             if used is None or used == asked:
                 continue
-            if version(used) is not None and version(asked) is not None and version(used) < version(asked):
+            if version(used) is None or version(asked) is None:
+                notes.append(f"{repo}: {used} and the {asked} {library} {ours[library]} asks for are not both "
+                             "versions; not compared")
+            elif version(used) < version(asked):
                 failures.append(f"{repo} {used} is older than {library} {ours[library]} asks for ({asked})")
     # DG012 4: pp-cpp-comms' pins stay equal to ours. A lag is said here, not refused: its own release moves them.
     comms = lists.get(COMMS, {})
     lag = [f"{repo} {comms[repo]} (here: {tag})"
            for repo, tag in sorted(ours.items()) if repo in comms and comms[repo] != tag]
     if lag:
-        notes.append(f"pp-cpp-comms {ours[COMMS]}'s own list differs from this set: {', '.join(lag)}")
+        notes.append(f"pp-cpp-comms {ours.get(COMMS)}'s own list differs from this set: {', '.join(lag)}")
     node_list = lists.get(NODE, {})
     ahead = {repo: (node_list[repo], tag) for repo, tag in ours.items() if repo in node_list and tag != node_list[repo]}
     if not ahead:
@@ -197,20 +205,32 @@ def list_at(repo: str, tag: str) -> dict[str, str]:
             return {}
 
 
+def is_release(branch: str) -> bool:
+    """A release branch, or the backport bot's branch for one (backport.yml: backport/pr-<n>-to-release-app-X.Y with
+    '/' as '-'), whose dispatched run is the one the release branch's pull request shows."""
+    return (branch == "--release" or branch.startswith("release/")
+            or re.fullmatch(r"backport/pr-\d+-to-release-.+", branch) is not None)
+
+
 def main(argv: list[str]) -> int:
     branch = argv[1] if len(argv) > 1 else (os.environ.get("GITHUB_BASE_REF") or os.environ.get("GITHUB_REF_NAME")
                                             or git("rev-parse", "--abbrev-ref", "HEAD", cwd=ROOT).strip())
-    release = branch == "--release" or branch.startswith("release/")
+    release = is_release(branch)
     ours = pins_of(PINS.read_text(encoding="utf-8"))
     if NODE not in ours:
         print("node set: no pp-node pin")
         return 0
     records, errors = parse_records(RECORDS.read_text(encoding="utf-8") if RECORDS.exists() else "")
-    lists = {repo: list_at(repo, tag) for repo, tag in ours.items()}
-    node_list = lists[NODE]
-    wanted = {(NODE, ours[NODE])} | {(repo, ours.get(repo, tag)) for repo, tag in node_list.items()}
-    wanted |= {(repo, tag) for record in records for repo, (tag, _) in record.pins.items() if record.tag == ours[NODE]}
-    commits = {key: commit for key in sorted(wanted) if (commit := tag_commit(*key))}
+    try:
+        lists = {repo: list_at(repo, tag) for repo, tag in ours.items()}
+        node_list = lists[NODE]
+        wanted = {(NODE, ours[NODE])} | {(repo, ours.get(repo, tag)) for repo, tag in node_list.items()}
+        wanted |= {(repo, tag) for record in records if record.tag == ours[NODE]
+                   for repo, (tag, _) in record.pins.items()}
+        commits = {key: commit for key in sorted(wanted) if (commit := tag_commit(*key))}
+    except RuntimeError as error:
+        print(f"FAIL: could not read the pinned libraries' lists or tags from GitHub, so nothing was checked: {error}")
+        return 1
     failures, notes = judge(ours, lists, records, commits, release)
     for note in notes:
         print(f"node set: {note}")

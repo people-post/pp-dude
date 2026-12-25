@@ -94,8 +94,8 @@ Platforms, the node, Android and iOS: [BUILD.md](docs/ops/BUILD.md). Tests: [TES
   to [`cmake/PpNodeProofs.txt`](cmake/PpNodeProofs.txt), with the date, in the pin pull request.
   `scripts/check/check_node_set.py` (the lint job) refuses a set that differs from the `lib-v` tag's own list on a
   repository both pin with no record that matches it (a green proof of that tag and commit, each repository at the tag
-  used here and the commit it names now), and a tag older than any pinned library asks for. A release branch takes no
-  record: it ships the set its `lib-v` tag lists. `pp-node-standalone` and the lab's node image build on this set.
+  used here and the commit it names now), and a tag older than any pinned library asks for. A release branch, and the backport
+  bot's branch for one, takes no record: it ships the set its `lib-v` tag lists. `pp-node-standalone` and the lab's node image build on this set.
 - **Deprecate with a doc comment, never `[[deprecated]]`:** this tree and its libraries build with `-Werror`, so the
   attribute turns a pin move into a forced code change.
 - **Released apps keep working.** Wire compatibility with released apps holds, and every in-range app version keeps

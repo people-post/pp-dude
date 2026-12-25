@@ -65,10 +65,19 @@ class NodeSetTest(unittest.TestCase):
         self.assertEqual(failures, [])
         self.assertIn("proved by https://example/runs/2 (2026-12-26)", notes[0])
 
-    def test_the_first_proofs_line_without_steps_is_read(self):
-        head = f"proof green: pp-node {LIB} {LIB_COMMIT}, run https://example/runs/1"
+    def test_a_line_without_steps_is_taken_only_for_the_run_from_before_them(self):
+        first = next(iter(c.BEFORE_STEPS))
+        head = f"proof green: pp-node {LIB} {LIB_COMMIT}, run {first}"
         failures, _ = judge(ours(pp_cpp_core="v9.1.0"), record_text(head=head))
         self.assertEqual(failures, [])
+        head = f"proof green: pp-node {LIB} {LIB_COMMIT}, run https://example/runs/1"
+        failures, _ = judge(ours(pp_cpp_core="v9.1.0"), record_text(head=head))
+        self.assertIn("its line names no steps", failures[0])
+
+    def test_a_run_from_a_tag_is_read_and_refused(self):
+        head = f"trial red: pp-node {LIB} {LIB_COMMIT}, steps refs/tags/x {'e' * 40}, run https://example/runs/6 (x)"
+        failures, _ = judge(ours(pp_cpp_core="v9.1.0"), record_text(head=head))
+        self.assertIn("it is a trial red of refs/tags/x's steps", failures[0])
 
     def test_a_trial_a_red_run_or_another_branchs_steps_proves_nothing(self):
         for head in (f"trial green: pp-node {LIB} {LIB_COMMIT}, steps ci/x {'e' * 40}, run https://example/runs/3",
@@ -114,6 +123,21 @@ class NodeSetTest(unittest.TestCase):
         failures, notes = judge(ours(), lists=lists)
         self.assertEqual(failures, [])
         self.assertIn("pp-cpp-comms v0.74.1's own list differs from this set: pp-cpp-core v8.2.0 (here: v9.0.0)", notes)
+
+    def test_a_backport_branch_for_a_release_branch_is_a_release_branch(self):
+        for branch in ("release/app-1.2", "--release", "backport/pr-1180-to-release-app-1.2",
+                       "backport/pr-7-to-release-node-5.1"):
+            with self.subTest(branch=branch):
+                self.assertTrue(c.is_release(branch))
+        for branch in ("main", "dude/pin-x", "backport/notes", "backport/pr-7-to-main"):
+            with self.subTest(branch=branch):
+                self.assertFalse(c.is_release(branch))
+
+    def test_a_pin_that_is_not_a_version_is_said_not_compared(self):
+        lists = {"pp-node": NODE_LIST, "pp-cpp-comms": {"pp-cpp-mesh": "main"}}
+        failures, notes = judge(ours(), lists=lists)
+        self.assertEqual(failures, [])
+        self.assertTrue(any("not compared" in note for note in notes))
 
     def test_a_malformed_record_is_said(self):
         records, errors = c.parse_records(record_text() + "pp-cpp-amp v9.17.0 short\n")
