@@ -95,7 +95,7 @@
       <span class="ps-original-size" data-if="ps_original">{{ps_size_label}}</span>
     </button>
     <div class="ps-field">
-      <textarea id="ps-text" class="ps-input" rows="1" max-rows="5" maxlength="65536" data-value="ps_text"></textarea>
+      <textarea id="ps-text" class="ps-input" rows="1" max-rows="5" maxlength="49152" data-value="ps_text"></textarea>
       <!-- The engine draws no placeholder, so a label sits over the empty input. -->
       <p class="ps-placeholder" data-if="ps_text == ''">{{i18n:picture_send.placeholder}}</p>
       <!-- The round Send at the field's right end: a computer's, and a split column's (a phone's stacked page has the

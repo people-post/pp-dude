@@ -124,7 +124,7 @@
          inside its right end. components.rcss and rail.rcss place them. -->
     <div class="prompt-composer-pill" data-if="!voice_mode && !voice_recording && !voice_finishing">
       <textarea id="draft-input" class="prompt-composer-input" placeholder="Ask anything…" rows="1" max-rows="5"
-                maxlength="65536"
+                maxlength="49152"
                 data-value="draft" data-event-change="draft_changed()" data-attr-placeholder="draft_placeholder"
                 data-attrif-disabled="composer_input_disabled"></textarea>
       <!-- The engine draws no placeholder, so a label sits over the empty input. Narrow: the thread's (draft_placeholder)

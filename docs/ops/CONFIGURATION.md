@@ -228,7 +228,7 @@ one out of range is ignored(the preset stays).Read at mesh start; written back o
 | `standby_heartbeat_ms` | ms | no | `10000` | A call's standby path: heartbeat interval |
 | `active_silence_failover_ms` | ms | no | `1500` | Silence on the active path before the call fails over to the standby |
 | `active_silence_lost_ms` | ms | no | `3000` | Silence before the active path is lost |
-| `reconnect_window_ms` | ms | no | `30000` | Not used by calls: a call always tries for 30 s to reconnect a lost path. It will be removed |
+| `reconnect_window_ms` | ms | no | — | Ignored: a file that has it still loads, and it is not written back. A call always tries for 30 s to reconnect a lost path |
 | `migrate_timeout_ms` | ms | no | `5000` | How long a path migration may take |
 
 The serving node's link table is measured ([pp-node STRESS_LAB.md](https://github.com/people-post/pp-node/blob/main/docs/STRESS_LAB.md)): on two cores a parked client renewing every 10 s costs ~20 KB of memory, 12k links take 17 % of a core and 20k 46 %, and the node's one pump thread saturates past ~23k links, so 16384 keeps an idle table near a third of a core. Size `max_links` to the machine: a smaller node lower, a bigger one only once the stress lab says its pump keeps up. The budgets are Amp's attack budgets ([TUNING](https://github.com/people-post/pp-cpp-amp/blob/main/docs/ops/TUNING.md#budgets-peerlinkconfigbudgets)); 0 turns one off, which only a lab should do.
