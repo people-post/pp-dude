@@ -102,10 +102,12 @@ a checkout.
 **pp-node** ([people-post/pp-node](https://github.com/people-post/pp-node), CR027, CR028) is pinned the same way
 (`cmake/PpNode.cmake`). The app links one library of it, `pp_node_hosting`, added here from the pin with pp-node's
 cmake helpers. pp-node itself builds from its own root at the pin (pp-specs mesh-node-boundary MB008): the target
-`pp-node-standalone` (not in the default build) configures it as its own project in `build/pp-node`, at its own pins,
-tests off, and copies `pp-node`, `pp-node-plus`, `pp-node-probe` and `pp-node-load` into `build/src/app/node`, beside
+`pp-node-standalone` (not in the default build) configures it as its own project in `build/pp-node`, tests off, on this
+tree's set (each repository both lists pin at this tree's tag, pp-ledger at pp-node's; pp-specs DG012), and copies `pp-node`, `pp-node-plus`, `pp-node-probe` and `pp-node-load` into `build/src/app/node`, beside
 the app's probes, for the labs. A change to pp-node is made there and pinned here; `-DPP_NODE_SOURCE_DIR=<checkout>`
-builds a local one with this tree.
+builds a local one with this tree. A lower tag may be pinned here ahead of the pinned library tag's own list on a proof
+recorded in [`cmake/PpNodeProofs.txt`](../../cmake/PpNodeProofs.txt) ([AGENTS.md](../../AGENTS.md), Pinning ahead of
+pp-node); `scripts/check/check_node_set.py` checks it.
 
 **pp-specs** is pinned the same way but only fetched when tests are built, and nothing in it is compiled: it holds the
 shared contracts' frozen vectors, which the tests read from `PP_SPECS_VECTORS_DIR` (`cmake/PpSpecs.cmake`;
@@ -205,7 +207,7 @@ From the repository root (assets path is compile-time `PP_BROWSER_ASSETS_DIR`):
 
 pp-node is its own repository, [pp-node](https://github.com/people-post/pp-node) (capability-repos CR027, CR028):
 how it builds, its two editions, its services and packaging are its [BUILD.md](https://github.com/people-post/pp-node/blob/main/docs/BUILD.md). This repo pins it
-(`cmake/PpPins.cmake`); `cmake --build build --target pp-node-standalone` builds it from its own root at the pin into
+(`cmake/PpPins.cmake`); `cmake --build build --target pp-node-standalone` builds it from its own root at the pin, on this tree's set, into
 `build/src/app/node/`, for the app lab (`scripts/test/pp_local_test.sh`; `-DPP_NODE_SOURCE_DIR=<checkout>` or
 `PP_NODE_ROOT` for a local one).
 
