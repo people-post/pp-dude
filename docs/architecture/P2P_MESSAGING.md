@@ -208,7 +208,7 @@ reach.
 
 ## @ai in direct threads
 
-Composer: `Message… or @ai ask assistant` (max length `kMaxComposeTextBytes`).
+Composer: `Message… or @ai ask assistant` (what is sent is at most `kMaxSentTextBytes`; a shared answer is cut to it).
 
 | Mode | Prefix | Relay |
 |------|--------|-------|
