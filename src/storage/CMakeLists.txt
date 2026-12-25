@@ -13,6 +13,7 @@ pp_browser_add_lib_library(pp_dude_storage
     SqliteChatStoreGate.cpp
     SqliteControlLaneSeenStore.cpp
     SqliteGroupInviteLinkStore.cpp
+    SqliteGroupMissedStore.cpp
     SqliteGroupRosterStore.cpp
     SqliteMigrations.cpp
     SqliteObjectIndex.cpp
