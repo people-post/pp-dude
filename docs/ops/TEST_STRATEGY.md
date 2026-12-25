@@ -347,6 +347,8 @@ Every app-lab scenario is declared with its tags in `SCENARIOS` ([`pp_app_lab.py
 
 [`app_lab_select_test.py`](../../scripts/test/app_lab_select_test.py) tests the table, the selection and the registry (`python3 -m unittest discover -s scripts/test -p '*_test.py'`; standard library, plus PyYAML when present to check the capability order against `build.yml`'s filters).
 
+A scenario that looks for an account, device, peer or call id in a user's log looks for `log_id(id)`: log lines carry an id shortened as pp-cpp-common's `logging::LogId` shortens it (its kind prefix, then 8 characters), never whole. [`app_lab_log_id_test.py`](../../scripts/test/app_lab_log_id_test.py) holds `log_id` to LogId's own cases.
+
 ---
 
 ## Purpose catalog — pp-node (`N-*`)

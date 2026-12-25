@@ -94,6 +94,21 @@ def clear_registration_limits(origin):
 # A directory nobody answers (the discard port): lookups fail at once.
 NO_DIRECTORY = "http://127.0.0.1:9/api/relay"
 
+# An id as the app's log lines carry it (pp-cpp-common's logging::LogId, which the mesh's LogKey uses for a key's id
+# part): a prefix every id of a kind shares, kept whole, then the id's first LOG_ID_CHARS characters. The prefix is a kind
+# word and its colon ("account:", "call:": 1 to 16 lowercase letters, digits or '-', the first a letter) or a libp2p peer
+# id's key-type prefix. A scenario that looks for an id in a log looks for log_id(id).
+LOG_ID_CHARS = 8
+LOG_ID_KIND_WORD = re.compile(r"[a-z][a-z0-9-]{0,15}:")
+LOG_ID_PEER_PREFIXES = ("12D3KooW", "16Uiu2HA", "Qm")
+
+
+def log_id(full):
+    kind = LOG_ID_KIND_WORD.match(full)
+    prefix = len(kind.group(0)) if kind else next(
+        (len(p) for p in LOG_ID_PEER_PREFIXES if len(full) > len(p) and full.startswith(p)), 0)
+    return full[:prefix + LOG_ID_CHARS]
+
 
 class User:
     """One person with the app: a pp-app-probe process over a profile dir that outlives it."""
@@ -835,7 +850,7 @@ def scenario_bystander_is_no_relay(lab):
                for text in logs.values()):
         raise ProbeError("no call went through a circuit: the scenario checks nothing here")
     for name, text in logs.items():
-        if "relay=" + carol_peer in text:
+        if "relay=" + log_id(carol_peer) in text:
             raise ProbeError("%s: tried carol's phone as a circuit relay" % name)
         if "circuit-relay service not ready" in text:
             raise ProbeError("%s: a peer that is no relay was asked for a circuit" % name)
@@ -854,9 +869,9 @@ def seed_link_events(u):
     hop_peer = u.lab.hop.rsplit("/p2p/", 1)[-1]
     events = []
     for line in u.log_text().splitlines():
-        if "link connected key=%s " % hop_peer in line:
+        if "link connected key=%s " % log_id(hop_peer) in line:
             events.append("up")
-        elif "link dropped key=%s " % hop_peer in line:
+        elif "link dropped key=%s " % log_id(hop_peer) in line:
             events.append("down")
     return events
 
@@ -3568,7 +3583,7 @@ def scenario_a_call_rings_every_device_and_stops_once_answered(lab):
     b.wait_surface("in_call", 40, call_id=call_id)
     a.wait_surface("in_call", 40, call_id=call_id)
     assert_media_flows(b, a, timeout=40)
-    if "ringing stopped call_id=%s" % call_id not in laptop.log_text():
+    if "ringing stopped call_id=%s" % log_id(call_id) not in laptop.log_text():
         raise ProbeError("laptop: stopped ringing, but not because the phone answered")
     b.cmd("leave")
     assert_idle(a, b, laptop, timeout=40)
@@ -3624,7 +3639,7 @@ def scenario_a_restored_device_hears_the_answer_to_its_call(lab):
     a_thread = a.cmd("chat_with", account=b.account)["thread"]
     connect(a, a_thread, b)
     dropped = [line for line in a.log_text()[logged_before:].splitlines()
-               if "signature check failed" in line and "sender=%s " % b.account in line
+               if "signature check failed" in line and "sender=%s " % log_id(b.account) in line
                and "held_for_card=1" not in line]
     if dropped:
         raise ProbeError("restored phone: dropped bob's lane record(s) it could not check: %s" % dropped[0])
@@ -3655,7 +3670,7 @@ def scenario_a_newer_device_list_follows_the_messages(lab):
     laptop.wait_mesh()
     laptop_id = laptop.cmd("whoami")["peer_id"]
     wait_for(lambda: laptop_id in b.cmd("devices")["devices"] or None, 40, "bob: the laptop on his list")
-    shown_by_laptop = "card shown to %s" % c.account
+    shown_by_laptop = "card shown to %s" % log_id(c.account)
     if laptop_id in c.cmd("kept_card", account=b.account)["devices"] and shown_by_laptop not in laptop.log_text():
         raise ProbeError("carol: knew bob's laptop before any message said so")
     b.cmd("show_chat", thread=threads[b.name])
@@ -3666,7 +3681,7 @@ def scenario_a_newer_device_list_follows_the_messages(lab):
     b.cmd("compose_send", text="back to one")
     wait_for(lambda: laptop_id not in c.cmd("kept_card", account=b.account)["devices"] or None, 60,
              "carol: bob's list without the laptop, from his message")
-    if "newer card asked of %s" % b.account not in c.log_text():
+    if "newer card asked of %s" % log_id(b.account) not in c.log_text():
         raise ProbeError("carol: bob's shorter list did not come from what his message said")
 
 
