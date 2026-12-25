@@ -13,7 +13,7 @@ settles. The view/present seam (AL006) is agreed before al1.
 al1's commits, in order, on the branch:
 
 1. The route API (`ShellNavigationPorts`): `open_chat(thread, tab)`, `show_page`, `push_page`, `open_contacts`; Settings
-   sections stay local backs. The snapshot says what shows (`chat_shows`, `side_panel_fits`, `home_shows_widgets`,
+   sections stay local backs. The snapshot says what shows (`chat_shows`, `home_shows_widgets`,
    `TabShown`, `PageShows`). On today's model, as adapters (view).
 2. One commit per controller, each with its present tests: Contacts, Settings, Chat, then PeoplePicker (present, by the
    present layer's owner).

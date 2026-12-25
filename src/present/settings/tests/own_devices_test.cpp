@@ -4,7 +4,7 @@
 #include "present/settings/OwnDevices.h"
 
 #include "common/Logger.h"
-#include "core/base/Metrics.h"
+#include "common/Metrics.h"
 #include "i18n/LocalizationService.h"
 
 #include <gtest/gtest.h>
@@ -133,7 +133,7 @@ TEST(OwnDevicesTest, ANameNeverReachesALogOrAMetricOnTheWayToTheView) {
   const pp::dude::present::OwnDevicesView view = pp::dude::present::OwnDevicesViewFor(
       {"self", "other"}, "self", false, {{"self", "ZZ-NAME-MARKER"}, {"other", "ZZ-NAME-MARKER 2"}});
   EXPECT_EQ(view.devices[0].name, "ZZ-NAME-MARKER");
-  pp::core::MetricsLine("settings.devices_shown").Add("devices", static_cast<int>(view.devices.size())).Emit();
+  pp::logging::MetricsLine("settings.devices_shown").Add("devices", static_cast<int>(view.devices.size())).Emit();
   std::lock_guard lock(capture->mu);
   EXPECT_NE(capture->text.find("settings.devices_shown"), std::string::npos) << "the capture is wired";
   EXPECT_EQ(capture->text.find("ZZ-NAME-MARKER"), std::string::npos);

@@ -5,6 +5,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "view/types/Names.h"
 #include "view/ShellTypes.h"
+#include "view/ViewCatalog.h"
 #include "view/shell/DataModelHost.h"
 
 #include <ui/dom/Context.h>
@@ -113,6 +114,7 @@ bool EmojiPicker::RegisterModel(ui::Context* context) {
     ctor.Bind("rail_tabs", &controller.rail_tabs_);
     ctor.Bind("sections", &controller.sections_);
     ctor.Bind("keyboard_width", &controller.keyboard_width_);
+    ctor.BindFunc("reacting", [&controller](ui::Variant& out) { out = controller.mode_ == Mode::React; });
     ctor.Bind("key_popup_shown", &controller.key_popup_.shown);
     ctor.Bind("key_popup_glyph", &controller.key_popup_.glyph);
     ctor.Bind("key_popup_left", &controller.key_popup_.left);
@@ -132,11 +134,12 @@ bool EmojiPicker::RegisterModel(ui::Context* context) {
 
 void EmojiPicker::OpenInsert(InsertTarget target) {
   // The emoji key again (a keyboard key while the emoji keyboard is up): back to the keyboard.
-  if (IsBottomChromeEmojiOpen()) {
+  if (IsBottomChromeEmojiOpen() && mode_ == Mode::Insert) {
     CloseToKeyboard();
     return;
   }
-  if (layer_id_ >= 0) {
+  // Else the emoji key while a reaction's keyboard is up: the field's instead.
+  if (layer_id_ >= 0 || bottom_chrome_mode_) {
     Close();
   }
   mode_ = Mode::Insert;
@@ -170,9 +173,16 @@ void EmojiPicker::OpenReact(std::string message_id, std::function<void(std::stri
   insert_target_ = {};
   title_ = ViewText("chat.react").c_str();
   active_category_.clear();
+  // Phones: the emoji keyboard, as for a field (Hongwei 2026-12-24: the old sheet's side rail and list were another
+  // layout); the desktop: its panel.
+  if (shell_navigation_.uses_bottom_chrome && shell_navigation_.uses_bottom_chrome()) {
+    OpenBottomChromePresentation();
+  }
   RebuildModel();
   DirtyAll();
-  OpenOverlayPresentation();
+  if (!bottom_chrome_mode_) {
+    OpenOverlayPresentation();
+  }
 }
 
 bool EmojiPicker::IsBottomChromeEmojiOpen() const {
@@ -191,6 +201,12 @@ void EmojiPicker::OpenBottomChromePresentation() {
   // takes over from the other (Hongwei 2026-12-17).
   BottomChromeSpec spec;
   spec.key = "emoji_picker";
+  if (mode_ == Mode::React) {
+    // Another key, the same markup: the composer's emoji key keeps its emoji (it opens the field's keyboard), as it
+    // shows a keyboard only for the field's (.shell-body--emoji-keyboard).
+    spec.key = "emoji_react";
+    spec.rml_path = ViewCatalog::ResolvePath("emoji_picker");
+  }
   bottom_chrome_mode_ = shell_navigation_.set_bottom_chrome(spec);
   if (bottom_chrome_mode_ && context_ && context_->GetNumDocuments() > 0) {
     panel_taps_.Attach(context_->GetDocument(0));
@@ -455,6 +471,7 @@ void EmojiPicker::DirtyAll() {
   DataModelHost::Instance().Dirty("emoji_picker", "rail_tabs");
   DataModelHost::Instance().Dirty("emoji_picker", "sections");
   DataModelHost::Instance().Dirty("emoji_picker", "keyboard_width");
+  DataModelHost::Instance().Dirty("emoji_picker", "reacting");
   DataModelHost::Instance().Dirty("emoji_picker", "key_popup_shown");
 }
 
@@ -737,6 +754,21 @@ void EmojiPicker::PanelTaps::Detach() {
 }
 
 void EmojiPicker::PanelTaps::ProcessEvent(ui::Event& event) {
+  if (owner_.mode_ == Mode::React) {
+    // A reaction's keyboard: a press anywhere else closes it and goes on (in the field, the keyboard comes up; the
+    // emoji key, which switches to the field's emoji keyboard first, is left to that).
+    for (ui::Element* e = event.GetTargetElement(); e; e = e->GetParentNode()) {
+      if (e->GetId() == "shell-emoji-keyboard-panel") {
+        return;
+      }
+    }
+    AppRuntime::PostUI([&owner = owner_]() {
+      if (owner.mode_ == Mode::React && owner.IsOpen()) {
+        owner.Close();
+      }
+    });
+    return;
+  }
   const std::string& field_id = owner_.insert_target_.field_id;
   for (ui::Element* e = event.GetTargetElement(); e; e = e->GetParentNode()) {
     // The field: the keyboard instead (the press is not let through: CloseToKeyboard focuses it, caret at its end).

@@ -448,7 +448,6 @@ select selectbox option {
   flex: 1;
   min-width: 0;
   box-sizing: border-box;
-  overflow-y: auto;
   overflow-x: hidden;
   margin-bottom: 12dp;
   padding-left: 8dp;
@@ -857,6 +856,91 @@ select selectbox option {
   border-left: 3dp #818cf8;
   border-radius: 6dp;
   background-color: rgba(128, 128, 128, 0.14);
+}
+
+/* A chat's AI mode (ChatAiMode, composer.rml): a bar above the composer, in the AI's colour (colors.rcss.tmpl). A row
+   (the sparkle, "Ask AI", ×), the three levels as one segmented row, and the line that says who sees what. */
+.prompt-ai-mode {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6dp;
+  margin: 0 12dp 6dp 12dp;
+  padding: 8dp 10dp;
+  border-radius: 12dp;
+}
+
+.prompt-ai-mode-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6dp;
+}
+
+.prompt-ai-mode-icon {
+  flex-shrink: 0;
+  width: 16dp;
+  height: 16dp;
+}
+
+.prompt-ai-mode-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14dp;
+  font-weight: bold;
+  white-space: nowrap;
+}
+
+.prompt-ai-mode-close {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24dp;
+  height: 24dp;
+  padding: 0;
+  border: 0;
+  border-radius: 12dp;
+  cursor: pointer;
+}
+
+.prompt-ai-mode-levels {
+  display: flex;
+  flex-direction: row;
+  gap: 2dp;
+  padding: 2dp;
+  border-radius: 9dp;
+}
+
+.prompt-ai-mode-level {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 30dp;
+  padding: 0 6dp;
+  border: 0;
+  border-radius: 7dp;
+  font-size: 13dp;
+  line-height: 30dp;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.prompt-ai-mode-level--on {
+  font-weight: bold;
+}
+
+/* A phone's field in the AI mode starts where the plus was (there is nothing to attach for the AI). */
+.shell-chat-overlay .prompt-composer--ai .prompt-composer-pill {
+  margin-left: 0;
+}
+
+.prompt-ai-mode-note {
+  margin: 0;
+  font-size: 12dp;
+  line-height: 16dp;
 }
 
 /* Editing a sent message: a pencil before "Edit message", in the bar's accent (shown only in that state). */
@@ -4505,19 +4589,6 @@ select selectbox option {
   box-sizing: border-box;
 }
 
-/* A root page (Home, Chats, Contacts, Me: the `root-scroll` scroller) follows a vertical drag and springs back even
-   when everything fits. `scroll` keeps the engine's touch scrolling and rubber band on with nothing to scroll; `contain`
-   lets a touch on a page that fits pick it as its scroller. A wheel or a mouse cannot move a page that fits. The
-   scrollbar is never drawn (the page scrolls by touch), so it takes no width either. */
-.shell-layer-compact .root-scroll {
-  overflow-y: scroll;
-  overscroll-behavior: contain;
-}
-
-.shell-layer-compact .root-scroll scrollbarvertical {
-  width: 0dp;
-}
-
 .tab-bar-clear {
   display: none;
 }
@@ -5461,7 +5532,6 @@ select selectbox option {
   display: block;
   flex: 1 1 auto;
   min-height: 0;
-  overflow-y: auto;
   overflow-x: hidden;
   padding-top: 106dp; /* head 52 + search 6/36/12 */
   padding-bottom: 0;
@@ -5524,7 +5594,6 @@ select selectbox option {
   flex: 1 1 0;
   min-height: 0;
   overflow-x: hidden;
-  overflow-y: auto;
   padding: 0 8dp;
   box-sizing: border-box;
 }
@@ -5895,11 +5964,28 @@ select selectbox option {
   padding: 0 36dp;
 }
 
-/* The group's member list and its Add members, pushed as pages on phones (PeoplePickerController::PresentGroupPage):
-   the picker keeps the sheet's 16dp sides, its title row is the bar's (56dp, the title centred clear of the back arrow;
-   the shell's bar over it is clear at rest), and the rows, search and buttons are the sheet's (aliased above). */
-.shell-layer-transient.shell-layer-compact .people-picker {
+/* The picker's pages (a new group's pick and name, a group's members and Add members; PeoplePickerController) keep the
+   sheet's 16dp sides in every layout, and the rows, search and buttons are the sheet's (aliased above). On phones the
+   title row is the bar's (56dp, the title centred clear of the back arrow; the shell's bar over it is clear at rest). */
+.shell-page .people-picker {
   padding: 0 16dp 16dp 16dp;
+}
+
+/* In a split's column the page keeps its own title, under the column's back bar: 12dp of air, as a sheet's title has
+   under its edge (the phone's title row is the bar's, below). */
+.shell-page .people-picker .sheet-header {
+  padding-top: 12dp;
+}
+
+/* On a page the picker's scroller (the pick's list, the name page's body: `page-scroll`) runs to the page's edges, so a
+   drag anywhere across it scrolls it, as on every page; its rows keep the 16dp sides. */
+.shell-page .people-picker-list.page-scroll,
+.shell-page .people-picker-name-body {
+  margin-left: -16dp;
+  margin-right: -16dp;
+  padding-left: 16dp;
+  padding-right: 16dp;
+  box-sizing: border-box;
 }
 
 .shell-layer-transient.shell-layer-compact .people-picker .sheet-header {
@@ -9950,7 +10036,6 @@ input.checkbox {
 .sidebar-sessions {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
 }
 
 /* A one-time tip card above the chat list (save the recovery phrase). */
@@ -11633,7 +11718,6 @@ input.checkbox {
 .settings-detail-body {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
   gap: 8dp;
 }
 
@@ -11666,7 +11750,6 @@ input.checkbox {
 .column--wide .settings-list-view {
   flex: 1 1 0;
   min-height: 0;
-  overflow-y: auto;
   overflow-x: hidden;
   padding: 0 0 24dp 0;
   box-sizing: border-box;
@@ -12364,14 +12447,7 @@ input.checkbox {
   white-space: nowrap;
 }
 
-.people-picker-steps {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-height: 0;
-}
-
+/* A pick and a new group's name page (people_picker_name.rml): a column filling the page. */
 .people-picker-name,
 .people-picker-select {
   display: flex;
@@ -12379,119 +12455,6 @@ input.checkbox {
   height: 100%;
   min-height: 0;
   gap: 12dp;
-}
-
-/* One step at a time: on the desktop the other is gone at once; a phone's sheet slides them (below). */
-.people-picker-name,
-.people-picker--at-name .people-picker-select {
-  display: none;
-}
-
-.people-picker--at-name .people-picker-name {
-  display: flex;
-}
-
-/* A sheet with steps on phones (projects/nav-stacks § 4, PaneSpec::own_bar): the picker's own bar over both steps,
-   where the sheet's other title rows are (44dp under the grab handle), and the steps slide under it as a push does
-   (Motion::kSheet's 0.3s): the name step comes in from the right over the pick, which moves 30% to the left. The
-   step not shown is out of reach. The steps' own title rows and buttons give way to the bar. */
-.people-picker-bar {
-  display: none;
-}
-
-.shell-page-sheet .people-picker--steps .people-picker-bar {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-shrink: 0;
-  height: 44dp;
-  margin-top: 0;
-}
-
-.people-picker-bar-side {
-  flex: 1 1 0;
-  min-width: 0;
-  align-items: center;
-}
-
-.people-picker-bar-side--end {
-  justify-content: flex-end;
-}
-
-.people-picker-bar-title {
-  flex: 0 1 auto;
-  min-width: 0;
-  margin: 0;
-  font-size: 17dp;
-  line-height: 52dp;
-  font-weight: bold;
-  text-align: center;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.people-picker-bar-text {
-  height: 44dp;
-  padding: 0;
-  font-size: 17dp;
-  line-height: 52dp;
-  white-space: nowrap;
-}
-
-.people-picker-bar-action {
-  font-weight: bold;
-}
-
-.people-picker-bar-back {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 44dp;
-  height: 44dp;
-  margin-left: -7dp;
-}
-
-.people-picker-bar-back svg {
-  width: 16dp;
-  height: 16dp;
-}
-
-.shell-page-sheet .people-picker--steps .people-picker-header,
-.shell-page-sheet .people-picker--steps .people-picker-footer-actions,
-.shell-page-sheet .people-picker--steps .people-picker-name .people-picker-footer {
-  display: none;
-}
-
-.shell-page-sheet .people-picker--steps .people-picker-steps {
-  overflow: hidden;
-}
-
-.shell-page-sheet .people-picker--steps .people-picker-select,
-.shell-page-sheet .people-picker--steps .people-picker-name {
-  display: flex;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  transform: translateX(0%);
-  transition: transform 0.3s cubic-out;
-}
-
-.shell-page-sheet .people-picker--steps .people-picker-name {
-  transform: translateX(100%);
-  pointer-events: none;
-}
-
-.shell-page-sheet .people-picker--steps.people-picker--at-name .people-picker-name {
-  transform: translateX(0%);
-  pointer-events: auto;
-}
-
-.shell-page-sheet .people-picker--steps.people-picker--at-name .people-picker-select {
-  transform: translateX(-30%);
-  pointer-events: none;
 }
 
 .people-picker-name-help {
@@ -12502,10 +12465,14 @@ input.checkbox {
   flex-shrink: 0;
 }
 
-.people-picker-members {
+/* The name page's body scrolls, with its title, help, name and the people in it, one after another. */
+.people-picker-name-body {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+}
+
+.people-picker-name-body > * + * {
+  margin-top: 12dp;
 }
 
 .people-picker-members-label {
@@ -12963,8 +12930,8 @@ input.checkbox {
   overflow: hidden;
 }
 
-/* The phone sheets' top (emoji_picker.rml): a page sheet (the reaction picker) shows the title row under its own
-   grabber and X. The emoji keyboard has none; the desktop keeps its header. */
+/* A page sheet's top (emoji_picker.rml): the title row under the sheet's own grabber and X. The emoji keyboard (a
+   field's or a reaction's) has none; the desktop keeps its header. */
 .emoji-sheet-top {
   display: none;
 }
@@ -12998,7 +12965,7 @@ input.checkbox {
 
 /* Four rows scrolling sideways, as on the iPhone (Hongwei 2026-12-17): one <emoji-grid> draws them (ElementEmojiGrid,
    52dp columns: EmojiKeyboardGrid::kColumnDp); the name of the category in view stays over them. The list is the
-   desktop's and the reaction sheet's. */
+   desktop's and a page sheet's. */
 .emoji-keyboard-body,
 .emoji-keyboard-head {
   display: none;
@@ -13575,7 +13542,6 @@ input.checkbox {
   display: block;
   flex: 1 1 0;
   min-height: 0;
-  overflow-y: auto;
   overflow-x: hidden;
   padding: 0 8dp;
   box-sizing: border-box;
@@ -13859,7 +13825,6 @@ input.checkbox {
 .nc-scroll {
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
   padding-bottom: 32dp;
   box-sizing: border-box;
 }
@@ -14185,7 +14150,6 @@ input.checkbox {
    Colours: colors.rcss.tmpl. */
 .document-page {
   height: 100%;
-  overflow-y: auto;
   padding: 12dp 16dp 32dp 16dp;
   box-sizing: border-box;
 }
@@ -14348,7 +14312,6 @@ input.checkbox {
 
 .blocked-page {
   height: 100%;
-  overflow-y: auto;
   padding-bottom: 32dp;
   box-sizing: border-box;
 }
@@ -14456,16 +14419,20 @@ input.checkbox {
   cursor: pointer;
 }
 
-/* A contact's page (contact_detail.rml) sits in its scroller: a stacked page scrolls the page itself (below), a split
-   column the full-width scroller around the 640dp page (rail.rcss), so its scrollbar is at the pane's edge. */
+/* A contact's page (contact_detail.rml) sits in its scroller, the page's own in every layout: full width (a split's
+   scrollbar is at the pane's edge), around the page's column (640dp in a split, rail.rcss), which is only content. */
 .contact-detail-scroll {
   width: 100%;
   height: 100%;
   box-sizing: border-box;
 }
 
-.column--wide .contact-detail-scroll {
-  overflow-y: auto;
+/* The group's page (group_info.rml), a page of its own: its scroller the same way, around its column (which still
+   borrows the contact page's: projects/adaptive-layout CURRENT_STATE § One page mechanism 3). */
+.group-page-scroll {
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
 }
 
 /* Contact detail, phone. */
@@ -14473,6 +14440,13 @@ input.checkbox {
   display: block;
   padding: 0 0 32dp 0;
   overflow-y: auto;
+}
+
+/* In its page's scroller (above), the page is as tall as its content: the scroller scrolls, not the page. */
+.contact-detail-scroll > .contact-detail-panel,
+.group-page-scroll > .contact-detail-panel {
+  height: auto;
+  overflow: visible;
 }
 
 .shell-layer-compact .contact-detail-panel .contacts-trust-badge,
@@ -14934,20 +14908,6 @@ input.checkbox {
   left: -12dp;
   right: -12dp;
   z-index: 1;
-}
-
-/* The engine reserves 16dp for an (undrawn) scrollbar; on the phone the transcript scrolls by touch, so own bubbles
-   keep only the 8dp margin on the right. */
-.shell-chat-overlay .messages scrollbarvertical {
-  width: 0dp;
-}
-
-/* A chat's transcript follows a vertical drag and springs back even when its few messages fit, as the root pages do
-   (`root-scroll`): `scroll` keeps touch scrolling and the rubber band on with nothing to scroll, `contain` lets a touch
-   on a short transcript pick it as its scroller. A wheel still moves only a transcript that overflows. */
-.shell-chat-overlay .chat-messages-wrap .messages {
-  overflow-y: scroll;
-  overscroll-behavior: contain;
 }
 
 /* A video card is a plain block on phones (a flex column would take the card's full 240dp). */
@@ -16093,18 +16053,40 @@ input.checkbox {
   text-overflow: ellipsis;
 }
 
-/* The engine keeps 16dp for an (undrawn) scrollbar once a page overflows; pushed pages scroll by touch, so their cards
-   keep their 16dp margins on both sides (the large title makes more pages long enough to scroll). */
-.shell-layer-compact .nav-bar-scroll scrollbarvertical {
+/* ---- How a page scrolls: one way for every page (Hongwei 2026-12-24: as the person's page and a chat do) ----
+   A page has one scroller, marked `page-scroll`: a tab's first page (Chats, Home, Me, AI), a chat's transcript and
+   every pushed page (a person's or a group's page, a settings page, a new group's pick and name, ...), in a phone's
+   window and in a split's column alike. Its size and look are its page's own class; how it scrolls is only here.
+   - By touch (a phone, a tablet) it follows a vertical drag and springs back even when everything fits: `scroll`
+     keeps the engine's touch scrolling and rubber band on with nothing to scroll, `contain` lets a touch on a page
+     that fits pick it as its scroller (an `auto` scroller that fits is passed over, so such a page took no drag at
+     all). The `#shell-columns` id puts this over any page's own `overflow`. No scrollbar is drawn or kept: the
+     engine keeps 16dp for an (undrawn) one once a page overflows, so its cards keep their margins on both sides.
+   - By pointer (a computer) it keeps plain overflow: a wheel moves only a page that overflows, with the rail's thin
+     thumb (rail.rcss), a narrow window's stacked column too (the rail's rule is the stronger). Without the rail, a
+     stacked column keeps no width for a bar.
+   - Pulled past its edge, it cuts what it holds at its box, though it all fits (the engine does since pp-cpp-ui
+     0.13.3): a short chat on a tablet no longer draws its bubbles over the system's and the app's status bars.
+   The scrollers' hooks stay their own: `root-scroll` (the large title, ShellLargeTitleScroll) and `nav-bar-scroll`
+   (the stack bar, ShellNavBarScroll). RootPageScrollTest holds every page to this. */
+.page-scroll {
+  overflow-y: auto;
+}
+
+#shell-columns.input--touch .page-scroll {
+  overflow-y: scroll;
+  overscroll-behavior: contain;
+}
+
+#shell-columns.input--touch .page-scroll scrollbarvertical,
+.column--narrow .page-scroll scrollbarvertical {
   width: 0dp;
 }
 
-/* A pushed page follows a vertical drag and springs back even when everything fits, like a root page (.root-scroll
-   above): `scroll` keeps the touch scrolling and rubber band on with nothing to scroll, `contain` lets a touch on a
-   page that fits pick it as its scroller. Later than the pages' own `overflow-y: auto`, which a computer keeps. */
-.shell-layer-compact .nav-bar-scroll {
-  overflow-y: scroll;
-  overscroll-behavior: contain;
+#shell-columns.input--touch .page-scroll scrollbarvertical sliderbar {
+  width: 0dp;
+  border-left-width: 0dp;
+  border-right-width: 0dp;
 }
 
 /* The pushed contact page starts under its 48dp bar like the blocked list (the phone rule above zeroed its top). */

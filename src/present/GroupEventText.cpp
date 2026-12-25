@@ -122,6 +122,17 @@ std::optional<std::string> GroupEventText(const ThreadMessage& message,
                             renamed->title)
                      : std::nullopt;
     }
+    case GroupMembershipControlType::GroupPictureChanged: {
+      // A device's own line; the sender is who set or took away the picture.
+      auto changed = GroupMembershipCodec::DecodeGroupPictureChangedFromMessage(message);
+      if (!changed) {
+        return std::nullopt;
+      }
+      return changed->taken_away ? line("chat.group_event.picture_removed", "chat.group_event.you_picture_removed",
+                                        message.sender_contact_id)
+                                 : line("chat.group_event.picture_changed", "chat.group_event.you_picture_changed",
+                                        message.sender_contact_id);
+    }
     case GroupMembershipControlType::OwnerTransferred: {
       auto transferred = GroupMembershipCodec::DecodeOwnerTransferredFromMessage(message);
       if (!transferred) {
@@ -195,7 +206,9 @@ bool IsStoredGroupEventText(const std::string& preview) {
                                        "Member made admin",
                                        "Member no longer admin",
                                        "Group set to managed",
-                                       "Group set to open"};
+                                       "Group set to open",
+                                       "Group picture changed",
+                                       "Group picture removed"};
   for (const char* text : kExact) {
     if (preview == text) {
       return true;

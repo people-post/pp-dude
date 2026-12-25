@@ -5,6 +5,7 @@
 #include "i18n/LocalizationService.h"
 #include "account/ContactLocator.h"
 #include "core/people/ContactTypes.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <gtest/gtest.h>
 
@@ -35,14 +36,14 @@ protected:
     full.id = "c-full";
     full.local.display_name = "Mom (private remark)";
     full.remote.nickname = "Alice";
-    full.remote.ids = {{mesh::ContactIdKind::Account, "account:9d3EU8gt4eIIZlWbS00RBjumgCZGW2N941KXcEg_J-0", true},
-                       {mesh::ContactIdKind::PeerId, "QmfEcsN7RkVPFm7Q16sG5vG2eJBD6yKMML8Qsdb63m46ST", true}};
+    full.remote.ids = {{pp::core::ContactIdKind::Account, "account:9d3EU8gt4eIIZlWbS00RBjumgCZGW2N941KXcEg_J-0", true},
+                       {pp::core::ContactIdKind::PeerId, "QmfEcsN7RkVPFm7Q16sG5vG2eJBD6yKMML8Qsdb63m46ST", true}};
     SyncContactMirrors(full);
     contacts_["c-full"] = full;
     Contact device_only;
     device_only.id = "c-device";
     device_only.remote.nickname = "Bob";
-    device_only.remote.ids = {{mesh::ContactIdKind::PeerId, "QmBob", true}};
+    device_only.remote.ids = {{pp::core::ContactIdKind::PeerId, "QmBob", true}};
     SyncContactMirrors(device_only);
     contacts_["c-device"] = device_only;
     Contact bare;

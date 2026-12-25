@@ -6,6 +6,7 @@
 #include "view/ShellLayout.h"
 #include "view/shell/ShellHost.h"
 #include "view/shell/ShellHostPorts.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <gtest/gtest.h>
 
@@ -96,7 +97,7 @@ protected:
       return std::optional<Contact>{};
     };
     ports.list_contacts = [this]() -> Roe<std::vector<Contact>> { return store_; };
-    ports.add_contact_from_directory_hit = [this](const mesh::DirectoryHit&) -> Roe<Contact> {
+    ports.add_contact_from_directory_hit = [this](const pp::core::DirectoryHit&) -> Roe<Contact> {
       store_.push_back(MakeContact("c-bea", "Bea"));
       return store_.back();
     };
@@ -122,7 +123,7 @@ protected:
     Contact contact;
     contact.id = id;
     contact.display_name = name;
-    contact.remote.ids = {{mesh::ContactIdKind::Account, "account:" + id, true}};
+    contact.remote.ids = {{pp::core::ContactIdKind::Account, "account:" + id, true}};
     SyncContactMirrors(contact);
     return contact;
   }
@@ -167,7 +168,7 @@ TEST_F(ContactCardMessageTest, ANewContactShowsInTheNewChatListAtOnceWithoutClos
   controller_.OpenNewChatPage();
   ASSERT_EQ(controller_.NewChatRowIds(), std::vector<std::string>{"c-ann"});
 
-  controller_.AddContactFromHit(mesh::DirectoryHit{});
+  controller_.AddContactFromHit(pp::core::DirectoryHit{});
 
   const std::vector<std::string> ids = controller_.NewChatRowIds();
   EXPECT_NE(std::find(ids.begin(), ids.end(), "c-bea"), ids.end()) << "the list behind the card is already right";

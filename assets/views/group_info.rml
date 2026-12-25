@@ -1,8 +1,10 @@
-<!-- The phone's group info page (DEV/PLAN-ui-batch8-group-pages.md 1, mockup 06-GroupInfo): pushed over the group
-     chat, laid out like the contact page (the same bar with only the back arrow, avatar block, round buttons, cards and
-     rows). A member's page and the member list are pushed over it; menus, dialogs and the invite link are sheets. -->
-<div class="ac-page" data-model="group_info">
-  <div class="ac-scroll contact-detail-panel nav-bar-scroll">
+<!-- The group info page (DEV/PLAN-ui-batch8-group-pages.md 1, mockup 06-GroupInfo): pushed over the group chat in
+     every layout. A page of its own, which looks like the contact page (the bar with only the back arrow, avatar block,
+     round buttons, cards and rows): its scroller is its own, full width in every layout; its column still borrows the
+     contact page's (projects/adaptive-layout CURRENT_STATE § One page mechanism 3). A member's page and the member
+     list are pushed over it; menus, dialogs and the invite link are sheets. -->
+<div class="group-page-scroll nav-bar-scroll page-scroll" data-model="group_info">
+  <div class="contact-detail-panel">
     <div class="contacts-detail-header stack">
       <div class="contact-detail-avatar-row row">
         <div class="contact-detail-avatar-frame chat-row-avatar--group">
@@ -40,6 +42,12 @@
           <span class="cd-row-body">
             <span class="cd-row-text">{{i18n:group_info.name}}</span>
             <span class="cd-row-value">{{title}}</span>
+            <svg class="cd-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
+          </span>
+        </button>
+        <button class="cd-row" type="button" data-if="show_rename_for_me" data-event-click="group_info_rename_for_me()">
+          <span class="cd-row-body">
+            <span class="cd-row-text">{{i18n:chat.group.rename_for_me}}</span>
             <svg class="cd-chevron" src="../icons/v2/chevron-right.svg" width="16" height="16"></svg>
           </span>
         </button>

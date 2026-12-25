@@ -15,7 +15,7 @@
   - `open_contacts()`: the Contacts tab, or the list pushed on the phone.
   - Settings sections are list picks too (`show_page("settings_section")`), and a row's page is pushed over the
     section (`push_page("settings_page")`), as are Storage's Manage and items pages; the local backs they used went.
-  - Snapshot facts in place of layout reads: `chat_shows`, `side_panel_fits`, `home_shows_widgets`, `TabShown`,
+  - Snapshot facts in place of layout reads: `chat_shows`, `home_shows_widgets`, `TabShown`,
     `PageShows`.
   - Going to the phone layout drops the wide column's page without a notice: the owner's layout-change code pushes it
     again, as today, until step 3.
@@ -30,7 +30,8 @@
     reset's, and runs each section's back.
   - A layout change keeps every stack. The shell maps the Contacts tab and the phone's contacts page onto each other;
     the contacts controller only marks its views changed.
-  - The ask-AI side panel closes whenever the column stops showing the chat (one check before each layout sync).
+  - The ask-AI side panel closed whenever the column stopped showing the chat; since 2026-12-24 there is no side
+    panel (a chat's AI mode instead).
 - al2 step 1 is built: the widths (DESIGN § 2).
   - `ShellLayout::ApplyWindowWidth`: the rail from 600dp (`ShellState::rail`), the column beside the 64dp rail split
     from 700dp (`column_layout`, `column_width_dp`), each edge with the 8dp hysteresis. `ForDevice`, the iPad's 900dp
@@ -41,8 +42,9 @@
     page when the rail comes or goes, not when the column changes.
   - One list of tabs for the capsule and the rail (`nav_rail.rml`; Contacts is `capsule="no"`). The rail is 64dp in
     every layout, and the capsule's icons stay 22dp.
-  - The leftovers moved here from al1 (the QR sides, `CallRowInputs.wide`, the group info's `compact` port,
-    `DropPaneContains`, `OpenChatSwitchesToChats`) read the column's presentation, which is what they need. The
+  - The leftovers moved here from al1 (the QR sides, `CallRowInputs.wide`, `DropPaneContains`,
+    `OpenChatSwitchesToChats`) read the column's presentation, which is what they need. The group info's `compact`
+    port is gone (Hongwei 2026-12-24): the chat header pushes the group's or the person's page in every layout. The
     contacts view's `compact_layout` was read by nothing and is gone.
   - Kept on the column's presentation for now: the sheets and cards, the action sheet and the menu, and the phone or
     desktop look (`shell-body--capsule` / `--wide`). The terms put the first two on capsule or rail and the look on the
@@ -136,3 +138,27 @@
 - Left for later: the rail.rcss rules that are the input's (density, scrollbars, row hovers), the input detected
   instead of taken from being on a computer, and the open questions of DESIGN § 7. Every row still carries the hover
   bar's markup, hidden by touch.
+
+## One page mechanism (Hongwei 2026-12-24)
+
+A pushed page should be the same thing in both layouts; only where it sits differs (the window under the stack bar,
+or the detail column). Today it is two: `ShellLayoutRml::TransientPage` (phone: a `shell-layer-compact` layer, its
+title, back and items in the stack bar from the `<key>_bar` view) and `ShellLayoutRml::ColumnPage` (wide: a back-only
+strip, the page's own header for its title and buttons). Pages' look and scroll are written as phone-only rules under
+`.shell-layer-compact` (about 650 selectors in components.rcss and colors.rcss.tmpl), so a page pushed on wide loses
+them (Me → Profile: white edges, no touch scroll).
+
+- Doing now (pp-dude #1166): one page frame from both (`shell-page`), and the look and scroll of the pages that change
+  there (Settings pages, the group's and the person's pages, the new group's pages) keyed on the page, not the layout.
+- Done in #1166: how a page scrolls is one rule for every page in both layouts (`page-scroll`, docs/ui/WINDOW_SHELL.md
+  § How a page scrolls); item 1 below no longer covers scrolling.
+- Owed, each its own change:
+  1. The rest of the `.shell-layer-compact` page rules, page by page: the page's look under its own class, only the
+     phone's geometry (the bar's offset, filling the window) left on the layout.
+  2. One bar for both layouts: the column's page gets the stack bar (back, title, the `<key>_bar` items) and the
+     pages' wide-only headers go. This changes how wide pages look, so it is shown to Hongwei before it is built.
+  3. The group's page gets a layout of its own (Hongwei 2026-12-24: a person's and a group's page are different
+     pages, each with its own layout, however alike they look; they share only components: the `cd-*` cards, rows
+     and round buttons). Since #1166 its scroller is its own (`group-page-scroll`); its column and header still
+     borrow the contact page's classes (`contact-detail-panel`, `contacts-detail-header`, `contacts-header-title`) and
+     the phone and split rules written for those.

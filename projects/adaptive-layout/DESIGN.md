@@ -26,7 +26,7 @@ The names for these pieces, agreed with Hongwei on 2026-12-18, are in
   - The AI list is written three times: `ai_drawer`, `ai_list_wide`, and home.rml's desktop list.
 - **Features branch on the mode.** 169 checks of `LayoutMode::` outside the tests: 84 in ShellHost, and 17 / 12 / 8
   in the Chat, Contacts and Settings controllers.
-- **Only two places measure their real width:** the ask-AI side panel and the call cards.
+- **Only two places measured their real width:** the ask-AI side panel (gone since 2026-12-24) and the call cards.
 
 ## 2. Widths
 
@@ -38,9 +38,8 @@ The names for these pieces, agreed with Hongwei on 2026-12-18, are in
 
 - **The window decides only capsule or rail** (AL001).
 - **The column decides split or stacked from its own width** (AL003): split from 700dp. The column is the content
-  area beside the rail. The ask-AI side panel does not narrow it: beside a conversation too narrow for the panel, the
-  panel is a drawer over the conversation (`ShellLayout::AskSideIsDrawer`). Opening the panel therefore never turns the
-  column stacked, which would close the panel again.
+  area beside the rail. Nothing opened beside the chat narrows it: a chat asks the AI in its own AI mode
+  (2026-12-24; docs/ui/WINDOW_SHELL.md § Ask AI in a chat), not in a side panel.
 - **Hysteresis:** both edges switch at once on the way down, and only 8dp past the edge on the way up.
 
 Where devices fall:
@@ -69,7 +68,7 @@ routes are the phones' (NV002, NV005). What the column does with it:
   - Stacked to split: the list goes left and the top page right.
 - **Pushed pages** (AL004) are entries like any other. In split they open in the detail column, never over the rail
   and the list.
-- **Layers stay layers:** the sheets, dialogs, picture viewer, call layers and the ask-AI side panel are not pages.
+- **Layers stay layers:** the sheets, dialogs, picture viewer and call layers are not pages.
 - **Tab switches keep the stacks** in every layout (NV002 everywhere, AL002). A window crossing any width keeps every
   tab's stack.
 
@@ -132,14 +131,13 @@ That is the seam between view and present. It changes in one pull request agreed
 
 **The people picker** is one controller and one view (`people_picker_wide` merges into `people_picker`). It has two
 presentations, chosen by what the flow is, not by the layout:
-- **A place of the group's** (a group's members, Add members): a page.
+- **A place of the group's** (a group's members, Add members) **or a new group** (the pick, then its name; Hongwei
+  2026-12-24, the same flow in both layouts): a page.
   - `PushTransient("people_picker")` in every layout, onto the stack of the tab it was opened from.
   - Stacked, it fills the column, as on phones today. Split, it opens in the detail column (AL004).
   - Today's page sheet for it on the wide layout goes.
-- **A choice that returns a result** (Forward to, new chat, call members): a layer, as today. It is not a page
-  (§ 3).
-  - The controller asks for a sheet layer with one spec (`page_sheet`, `own_bar` when it has steps). It no longer
-    sets `rml_path` or `modal`.
+- **A choice that returns a result** (Forward to, call members): a layer, as today. It is not a page (§ 3).
+  - The controller asks for a sheet layer with one spec (`page_sheet`). It no longer sets `rml_path` or `modal`.
   - The shell presents the sheet by the top level, because a layer covers the window, not a column. With the capsule
     it is the phone's page sheet from the bottom. With the rail it is the centred card, as iOS shows a form sheet on an
     iPad.

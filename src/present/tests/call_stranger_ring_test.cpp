@@ -17,6 +17,7 @@
 #include <string>
 #include <vector>
 #include "present/types/Names.h"
+#include "core/directory/DirectoryWords.h"
 
 namespace pp::dude::present {
 namespace {
@@ -90,7 +91,7 @@ protected:
   void SetUp() override {
     AppRuntime::Initialize(MediaSessionsManualRuntimeConfig());
     AppRuntime::InitializeUI();
-    ports_.find_contact_by_identity = [this](const std::string&, mesh::ContactIdKind) -> Roe<std::optional<Contact>> {
+    ports_.find_contact_by_identity = [this](const std::string&, core::ContactIdKind) -> Roe<std::optional<Contact>> {
       ++lookups_;
       if (lookup_fails_) {
         return Error("store busy");

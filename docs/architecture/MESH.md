@@ -56,8 +56,10 @@ PeerIds come from pp-cpp-crypto ([MESH_IDENTITY.md](MESH_IDENTITY.md)).
   it asks its owner (`HubMeshOwner`) for the mesh once messaging is up and gives it back on the way down; the owner
   also watches the OS network and runs LAN mDNS, while the hub decides what to make of them (CR018)
   ([THREADING.md § Mesh threads](THREADING.md#mesh-threads-control-runs-on-the-io-lane)).
-- **Spelling:** app code is in `pbr` and writes `mesh::MeshHost`, `mesh::DirectoryHit` through the alias
+- **Spelling:** app code is in `pbr` and writes `mesh::MeshHost` through the alias
   in [`common/MeshAlias.h`](https://github.com/people-post/pp-cpp-core/blob/main/capabilities/base/src/common/MeshAlias.h).
+  The people directory's words are core's (`core::DirectoryHit`, `core::ContactId`, from `core/directory/`; pp-specs
+  DG008), not mesh-types'.
 - **Layers:** `common/`, `foundation/` and `lib/` may include only the vocabulary (`mesh/types/…`:
   directory rows, hops, relay scope, address disclosure, public address, media channel, config — no
   Amp); the mesh itself is `feature/` and `app/`'s to compose. `check_base_includes.sh` enforces it.

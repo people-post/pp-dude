@@ -6,6 +6,7 @@
 #include "messaging/hub/ConversationsFacade.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "core/people/PeerDisplayLabel.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <utility>
 #include <vector>
@@ -35,7 +36,7 @@ Roe<RelayId> RelayOfKey(const std::string& key) {
 
 /** An account's name as this device shows it (its contact's title); "" when it is no contact. */
 std::string ContactNameOf(ConversationsFacade& facade, const std::string& account_id) {
-  auto found = facade.FindContactByIdentity(account_id, mesh::ContactIdKind::Account);
+  auto found = facade.FindContactByIdentity(account_id, pp::core::ContactIdKind::Account);
   return found && found->has_value() ? FormatContactTitle(**found) : std::string();
 }
 

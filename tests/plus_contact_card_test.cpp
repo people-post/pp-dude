@@ -6,6 +6,7 @@
 #include "view/chat/AttachCardMenu.h"
 #include "present/contacts/ContactsController.h"
 #include "view/PeoplePickerLogic.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <gtest/gtest.h>
 
@@ -160,7 +161,7 @@ protected:
     Contact amy;
     amy.id = "c-amy";
     amy.local.display_name = "Amy";
-    amy.remote.ids = {{mesh::ContactIdKind::Account, "acct-amy", true}};
+    amy.remote.ids = {{pp::core::ContactIdKind::Account, "acct-amy", true}};
     SyncContactMirrors(amy);
     MessagingContactsPorts ports;
     ports.snapshot = []() {
@@ -257,7 +258,7 @@ protected:
       const auto it = contacts_.find(id);
       return it == contacts_.end() ? std::optional<Contact>{} : std::optional<Contact>{it->second};
     };
-    ports.search_people = [this](const std::string& query) -> Roe<std::vector<mesh::DirectoryHit>> {
+    ports.search_people = [this](const std::string& query) -> Roe<std::vector<pp::core::DirectoryHit>> {
       std::lock_guard<std::mutex> lock(lookups_mutex_); // the directory is asked on a worker
       lookups_.push_back(query);
       return Error("the directory is not reachable");
@@ -276,7 +277,7 @@ protected:
       Contact contact;
       contact.id = "c-new";
       contact.local.display_name = card.display_name;
-      contact.remote.ids = {{mesh::ContactIdKind::Account, "acct-newt", true}};
+      contact.remote.ids = {{pp::core::ContactIdKind::Account, "acct-newt", true}};
       SyncContactMirrors(contact);
       contacts_[contact.id] = contact;
       return contact;

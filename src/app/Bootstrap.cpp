@@ -18,7 +18,7 @@
 #include "product/UiDemoConfig.h"
 #include "config/UiDemoConfig.h"
 #include "core/product/DevTools.h"
-#include "core/base/StartupTiming.h"
+#include "common/StartupTiming.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "platform/PlatformLogSink.h"
 #include "platform/PlatformHooks.h"
@@ -73,7 +73,7 @@ void MoveBackendFilesIntoPlace(const std::string& profile_data_dir, const std::s
 }
 
 Roe<void> UnlockProfileForBootstrap(ConversationsHub& messaging, ProfileSecretsEngine& secrets, const SecretText& pin) {
-  StartupPhase phase("Bootstrap::Unlock+EnsureMessagingReady");
+  logging::StartupPhase phase("Bootstrap::Unlock+EnsureMessagingReady");
   return UnlockProfileSecretsAndReady(secrets, pin, [&messaging]() { return messaging.EnsureMessagingReady(); });
 }
 
@@ -154,7 +154,7 @@ Roe<BootstrapResult> Bootstrap::Run(const BootstrapOptions& options, ProductStac
   if constexpr (kUiDemoBuild) {
     ApplyUiDemoProfilePrefs(*profile_prefs);
   }
-  StartupMark("bootstrap_after_prefs");
+  logging::StartupMark("bootstrap_after_prefs");
 
   if (auto initialized = secrets.Initialize(profile_data_dir); !initialized) {
     return initialized.error();
@@ -164,7 +164,7 @@ Roe<BootstrapResult> Bootstrap::Run(const BootstrapOptions& options, ProductStac
   // and fetches no mesh directory until it registers (messaging-ready decides again from the identity itself).
   product.MeshPart().SetMeshAllowed(profile_prefs->onboarding_completed);
   if (auto hub = [&]() -> Roe<void> {
-        StartupPhase phase("Bootstrap::ConversationsHub::Initialize");
+        logging::StartupPhase phase("Bootstrap::ConversationsHub::Initialize");
         HubSettings settings = HubSettingsFrom(*config, *profile_prefs);
         ApplyProfileServices(settings, LoadProfileServices(profile_data_dir));
         return product.OpenProfile(settings, profile_data_dir);

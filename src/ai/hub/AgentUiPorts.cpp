@@ -28,6 +28,9 @@ AgentUiPorts MakeAgentUiPorts(AgentSessions& agent) {
   ports.submit = [&agent](const std::string& text, std::optional<std::string> user_payload) {
     return agent.Submit(text, std::move(user_payload));
   };
+  ports.ask_locally = [&agent](const std::string& thread_id, const std::string& question) {
+    return agent.SubmitScopedAssist(thread_id, question, std::nullopt, AtAiMode::Local);
+  };
   ports.submit_image_to_thread = [&agent](const std::string& thread_id, const std::string& text, AgentImageTurn image) {
     return agent.SubmitToThread(thread_id, text, std::nullopt, std::move(image));
   };

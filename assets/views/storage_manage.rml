@@ -2,7 +2,7 @@
      title is the stack bar's on phones, its own row in a split column.  -->
 <div class="settings-detail-panel stack" data-model="settings">
   <div class="settings-detail-view stack">
-    <div class="settings-detail-body nav-bar-scroll stack">
+    <div class="settings-detail-body nav-bar-scroll page-scroll stack">
       <div>
         <!-- Manage storage: files over 5 MB, chats by size (②) -->
         <div class="settings-section stack storage-section">

@@ -224,13 +224,13 @@ TEST_F(ChatWideLayoutTest, TheHeadersAvatarIsMarkedForSomeoneWhoUsesANode) {
   context->Update();
 }
 
-// The top bar's "Ask AI" (DEV/DESIGN-desktop-ui.md step 3): a pill between search and More that toggles the ask-AI side
-// panel; wide layout only (the phone's chat.rml has none: its ask-AI stays in "More"); shown for chats with people.
+// The top bar's "Ask AI" (DEV/DESIGN-desktop-ui.md step 3): a pill between search and More that switches the chat's AI
+// mode (ChatAiMode), lit while it is on; wide layout only (the phone has it in "More"); shown for chats with people.
 TEST_F(ChatWideLayoutTest, TheHeaderHasAskAiBetweenSearchAndMoreAndItShowsTheOpenState) {
   for (const int window : {768, 900, 1280}) {
     const int column = ConversationWidth(window);
     ShowChat();
-    state.show_ask_ai_side = true;
+    state.show_ai_mode_button = true;
     Load(column);
     ui::Element* search = First("chat-header-search-btn");
     ui::Element* ask = First("chat-header-ask-btn");
@@ -245,19 +245,19 @@ TEST_F(ChatWideLayoutTest, TheHeaderHasAskAiBetweenSearchAndMoreAndItShowsTheOpe
     EXPECT_LT(BoxOf(ask).right, BoxOf(more).left + 0.5f) << "before More";
     EXPECT_LE(BoxOf(ask).right, BoxOf(header).right + 0.5f);
     EXPECT_FALSE(ask->IsClassSet("chat-header-ask-btn--on"));
-    state.ask_ai_side_open = true;
-    DataModelHost::Instance().Dirty("chat", "ask_ai_side_open");
+    state.ai_mode = true;
+    DataModelHost::Instance().Dirty("chat", "ai_mode");
     context->Update();
-    EXPECT_TRUE(First("chat-header-ask-btn")->IsClassSet("chat-header-ask-btn--on")) << "open: the pill is filled";
+    EXPECT_TRUE(First("chat-header-ask-btn")->IsClassSet("chat-header-ask-btn--on")) << "on: the pill is filled";
     document->Close();
-    state.ask_ai_side_open = false;
+    state.ai_mode = false;
     context->Update();
   }
 }
 
-TEST_F(ChatWideLayoutTest, TheAskAiButtonIsHiddenWhereTheRulesSayAndTheSideStateIsTheOnlyBinding) {
+TEST_F(ChatWideLayoutTest, TheAskAiButtonIsHiddenWhereTheRulesSayAndOnlySwitchesTheAiMode) {
   ShowChat();
-  state.show_ask_ai_side = false; // an AI chat, or messaging not ready
+  state.show_ai_mode_button = false; // an AI chat, or messaging not ready
   Load(ConversationWidth(1280));
   ASSERT_NE(First("chat-header-ask-btn"), nullptr);
   EXPECT_FALSE(First("chat-header-ask-btn")->IsVisible(true)) << "hidden, not drawn";
@@ -265,7 +265,8 @@ TEST_F(ChatWideLayoutTest, TheAskAiButtonIsHiddenWhereTheRulesSayAndTheSideState
   context->Update();
   // The phone's page has none: its ask-AI stays in the "More" menu.
   EXPECT_EQ(Asset("views/chat.rml").find("chat-header-ask-btn"), std::string::npos);
-  EXPECT_EQ(Asset("views/chat.rml").find("toggle_ask_ai_side"), std::string::npos);
+  EXPECT_EQ(Asset("views/chat.rml").find("toggle_ai_mode"), std::string::npos);
+  EXPECT_NE(Asset("views/chat_bar.rml").find("data-event-click=\"toggle_ai_mode()\""), std::string::npos);
 }
 
 TEST_F(ChatWideLayoutTest, SearchOpensInPlaceInTheHeader) {
@@ -484,7 +485,8 @@ TEST_F(ChatWideLayoutTest, TheMenuAndTheBarShareTheOneDecision) {
   EXPECT_NE(menus.find("if (slots.reply)", decide), std::string::npos);
   EXPECT_NE(menus.find("if (slots.forward)", decide), std::string::npos);
   EXPECT_NE(menus.find("if (slots.copy)", decide), std::string::npos);
-  EXPECT_NE(menus.find("} else if (slots.edit)", decide), std::string::npos);
+  EXPECT_NE(menus.find("} else if (slots.edit && !host_.AiModeOn())", decide), std::string::npos)
+      << "no edit while the field holds a question for the AI";
   const std::string controller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   const size_t offer = controller.find("facts.bar_offer =");
   ASSERT_NE(offer, std::string::npos);

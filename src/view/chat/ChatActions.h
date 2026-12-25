@@ -96,7 +96,10 @@ struct ChatActions {
   std::function<void()> clear_history;
   std::function<void()> forget_memory;
   std::function<void()> open_search;
-  std::function<void()> toggle_ask_ai_side;
+  /** The chat's AI mode: the header's button and the composer's ✕; a level's button ("me", "answer", "all"). */
+  std::function<void()> toggle_ai_mode;
+  std::function<void()> exit_ai_mode;
+  std::function<void(const std::string& level)> set_ai_mode_level;
   std::function<void()> close_search;
   std::function<void(const std::string& message_id)> forward_tap;
   std::function<void()> forward_cancel;

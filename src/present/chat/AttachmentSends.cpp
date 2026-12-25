@@ -2,7 +2,7 @@
 
 #include "common/runtime/AppRuntime.h"
 #include "core/base/ImageMetadata.h"
-#include "core/base/Metrics.h"
+#include "common/Metrics.h"
 #include "core/base/PathUtf8.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "messaging/AttachmentCache.h"
@@ -78,7 +78,7 @@ AttachmentSends::AttachmentSends(AttachmentSendsHost& host, ChatScreenState& cha
                                     const VoiceSendTiming& timing) {
     // Content-free: sizes, lengths and times only (the first stage numbers are the send's own: direct_ms / relay_ms
     // in the AttachmentClient line).
-    MetricsLine line("voice.send");
+    logging::MetricsLine line("voice.send");
     switch (outcome) {
       case AttachmentSendOutcome::Sent:
         line.Add("result", "sent");

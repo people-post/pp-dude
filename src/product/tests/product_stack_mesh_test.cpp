@@ -1,6 +1,6 @@
 #include "product/ProductStack.h"
 
-#include "core/base/Diag.h"
+#include "common/Diag.h"
 #include "common/Utilities.h"
 #include "common/runtime/AppRuntime.h"
 #include "core/base/testing/TeardownLikeTheApp.h"
@@ -8,6 +8,7 @@
 #include "product/SessionParticipant.h"
 #include "core/runtime/AppLifecycle.h"
 #include "core/crypto/ProfileSecretsEngine.h"
+#include "core/directory/DirectoryWords.h"
 #include "platform/PlatformOpenFile.h"
 #include "storage/ProfileAccountFiles.h"
 #include "delivery/RelayClients.h"
@@ -147,7 +148,7 @@ private:
 Contact ContactWithDevice(const std::string& peer_id) {
   Contact contact;
   contact.local.display_name = "a contact";
-  contact.remote.ids = {{mesh::ContactIdKind::PeerId, peer_id, true}};
+  contact.remote.ids = {{core::ContactIdKind::PeerId, peer_id, true}};
   SyncContactMirrors(contact);
   return contact;
 }
@@ -304,7 +305,7 @@ TEST_F(ProductStackMeshTest, ANetworkChangeReachesTheParticipantsWithTheMeshsVie
 // session's mesh part does it, where messaging hears the foreground (CR018: the mesh's glue is the mesh owner's).
 TEST_F(ProductStackMeshTest, TheReturnToTheForegroundChecksTheMeshsUdpSocket) {
   auto diag = std::make_shared<DiagLines>();
-  DiagLog().addHandler(diag);
+  logging::DiagLog().addHandler(diag);
   OpenUnlocked();
   auto ready = stack_->Hub().EnsureMessagingReady();
   ASSERT_TRUE(ready) << ready.error().message;

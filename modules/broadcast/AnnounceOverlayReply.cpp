@@ -1,7 +1,7 @@
 #include "broadcast/AnnounceOverlayReply.h"
 
 #include "common/ValueJson.h"
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryCodecs.h"
 #include "delivery/types/ThreadChannel.h"
 #include "broadcast/types/Names.h"
 
@@ -35,10 +35,10 @@ Roe<AnnounceDmReplyPlan> PlanAnnounceDmReply(const std::string_view tip_peer_id,
   plan.target.channel = ThreadChannel::E2ePublic;
 
   if (!contact_account_id.empty()) {
-    plan.target.peer_identity_kind = ContactIdKindToString(mesh::ContactIdKind::Account);
+    plan.target.peer_identity_kind = ContactIdKindToString(core::ContactIdKind::Account);
     plan.target.peer_identity_value = std::string(contact_account_id);
   } else {
-    plan.target.peer_identity_kind = ContactIdKindToString(mesh::ContactIdKind::PeerId);
+    plan.target.peer_identity_kind = ContactIdKindToString(core::ContactIdKind::PeerId);
     plan.target.peer_identity_value = std::string(tip_peer_id);
   }
   return plan;

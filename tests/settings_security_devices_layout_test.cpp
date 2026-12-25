@@ -6,7 +6,7 @@
 #include "view/UserFeedback.h"
 
 #include "common/Logger.h"
-#include "core/base/Metrics.h"
+#include "common/Metrics.h"
 #include "common/runtime/AppRuntime.h"
 #include "core/base/testing/TeardownLikeTheApp.h"
 #include "core/crypto/CryptoConstants.h"
@@ -463,7 +463,7 @@ TEST_F(SettingsOwnDevicesTest, ANameNeverReachesTheLogsOrMetricsThroughTheDialog
   devices_->DeviceActions(1)[1].run();
   devices_->DeviceActions(1)[2].run();
   Settle();
-  MetricsLine("settings.devices_checked").Add("devices", 2).Emit();
+  logging::MetricsLine("settings.devices_checked").Add("devices", 2).Emit();
   std::lock_guard lock(capture->mu);
   EXPECT_NE(capture->text.find("settings.devices_checked"), std::string::npos) << "the capture is wired";
   EXPECT_EQ(capture->text.find("ZZ-NAME-MARKER"), std::string::npos);

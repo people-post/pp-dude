@@ -57,7 +57,7 @@ CallWakePlaceholder::View CallWakePlaceholder::Step(const Input& in) {
   return view;
 }
 
-ShareWord CallWakePlaceholder::OutcomeWord(const Outcome outcome) {
+logging::ShareWord CallWakePlaceholder::OutcomeWord(const Outcome outcome) {
   switch (outcome) {
     case Outcome::Ring:
       return "ring";

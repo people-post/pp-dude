@@ -365,6 +365,8 @@ std::string OrphanAnnotationRml(const std::string& text);
  * False when `content` has no received bubble (cards and calls keep the name as a line above).
  */
 bool AddGroupSenderName(std::string& content, const std::string& message_id, const std::string& name, int tone);
+/** "Only you" on the line above an AI answer only this device has (the "Shared" badge's place and look). */
+void AddOnlyYouMark(std::string& content);
 /** Our message's send mark, just left of its bubble or card. */
 enum class TranscriptSendMark { None, Queued, Failed };
 void AddSendMark(std::string& content, TranscriptSendMark mark, const std::string& message_id);

@@ -45,6 +45,7 @@ struct GroupInfoView {
   bool show_members = false;
   bool show_calls = false;
   bool show_rename = false;
+  bool show_rename_for_me = false;
   bool show_restore_name = false;
   bool show_add_member = false;
   bool show_leave = false;
@@ -67,6 +68,7 @@ struct GroupInfoActions {
   std::function<void(bool video)> call;
   std::function<void()> mute;
   std::function<void()> rename;
+  std::function<void()> rename_for_me;
   std::function<void()> restore_name;
   std::function<void()> view_all;
   std::function<void()> add_member;

@@ -5,7 +5,7 @@
 #include "conversation/GroupPermissions.h"
 
 #include "messaging/hub/ConversationsFacade.h"
-#include "core/base/Metrics.h"
+#include "common/Metrics.h"
 #include "common/runtime/AppRuntime.h"
 #include "present/types/Names.h"
 #include "present/DeliveryNoticePlan.h"
@@ -30,6 +30,7 @@
 #include "core/people/ContactIdentity.h"
 #include "delivery/DirectChatTargetFromContact.h"
 #include "core/people/PeerDisplayLabel.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <algorithm>
 #include <chrono>
@@ -188,6 +189,8 @@ GroupInfoScreen BuildGroupInfoScreen(const GroupInfoFacts& facts) {
   screen.dissolved = facts.dissolved;
   screen.muted = facts.muted;
   screen.self_identity = facts.self_identity;
+  screen.show_rename = true; // for ourselves at least, an ended group too (its name in our list)
+  screen.show_restore_name = facts.has_local_title;
   if (facts.dissolved) {
     return screen; // G016: the name, "Group dissolved" and mute; nobody left to list, call or leave
   }
@@ -203,10 +206,9 @@ GroupInfoScreen BuildGroupInfoScreen(const GroupInfoFacts& facts) {
   screen.preview = std::move(rows);
   screen.show_members = true;
   screen.show_calls = true;
-  screen.show_rename = true;
   const MemberRole role = facts.is_owner ? MemberRole::Owner : facts.viewer_role;
   screen.rename_for_everyone = GroupAllows(GroupAction::Rename, role, facts.preset);
-  screen.show_restore_name = facts.has_local_title;
+  screen.show_rename_for_me = screen.rename_for_everyone;
   screen.show_add_member = GroupAllows(GroupAction::Invite, role, facts.preset);
   screen.show_preset = true;
   screen.preset_editable = GroupAllows(GroupAction::SetPreset, role, facts.preset);
@@ -804,16 +806,16 @@ Roe<std::string> ChatPresenter::AddPeerToContacts(const std::string& peer_id) {
   if (!facade_ || peer_id.empty()) {
     return Error("chat.error.add_contact_failed");
   }
-  mesh::DirectoryHit hit;
+  core::DirectoryHit hit;
   if (auto shadow = facade_->GetDirectoryShadow(peer_id)) {
     hit = *shadow;
   } else {
     hit.hit_id = peer_id;
     if (peer_id.rfind("account:", 0) == 0) {
       hit.account_id = peer_id;
-      hit.ids = {{mesh::ContactIdKind::Account, peer_id, true}};
+      hit.ids = {{core::ContactIdKind::Account, peer_id, true}};
     } else {
-      hit.ids = {{mesh::ContactIdKind::PeerId, peer_id, false}};
+      hit.ids = {{core::ContactIdKind::PeerId, peer_id, false}};
     }
   }
   auto created = facade_->AddContactFromDirectoryHit(hit);
@@ -885,7 +887,7 @@ ChatGroupSheet ChatPresenter::GroupSheetOf(const std::string& group_id) {
       continue;
     }
     std::string name;
-    if (auto contact = facade_->FindContactByIdentity(identity, mesh::ContactIdKind::Account); contact && *contact) {
+    if (auto contact = facade_->FindContactByIdentity(identity, core::ContactIdKind::Account); contact && *contact) {
       name = (*contact)->display_name.empty() ? (*contact)->server_nickname : (*contact)->display_name;
     }
     sheet.unreachable_members.emplace_back(identity, name.empty() ? identity : name);
@@ -945,7 +947,7 @@ GroupInfoScreen ChatPresenter::GroupInfoOf(const std::string& thread_id) {
         }
       }
       if (!contact) {
-        if (auto found = facade_->FindContactByIdentity(member.member_identity, mesh::ContactIdKind::Account);
+        if (auto found = facade_->FindContactByIdentity(member.member_identity, core::ContactIdKind::Account);
             found && *found) {
           contact = **found;
         }
@@ -1007,7 +1009,8 @@ std::string GroupActionFailureText(const Error& error) {
   }
   for (const char* key :
        {kGroupInviteNotAllowedError, kGroupInviteRemovedError, kGroupAlreadyMemberError, kGroupRenameNotAllowedError,
-        kGroupLinkNotAllowedError, kGroupLinkRevokeNotAllowedError, kGroupLinkGoneError}) {
+        kGroupRenameNotSetError, kGroupLinkNotAllowedError, kGroupLinkRevokeNotAllowedError, kGroupLinkGoneError,
+        kGroupLinksAtMostError, kGroupLinkPlaceSoonError}) {
     if (error.message == key) {
       return Tr(key);
     }
@@ -1444,7 +1447,7 @@ std::optional<std::string> ChatPresenter::MentionedContact(const std::string& me
       runs[run_index].account_id == roster->local_account) {
     return std::nullopt;
   }
-  auto contact = facade_->FindContactByIdentity(runs[run_index].account_id, mesh::ContactIdKind::Account);
+  auto contact = facade_->FindContactByIdentity(runs[run_index].account_id, core::ContactIdKind::Account);
   if (!contact || !*contact) {
     return std::nullopt;
   }
@@ -1564,7 +1567,7 @@ OwnerLeaveSheet ChatPresenter::OwnerLeaveSheetOf(const std::string& thread_id) {
       }
     }
     if (!contact) {
-      if (auto found = facade_->FindContactByIdentity(identity, mesh::ContactIdKind::Account); found && *found) {
+      if (auto found = facade_->FindContactByIdentity(identity, core::ContactIdKind::Account); found && *found) {
         contact = **found;
       }
     }
@@ -2114,7 +2117,7 @@ void ChatPresenter::PostForwardBatch(const uint64_t epoch, std::shared_ptr<Forwa
     const ForwardResult result = run->Result();
     const bool had_page = forward_has_page_;
     forward_run_.reset();
-    MetricsLine("chat.forward")
+    logging::MetricsLine("chat.forward")
         .Add("messages", run->MessageCount())
         .Add("targets", run->TargetCount())
         .Add("skipped_messages", result.skipped_messages)

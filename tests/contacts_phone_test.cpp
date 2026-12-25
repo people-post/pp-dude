@@ -3,6 +3,7 @@
 #include "present/contacts/ContactsController.h"
 #include "core/people/AvatarGlyph.h"
 #include "core/people/ContactTypes.h"
+#include "core/directory/DirectoryWords.h"
 #include "view/ViewCatalog.h"
 
 #include <gtest/gtest.h>
@@ -89,7 +90,7 @@ TEST_F(ContactsPhoneTest, DetailShowsOnlyTheLastSixCharactersAndColoursByName) {
   Contact contact;
   contact.id = "c1";
   contact.display_name = "Ada";
-  contact.remote.ids = {{mesh::ContactIdKind::Account, "account:0123456789abcdef", true}};
+  contact.remote.ids = {{pp::core::ContactIdKind::Account, "account:0123456789abcdef", true}};
   SyncContactMirrors(contact);
   const ContactsController::ContactDetail detail = ToContactDetail(contact, {});
   EXPECT_EQ(std::string(detail.short_id.c_str()), "abcdef");
@@ -104,7 +105,7 @@ TEST_F(ContactsPhoneTest, OnePersonKeepsOneColourAcrossPagesAndRenames) {
   Contact contact;
   contact.id = "c9";
   contact.remote.nickname = "David";
-  contact.remote.ids = {{mesh::ContactIdKind::Account, "account:david-0001", true}};
+  contact.remote.ids = {{pp::core::ContactIdKind::Account, "account:david-0001", true}};
   SyncContactMirrors(contact);
   const ContactsController::ContactDetail plain = ToContactDetail(contact, {});
   const int member_tone = MemberPreviewDetail("account:david-0001", "David", "").avatar_tone;
@@ -148,8 +149,8 @@ Contact MakeContact(const std::string& display_name, const std::string& nickname
   contact.id = "c-" + display_name;
   contact.local.display_name = display_name;
   contact.remote.nickname = nickname;
-  mesh::ContactId id;
-  id.kind = mesh::ContactIdKind::Account;
+  pp::core::ContactId id;
+  id.kind = pp::core::ContactIdKind::Account;
   id.value = account_id;
   id.primary = true;
   contact.remote.ids.push_back(id);
@@ -199,11 +200,11 @@ TEST_F(ContactsPhoneTest, AddContactSheetHasTopCardsSearchAccountCardAndTwoTiles
   EXPECT_EQ(ViewCatalog::ResolvePath("my_qr"), "views/my_qr.rml");
   const std::string rml = ReadAsset("views/add_contact.rml");
   ASSERT_FALSE(rml.empty());
-  for (const char* piece :
-       {"class=\"ac-scroll nav-bar-scroll\"", "data-value=\"add_query\"", "data-event-change=\"add_search_changed()\"",
-        "add_copy_id()", "add_share()", "add_action('scan')", "add_action('qr')", "add_action('invite')",
-        "add_action('group')", "add_pick(hit.index)", "{{i18n:contacts.add_sheet.search_placeholder}}",
-        "{{i18n:settings.profile.account_id_none}}", "data-if=\"add_no_results\""}) {
+  for (const char* piece : {"class=\"ac-scroll nav-bar-scroll page-scroll\"", "data-value=\"add_query\"",
+                            "data-event-change=\"add_search_changed()\"", "add_copy_id()", "add_share()",
+                            "add_action('scan')", "add_action('qr')", "add_action('invite')", "add_action('group')",
+                            "add_pick(hit.index)", "{{i18n:contacts.add_sheet.search_placeholder}}",
+                            "{{i18n:settings.profile.account_id_none}}", "data-if=\"add_no_results\""}) {
     EXPECT_NE(rml.find(piece), std::string::npos) << piece;
   }
   // Two big cards (scan, my QR code) open the sheet, above the search field (Kenneth 2026-11-07); then the account

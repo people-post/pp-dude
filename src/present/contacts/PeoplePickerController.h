@@ -7,6 +7,8 @@
 #include "present/CallActionsPorts.h"
 #include "present/ChatSessionPorts.h"
 #include "present/contacts/ContactsNotifyPorts.h"
+#include "present/contacts/GroupMemberActions.h"
+#include "present/contacts/PeoplePickRows.h"
 #include "present/contacts/PeoplePickerChoose.h"
 #include "view/contacts/PeoplePickerModel.h"
 #include "view/FlowCoordinatorPorts.h"
@@ -106,6 +108,8 @@ public:
   /** The stack bar's title for page `page_id` (ShellHost::SetEntryTitles): the top one's as shown, a covered one's by
    *  its mode. */
   std::string PageTitle(int page_id) const;
+  /** The view of the page naming a new group (its pick's Next pushes it; its own key, the picker's model). */
+  static constexpr const char* kNamePageKey = "people_picker_name";
 
   /** Someone tapped on the group info page's member card: the same as a tap in the member list. */
   void TapGroupMember(const std::string& thread_id, const std::string& identity);
@@ -143,8 +147,9 @@ private:
   void SyncCallAddGuestRows();
   /** G022: the call's people but us, as account rows (they need not be contacts). */
   void SyncCallMakeGroupRows();
-  /** Someone in a call by their account: their contact's name, the nickname on their card, else unnamed. */
-  std::string CallMemberName(const std::string& identity) const;
+  PickSources PickSourcesOf() const;
+  /** Shows `rows` (PeoplePickRows) and keeps whom each one invites. */
+  void ApplyRows(PickRows rows);
   /** The name step's default for `ids` (accounts in CallMakeGroup; else the usual default). */
   std::string DefaultGroupTitleFor(const std::vector<std::string>& ids) const;
   /** The select step's title for the mode open. */
@@ -153,41 +158,10 @@ private:
   void SyncGroupAddRows();
   void OpenForGroupAddMember();
   void RefreshGroupAddLimit();
-  std::optional<Contact> ContactForMember(const GroupRosterMember& member) const;
+  /** A tap in the member list: the member's page, with the admin card for who may manage them. */
   void OnMemberTapped(const std::string& identity);
-  /** Phones: everyone goes to the profile; the owner's has the "Group admin" card (DecideGroupMemberTap). */
-  void ShowMemberTap(const GroupMemberRow& row, const std::string& group_id, MemberRole viewer_role, bool is_self);
-  /** The owner's card on the profile just opened for `row` (nothing when `tap` offers no admin action). */
-  void OfferAdminCard(const GroupMemberTap& tap, const std::string& group_id, const GroupMemberRow& row);
-  /** Someone on the roster of the group chat `thread_id`, found by `matches`, with what we know about them and us. */
-  struct MemberInGroup {
-    std::string group_id;
-    GroupMemberRow row;
-    /** Ours in the group: Owner when its recorded owner is us, else the roster's (an admin removes members). */
-    MemberRole viewer_role = MemberRole::Member;
-    GroupPreset preset = GroupPreset::Open;
-    bool is_self = false;
-  };
-  std::optional<MemberInGroup> FindMemberInGroup(const std::string& thread_id,
-                                                 const std::function<bool(const GroupRosterMember&)>& matches) const;
-  /** The member's profile pushed over the list (their contact page, or its member state). */
-  void OpenMemberProfile(const GroupMemberRow& row);
-  void ReinviteMember(const std::string& group_id, const GroupMemberRow& row);
-  /** Asks first; `removed` runs once the person is out (the owner's person page then closes). */
-  void RemoveMember(const std::string& group_id, const GroupMemberRow& row, std::function<void()> removed = {});
-  /** Owner (G017): make `row` an admin, or a member again; a toast says which, the rows refresh. */
-  void SetMemberAdmin(const std::string& group_id, const GroupMemberRow& row, bool admin);
-  /** G020 6: asks, then removes everyone `row` added who is ours to remove (owner, admins). */
-  void RemoveEveryoneAddedBy(const std::string& group_id, const GroupMemberRow& row);
-  /** G020 6: asks, then invites again everyone `row` removed (the owner). */
-  void ReinviteEveryoneRemovedBy(const std::string& group_id, const GroupMemberRow& row);
-  /** Our role and the preset in `group_id`, from the ports (Owner when we are its recorded owner). */
-  MemberRole ViewerRoleIn(const std::string& group_id) const;
-  GroupPreset PresetOf(const std::string& group_id) const;
-  /** How many `account` removed who are still out (G020 6). */
-  size_t RemovedByCount(const std::string& group_id, const std::string& account) const;
-  /** After a change to `group_id`'s roster here: the chat list, and the member list when it shows that group. */
-  void AfterGroupChange(const std::string& group_id);
+  /** `group_id`'s roster changed here (member_actions_): the member list reads its rows again when it shows it. */
+  void OnGroupChanged(const std::string& group_id);
   void OnInviteMembers();
   void OnInviteFinished(uint64_t batch, const std::string& group_id,
                         const std::unordered_map<std::string, std::string>& names,
@@ -198,11 +172,12 @@ private:
   void OnSearchChanged();
   void OnConfirm();
   void OnCancel();
-  void OnBack();
   void OnCreateGroup();
   void OnStartCall();
-  void AdvanceToNameStep(const std::vector<std::string>& member_contact_ids);
-  void GoBackToSelect();
+  /** A new group's pick (Free, FromDm, CallMakeGroup): a page pushed over where the user is, in every layout. */
+  void PresentPickPage();
+  /** Next on that pick: the page naming the group, pushed over it, with these people. */
+  void PushNamePage(const std::vector<std::string>& member_contact_ids);
   /** The direct message or the new group `thread_id` opens by its route; the picker and the sheets over each other go. */
   void FinishOpenThread(const std::string& thread_id);
   void StartDirectMessage(const std::string& contact_id);
@@ -212,7 +187,7 @@ private:
   void CloseAddMembers();
   void OnFlowDismissed();
   void RegisterFlow();
-  /** The picker as a page sheet on phones (a centred panel on the desktop), with its own bar when it has steps. */
+  /** A task's picker (Forward to, a call's people) as a page sheet on phones (a centred panel on the desktop). */
   void PushSheet(PaneSpec spec);
   /** The member list's state for the group in group_thread_id_ / group_id_ (its rows, no checks, no button). */
   void EnterGroupMembers();
@@ -234,8 +209,13 @@ private:
   bool MessagingReady() const;
 
   int layer_id_ = -1;
-  /** Phones: the group's member list and its Add members as pushed pages (their page ids), bottom first. */
+  /**
+   * The picker's pushed pages (their page ids), bottom first: the group's member list and its Add members, or a new
+   * group's pick and the page naming it.
+   */
   std::vector<int> page_ids_;
+  /** The page naming a new group, while it is pushed. */
+  int name_page_id_ = -1;
   /** What each of those pages shows: its list and its group (projects/nav-stacks NV005). */
   struct GroupPage {
     PeoplePickerMode mode = PeoplePickerMode::GroupMembers;
@@ -282,6 +262,9 @@ private:
   /** Add members was opened from the member list (its Cancel / Invite go back there), not over the group info. */
   bool add_returns_to_list_ = true;
   std::unordered_map<std::string, GroupMemberRow> member_rows_;
+  /** What a tap on a member does (their page, the admin card and its actions), here and from the group's chat. */
+  GroupMemberActions member_actions_{{picker_ports_, contacts_ports_, contacts_notify_, shell_feedback_},
+                                     [this](const std::string& group_id) { OnGroupChanged(group_id); }};
 
   /** The picker as the people_picker model shows it; the step and the ticks are read back from it. */
   PeoplePickerModel model_{PeoplePickerActions{
@@ -296,7 +279,6 @@ private:
       .search_changed = [this]() { OnSearchChanged(); },
       .confirm = [this]() { OnConfirm(); },
       .cancel = [this]() { OnCancel(); },
-      .back = [this]() { OnBack(); },
       .create_group = [this]() { OnCreateGroup(); },
       .add_members = [this]() { OpenForGroupAddMember(); },
   }};

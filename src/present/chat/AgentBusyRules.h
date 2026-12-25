@@ -101,6 +101,7 @@ struct QueuedAgentSend {
   std::optional<std::string> payload;
   bool shared_confirmed = false;        // "@ai+" / "@ai++" already confirmed before it was queued
   bool thread_created_for_this = false; // a Home question opened this thread; cancelling removes it if still empty
+  bool ask_locally = false; // a chat's AI mode at Only me: `text` is the question, for this device's AI only
 };
 
 /** First in, first out; at most one item per thread. In memory only (lost on quit, logged). */

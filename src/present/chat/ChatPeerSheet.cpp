@@ -6,7 +6,8 @@
 #include "view/Clipboard.h"
 #include "view/UserFeedback.h"
 #include "core/people/PeerDisplayLabel.h"
-#include "core/people/types/DirectoryJson.h"
+#include "core/directory/DirectoryCodecs.h"
+#include "core/directory/DirectoryWords.h"
 
 #include <optional>
 #include <utility>
@@ -14,9 +15,8 @@
 
 namespace pp::dude::present {
 
-ChatPeerTarget ChooseChatPeerTarget(const bool compact, const ThreadKind kind, const bool is_contact,
-                                    const bool peer_is_account) {
-  if (!compact || kind != ThreadKind::Direct) {
+ChatPeerTarget ChooseChatPeerTarget(const ThreadKind kind, const bool is_contact, const bool peer_is_account) {
+  if (kind != ThreadKind::Direct) {
     return ChatPeerTarget::Menu;
   }
   if (is_contact) {
@@ -69,7 +69,7 @@ void ChatPeerSheet::Open(const ui::Vector2i position) {
                                           host_.Facade()->ResolveThreadLabel(*thread).title);
 }
 
-bool ChatPeerSheet::OpenPeerPage(const bool compact) {
+bool ChatPeerSheet::OpenPeerPage() {
   ConversationsFacade* facade = host_.Facade();
   if (!host_.MessagingIsReady() || !facade || !chat_.show_peer_sheet) {
     return false;
@@ -80,13 +80,15 @@ bool ChatPeerSheet::OpenPeerPage(const bool compact) {
   }
   const std::optional<std::string> contact_id = DirectPeerContactId(*facade, *thread);
   const bool peer_is_account = !thread->peer_identity_value.empty() &&
-                               thread->peer_identity_kind == ContactIdKindToString(mesh::ContactIdKind::Account);
-  switch (ChooseChatPeerTarget(compact, thread->kind, contact_id.has_value(), peer_is_account)) {
+                               thread->peer_identity_kind == ContactIdKindToString(core::ContactIdKind::Account);
+  switch (ChooseChatPeerTarget(thread->kind, contact_id.has_value(), peer_is_account)) {
     case ChatPeerTarget::ContactPage:
-      if (!contacts_notify_.select_contact) {
+      // Pushed over the chat, as a tap on a group member: in a wide window too (a pick's page would take the chat's
+      // place beside the list).
+      if (!contacts_notify_.push_contact) {
         return false;
       }
-      contacts_notify_.select_contact(*contact_id);
+      contacts_notify_.push_contact(*contact_id);
       return true;
     case ChatPeerTarget::MemberPage: {
       if (!contacts_notify_.push_member) {

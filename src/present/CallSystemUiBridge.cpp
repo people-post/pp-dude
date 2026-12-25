@@ -1,6 +1,6 @@
 #include "present/CallSystemUiBridge.h"
 
-#include "core/base/Diag.h"
+#include "common/Diag.h"
 #include "common/Utilities.h"
 
 #include <algorithm>
@@ -11,8 +11,8 @@ namespace pp::dude::present {
 
 namespace {
 
-void Note(const ShareWord what) {
-  DiagLine("call.system").Add("what", what).Emit();
+void Note(const logging::ShareWord what) {
+  logging::DiagLine("call.system").Add("what", what).Emit();
 }
 
 } // namespace

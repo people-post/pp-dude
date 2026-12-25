@@ -50,7 +50,6 @@ bool PeoplePickerModel::RegisterModel(ui::Context* context) {
     ctor.Bind("member_summary", &state_.member_summary);
     ctor.Bind("search_query", &state_.search_query);
     ctor.Bind("title", &state_.title);
-    ctor.Bind("step", &state_.step);
     ctor.Bind("group_title", &state_.group_title);
     ctor.Bind("group_title_help", &state_.group_title_help);
     ctor.Bind("cta_label", &state_.cta_label);
@@ -64,7 +63,7 @@ bool PeoplePickerModel::RegisterModel(ui::Context* context) {
     ctor.Bind("show_preview", &state_.show_preview);
     ctor.Bind("preview_text", &state_.preview_text);
     ctor.Bind("choose_mode", &state_.choose_mode);
-    ctor.Bind("has_steps", &state_.has_steps);
+    ctor.Bind("as_page", &state_.as_page);
     ctor.Bind("show_call_video_option", &state_.show_call_video_option);
     ctor.Bind("call_video_allowed", &state_.call_video_allowed);
     const auto call = [](const std::function<void()>& action) {
@@ -83,7 +82,6 @@ bool PeoplePickerModel::RegisterModel(ui::Context* context) {
     ctor.BindEventCallback("on_search_changed", call(actions_.search_changed));
     ctor.BindEventCallback("confirm_picker", call(actions_.confirm));
     ctor.BindEventCallback("cancel_picker", call(actions_.cancel));
-    ctor.BindEventCallback("back_picker", call(actions_.back));
     ctor.BindEventCallback("create_group", call(actions_.create_group));
     ctor.BindEventCallback("add_members", call(actions_.add_members));
   });
@@ -91,11 +89,11 @@ bool PeoplePickerModel::RegisterModel(ui::Context* context) {
 
 void PeoplePickerModel::DirtyAll() {
   auto& host = DataModelHost::Instance();
-  for (const char* key : {"rows",         "member_summary",   "search_query",  "title",        "step",
-                          "group_title",  "group_title_help", "cta_label",     "cta_enabled",  "empty_hint",
-                          "full_hint",    "invite_hint",      "show_checks",   "show_cta",     "show_add_members",
-                          "show_preview", "preview_text",     "preview_items", "preview_note", "choose_refusal",
-                          "choose_mode",  "has_steps"}) {
+  for (const char* key :
+       {"rows",           "member_summary",   "search_query", "title",        "group_title",   "group_title_help",
+        "cta_label",      "cta_enabled",      "empty_hint",   "full_hint",    "invite_hint",   "show_checks",
+        "show_cta",       "show_add_members", "show_preview", "preview_text", "preview_items", "preview_note",
+        "choose_refusal", "choose_mode",      "as_page"}) {
     host.Dirty(kModel, key);
   }
 }

@@ -2,7 +2,7 @@
 
 #include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"
-#include "core/base/Diag.h"
+#include "common/Diag.h"
 
 #include <algorithm>
 #include <chrono>
@@ -94,9 +94,9 @@ void MascotPackController::Blacklist(const int64_t version, const char* what) {
   blacklist_.insert(version);
   log().warning << "mascot pack version " << version << " is not used again on this device (" << what << ")";
   if (std::string_view(what) == "blacklisted") {
-    DiagLine("mascot.pack").Add("what", "blacklisted").Add("version", version).Emit();
+    logging::DiagLine("mascot.pack").Add("what", "blacklisted").Add("version", version).Emit();
   } else {
-    DiagLine("mascot.pack").Add("what", "refused_by_engine").Add("version", version).Emit();
+    logging::DiagLine("mascot.pack").Add("what", "refused_by_engine").Add("version", version).Emit();
   }
 }
 
@@ -189,7 +189,7 @@ void MascotPackController::Apply(const MascotPackContent& content) {
   Arm(); // cleared by the next frame drawn (OnFramePresented), or a clean move to the background
   SetActiveMascotPack(std::make_shared<MascotPack>(MergeMascotPack(BuiltInMascotPack(), content.pack)));
   log().info << "mascot pack version " << applied_version_ << " in use (" << content.pack.looks.size() << " looks)";
-  DiagLine("mascot.pack").Add("what", "applied").Add("version", applied_version_).Emit();
+  logging::DiagLine("mascot.pack").Add("what", "applied").Add("version", applied_version_).Emit();
 }
 
 void MascotPackController::Arm() {

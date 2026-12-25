@@ -8,7 +8,7 @@
   <!-- Its scroller is marked nav-bar-scroll: stacked, the stack bar reads it (ShellNavBarScroll: material once content is
        under it, hidden while scrolled away from the top). -->
   <div class="settings-detail-view stack" id="settings-detail-view">
-    <div class="settings-detail-body nav-bar-scroll stack">
+    <div class="settings-detail-body nav-bar-scroll page-scroll stack">
       <div id="settings-section-mount"></div>
       <p class="text muted group-foot" data-if="status != ''">{{status}}</p>
     </div>

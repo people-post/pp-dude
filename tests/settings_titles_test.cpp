@@ -25,7 +25,7 @@ std::string ReadAsset(const std::string& relative) {
 // (projects/nav-stacks NV004, ShellHost::FirstPageTitle); its sections and pages have only the bar's.
 TEST(SettingsTitlesTest, HomeHasTheLargeTitleAndPagesTheBarsOnly) {
   const std::string rml = ReadAsset("views/settings.rml");
-  const size_t list = rml.find("<div class=\"settings-list-view root-scroll\">");
+  const size_t list = rml.find("<div class=\"settings-list-view root-scroll page-scroll\">");
   const size_t title = rml.find("<p class=\"large-title\">{{i18n:settings.title}}</p>");
   ASSERT_NE(list, std::string::npos);
   ASSERT_NE(title, std::string::npos);

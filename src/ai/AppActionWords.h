@@ -1,6 +1,6 @@
 #pragma once
 
-#include "core/base/ShareableLine.h"
+#include "common/ShareableLine.h"
 
 #include <string_view>
 #include <vector>
@@ -309,46 +309,46 @@ inline const std::vector<AppActionWords>& AppActionTable() {
  * rejects a ShareWord built inside the table's runtime initializer (C7595). app_action_classifier_test checks
  * that every table tool is here.
  */
-inline constexpr ShareWord kAppActionToolWords[] = {"search_people",
-                                                    "list_contacts",
-                                                    "add_contact",
-                                                    "list_conversations",
-                                                    "open_conversation",
-                                                    "start_conversation",
-                                                    "register_user",
-                                                    "update_profile_nickname",
-                                                    "get_profile_identity",
-                                                    "get_preferences",
-                                                    "get_security_status",
-                                                    "get_network_settings",
-                                                    "get_reachability",
-                                                    "get_llm_settings",
-                                                    "get_integrations",
-                                                    "list_locales",
-                                                    "set_appearance",
-                                                    "set_language",
-                                                    "set_notifications",
-                                                    "set_reduce_transparency",
-                                                    "set_group_invite_policy",
-                                                    "set_auto_renew_registration",
-                                                    "set_call_diagnostics",
-                                                    "set_node_enabled",
-                                                    "set_mesh_capabilities",
-                                                    "probe_reachability",
-                                                    "reset_tool_permissions",
-                                                    "open_support"};
+inline constexpr logging::ShareWord kAppActionToolWords[] = {"search_people",
+                                                             "list_contacts",
+                                                             "add_contact",
+                                                             "list_conversations",
+                                                             "open_conversation",
+                                                             "start_conversation",
+                                                             "register_user",
+                                                             "update_profile_nickname",
+                                                             "get_profile_identity",
+                                                             "get_preferences",
+                                                             "get_security_status",
+                                                             "get_network_settings",
+                                                             "get_reachability",
+                                                             "get_llm_settings",
+                                                             "get_integrations",
+                                                             "list_locales",
+                                                             "set_appearance",
+                                                             "set_language",
+                                                             "set_notifications",
+                                                             "set_reduce_transparency",
+                                                             "set_group_invite_policy",
+                                                             "set_auto_renew_registration",
+                                                             "set_call_diagnostics",
+                                                             "set_node_enabled",
+                                                             "set_mesh_capabilities",
+                                                             "probe_reachability",
+                                                             "reset_tool_permissions",
+                                                             "open_support"};
 
 /** `tool` as a word for a shareable line: one of the table's tools, else `other` (a tool from an MCP server). */
-inline ShareWord AppActionToolWord(std::string_view tool) {
+inline logging::ShareWord AppActionToolWord(std::string_view tool) {
   if (tool.empty()) {
-    return ShareWord("none");
+    return logging::ShareWord("none");
   }
-  for (const ShareWord& word : kAppActionToolWords) {
+  for (const logging::ShareWord& word : kAppActionToolWords) {
     if (word.view() == tool) {
       return word;
     }
   }
-  return ShareWord("other");
+  return logging::ShareWord("other");
 }
 
 } // namespace pp::dude::ai

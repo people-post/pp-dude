@@ -1,6 +1,6 @@
 #include "product/MeshNetworkReaction.h"
 
-#include "core/base/Diag.h"
+#include "common/Diag.h"
 #include "product/types/Names.h"
 
 namespace pp::dude::product {
@@ -15,22 +15,22 @@ mesh::LocalNetworkChange ToLocalNetworkChange(const NetworkChange& change) {
 
 namespace {
 
-ShareWord CheckReasonWord(const mesh::UdpSocketCheckReason reason) {
+logging::ShareWord CheckReasonWord(const mesh::UdpSocketCheckReason reason) {
   switch (reason) {
     case mesh::UdpSocketCheckReason::NetworkChange:
-      return ShareWord("network");
+      return logging::ShareWord("network");
     case mesh::UdpSocketCheckReason::ReceiveError:
-      return ShareWord("receive_error");
+      return logging::ShareWord("receive_error");
     case mesh::UdpSocketCheckReason::Requested:
       break;
   }
-  return ShareWord("foreground");
+  return logging::ShareWord("foreground");
 }
 
 } // namespace
 
 void ReportUdpSocketCheck(logging::Logger& log, const mesh::UdpSocketCheck& check) {
-  DiagLine("mesh.udp_socket")
+  logging::DiagLine("mesh.udp_socket")
       .Add("reason", CheckReasonWord(check.reason))
       .Add("was_alive", check.was_alive)
       .Add("reopened", check.reopened)
@@ -43,7 +43,7 @@ void ReportUdpSocketCheck(logging::Logger& log, const mesh::UdpSocketCheck& chec
 
 std::optional<mesh::LocalNetworkChange> ReactMeshToNetworkChange(const NetworkChange& change, mesh::MeshHost* mesh) {
   if (change.generation == 0) {
-    DiagLine("network.baseline")
+    logging::DiagLine("network.baseline")
         .Add("online", change.current.online)
         .Add("transport", static_cast<int>(change.current.transport))
         .Add("expensive", change.current.expensive)
@@ -51,7 +51,7 @@ std::optional<mesh::LocalNetworkChange> ReactMeshToNetworkChange(const NetworkCh
     return std::nullopt;
   }
   const mesh::LocalNetworkChange local = ToLocalNetworkChange(change);
-  DiagLine("network.change")
+  logging::DiagLine("network.change")
       .Add("gen", change.generation)
       .Add("was_online", local.was_online)
       .Add("online", local.online)

@@ -3,7 +3,7 @@
 #include "app/DebugLogHistory.h"
 #include "app/MediaHost.h"
 #include "common/Logger.h"
-#include "core/base/StartupTiming.h"
+#include "common/StartupTiming.h"
 #include "common/runtime/AppRuntime.h"
 #include "live/types/LiveHealth.h"
 #include "live/LiveMobility.h"
@@ -107,10 +107,10 @@ int main(int argc, char** argv) {
   // Install early so [startup] marks reach logcat before Bootstrap.
   pbr::InstallPlatformLogSink();
   if (startup_timing) {
-    pp::core::EnableStartupTimingLogs();
+    pp::logging::EnableStartupTimingLogs();
   }
-  (void)pp::core::StartupEpoch();
-  pp::core::StartupMark("main_enter");
+  (void)pp::logging::StartupEpoch();
+  pp::logging::StartupMark("main_enter");
   root.info << "Logging level set to " << LevelName(root.getLevel())
             << " emit_floor=" << LevelName(pbr::logging::getEmitFloor())
             << (startup_timing ? " (startup timing enabled)" : "");
@@ -119,7 +119,7 @@ int main(int argc, char** argv) {
     root.error << "Platform early init failed";
     return 1;
   }
-  pp::core::StartupMark("after_early_init");
+  pp::logging::StartupMark("after_early_init");
 
   // Path providers before anything resolves AppPaths::DataDir(): without this the
   // desktop default answers, which on Android is a relative path in a read-only cwd,
@@ -160,7 +160,7 @@ int main(int argc, char** argv) {
   pbr::Application app;
 
   auto bootstrap_result = [&] {
-    pbr::StartupPhase phase("Bootstrap::Run");
+    pp::logging::StartupPhase phase("Bootstrap::Run");
     return pbr::Bootstrap::Run(options, app.Product(), app.Secrets());
   }();
   if (!bootstrap_result) {
@@ -175,16 +175,16 @@ int main(int argc, char** argv) {
   } else if (app.Store().ConfigSecretsReady()) {
     root.info << "config secrets applied at startup"; // CI's PIN smoke run looks for this line
   }
-  pp::core::StartupMark("after_session_store");
+  pp::logging::StartupMark("after_session_store");
 
   if (![&] {
-        pbr::StartupPhase phase("Application::Initialize");
+        pp::logging::StartupPhase phase("Application::Initialize");
         return app.Initialize(pbr::kProductName);
       }()) {
     root.error << pbr::kProductName << ": failed to initialize." << pbr::InitFailureHint();
     return 1;
   }
-  pp::core::StartupMark("enter_Application::Run");
+  pp::logging::StartupMark("enter_Application::Run");
   app.Run();
   app.Shutdown();
   return 0;

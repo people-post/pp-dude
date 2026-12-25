@@ -3,6 +3,7 @@
 // handshake's owner and is only called here; a chat-mangled form it rejects is a DISABLED case below, with where it
 // fails, to be raised with that owner (not fixed in this branch).
 #include "core/crypto/LinkHandshake.h"
+#include "core/error/AppError.h"
 #include "i18n/LocalizationService.h"
 #include "present/LinkDeviceText.h"
 
@@ -123,6 +124,26 @@ TEST_P(LinkPasteTest, ACodeWithALineBreakInsideIsReadOnlyUpToTheBreak) {
 }
 
 INSTANTIATE_TEST_SUITE_P(BothCodes, LinkPasteTest, testing::Values(kLinkOfferTextPrefix, kLinkReplyTextPrefix));
+
+// An account that cannot come onto this device, by a link or a recovery phrase: a device holding another one is said
+// so in each language, on the new device's link page as well; a wrong PIN keeps the PIN screen's words, as does any
+// other error its own.
+TEST(AccountImportErrorTextTest, ADeviceHoldingAnotherAccountIsSaidSo) {
+  const Error holds = AppError::Auth(Err::Auth::ProfileHoldsOtherAccount, "Account restore failed: x");
+  ASSERT_TRUE(LocalizationService::Instance().LoadFromAssets(PP_BROWSER_ASSETS_DIR));
+  for (const char* lang : {"en", "zh-Hans"}) {
+    LocalizationService::Instance().SetPreferredLanguage(lang);
+    const std::string words = AccountImportErrorText(holds);
+    EXPECT_FALSE(words.empty()) << lang;
+    EXPECT_EQ(words.find("pin.import_err"), std::string::npos) << lang << ": the key itself";
+    EXPECT_EQ(LinkErrorText(holds, /*on_new_device=*/true), words) << lang;
+    EXPECT_EQ(LinkErrorText(holds, /*on_new_device=*/false), "") << lang << ": the main device holds its own account";
+    EXPECT_FALSE(AccountImportErrorText(AppError::Network(Err::Network::Timeout, "locker fetch")).empty()) << lang;
+  }
+  EXPECT_EQ(AccountImportErrorText(AppError::Pin(Err::Pin::Generic, "Incorrect PIN")), "");
+  EXPECT_EQ(AccountImportErrorText(AppError::Auth(Err::Auth::Generic, "x")), "");
+  EXPECT_EQ(AccountImportErrorText(Error("No account was found for this recovery phrase")), "");
+}
 
 } // namespace
 } // namespace pbr
