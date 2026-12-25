@@ -5,7 +5,7 @@
 #include "conversation/GroupPermissions.h"
 
 #include "messaging/hub/ConversationsFacade.h"
-#include "core/base/Metrics.h"
+#include "common/Metrics.h"
 #include "common/runtime/AppRuntime.h"
 #include "present/types/Names.h"
 #include "present/DeliveryNoticePlan.h"
@@ -2117,7 +2117,7 @@ void ChatPresenter::PostForwardBatch(const uint64_t epoch, std::shared_ptr<Forwa
     const ForwardResult result = run->Result();
     const bool had_page = forward_has_page_;
     forward_run_.reset();
-    MetricsLine("chat.forward")
+    logging::MetricsLine("chat.forward")
         .Add("messages", run->MessageCount())
         .Add("targets", run->TargetCount())
         .Add("skipped_messages", result.skipped_messages)

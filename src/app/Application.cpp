@@ -63,7 +63,7 @@
 #include "core/crypto/GraceUnlock.h"
 #include "core/crypto/BiometricUnlock.h"
 #include "platform/os/OsBiometry.h"
-#include "core/base/Diag.h"
+#include "common/Diag.h"
 #include "config/SessionStore.h"
 #include "core/error/AppError.h"
 #include "common/Error.h"
@@ -196,8 +196,8 @@
 #include "view/shell/ShellPinGatePorts.h"
 #include "ElementCallVideoTile.h"
 #include "view/Theme.h"
-#include "core/base/StartupTiming.h"
-#include "core/base/Metrics.h"
+#include "common/StartupTiming.h"
+#include "common/Metrics.h"
 #include "core/directory/DirectoryWords.h"
 #include "mesh/reachability/Reachability.h"
 #include "amp/link/IoLaneMutex.h"
@@ -284,7 +284,8 @@ void RegisterQuitShortcut(InputCoordinator& input) {
 }
 
 int64_t MsSinceStartup() {
-  return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - StartupEpoch())
+  return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() -
+                                                               logging::StartupEpoch())
       .count();
 }
 
@@ -880,7 +881,7 @@ ProfileSecretsEngine& Application::Secrets() {
 void Application::ShutdownMessaging() {
   if (!messaging_ || !messaging_->IsInitialized()) {
     if (secrets_ && secrets_->IsInitialized()) {
-      StartupPhase phase("Shutdown::ProfileSecrets");
+      logging::StartupPhase phase("Shutdown::ProfileSecrets");
       secrets_->Shutdown();
     }
     return;
@@ -889,7 +890,7 @@ void Application::ShutdownMessaging() {
   chats_receiving_.MessagingStopped();
   SyncChatsReceiving();
   {
-    StartupPhase phase("Shutdown::ConversationsHub");
+    logging::StartupPhase phase("Shutdown::ConversationsHub");
     if (!product_) {
       // The stack was leaked at a quit whose quiesce timed out: work still running may touch it, so it is left as it is
       // until exit — the hub, the profile's stores and the secrets alike (Shutdown runs once, shutdown_run_).
@@ -906,7 +907,7 @@ void Application::ShutdownMessaging() {
     chat_->OnMessagingTornDownForRegistration();
   }
   if (secrets_ && secrets_->IsInitialized()) {
-    StartupPhase phase("Shutdown::ProfileSecrets");
+    logging::StartupPhase phase("Shutdown::ProfileSecrets");
     secrets_->Shutdown();
   }
 }
@@ -1201,7 +1202,7 @@ Roe<void> Application::StopMessagingForReset(const bool with_secrets) {
   if (with_secrets) {
     ShutdownMessaging();
   } else if (messaging_ && messaging_->IsInitialized()) {
-    StartupPhase phase("Shutdown::ConversationsHub");
+    logging::StartupPhase phase("Shutdown::ConversationsHub");
     product_->CloseProfile(); // the hub's Shutdown, then the profile's stores close (before the chats' files go)
   }
   // Torn down for good: a registration reply the teardown dropped never comes, so what waited for it lets go now (the
@@ -1270,7 +1271,7 @@ void Application::TouchGrace() {
   }
   if (auto touched = secrets_->TouchGrace(minutes); !touched) {
     log().warning << "Grace window not extended: " << touched.error().message;
-    DiagLine("unlock.grace").Add("result", "write_failed").Fail("error", touched.error()).Emit();
+    logging::DiagLine("unlock.grace").Add("result", "write_failed").Fail("error", touched.error()).Emit();
   }
 }
 
@@ -1403,7 +1404,7 @@ bool Application::InitializeUiHost(const char* window_title, int window_width, i
   HttpClient::SetUiThreadProbe([] { return AppRuntime::CurrentlyOnUI(); });
 
   if (![&] {
-        StartupPhase phase("Backend::Initialize");
+        logging::StartupPhase phase("Backend::Initialize");
         return Backend::Initialize(window_title, window_width, window_height, true, !Platform::IsMobile());
       }()) {
     log().error << "Backend::Initialize failed (SDL/OpenGL window could not be created)";
@@ -1439,7 +1440,7 @@ bool Application::InitializeUiHost(const char* window_title, int window_width, i
   ui::SetFontEngineInterface(harfbuzz_font_engine_.get());
 
   if (![&] {
-        StartupPhase phase("ui::Initialise");
+        logging::StartupPhase phase("ui::Initialise");
         return ui::Initialise();
       }()) {
     log().error << "ui::Initialise failed";
@@ -1459,12 +1460,12 @@ bool Application::InitializeUiHost(const char* window_title, int window_width, i
   const std::string theme_path = AssetsPath(bootstrap.profile_prefs.theme);
   Theme::LoadBase(theme_path);
   {
-    StartupPhase phase("LoadFontFace:LatoLatin");
+    logging::StartupPhase phase("LoadFontFace:LatoLatin");
     ui::LoadFontFace(AssetsPath("fonts/LatoLatin-Regular.ttf"));
   }
   {
     // Family "Inter" in four weights (each file's own weight); RCSS opts in with font-family: Inter.
-    StartupPhase phase("LoadFontFace:Inter");
+    logging::StartupPhase phase("LoadFontFace:Inter");
     for (const char* file :
          {"fonts/Inter-Regular.ttf", "fonts/Inter-Medium.ttf", "fonts/Inter-SemiBold.ttf", "fonts/Inter-Bold.ttf"}) {
       ui::LoadFontFace(AssetsPath(file));
@@ -1472,7 +1473,7 @@ bool Application::InitializeUiHost(const char* window_title, int window_width, i
   }
 
   {
-    StartupPhase phase("Localization::LoadFromAssets");
+    logging::StartupPhase phase("Localization::LoadFromAssets");
     // The platform's own network tip for the key capabilities use (common/Localized.h).
     LocalizationService::Instance().SetKeyAlias(kPlatformNetworkHintKey,
                                                 std::string(PlatformUserHints::P2pNetworkHintKey()));
@@ -1851,7 +1852,7 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     if (secrets_->IsUnlocked()) {
       if (auto touched = secrets_->ApplyGraceWindow(minutes); !touched) {
         log().warning << "Grace window not changed: " << touched.error().message;
-        DiagLine("unlock.grace").Add("result", "write_failed").Fail("error", touched.error()).Emit();
+        logging::DiagLine("unlock.grace").Add("result", "write_failed").Fail("error", touched.error()).Emit();
       }
     }
     if (AppLifecycle::IsForeground()) {
@@ -2784,7 +2785,16 @@ void Application::WireUnlockPinAndFlow() {
   unlock_ports.restore_recovery_phrase = [this, &facade](const SecretText& pin, const SecretText& phrase,
                                                          const std::vector<std::string>& saved_copies) -> Roe<void> {
     auto restored = facade.RestoreFromRecoveryPhrase(phrase, pin, saved_copies);
-    if (restored && secrets_) {
+    if (!restored) {
+      // The gate shows the message: our words for a device holding another account or a network failure.
+      if (const std::string words = AccountImportErrorText(restored.error()); !words.empty()) {
+        Error shown = restored.error();
+        shown.message = words;
+        return shown;
+      }
+      return restored;
+    }
+    if (secrets_) {
       secrets_->DisableBiometric();
     }
     return restored;
@@ -3360,7 +3370,7 @@ bool Application::MountPresenters(ui::Context* context) {
   call_->BindPeoplePickerNotify(std::move(call_people_picker_notify));
 
   if (![&] {
-        StartupPhase phase("SetupChatController");
+        logging::StartupPhase phase("SetupChatController");
         return chat_->Setup(context);
       }()) {
     log().error << "SetupChatController failed";
@@ -3632,11 +3642,11 @@ void Application::WireHubCallbacks() {
     chats_receiving_.MessagingReady(ChatsReceivingWatch::Clock::now(), os::AppShownNow());
     SyncChatsReceiving();
     {
-      StartupPhase phase("ChatController::OnMessagingReady");
+      logging::StartupPhase phase("ChatController::OnMessagingReady");
       chat_->OnMessagingReady();
     }
     {
-      StartupPhase phase("CallController::OnMessagingReady");
+      logging::StartupPhase phase("CallController::OnMessagingReady");
       call_->OnMessagingReady();
     }
     RefreshAccountState(); // the account state and the network gates, for every path that made messaging ready
@@ -4103,11 +4113,12 @@ void Application::Run() {
       }
       if (!logged_first_present) {
         first_present_seen->store(true);
-        StartupMark("first_present");
-        MetricsLine("app.start")
-            .Add("first_present_ms", static_cast<int64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
-                                                              std::chrono::steady_clock::now() - StartupEpoch())
-                                                              .count()))
+        logging::StartupMark("first_present");
+        logging::MetricsLine("app.start")
+            .Add("first_present_ms",
+                 static_cast<int64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(
+                                          std::chrono::steady_clock::now() - logging::StartupEpoch())
+                                          .count()))
             .Emit();
         logged_first_present = true;
         first_present_ms_.store(MsSinceStartup());
@@ -4138,7 +4149,7 @@ void Application::Run() {
       if (count_slow_frame && frame_ms >= kSlowFrameMs) {
         UiFrameStats::AddSlowFrame();
         if (frame_done - last_slow_frame_line >= std::chrono::seconds(1)) {
-          MetricsLine("ui.slow_frame")
+          logging::MetricsLine("ui.slow_frame")
               .Add("ms", static_cast<int64_t>(frame_ms))
               .Add("tasks_ms",
                    static_cast<int64_t>(
@@ -4178,8 +4189,8 @@ void Application::Shutdown() {
   if (emoji_picker_) {
     emoji_picker_->FlushRecents();
   }
-  StartupMark("shutdown_begin");
-  StartupPhase shutdown_total("Application::Shutdown");
+  logging::StartupMark("shutdown_begin");
+  logging::StartupPhase shutdown_total("Application::Shutdown");
   StopGraceTimer();
   AppLifecycle::RemoveListener(grace_foreground_listener_);
   AppLifecycle::RemoveListener(grace_background_listener_);
@@ -4207,7 +4218,7 @@ void Application::Shutdown() {
   // Idempotent with Backend::RequestExit — ensures window is gone before joins even if
   // Shutdown is invoked without going through RequestExit (failed Initialize, tests).
   Backend::HideWindow();
-  StartupMark("shutdown_window_hidden");
+  logging::StartupMark("shutdown_window_hidden");
   // Arm the product's exit deadline before joining an OS camera open (which may be in a driver).
   if (qr_full_) {
     qr_full_->Shutdown();
@@ -4244,9 +4255,10 @@ void Application::Shutdown() {
     const bool call_active = product_ != nullptr && product_->Calls().Stack().HasActiveLocalCall();
     const bool connect_inflight = product_ != nullptr && product_->Calls().Stack().IsConnectWorkerInflight();
     const size_t worker_queued = AppRuntime::IsRunning() ? AppRuntime::WorkerTotalQueuedCount() : 0;
-    StartupLog().info << "[startup] shutdown_context call_active=" << (call_active ? 1 : 0)
-                      << " connect_inflight=" << (connect_inflight ? 1 : 0) << " worker_queued=" << worker_queued
-                      << " shutdown_gen=" << AppRuntime::ShutdownGeneration();
+    logging::StartupLog().info << "[startup] shutdown_context call_active=" << (call_active ? 1 : 0)
+                               << " connect_inflight=" << (connect_inflight ? 1 : 0)
+                               << " worker_queued=" << worker_queued
+                               << " shutdown_gen=" << AppRuntime::ShutdownGeneration();
   }
   settings_->BindCommands({});
   settings_->BindShellNavigation({});
@@ -4367,7 +4379,7 @@ void Application::Shutdown() {
   // Join notification watcher first so it cannot PostTask during teardown, and
   // so process exit does not std::terminate on an unjoined std::thread.
   {
-    StartupPhase phase("Shutdown::LocalNotifier");
+    logging::StartupPhase phase("Shutdown::LocalNotifier");
     ILocalNotifier::Instance().Shutdown();
   }
 
@@ -4376,7 +4388,7 @@ void Application::Shutdown() {
     Backend::SetLiveResizeHandler(nullptr, nullptr);
 #endif
     {
-      StartupPhase phase("Shutdown::ChatController");
+      logging::StartupPhase phase("Shutdown::ChatController");
       chat_->Shutdown();
     }
     agent_sessions_.reset();
@@ -4384,7 +4396,7 @@ void Application::Shutdown() {
     // Join ringtone before AbortCallMedia / SDL_Quit — accept-dialog quit left the playback
     // worker holding the device (async Stop is Accept-safe and does not join).
     if (call_) {
-      StartupPhase phase("Shutdown::CallRingtone");
+      logging::StartupPhase phase("Shutdown::CallRingtone");
       call_->PrepareForShutdown();
     }
 
@@ -4392,18 +4404,18 @@ void Application::Shutdown() {
     // join. It already AbortCallMediaForShutdown (PrepareForTeardown is non-blocking). Then
     // StopMesh via ShutdownMessaging joins MeshPump while AppRuntime is up.
     if (product_) {
-      StartupPhase phase("Shutdown::RequestShutdown");
+      logging::StartupPhase phase("Shutdown::RequestShutdown");
       product_->RequestShutdown(); // through the session: messaging, then its participants unblocked
-      StartupMark("shutdown_abort_call_media_done");
+      logging::StartupMark("shutdown_abort_call_media_done");
     }
     // Owners post raw `this` to workers / coordinator / UI; let queued work (e.g. call_leave)
     // finish and close the runtime gate before freeing them (THREADING.md § Teardown quiesce).
     const bool quiesced = [&] {
-      StartupPhase phase("Shutdown::QuiesceRuntime");
+      logging::StartupPhase phase("Shutdown::QuiesceRuntime");
       return AppRuntime::QuiesceForTeardown(kQuitQuiesceBudget);
     }();
     if (quiesced) {
-      StartupPhase phase("Shutdown::MessagingAndMesh");
+      logging::StartupPhase phase("Shutdown::MessagingAndMesh");
       ShutdownMessaging();
     } else if (product_) {
       // Work still running may touch messaging: persist, then keep the whole session alive until exit.
@@ -4411,17 +4423,17 @@ void Application::Shutdown() {
       product_->FlushForExit();
       (void)product_.release();
     }
-    StartupMark("shutdown_stop_mesh_done");
+    logging::StartupMark("shutdown_stop_mesh_done");
     if (AppRuntime::IsRunning()) {
-      StartupPhase phase("Shutdown::AppRuntime");
+      logging::StartupPhase phase("Shutdown::AppRuntime");
       AppRuntime::Shutdown();
     }
-    StartupMark("shutdown_runtime_join_done");
+    logging::StartupMark("shutdown_runtime_join_done");
 
     AppRuntime::RunUITasks();
 
     {
-      StartupPhase phase("Shutdown::RmlUi");
+      logging::StartupPhase phase("Shutdown::RmlUi");
       ui::RemoveContext("main");
 #ifdef PP_ENABLE_DEBUGGER
       ui::Debugger::Shutdown();
@@ -4432,19 +4444,19 @@ void Application::Shutdown() {
     AppRuntime::SetUIWakeCallback(nullptr);
     {
       // Released call-media / ringtone leases close on the device thread — finish before SDL_Quit.
-      StartupPhase phase("Shutdown::MediaDevices");
+      logging::StartupPhase phase("Shutdown::MediaDevices");
       if (!MediaDeviceArbiter::ShutdownDefault(kQuitMediaDevicesBudget)) {
         log().warning << "Shutdown: media device closes still running — detached";
       }
     }
     {
-      StartupPhase phase("Shutdown::Backend");
+      logging::StartupPhase phase("Shutdown::Backend");
       Backend::Shutdown();
     }
-    StartupMark("shutdown_backend_quit_done");
+    logging::StartupMark("shutdown_backend_quit_done");
 
     log().info << "Shutdown complete";
-    StartupMark("shutdown_complete");
+    logging::StartupMark("shutdown_complete");
     initialized_ = false;
   } else {
     // Initialize may have failed after Bootstrap left hub/secrets open.
@@ -4457,18 +4469,18 @@ void Application::Shutdown() {
     }
     ShutdownMessaging();
     if (AppRuntime::IsRunning()) {
-      StartupPhase phase("Shutdown::AppRuntime");
+      logging::StartupPhase phase("Shutdown::AppRuntime");
       AppRuntime::Shutdown();
     }
   }
 
   // Always tear down runners — Initialize may have started them before failing.
   {
-    StartupPhase phase("Shutdown::AppRuntimeUI");
+    logging::StartupPhase phase("Shutdown::AppRuntimeUI");
     AppRuntime::ShutdownUI();
   }
   if (AppRuntime::IsRunning()) {
-    StartupPhase phase("Shutdown::AppRuntime");
+    logging::StartupPhase phase("Shutdown::AppRuntime");
     AppRuntime::Shutdown();
   }
 }

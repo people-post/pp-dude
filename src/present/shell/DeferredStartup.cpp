@@ -3,7 +3,7 @@
 #include "i18n/LocalizationService.h"
 #include "platform/IAssetLocator.h"
 #include "common/Logger.h"
-#include "core/base/StartupTiming.h"
+#include "common/StartupTiming.h"
 #include "core/crypto/ProfileUnlockGate.h"
 #include "present/ClientCompatController.h"
 #include "view/shell/FontFaces.h"
@@ -77,7 +77,7 @@ std::string FontPath(const char* relative) {
 }
 
 void LoadCjkFaceFromCollection(int face_index, const char* phase_name) {
-  StartupPhase phase(phase_name);
+  logging::StartupPhase phase(phase_name);
   // Empty family: FreeType fills family/style from the selected collection face.
   if (!::pp::dude::view::LoadFallbackFaceFromFile(FontPath(kCjkCollectionAsset), "", 0, face_index)) {
     log().warning << "Deferred CJK face load failed: index=" << face_index;
@@ -103,7 +103,7 @@ bool LoadChineseFonts() {
 namespace {
 
 void LoadFallbackFace(const std::string& relative, const char* phase_name) {
-  StartupPhase phase(phase_name);
+  logging::StartupPhase phase(phase_name);
   if (!::pp::dude::view::LoadFallbackFaceFile(FontPath(relative.c_str()))) {
     log().warning << "Deferred font load failed: " << relative;
   }
@@ -121,11 +121,11 @@ void MarkFontsReadyAndRefresh(const ShellNavigationPorts& shell) {
   if (shell.request_sync_layout) {
     shell.request_sync_layout(true, "deferred_fonts_ready");
   }
-  StartupMark("fonts_ready");
+  logging::StartupMark("fonts_ready");
 }
 
 void LoadDeferredFonts(const ShellNavigationPorts& shell) {
-  StartupPhase phase("DeferredStartup::LoadFonts");
+  logging::StartupPhase phase("DeferredStartup::LoadFonts");
   const bool need_cjk_for_ui = UiLanguageNeedsCjkFonts();
   const int primary = PrimaryCjkFaceIndex();
 
@@ -144,7 +144,7 @@ void LoadDeferredFonts(const ShellNavigationPorts& shell) {
 
   for (size_t i = 0; i < cjk_faces.size(); ++i) {
     if (cjk_faces[i].first == kCjkFaceSc) {
-      StartupPhase sc_phase(cjk_faces[i].second);
+      logging::StartupPhase sc_phase(cjk_faces[i].second);
       LoadChineseFonts();
     } else {
       LoadCjkFaceFromCollection(cjk_faces[i].first, cjk_faces[i].second);
@@ -159,11 +159,11 @@ void LoadDeferredFonts(const ShellNavigationPorts& shell) {
   LoadFallbackFace("fonts/NotoEmoji-Regular.ttf", "LoadFontFace:NotoEmoji");
 
   if (!need_cjk_for_ui) {
-    StartupMark("deferred_fonts_complete");
+    logging::StartupMark("deferred_fonts_complete");
   } else if (!shell.fonts_ready || !shell.fonts_ready()) {
     MarkFontsReadyAndRefresh(shell);
   } else {
-    StartupMark("deferred_fonts_complete");
+    logging::StartupMark("deferred_fonts_complete");
   }
 }
 
@@ -180,7 +180,7 @@ void OnFirstPresentDeferredStartup(ClientCompatController& client_compat, Profil
     return;
   }
   g_started = true;
-  StartupMark("deferred_startup_begin");
+  logging::StartupMark("deferred_startup_begin");
 
   // Kick vault unlock first (runs off-UI via ProfileUnlockPorts::run_heavy). Loading CJK
   // fallbacks on the UI thread used to serialize behind Argon2 and freeze first paint.

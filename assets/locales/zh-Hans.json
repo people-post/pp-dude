@@ -961,6 +961,7 @@
     "pin.link_err_not_for_this_device": "这个码不是给这台设备的。请扫描主设备现在显示的码。",
     "pin.link_err_unreadable": "这不是主设备上的码。",
     "pin.link_err_newer": "主设备上的 PP 版本更新。请先更新这个 App，再试一次。",
+    "pin.import_err_other_account": "这台设备上已有另一个账户。一台设备只放一个账户，所以这个账户无法放到这里。",
     "pin.paste_button": "粘贴",
     "pin.link_pasted": "✓ 已粘贴，点下面「继续」",
     "pin.clear_pasted": "清除重贴",

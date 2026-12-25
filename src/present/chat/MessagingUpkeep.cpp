@@ -1,6 +1,6 @@
 #include "present/chat/MessagingUpkeep.h"
 
-#include "core/base/Metrics.h"
+#include "common/Metrics.h"
 #include "common/Utilities.h"
 #include "common/runtime/AppRuntime.h"
 #include "config/SessionStore.h"
@@ -224,13 +224,13 @@ void MessagingUpkeep::OnRecoveryRenewal(const RenewResult& result, const bool au
   log().info << "registration recovery: renewal result=" << result_name;
   switch (outcome) { // the metric takes words fixed at compile time only
     case RenewalOutcome::Renewed:
-      MetricsLine("registration.reregister").Add("result", "ok").Emit();
+      logging::MetricsLine("registration.reregister").Add("result", "ok").Emit();
       break;
     case RenewalOutcome::Refused:
-      MetricsLine("registration.reregister").Add("result", "refused").Emit();
+      logging::MetricsLine("registration.reregister").Add("result", "refused").Emit();
       break;
     case RenewalOutcome::Transient:
-      MetricsLine("registration.reregister").Add("result", "transient").Emit();
+      logging::MetricsLine("registration.reregister").Add("result", "transient").Emit();
       break;
     case RenewalOutcome::NothingDue:
       break;
@@ -245,7 +245,7 @@ RecoveryHooks MessagingUpkeep::MakeRecoveryHooks() {
   RecoveryHooks hooks;
   hooks.needs_user = [this]() {
     log().info << "registration recovery: needs the user";
-    MetricsLine("registration.reregister").Add("result", "needs_user").Emit();
+    logging::MetricsLine("registration.reregister").Add("result", "needs_user").Emit();
   };
   hooks.sync_banner = [this](const bool visible) {
     if (shell_.show_reconnect_banner != visible) {

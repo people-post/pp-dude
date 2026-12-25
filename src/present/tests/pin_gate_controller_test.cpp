@@ -1694,8 +1694,7 @@ TEST_F(PinGateControllerTest, AFreshInstallThroughTheRealGateOpensWithTheDefault
   EXPECT_TRUE(*later);
 
   // The vault really is sealed with the app's known PIN.
-  engine.Vault()->Lock();
-  EXPECT_TRUE(static_cast<bool>(engine.Vault()->Unlock(std::string(kDefaultProfilePin))));
+  EXPECT_TRUE(static_cast<bool>(engine.VerifyPin(kDefaultProfilePin)));
 
   // The app's reset (the directory wiped and made again, messaging not ready): the gate asks for the fork again and it
   // completes again the same way (a registered user's reset in Settings lands on the AI home).
@@ -1786,8 +1785,8 @@ TEST_F(PinGateControllerTest, AnExistingVaultAfterAnUpgradeNeverReachesTheFork) 
     ProfileSecretsEngine engine;
     ASSERT_TRUE(engine.Initialize(dir.string()));
     const std::string pin = default_pin ? std::string(kDefaultProfilePin) : std::string("4321");
-    ASSERT_TRUE(engine.Vault()->CreateWithDek(pin, ByteVector(kDataEncryptionKeySize, 0x52)));
-    engine.Vault()->Lock();
+    ASSERT_TRUE(engine.Unlock(SecretText(pin))); // an earlier version's vault, sealed with that PIN
+    engine.Lock();
     ProfileUnlockGate gate;
     gate.BindSecrets(engine);
     int forks = 0;
@@ -1817,8 +1816,7 @@ TEST_F(PinGateControllerTest, AnExistingVaultAfterAnUpgradeNeverReachesTheFork) 
       EXPECT_TRUE(shown_.unlock_mode) << "the unlock door, as before";
       EXPECT_FALSE(engine.IsUnlocked());
     }
-    engine.Vault()->Lock();
-    EXPECT_TRUE(static_cast<bool>(engine.Vault()->Unlock(pin))) << "the PIN is unchanged";
+    EXPECT_TRUE(static_cast<bool>(engine.VerifyPin(pin))) << "the PIN is unchanged";
     gate.BindPorts({});
     engine.Shutdown();
     std::filesystem::remove_all(dir);

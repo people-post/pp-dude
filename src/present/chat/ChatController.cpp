@@ -58,8 +58,8 @@
 #include "platform/ScreenKeyboard.h"
 #include "view/UiFrameStats.h"
 #include "core/diagnostics/OsCurrentMemory.h"
-#include "core/base/Diag.h"
-#include "core/base/Metrics.h"
+#include "common/Diag.h"
+#include "common/Metrics.h"
 #include "messaging/hub/ConversationsFacade.h"
 #include "messaging/AgentRouting.h"
 #include "view/shell/ShellSetupPorts.h"
@@ -126,7 +126,7 @@
 #include "view/CalendarHelper.h"
 #include "ai/WorkingSetCodec.h"
 #include "common/Utilities.h"
-#include "core/base/StartupTiming.h"
+#include "common/StartupTiming.h"
 #include "platform/ui/RmlUi_Backend.h"
 #include "conversation/types/GroupTypes.h"
 #include "core/people/AvatarGlyph.h"
@@ -1111,9 +1111,9 @@ void ChatController::RouteSyncedTap() {
   }
   const auto thread_id = facade_->ThreadOfInbound(hint);
   if (thread_id) {
-    DiagLine("notification.tap").Add("what", "lookup_found").Emit();
+    logging::DiagLine("notification.tap").Add("what", "lookup_found").Emit();
   } else {
-    DiagLine("notification.tap").Add("what", "lookup_notfound").Emit();
+    logging::DiagLine("notification.tap").Add("what", "lookup_notfound").Emit();
   }
   if (thread_id && tap.TakeHintedRoute(hint, now)) {
     OpenTappedThread(*thread_id);
@@ -3836,11 +3836,11 @@ void ChatController::WireMessagingBindings() {
     std::filesystem::remove_all(AttachmentViewRoot(profile_dir, kAiImageViewThread), ec);
   }
   {
-    StartupPhase phase("ChatController::WireMessagingBindings/EnsureBriefGuestLlmKey");
+    logging::StartupPhase phase("ChatController::WireMessagingBindings/EnsureBriefGuestLlmKey");
     agent_.EnsureBriefGuestLlmKey();
   }
   {
-    StartupPhase phase("ChatController::WireMessagingBindings/RefreshLlmSetupBanner");
+    logging::StartupPhase phase("ChatController::WireMessagingBindings/RefreshLlmSetupBanner");
     agent_.RefreshLlmSetupBanner();
   }
   if (IThreadStore* store = facade_ ? facade_->ThreadStore() : nullptr) {
@@ -3961,7 +3961,7 @@ void ChatController::WireMessagingBindings() {
     });
   });
   {
-    StartupPhase phase("ChatController::WireMessagingBindings/SyncPushDevices");
+    logging::StartupPhase phase("ChatController::WireMessagingBindings/SyncPushDevices");
     SyncPushDevices();
   }
   facade_->SetOnThreadChanged([this]() {
@@ -3986,22 +3986,22 @@ void ChatController::WireMessagingBindings() {
   });
   RefreshFromMessaging();
   {
-    StartupPhase phase("ChatController::WireMessagingBindings/TailSyncActiveE2eThread");
+    logging::StartupPhase phase("ChatController::WireMessagingBindings/TailSyncActiveE2eThread");
     facade_->TailSyncActiveE2eThread();
   }
 
   {
     // Off the UI thread; the result is stored back on it (MessagingReadyTasks), with the expiry hint.
-    StartupPhase phase("ChatController::WireMessagingBindings/MaybeAutoRenewRegistration");
+    logging::StartupPhase phase("ChatController::WireMessagingBindings/MaybeAutoRenewRegistration");
     upkeep_.RenewRegistration();
   }
   // Always reload so Brief key from identity is applied after unlock (not only on renew).
   {
-    StartupPhase phase("ChatController::WireMessagingBindings/ReloadAgentConfig");
+    logging::StartupPhase phase("ChatController::WireMessagingBindings/ReloadAgentConfig");
     agent_.ReloadAgentConfig();
   }
   {
-    StartupPhase phase("ChatController::WireMessagingBindings/RefreshLlmSetupBanner");
+    logging::StartupPhase phase("ChatController::WireMessagingBindings/RefreshLlmSetupBanner");
     agent_.RefreshLlmSetupBanner();
   }
 }
@@ -4337,7 +4337,7 @@ ChatShellActions ChatController::MakeChatShellActions() {
 }
 
 bool ChatController::Setup(ui::Context* context) {
-  StartupPhase setup_phase("ChatController::Setup");
+  logging::StartupPhase setup_phase("ChatController::Setup");
   if (!context) {
     return false;
   }
@@ -4369,7 +4369,7 @@ bool ChatController::Setup(ui::Context* context) {
   shell_.sessions = {{ui::String("Chat"), ui::String(ViewText("chat.ai_thread.placeholder").c_str())}};
   pending_reply_.reset();
   agent_.SetUseLlm(!config.llm.base_url.empty());
-  StartupMark("chat_after_agent_ports");
+  logging::StartupMark("chat_after_agent_ports");
 
   if (MessagingInitialized()) {
     WireMessagingBindings();
@@ -4499,13 +4499,13 @@ bool ChatController::Setup(ui::Context* context) {
   if (DocumentLoader::LoadFile(context, IAssetLocator::Instance().Resolve("samples/window_shell.rml")) == nullptr) {
     return false;
   }
-  StartupMark("chat_after_window_shell");
+  logging::StartupMark("chat_after_window_shell");
 
   if (shell_setup_.update) {
     shell_setup_.update(context);
   }
   {
-    StartupPhase phase("ShellHost::SyncLayout");
+    logging::StartupPhase phase("ShellHost::SyncLayout");
     if (shell_setup_.sync_layout) {
       shell_setup_.sync_layout();
     }
@@ -4544,7 +4544,7 @@ void ChatController::OnMessagingReady() {
   UpdateThreadChrome();
   DirtyChatChrome();
   if (ChromeSnapshot().nav_tab == NavTab::Home) {
-    StartupPhase phase("ChatController::OnMessagingReady/OnHomeTabActivated");
+    logging::StartupPhase phase("ChatController::OnMessagingReady/OnHomeTabActivated");
     OnHomeTabActivated();
   }
 }
@@ -4823,7 +4823,7 @@ void ChatController::FinishPreviewsProbe() {
   const ChatPreviewsProbe::Report report =
       previews_probe_.Finish(std::chrono::steady_clock::now(), UiFrameStats::SlowFrames());
   const CurrentMemoryMb memory = ReadCurrentMemoryMb();
-  MetricsLine("chat.previews")
+  logging::MetricsLine("chat.previews")
       .Add("count", report.count)
       .Add("failed", report.failed)
       .Add("ms", report.ms)
@@ -4872,7 +4872,7 @@ void ChatController::OnSyncLayoutMeasured(const int64_t ms) {
     return; // not the layout that followed this open
   }
   const CurrentMemoryMb memory = ReadCurrentMemoryMb();
-  MetricsLine("chat.open")
+  logging::MetricsLine("chat.open")
       .Add("rows", open_probe_.rows)
       .Add("pictures", open_probe_.pictures)
       .Add("placeholders", open_probe_.placeholders)
@@ -4939,7 +4939,7 @@ void ChatController::Shutdown() {
     facade_->SetSharedAiConfirmCallback(nullptr);
   }
   if (agent_.AgentReady()) {
-    StartupPhase phase("Shutdown::AgentSession");
+    logging::StartupPhase phase("Shutdown::AgentSession");
     // Unhook first: a configure that starts after this must not reach the messaging hub that is going away.
     if (agent_.Ports().set_tool_registration_hook) {
       agent_.Ports().set_tool_registration_hook({});

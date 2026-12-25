@@ -1,7 +1,7 @@
 #include "app/probes/call_probe/ProductStackHarness.h"
 #include "storage/ProfileStorage.h"
 #include "core/runtime/AppRuntimeMeshExecutors.h"
-#include "core/people/ContactAddressDisclosure.h"
+#include "product/AddressDisclosurePolicy.h"
 #include "product/MeshNetworkReaction.h"
 #include "product/MeshConnectivityWiring.h"
 #include "core/types/ProtocolIds.h"
@@ -22,7 +22,6 @@
 #include "common/runtime/AppRuntime.h"
 #include "live/types/MediaSessionsOwner.h"
 #include "platform/os/OsThreadStackDump.h"
-#include "core/people/MeshHopPolicy.h"
 #include "mesh/dht/AmpDhtProtocol.h"
 #include "mesh/testing/host_testing.h"
 #include "mesh/reachability/Reachability.h"
@@ -326,7 +325,7 @@ void ProductStackHarness::PublishAddressDisclosure() {
       book = std::move(*listed);
     }
   }
-  address_disclosure_.Publish(BuildAddressDisclosurePolicy(app_config_.mesh.direct_connections, book));
+  address_disclosure_.Publish(AddressDisclosurePolicyFor(app_config_.mesh.direct_connections, book));
 }
 
 Roe<void> ProductStackHarness::EnableDht(const std::string& bootstrap_ma, ByteVector signing_secret,

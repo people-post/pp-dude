@@ -7,7 +7,8 @@
 #include "mesh/host/AmpLinkConfig.h"
 #include "mesh/l4/circuit/serve/CircuitRelayServer.h"
 #include "mesh/l4/media_relay/serve/MediaRelayServer.h"
-#include "core/people/MeshHopPolicy.h"
+#include "mesh/reach/relays/CircuitHopList.h"
+#include "mesh/reach/relays/LastGoodRelayStore.h"
 #include "mesh/types/RelayScope.h"
 
 #include <atomic>
@@ -150,7 +151,7 @@ TEST_F(ProductMeshTest, TheConfigsLimitsOverrideTheRolesPreset) {
 TEST_F(ProductMeshTest, TheLastRunsGoodRelaysReachTheParkFromTheStart) {
   constexpr const char* kSeed = "12D3KooWLastGoodSeed";
   {
-    LastGoodRelayStore last_run(MeshLastGoodRelaysPath(dir_.string()));
+    mesh::LastGoodRelayStore last_run(MeshLastGoodRelaysPath(dir_.string()));
     last_run.Note("12D3KooWNoLongerListed");
     last_run.Note(kSeed);
     last_run.Save();
@@ -189,7 +190,8 @@ TEST_F(ProductMeshTest, AFailedStartIsKeptAsTheLastErrorAndTheNextStartClearsIt)
 TEST(ProductMeshAdmissionTest, AClientServesItsScopeOnlyAndAPhoneInACallRelaysForItsContactsOnTheLink) {
   const std::unordered_set<std::string> contacts{"QmFriend"};
   const MeshAdmission client = ComputeMeshAdmission(false, true, false, contacts);
-  EXPECT_EQ(client.circuit.serve_scope_mask, ProviderServeScopeMask(mesh::MeshReachabilityClass::Reachable, false));
+  EXPECT_EQ(client.circuit.serve_scope_mask,
+            mesh::ProviderServeScopeMask(mesh::MeshReachabilityClass::Reachable, false));
   EXPECT_EQ(client.circuit.strangers, mesh::RelayStrangers::Never) << "a client's relays do not run";
   EXPECT_EQ(client.media_relay.contact_peer_ids, contacts);
 
@@ -207,7 +209,7 @@ TEST(ProductMeshAdmissionTest, ANodeServesStrangersUnlessUnreachableAndNeverWhen
   const MeshAdmission open = ComputeMeshAdmission(true, true, false, {});
   EXPECT_EQ(open.circuit.strangers, mesh::RelayStrangers::UnlessUnreachable) << "no contacts to prefer";
   EXPECT_EQ(open.media_relay.strangers, mesh::RelayStrangers::UnlessUnreachable);
-  EXPECT_EQ(open.circuit.serve_scope_mask, ProviderServeScopeMask(mesh::MeshReachabilityClass::Reachable, true));
+  EXPECT_EQ(open.circuit.serve_scope_mask, mesh::ProviderServeScopeMask(mesh::MeshReachabilityClass::Reachable, true));
 
   const MeshAdmission prefers = ComputeMeshAdmission(true, true, false, {"QmFriend"});
   EXPECT_EQ(prefers.circuit.strangers, mesh::RelayStrangers::Never);

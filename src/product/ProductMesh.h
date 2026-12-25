@@ -3,8 +3,6 @@
 #include "net_binding/HubMeshOwner.h"
 #include "product/MeshConnectivityWiring.h"
 #include "core/people/IdentityStore.h"
-#include "core/people/LastGoodRelayStore.h"
-#include "core/people/MeshNodeReputation.h"
 #include "common/Error.h"
 #include "core/product/MeshConfig.h"
 #include "common/Module.h"
@@ -19,6 +17,8 @@
 #include "mesh/l4/circuit/CircuitRelayTypes.h"
 #include "mesh/l4/media_relay/MediaRelayTypes.h"
 #include "mesh/connectivity/MeshMediaRelay.h"
+#include "mesh/reach/relays/LastGoodRelayStore.h"
+#include "mesh/reach/relays/MeshNodeReputation.h"
 #include "mesh/reachability/LanMdnsDiscovery.h"
 #include "mesh/types/IDirectoryClient.h"
 
@@ -269,7 +269,7 @@ public:
    * What this profile saw mesh nodes do wrong (N032), kept with the directory cache: one per profile, persisted in
    * its data dir. Never null (in memory only while no cache runs). Any thread.
    */
-  std::shared_ptr<MeshNodeReputation> NodeReputation() const;
+  std::shared_ptr<mesh::MeshNodeReputation> NodeReputation() const;
 
   // --- The neutral mesh objects (L015): reach, the hop policy, the media relay client. Kept for the owner's
   // lifetime and lent to the features riding the mesh; the session says where the mesh is in its life.
@@ -321,8 +321,9 @@ private:
   // What the mesh learned across runs, and who hears about it: read by connectivity's and the hop feed's
   // callbacks, so declared before both (they go first).
   mutable std::mutex relay_memory_mu_;
-  std::shared_ptr<LastGoodRelayStore> last_good_relays_ = std::make_shared<LastGoodRelayStore>(); // relay_memory_mu_
-  std::function<void(const std::string&)> on_relay_chosen_;                                       // relay_memory_mu_
+  std::shared_ptr<mesh::LastGoodRelayStore> last_good_relays_ =
+      std::make_shared<mesh::LastGoodRelayStore>();         // relay_memory_mu_
+  std::function<void(const std::string&)> on_relay_chosen_; // relay_memory_mu_
 
   /** Who may learn our address; read by the mesh, delivery and call paths on any thread (declared first: goes last). */
   mesh::AddressDisclosureGate address_disclosure_;
@@ -387,7 +388,7 @@ private:
   bool directory_retry_fast_ = false;
   /** N032: this profile's verdicts on mesh nodes; replaced with the directory cache (a profile switch). */
   mutable std::mutex reputation_mu_;
-  std::shared_ptr<MeshNodeReputation> node_reputation_ = std::make_shared<MeshNodeReputation>();
+  std::shared_ptr<mesh::MeshNodeReputation> node_reputation_ = std::make_shared<mesh::MeshNodeReputation>();
   /** A node tries UPnP on its first start only. */
   bool upnp_auto_tried_ = false;
   /** Last seed-observed public address (k6 churn), kept across mesh restarts. UI thread. */

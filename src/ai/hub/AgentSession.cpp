@@ -38,8 +38,8 @@
 #include "core/product/DeploymentProfile.h"
 #include "common/runtime/AppRuntime.h"
 #include "core/product/AppVersion.h"
-#include "core/base/Diag.h"
-#include "core/base/Metrics.h"
+#include "common/Diag.h"
+#include "common/Metrics.h"
 
 #include <algorithm>
 #include <cctype>
@@ -99,10 +99,10 @@ const LocalPlanContact* FindLocalContact(const LocalPlanContext& ctx, const std:
 }
 
 /** brief_AI's answer routes a metric may name (constexpr: see ShareableLine::Pick); any other reads `other`. */
-constexpr ShareWord kTurnRoutes[] = {"none", "web", "chat", "app_action", "news", "image"};
+constexpr logging::ShareWord kTurnRoutes[] = {"none", "web", "chat", "app_action", "news", "image"};
 /** A news read's done.answer_kind and done.unavailable_kind (contract section 15) for "ai.news_read"; else `other`. */
-constexpr ShareWord kNewsAnswerKinds[] = {"news_digest", "news_unavailable"};
-constexpr ShareWord kNewsUnavailableKinds[] = {"not_article", "blocked", "mismatch", "other"};
+constexpr logging::ShareWord kNewsAnswerKinds[] = {"news_digest", "news_unavailable"};
+constexpr logging::ShareWord kNewsUnavailableKinds[] = {"not_article", "blocked", "mismatch", "other"};
 
 /** "is it going to rain?": a question of its own, never the answer to an open app question. */
 bool EndsWithQuestionMark(const std::string& text) {
@@ -115,13 +115,13 @@ bool EndsWithQuestionMark(const std::string& text) {
 }
 
 /** "ai.local_action": tool, outcome and whether parameters were taken; never their content. */
-void EmitLocalActionMetric(logging::Logger& log, const std::string& tool, const ShareWord outcome,
+void EmitLocalActionMetric(logging::Logger& log, const std::string& tool, const logging::ShareWord outcome,
                            const bool has_args) {
   log.info << "local action tool=" << (tool.empty() ? "none" : tool) << " outcome=" << outcome.view();
-  MetricsLine("ai.local_action")
+  logging::MetricsLine("ai.local_action")
       .Add("tool", AppActionToolWord(tool))
       .Add("outcome", outcome)
-      .Add("args", has_args ? ShareWord("has") : ShareWord("none"))
+      .Add("args", has_args ? logging::ShareWord("has") : logging::ShareWord("none"))
       .Emit();
 }
 
@@ -422,8 +422,8 @@ void AgentSession::FinishTurn(const std::shared_ptr<Impl>& state) {
     // A handoff that ran no tool locally is the signal for a mis-routed question (plan step 5). A turn
     // parked on a permission prompt is not finished: count it when the resumed turn ends.
     if (!parked) {
-      MetricsLine("ai.handoff")
-          .Add("src", state->handoff_local ? ShareWord("local") : ShareWord("server"))
+      logging::MetricsLine("ai.handoff")
+          .Add("src", state->handoff_local ? logging::ShareWord("local") : logging::ShareWord("server"))
           .Add("tools", static_cast<int64_t>(state->turn_trace.tools_executed.size()))
           .Emit();
       state->handoff_turn = false;
@@ -1534,7 +1534,7 @@ void AgentSession::HandleHandoff(const std::shared_ptr<Impl>& state, const std::
 }
 
 void AgentSession::HandleLocalPlan(const std::shared_ptr<Impl>& state, LocalPlan plan, const std::string& tool,
-                                   const ShareWord outcome, const bool asked_twice) {
+                                   const logging::ShareWord outcome, const bool asked_twice) {
   state->local_turn = true;
   if (auto* turn = std::get_if<TurnPlan>(&plan)) {
     turn->local = true;
@@ -1808,16 +1808,16 @@ void AgentSession::StreamBriefTurn(const std::shared_ptr<Impl>& state, std::vect
   auto stats = std::make_shared<TurnStats>();
   // Size bucket only: no name, dimensions or content.
   const bool has_image = request.image.has_value();
-  const ShareWord image_kb = !has_image                                   ? ShareWord("none")
-                             : request.image->data.size() < 500u * 1024u  ? ShareWord("<500")
-                             : request.image->data.size() < 1536u * 1024u ? ShareWord("<1536")
-                                                                          : ShareWord(">1535");
-  const auto emit_turn = [stats, has_image, image_kb](const ShareWord outcome) {
+  const logging::ShareWord image_kb = !has_image                                   ? logging::ShareWord("none")
+                                      : request.image->data.size() < 500u * 1024u  ? logging::ShareWord("<500")
+                                      : request.image->data.size() < 1536u * 1024u ? logging::ShareWord("<1536")
+                                                                                   : logging::ShareWord(">1535");
+  const auto emit_turn = [stats, has_image, image_kb](const logging::ShareWord outcome) {
     const auto now = std::chrono::steady_clock::now();
     const auto ms = [](auto from, auto to) -> int64_t {
       return static_cast<int64_t>(std::chrono::duration_cast<std::chrono::milliseconds>(to - from).count());
     };
-    MetricsLine("ai.turn")
+    logging::MetricsLine("ai.turn")
         .Add("outcome", outcome)
         .Pick("route", stats->route.empty() ? std::string_view("none") : std::string_view(stats->route), kTurnRoutes)
         .Add("first_token_ms", stats->first_token ? ms(stats->started, *stats->first_token) : int64_t{-1})
@@ -1860,7 +1860,7 @@ void AgentSession::StreamBriefTurn(const std::shared_ptr<Impl>& state, std::vect
                       const std::string& response, const std::string& finish, const std::vector<BriefAiSource>& sources,
                       const std::string& role, const std::string& answer_kind, const bool translated,
                       const std::string& unavailable_kind) {
-    emit_turn(finish == "length" ? ShareWord("done_truncated") : ShareWord("done"));
+    emit_turn(finish == "length" ? logging::ShareWord("done_truncated") : logging::ShareWord("done"));
     state->shared->brief_key_renewed.store(false); // the key works: a later 401 may renew it again
     if (!current()) {
       state->Log().info << "brief_AI stream finished after the turn was replaced; dropped";
@@ -1868,7 +1868,7 @@ void AgentSession::StreamBriefTurn(const std::shared_ptr<Impl>& state, std::vect
     }
     if (state->news_read) {
       // Counts reads by outcome and, for one that got no digest, by the server's reason; never a URL or title.
-      MetricsLine("ai.news_read")
+      logging::MetricsLine("ai.news_read")
           .Pick("answer", answer_kind, kNewsAnswerKinds)
           .Pick("unavailable_kind", unavailable_kind, kNewsUnavailableKinds)
           .Add("translated", translated)
@@ -1918,7 +1918,7 @@ void AgentSession::StreamBriefTurn(const std::shared_ptr<Impl>& state, std::vect
                                                                  const std::string& partial) {
     state->Log().warning << "brief_AI stream error (retryable=" << retryable << ", partial_chars=" << partial.size()
                          << ")";
-    emit_turn(partial.empty() ? ShareWord("error") : ShareWord("error_partial"));
+    emit_turn(partial.empty() ? logging::ShareWord("error") : logging::ShareWord("error_partial"));
     if (!current()) {
       return;
     }
@@ -1966,7 +1966,7 @@ void AgentSession::StreamBriefTurn(const std::shared_ptr<Impl>& state, std::vect
           return outcome;
         }
         state->Log().warning << "brief key refused (HTTP 401); asking once more with the key stored meanwhile";
-        DiagLine("ai.llm_key").Add("reason", "401").Add("outcome", "reused").Emit();
+        logging::DiagLine("ai.llm_key").Add("reason", "401").Add("outcome", "reused").Emit();
       } else {
         state->Log().warning << "brief key refused (HTTP 401); renewing it and asking once more";
         Roe<BriefKeyRenewal> renewed = keys.renew(rejected, base_url, cancelled);
@@ -1977,16 +1977,16 @@ void AgentSession::StreamBriefTurn(const std::shared_ptr<Impl>& state, std::vect
           return BriefAiOutcome::Cancelled;
         }
         if (!renewed) {
-          DiagLine("ai.llm_key")
+          logging::DiagLine("ai.llm_key")
               .Add("reason", "401")
               .Add("outcome", "mint_failed")
               .Fail("error", renewed.error())
               .Emit();
           return renewed.error();
         }
-        DiagLine("ai.llm_key")
+        logging::DiagLine("ai.llm_key")
             .Add("reason", "401")
-            .Add("outcome", renewed->reused ? ShareWord("reused") : ShareWord("minted"))
+            .Add("outcome", renewed->reused ? logging::ShareWord("reused") : logging::ShareWord("minted"))
             .Emit();
         key = std::move(renewed->key);
       }
@@ -2008,7 +2008,7 @@ void AgentSession::StreamBriefTurn(const std::shared_ptr<Impl>& state, std::vect
           keys.commit(rejected); // the new key works: the refused one goes for good
         }
       } else if (!outcome && IsBriefKeyRejected(outcome.error())) {
-        DiagLine("ai.llm_key").Add("reason", "401").Add("outcome", "retry_401").Emit();
+        logging::DiagLine("ai.llm_key").Add("reason", "401").Add("outcome", "retry_401").Emit();
       }
       return outcome;
     };

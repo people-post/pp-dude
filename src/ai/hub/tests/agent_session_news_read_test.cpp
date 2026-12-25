@@ -2,7 +2,7 @@
 // the digest are stored hidden, the text streams to the reader as deltas (the chat screen keeps them out of the chat)
 // and only done's text is stored, failures store no digest, every brief turn declares `news_digest`, and the latest
 // news list stays in the history sent.
-#include "core/base/Metrics.h"
+#include "common/Metrics.h"
 #include "ai/hub/tests/agent_session_test_support.h"
 
 #include <algorithm>
@@ -47,7 +47,7 @@ struct MetricsCapture : logging::Handler {
   static MetricsCapture& Instance() {
     static const std::shared_ptr<MetricsCapture> capture = [] {
       auto made = std::make_shared<MetricsCapture>();
-      MetricsLog().addHandler(made);
+      logging::MetricsLog().addHandler(made);
       return made;
     }();
     return *capture;

@@ -331,7 +331,7 @@ private:
   void GuardCallUiAttach();
   /** Device vitals, re-read at most every 2 s. */
   const DeviceVitals& Vitals(int64_t now_ms);
-  void EmitMetrics(const std::vector<ShareableLine>& lines);
+  void EmitMetrics(const std::vector<logging::ShareableLine>& lines);
   /** perf.threads: once every 10 s while a call is tracked (where the CPU goes). */
   void EmitPerfThreads(int64_t now_ms);
   CallUiBackend* Backend();

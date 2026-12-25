@@ -47,7 +47,7 @@
 #include "view/ContextMenuHost.h"
 #include "view/TapAnchor.h"
 #include "common/Utilities.h"
-#include "core/base/Metrics.h"
+#include "common/Metrics.h"
 #include "present/ChatSessionPorts.h"
 #include "core/people/ContactReachability.h"
 #include "messaging/hub/MessagingContactsPorts.h"
@@ -1614,7 +1614,7 @@ void ContactsController::OnScanQr() {
       return;
     }
     const bool valid = static_cast<bool>(FindContactLocator(text));
-    MetricsLine("scan.contact").Add("valid_locator", valid).Emit();
+    logging::MetricsLine("scan.contact").Add("valid_locator", valid).Emit();
     if (!valid) {
       ShowToast(ViewText("scan.not_contact"), ToastDuration::Long);
       return;

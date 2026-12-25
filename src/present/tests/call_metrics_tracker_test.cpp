@@ -48,9 +48,9 @@ Tracker::MediaTick StoppedMedia(bool connected) {
 }
 
 /** The lines' text, as the Metrics file gets it. */
-std::vector<std::string> Text(const std::vector<ShareableLine>& lines) {
+std::vector<std::string> Text(const std::vector<logging::ShareableLine>& lines) {
   std::vector<std::string> out;
-  for (const ShareableLine& line : lines) {
+  for (const logging::ShareableLine& line : lines) {
     out.push_back(line.str());
   }
   return out;
@@ -73,10 +73,10 @@ std::string EndCall(Tracker& t, int64_t& now, const DeviceVitals& v = Vitals()) 
 }
 
 TEST(CallMetricsLineTest, FormatsKeyValuesAndShortCallId) {
-  const std::string line = MetricsLine("x.y").Add("a", "b").Add("n", int64_t{3}).Add("f", 2.25).str();
+  const std::string line = logging::MetricsLine("x.y").Add("a", "b").Add("n", int64_t{3}).Add("f", 2.25).str();
   EXPECT_EQ(line, "event=x.y a=b n=3 f=2.2"); // one decimal
-  EXPECT_EQ(ShortRandomId(kCall), "01234567");
-  EXPECT_EQ(ShortRandomId("abc"), "abc");
+  EXPECT_EQ(logging::ShortRandomId(kCall), "01234567");
+  EXPECT_EQ(logging::ShortRandomId("abc"), "abc");
 }
 
 TEST(CallMetricsTrackerTest, CalleeConnectedCallReportsSetupAndSummary) {
@@ -244,7 +244,7 @@ TEST(CallMetricsTrackerTest, LinesCarryNoIdentityOrAddress) {
   Tracker t;
   int64_t now = 1000;
   std::vector<std::string> all;
-  auto keep = [&](const std::vector<ShareableLine>& lines) {
+  auto keep = [&](const std::vector<logging::ShareableLine>& lines) {
     const auto text = Text(lines);
     all.insert(all.end(), text.begin(), text.end());
   };
