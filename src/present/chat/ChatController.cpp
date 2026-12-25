@@ -1512,6 +1512,7 @@ void ChatController::OnProfileDataReset() {
   agent_.ClearForgottenThreads(); // the old profile's deleted conversations are not the new one's
   chat_.draft = "";
   DataModelHost::Instance().Dirty("chat", "draft");
+  ai_mode_.Reset(); // the old profile's chat and its question
   shell_.showing_archived = false;
   shell_.showing_archived_ai = false;
   session_window_.Reset();
@@ -2671,7 +2672,7 @@ void ChatController::SendDraft() {
   if (chat_.compose_disabled || chat_.image_preparing) {
     return;
   }
-  if (presenter_.EditingIn(CurrentDraftKey())) {
+  if (!ai_mode_.On() && presenter_.EditingIn(CurrentDraftKey())) { // the mode ends an edit; this is the guard
     SendEditedMessage();
     return;
   }
@@ -2704,18 +2705,19 @@ void ChatController::SendDraft() {
     return;
   }
   const std::string thread_id = ActiveThreadId();
-  // In the chat's AI mode the text asks the AI at the level picked: its `@ai` literal goes before the words, where the
-  // `@` picker puts it, and the send is the same as a typed `@ai`, `@ai+` or `@ai++` from there on.
-  const bool asks_ai = ai_mode_.OnIn(thread_id);
-  const std::string out = presenter_.ComposeWithQuote(asks_ai ? WithAiModePrefix(text, ai_mode_.Level()) : text);
+  // In the chat's AI mode the question asks the AI at the level lit: Only me goes to this device's AI as it is, a
+  // shared level as its `@ai+` / `@ai++` message (ChatAiModeController::Send). A question to the AI marks no one.
+  if (ai_mode_.Send(text)) {
+    return;
+  }
+  const std::string out = presenter_.ComposeWithQuote(text);
   if (!ComposerSendAllowed(out)) {
     return; // the draft stays: an AI send in the thread whose turn runs, or one already queued here
   }
-  // Mentions mark the typed text only (a prefix of `out`), never the quote under it (G015). A question to the AI
-  // marks no one.
+  // Mentions mark the typed text only (a prefix of `out`), never the quote under it (G015).
   // Picks of members who left since are dropped here (read at send), as the receiver would not light them anyway.
   if (std::vector<TextSpan> spans = presenter_.SpansOnRoster(thread_id, mentions_.SpansFor(thread_id, text));
-      !asks_ai && presenter_.SendsWithMentions(thread_id, out, spans)) {
+      presenter_.SendsWithMentions(thread_id, out, spans)) {
     SendWithMentions(thread_id, text, out, std::move(spans));
     return;
   }
@@ -3043,6 +3045,9 @@ void ChatController::StartEditMessage(const std::string& message_id) {
   }
   if (presenter_.EditingIn(thread_id)) {
     return; // one edit at a time: the words being edited stay as typed (the menu offers no "Edit" meanwhile)
+  }
+  if (!ai_mode_.OffersEdit()) {
+    return; // the field holds a question for the AI (the menu offers no "Edit" meanwhile)
   }
   const auto text = presenter_.BeginEdit(thread_id, message_id, chat_.draft.c_str());
   if (!text) {
@@ -3624,8 +3629,9 @@ std::string ChatController::CurrentDraftKey() const {
                                                                                  : ActiveThreadId();
 }
 
-void ChatController::PutTextBack(const std::string& key, const std::string& text, const DraftPutBack mode) {
-  SyncDraftOwner(); // so "shown" below is what the user sees now
+void ChatController::PutTextBack(const std::string& key, const std::string& raw, const DraftPutBack mode) {
+  SyncDraftOwner();                                    // so "shown" below is what the user sees now
+  const std::string text = ai_mode_.PutBack(key, raw); // in the AI mode the lit level applies, not a literal
   if (key.empty() || key != CurrentDraftKey()) {
     // Not the conversation on screen: its own composer gets the text, never the one shown.
     drafts_.PutBack(key, text, mode);
@@ -3653,7 +3659,9 @@ void ChatController::SyncDraftOwner() {
     StashComposerExtras(*drafts_.Owner());
   }
   RestoreComposerExtras(key);
-  const std::string current = chat_.draft.c_str();
+  // A question in the chat's AI mode leaves with the mode: never kept where Enter would send it to the chat.
+  const std::string current =
+      drafts_.Owner() ? ai_mode_.DraftLeavingChat(*drafts_.Owner(), chat_.draft.c_str()) : chat_.draft.c_str();
   const std::string next = drafts_.SwitchTo(key, current);
   if (next != current) {
     chat_.draft = next.c_str();
@@ -3668,6 +3676,23 @@ QueuedSendOutcome ChatController::RunQueuedAgentSend(const QueuedAgentSend& item
   if (!agent_.UseLlm()) {
     log().info << "Queued AI send dropped: no assistant configured";
     return QueuedSendOutcome::NotStarted;
+  }
+  if (item.ask_locally) {
+    // A chat's AI mode at Only me: to this device's AI, never on the chat's `@ai` path.
+    switch (agent_.AskLocally(item.thread_id, item.text)) {
+      case SubmitOutcome::Started:
+        agent_.MarkAgentBusy(item.thread_id);
+        SyncShellSessions();
+        if (item.thread_id == ActiveThreadId()) {
+          SyncDisplayFromThread();
+        }
+        return QueuedSendOutcome::Started;
+      case SubmitOutcome::Full:
+      case SubmitOutcome::BusyHere:
+        return QueuedSendOutcome::Busy;
+      case SubmitOutcome::Ignored:
+        return QueuedSendOutcome::NotStarted;
+    }
   }
   const bool expects = item.shared_confirmed || facade_->ExpectsAgentWork(item.thread_id, item.text, item.payload);
   auto routed = item.shared_confirmed ? facade_->RouteConfirmedSharedAi(item.thread_id, item.text)
@@ -3715,6 +3740,12 @@ void ChatController::CancelQueuedHere() {
       // The question was asked on Home: it goes back to Home's composer, not to whichever chat opened now.
       PutTextBack(ThreadDrafts::kHome, item->text, DraftPutBack::IfEmpty);
       return;
+    }
+  }
+  if (item->ask_locally && !ai_mode_.On()) {
+    EnterAiMode(); // a question for this device's AI only: back in the mode it was asked in, never a plain message
+    if (!ai_mode_.On()) {
+      return; // the chat has no AI mode now: the question goes
     }
   }
   PutTextBack(thread_id, item->text, DraftPutBack::IfEmpty);
@@ -4657,6 +4688,7 @@ void ChatController::PollChatShowing() {
   }
   chat_showing_ = showing;
   if (!showing) {
+    ai_mode_.ChatHidden(); // a phone's Back to Chats: the mode and its question go, as on leaving the chat
     FinishPreviewsProbe();
     preview_batcher_.Clear(); // a redraw already scheduled finds nothing for rows no longer shown
     if (facade_) {
@@ -5060,29 +5092,54 @@ bool ChatController::AiModeOffered() const {
 }
 
 bool ChatController::AiModeOn() const {
-  return ai_mode_.OnIn(ActiveThreadId());
+  return ai_mode_.On();
+}
+
+ChatAiModePorts ChatController::AiModePorts() {
+  ChatAiModePorts p;
+  p.active_thread = [this] { return ActiveThreadId(); };
+  p.offered = [this] { return AiModeOffered(); };
+  p.draft = [this] { return std::string(chat_.draft.c_str()); };
+  p.set_draft = [this](const std::string& text) {
+    if (chat_.draft != text.c_str()) {
+      chat_.draft = text.c_str();
+      DataModelHost::Instance().Dirty("chat", "draft");
+      DirtyChatChrome();
+    }
+  };
+  p.no_model = [this] { return NoAiModel(); };
+  p.show_model_setup = [this] { agent_.RefreshLlmSetupBanner(); };
+  p.editing = [this] { return presenter_.EditingIn(CurrentDraftKey()); };
+  p.cancel_edit = [this] { CancelEditMessage(); };
+  p.answer_pending = [this] {
+    const std::string thread_id = ActiveThreadId();
+    return agent_.Busy().BusyIn(thread_id) || agent_.HasQueued(thread_id);
+  };
+  p.with_quote = [this](const std::string& question) { return presenter_.ComposeWithQuote(question); };
+  p.ask_locally = [this](const std::string& thread_id, const std::string& question) {
+    AskAiLocally(thread_id, question);
+  };
+  p.send_shared = [this](const std::string& text) { SendAiModeShared(text); };
+  p.changed = [this] { SyncAiModeView(); };
+  return p;
 }
 
 void ChatController::EnterAiMode() {
-  if (!AiModeOffered() || chat_.voice_recording) {
+  if (chat_.voice_recording) {
     return;
   }
-  if (!ai_mode_.OnIn(ActiveThreadId())) {
-    ai_mode_.Enter(ActiveThreadId());
+  ai_mode_.Enter();
+  if (!ai_mode_.On()) {
+    return;
   }
   if (chat_.voice_mode) {
     ToggleVoiceMode(); // a question is typed: the keyboard's row comes back
   }
-  SyncAiMode();
   draft_input_.Focus();
 }
 
 void ChatController::ExitAiMode() {
-  if (!ai_mode_.OnIn(ActiveThreadId())) {
-    return;
-  }
-  ai_mode_.Exit();
-  SyncAiMode();
+  ai_mode_.Leave();
 }
 
 void ChatController::ToggleAiMode() {
@@ -5095,11 +5152,7 @@ void ChatController::ToggleAiMode() {
 }
 
 void ChatController::SetAiModeLevel(const std::string& word) {
-  if (!AiModeOn()) {
-    return;
-  }
   ai_mode_.SetLevel(AiModeLevelOfWord(word));
-  SyncAiMode();
 }
 
 void ChatController::OpenAskAiFromDot() {
@@ -5112,12 +5165,11 @@ void ChatController::OpenAskAiFromDot() {
 }
 
 void ChatController::SyncAiMode() {
-  const std::string thread_id = ActiveThreadId();
-  (void)ai_mode_.FollowThread(thread_id); // another chat: not remembered
-  if (ai_mode_.OnIn(thread_id) && !AiModeOffered()) {
-    ai_mode_.Exit(); // the chat lost its AI mode (messaging went down, it became an AI chat)
-  }
-  const bool on = ai_mode_.OnIn(thread_id);
+  ai_mode_.Follow();
+}
+
+void ChatController::SyncAiModeView() {
+  const bool on = ai_mode_.On();
   const AiModeLevel level = ai_mode_.Level();
   const ui::String word = AiModeLevelWord(level);
   const ui::String note = on ? ui::String(ViewText(std::string("chat.ai_mode.note.") + AiModeLevelWord(level))) : "";
@@ -5132,14 +5184,80 @@ void ChatController::SyncAiMode() {
   DataModelHost::Instance().Dirty("chat", "ai_mode_note");
 }
 
+void ChatController::ClearSentAiQuestion(const std::string& thread_id) {
+  mentions_.ForgetThread(thread_id);
+  chat_.draft = "";
+  DirtyChatChrome();
+  scroller_.RequestScrollToLatest();
+  CancelQuoteReply();
+}
+
+void ChatController::AskAiLocally(const std::string& thread_id, const std::string& question) {
+  if (!messaging_ready_ || thread_id.empty()) {
+    return; // the mode is only on with messaging up; the question stays in the field
+  }
+  const auto queue = [this, &thread_id, &question]() {
+    QueuedAgentSend item{.thread_id = thread_id, .text = question, .ask_locally = true};
+    if (!agent_.QueueSend(std::move(item))) {
+      ShowToast(ViewText("chat.ai_queue.already"));
+      return;
+    }
+    ClearSentAiQuestion(thread_id);
+    SyncShellSessions();
+  };
+  switch (DecideSend(/*is_ai_send=*/true, agent_.CanStart(thread_id), agent_.Busy().BusyIn(thread_id),
+                     agent_.HasQueued(thread_id))) {
+    case SendDecision::BlockedHere:
+      log().info << "Send kept in the composer: a reply is still loading in this thread";
+      return;
+    case SendDecision::AlreadyQueued:
+      ShowToast(ViewText("chat.ai_queue.already"));
+      return;
+    case SendDecision::Queue:
+      queue();
+      return;
+    case SendDecision::Send:
+      break;
+  }
+  if (!agent_.AgentCloudReady()) {
+    agent_.RefreshLlmSetupBanner(); // the question stays in the field
+    return;
+  }
+  switch (agent_.AskLocally(thread_id, question)) {
+    case SubmitOutcome::Started:
+      ClearSentAiQuestion(thread_id);
+      agent_.MarkAgentBusy(thread_id);
+      SyncDisplayFromThread();
+      return;
+    case SubmitOutcome::Full:
+    case SubmitOutcome::BusyHere:
+      queue(); // a turn the UI had not heard of yet: nothing was taken
+      return;
+    case SubmitOutcome::Ignored:
+      return;
+  }
+}
+
+void ChatController::SendAiModeShared(const std::string& text) {
+  if (!ComposerSendAllowed(text)) {
+    return; // the draft stays: an AI send in the thread whose turn runs, or one already queued here
+  }
+  ClearSentAiQuestion(ActiveThreadId());
+  SendUserText(text);
+}
+
 void ChatController::RegisterAiModeKeys() {
   if (!input_) {
     return;
   }
-  // Escape leaves the AI mode from its field (the `@` picker, open over it, takes Escape first).
+  // Escape leaves the AI mode from its field (the `@` picker, open over it, takes Escape first). While an answer runs or
+  // a question waits in this chat, Escape stops or cancels that first (OnComposerEscape).
   input_->Register(KeyBinding{
       .key = ui::Input::KI_ESCAPE,
-      .when = [this](ui::Context* ctx) { return FocusIs(ctx, "draft-input") && AiModeOn() && !mentions_.IsOpen(); },
+      .when =
+          [this](ui::Context* ctx) {
+            return FocusIs(ctx, "draft-input") && ai_mode_.EscapeLeaves() && !mentions_.IsOpen();
+          },
       .action =
           [this]() {
             ExitAiMode();

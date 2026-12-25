@@ -53,6 +53,7 @@ pp_browser_add_feature_library(pp_dude_present
     chat/AgentTurnController.cpp
     chat/AskAiPanel.cpp
     chat/ChatAiMode.cpp
+    chat/ChatAiModeController.cpp
     chat/AskAiThreads.cpp
     chat/AttachDropPaste.cpp
     chat/AttachPickers.cpp

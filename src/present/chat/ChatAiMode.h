@@ -21,11 +21,28 @@ const char* AiModeLevelWord(AiModeLevel level);
 /** The level a view word names; OnlyMe for anything else. */
 AiModeLevel AiModeLevelOfWord(const std::string& word);
 
+/** `text` without a leading `@ai`, `@ai+` or `@ai++` literal (any case) and the space after it. */
+std::string WithoutAiLiteral(const std::string& text);
+
 /**
- * The message an AI-mode send puts out: the level's literal, a space, then `text`. A text that already opens with an
- * `@ai` literal is left as typed (the user chose by hand); so is an empty one.
+ * The message a shared level puts out: its literal, a space, then `question`. It always reads back as that level, the
+ * question whole (`@ai+` and `@ai++` take any words after them). Only me has no such message: `@ai share …` reads as a
+ * share, so its question goes to this device's AI as it is (PlanAiModeSend).
  */
-std::string WithAiModePrefix(const std::string& text, AiModeLevel level);
+std::string WithAiModePrefix(const std::string& question, AiModeLevel level);
+
+/** What a send in the AI mode does with its question. */
+struct AiModeSend {
+  enum class Route {
+    Nothing,    // an empty question
+    AskLocally, // Only me: `text` is the question, for this device's AI (AtAiMode::Local)
+    SendShared, // a shared level: `text` is its `@ai+` / `@ai++` message
+  };
+  Route route = Route::Nothing;
+  std::string text;
+};
+/** The send of `question` (its quote under it) at `level`. */
+AiModeSend PlanAiModeSend(const std::string& question, AiModeLevel level);
 
 /**
  * An answer in a chat with people that only this device has: the AI's, kept local (`@ai`, AI mode's Only me), not a
@@ -46,17 +63,27 @@ class ChatAiMode {
 public:
   bool OnIn(const std::string& thread_id) const { return !thread_.empty() && thread_ == thread_id; }
   AiModeLevel Level() const { return level_; }
+  /** The chat it is on in ("" when off). */
+  const std::string& Thread() const { return thread_; }
 
-  /** On in `thread_id`, at Only me. */
-  void Enter(const std::string& thread_id);
+  /** On in `thread_id`, at Only me. Returns the question kept when it was left in this chat (Leave), else "". */
+  std::string Enter(const std::string& thread_id);
+  /** Off, and nothing kept. */
   void Exit();
+  /** Off, keeping `question` (unsent) for Enter in the same chat. */
+  void Leave(const std::string& question);
   void SetLevel(AiModeLevel level) { level_ = level; }
-  /** The open chat is now `thread_id`: off unless it is the chat the mode is on in. True when that switched it off. */
+  /**
+   * The open chat is now `thread_id`: off unless it is the chat the mode is on in, and a question kept for another
+   * chat goes. True when that switched it off.
+   */
   bool FollowThread(const std::string& thread_id);
 
 private:
   std::string thread_;
   AiModeLevel level_ = AiModeLevel::OnlyMe;
+  std::string kept_thread_;
+  std::string kept_question_;
 };
 
 } // namespace pp::dude::present

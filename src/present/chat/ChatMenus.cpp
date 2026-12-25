@@ -270,7 +270,7 @@ std::vector<ContextMenuAction> ChatMenus::ForRequest(const ContextMenuRequest& r
   // message, nothing that would start another edit or a reply (the words being edited stay as typed).
   if (chat_.editing_message) {
     RemoveActionsWhileEditing(actions);
-  } else if (slots.edit) {
+  } else if (slots.edit && !host_.AiModeOn()) { // the AI mode's field holds a question, not an edit
     InsertEditAction(actions, [this, message_id]() { host_.StartEditMessage(message_id); });
   }
   // A received attachment's way out of the app (DEV/PLAN-received-file-save-as.md): opened after this menu is gone.

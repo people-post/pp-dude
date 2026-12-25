@@ -1,6 +1,6 @@
-// A chat's AI mode (ChatAiMode, Hongwei 2026-12-24): the levels are exactly the chat's `@ai` literals, a send in the
-// mode is the text with its level's literal before it (as the `@` picker would put it), and the mode belongs to the chat
-// it was switched on in: another chat switches it off, and it comes back at Only me.
+// A chat's AI mode (ChatAiMode, Hongwei 2026-12-24): the levels are exactly the chat's `@ai` levels, a shared send is
+// the question with its level's literal before it, Only me is the question alone, and the mode belongs to the chat it
+// was switched on in: another chat switches it off, and it comes back at Only me.
 #include "present/chat/ChatAiMode.h"
 #include "present/chat/ChatMenus.h"
 #include "view/ViewSystem.h"
@@ -28,24 +28,41 @@ TEST(ChatAiModeTest, EachLevelIsItsAtAiLiteral) {
   EXPECT_EQ(AiModeLevelOfWord("anything else"), AiModeLevel::OnlyMe) << "an unknown word is the private level";
 }
 
-TEST(ChatAiModeTest, ASendIsTheTypedLevelThenTheWords) {
+// A shared level's message reads back as that level with the question whole, whatever its words; Only me has no
+// message: "@ai share …" reads as a share, so its question goes to this device's AI as it is.
+TEST(ChatAiModeTest, ASharedLevelIsItsLiteralThenTheWordsAndOnlyMeIsTheQuestionAlone) {
   struct Case {
     AiModeLevel level;
     AtAiMode parsed;
   };
-  for (const Case c :
-       {Case{AiModeLevel::OnlyMe, AtAiMode::Local}, Case{AiModeLevel::ShareAnswer, AtAiMode::SharedReply},
-        Case{AiModeLevel::ShareAll, AtAiMode::SharedFull}}) {
-    const std::string out = WithAiModePrefix("what is a relay?", c.level);
-    EXPECT_EQ(out, std::string(AiModeToken(c.level)) + " what is a relay?");
-    const auto parsed = ParseAtAiPrefix(out);
-    EXPECT_TRUE(parsed.is_ai_invoke) << out;
-    EXPECT_EQ(parsed.mode, c.parsed) << out;
-    EXPECT_EQ(parsed.prompt, "what is a relay?") << "the AI gets the words, nothing more";
+  for (const std::string& question :
+       {std::string("what is a relay?"), std::string("share some tips with me"), std::string("Share all your thoughts"),
+        std::string("SHARE\tALL of it"), std::string("+ plus first"), std::string("@ai++ inside")}) {
+    for (const Case c :
+         {Case{AiModeLevel::ShareAnswer, AtAiMode::SharedReply}, Case{AiModeLevel::ShareAll, AtAiMode::SharedFull}}) {
+      const AiModeSend send = PlanAiModeSend(question, c.level);
+      ASSERT_EQ(send.route, AiModeSend::Route::SendShared);
+      EXPECT_EQ(send.text, std::string(AiModeToken(c.level)) + " " + question);
+      const auto parsed = ParseAtAiPrefix(send.text);
+      EXPECT_TRUE(parsed.is_ai_invoke) << send.text;
+      EXPECT_EQ(parsed.mode, c.parsed) << send.text;
+      EXPECT_EQ(parsed.prompt, question) << "the AI gets the words, nothing more";
+    }
+    const AiModeSend only_me = PlanAiModeSend(question, AiModeLevel::OnlyMe);
+    EXPECT_EQ(only_me.route, AiModeSend::Route::AskLocally) << question;
+    EXPECT_EQ(only_me.text, question) << "no literal: nothing reads it again";
   }
-  EXPECT_EQ(WithAiModePrefix("@ai+ typed by hand", AiModeLevel::OnlyMe), "@ai+ typed by hand")
-      << "a level typed by hand is kept";
-  EXPECT_EQ(WithAiModePrefix("", AiModeLevel::ShareAll), "");
+  EXPECT_EQ(PlanAiModeSend("  ", AiModeLevel::ShareAll).route, AiModeSend::Route::Nothing);
+}
+
+TEST(ChatAiModeTest, ALiteralTypedInTheFieldIsTakenOff) {
+  EXPECT_EQ(WithoutAiLiteral("@ai+ typed by hand"), "typed by hand");
+  EXPECT_EQ(WithoutAiLiteral("@AI++   loud"), "loud");
+  EXPECT_EQ(WithoutAiLiteral("@ai share x"), "share x") << "only the literal; the words stay";
+  EXPECT_EQ(WithoutAiLiteral("@ai+"), "");
+  EXPECT_EQ(WithoutAiLiteral("@aim high"), "@aim high");
+  EXPECT_EQ(WithoutAiLiteral("@ai+++ x"), "@ai+++ x");
+  EXPECT_EQ(WithoutAiLiteral("ask @ai+ later"), "ask @ai+ later");
 }
 
 TEST(ChatAiModeTest, ChatsWithPeopleHaveItAnAiChatDoesNot) {
@@ -73,6 +90,21 @@ TEST(ChatAiModeTest, ItIsOnInOneChatUntilOffAndIsNotRemembered) {
   mode.Exit();
   EXPECT_FALSE(mode.OnIn("t1"));
   EXPECT_FALSE(mode.FollowThread("t3")) << "nothing to switch off";
+}
+
+TEST(ChatAiModeTest, AQuestionLeftUnsentComesBackOnlyInItsOwnChat) {
+  ChatAiMode mode;
+  mode.Enter("t1");
+  mode.Leave("half a question");
+  EXPECT_FALSE(mode.OnIn("t1"));
+  EXPECT_EQ(mode.Enter("t1"), "half a question") << "Ask AI again in the same chat";
+  mode.Leave("again");
+  EXPECT_EQ(mode.Enter("t2"), "") << "not in another chat";
+  mode.Exit();
+  mode.Enter("t1");
+  mode.Leave("kept");
+  (void)mode.FollowThread("t2");
+  EXPECT_EQ(mode.Enter("t1"), "") << "leaving the chat drops it";
 }
 
 // The phone's "⋯" offers it where the chat is stacked (the wide header has the button), while it is off.

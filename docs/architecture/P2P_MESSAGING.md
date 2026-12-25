@@ -220,7 +220,9 @@ Shared modes show a one-time confirm dialog before first send. Parser: `AtAiPars
 
 Every mode uses `AgentSession::SubmitScopedAssist`, and only the question goes to the AI: the chat transcript stays
 on the device (`ThreadContextPolicy::BuildAssistContext`). The modes differ only in what is relayed (`MessageRouter`).
-A chat's AI mode (`ChatAiMode`, [WINDOW_SHELL.md](../ui/WINDOW_SHELL.md)) types the prefix for the user.
+A chat's AI mode (`ChatAiMode`, [WINDOW_SHELL.md](../ui/WINDOW_SHELL.md)) picks the level for the user: its shared
+levels send the `@ai+` / `@ai++` prefix, and Only me goes straight to `SubmitScopedAssist` (Local), never through the
+parser, so a question that starts with "share" stays on the device.
 
 ## Modules
 

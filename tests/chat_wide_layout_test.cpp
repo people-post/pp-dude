@@ -485,7 +485,8 @@ TEST_F(ChatWideLayoutTest, TheMenuAndTheBarShareTheOneDecision) {
   EXPECT_NE(menus.find("if (slots.reply)", decide), std::string::npos);
   EXPECT_NE(menus.find("if (slots.forward)", decide), std::string::npos);
   EXPECT_NE(menus.find("if (slots.copy)", decide), std::string::npos);
-  EXPECT_NE(menus.find("} else if (slots.edit)", decide), std::string::npos);
+  EXPECT_NE(menus.find("} else if (slots.edit && !host_.AiModeOn())", decide), std::string::npos)
+      << "no edit while the field holds a question for the AI";
   const std::string controller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   const size_t offer = controller.find("facts.bar_offer =");
   ASSERT_NE(offer, std::string::npos);

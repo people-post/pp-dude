@@ -16,7 +16,7 @@
 #include "platform/ui/DropCollector.h"
 #include "present/chat/AgentTurnController.h"
 #include "present/chat/AskAiPanel.h"
-#include "present/chat/ChatAiMode.h"
+#include "present/chat/ChatAiModeController.h"
 #include "present/chat/AskAiThreads.h"
 #include "present/chat/ChatListCards.h"
 #include "present/chat/ChatSearch.h"
@@ -996,12 +996,21 @@ private:
   /** The top bar's "Ask AI" button (wide layout): shown in a chat that has an AI mode, which it switches. */
   void SyncAiModeButton();
   /** The open chat's AI mode (Hongwei 2026-12-24): the composer asks the AI at the level picked. */
-  ChatAiMode ai_mode_;
+  ChatAiModePorts AiModePorts();
+  ChatAiModeController ai_mode_{AiModePorts()};
   void ExitAiMode();
   void ToggleAiMode();
   void SetAiModeLevel(const std::string& word);
-  /** The chat screen's ai_mode fields from ai_mode_; off when the open chat is another one or has no AI mode. */
+  /** The open chat changed or lost its AI mode: the mode follows (ChatAiModeController::Follow). */
   void SyncAiMode();
+  /** The chat screen's ai_mode fields from ai_mode_; off when the open chat is another one or has no AI mode. */
+  void SyncAiModeView();
+  /** Only me: `question` to this device's AI, never on the chat's `@ai` path; the field clears once it is taken. */
+  void AskAiLocally(const std::string& thread_id, const std::string& question);
+  /** A shared level: its `@ai+` / `@ai++` message on the chat's `@ai` path, as a typed one goes. */
+  void SendAiModeShared(const std::string& text);
+  /** The AI mode's question went (or waits in the queue): the field, its quote and its mentions clear. */
+  void ClearSentAiQuestion(const std::string& thread_id);
   void RegisterAiModeKeys();
   std::function<void(const std::string& section_id)> open_settings_section_;
   FlowCoordinatorPorts flow_coordinator_;

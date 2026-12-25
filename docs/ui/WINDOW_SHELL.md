@@ -220,11 +220,19 @@ and only while messaging is up: `ChatOffersAiMode`) switches into its **AI mode*
   (`set_ai_mode_level('me' | 'answer' | 'all')`); and a line that says who sees what. The field takes the AI's
   colour and its own placeholder; attach, the plus, capture and the microphone go (a question is typed). The phone
   keeps a disabled Send for an empty field; the split column, as with voice off, has none until there is a draft.
-- **What a send does:** the question goes out as the level's `@ai` literal and the text (`WithAiModePrefix`: Only me
-  `@ai`, Share answer `@ai+`, Share all `@ai++`), down the composer's usual `@ai` path, which asks before sharing.
-  Only the question goes to the AI, never the chat. A text already typed with an `@ai` literal is left as typed.
+- **What a send does** (`ChatAiModeController::Send`): only the question goes to the AI, never the chat, and the lit
+  level alone says who sees the answer (an `@ai` literal typed in the field is taken off).
+  - Only me goes straight to this device's AI (`AgentUiPorts::ask_locally`, `AtAiMode::Local`), never down the chat's
+    `@ai` text path: the parser reads `@ai share …` as a share, so no wording of the question may pass through it.
+  - Share answer and Share all go out as `@ai+` / `@ai++` and the question (`WithAiModePrefix`; these read back as
+    their level whatever the words) down the composer's usual `@ai` path, which asks before sharing.
+  - Without a model nothing is sent and the question stays in the field.
 - **How long it lasts:** on in one chat until switched off (its close key, the top bar's pill, Escape in its field),
-  at Only me each time it is switched on. Leaving the chat switches it off; it is not remembered (`ChatAiMode`).
+  at Only me each time it is switched on. Escape stops a running answer, or cancels a waiting question, first.
+  Leaving the chat switches it off; it is not remembered (`ChatAiMode`).
+- **Its question never stays where Enter would send it to the chat:** switched off, it leaves the field, and Ask AI
+  again in that chat brings it back. Another chat, a phone's Back to Chats or a new profile drop it with the mode.
+  An edit and the mode do not mix: switching it on ends an edit, and the menu offers no Edit while it is on.
 - **Answers:** an Only me answer stays on this device and its row says "Only you" (`OnlyYouSeesAnswer`,
   `view::AddOnlyYouMark`), as a shared one says "Shared".
 

@@ -1009,6 +1009,13 @@ void AgentTurnController::SubmitHomeQuestion(const std::string& thread_id, const
   NoteHomeTurnStarted();
 }
 
+SubmitOutcome AgentTurnController::AskLocally(const std::string& thread_id, const std::string& question) {
+  if (!agent_ports_.ask_locally) {
+    return SubmitOutcome::Ignored;
+  }
+  return agent_ports_.ask_locally(thread_id, question);
+}
+
 void AgentTurnController::NoteHomeTurnStarted() {
   if (agent_ports_.home_turn) {
     home_turn_ = std::max(home_turn_, agent_ports_.home_turn());
