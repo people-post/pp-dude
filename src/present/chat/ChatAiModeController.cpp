@@ -1,6 +1,6 @@
 #include "present/chat/ChatAiModeController.h"
 
-#include "common/Utilities.h"
+#include <utility>
 
 namespace pp::dude::present {
 
@@ -12,15 +12,13 @@ void ChatAiModeController::Enter() {
   if (!ports_.offered()) {
     return;
   }
-  if (ports_.editing()) {
-    ports_.cancel_edit(); // the edited words go; the field has the draft from before the edit
-  }
   if (!On()) {
-    question_owner_.clear();
-    const std::string kept = mode_.Enter(ports_.active_thread());
-    if (!kept.empty() && util::Trim(ports_.draft()).empty()) {
-      ports_.set_draft(kept);
+    if (ports_.editing()) {
+      ports_.cancel_edit(); // the edited words go; the field has the draft from before the edit, set aside below
     }
+    question_owner_.clear();
+    people_draft_ = ports_.draft(); // the message typed for the chat waits while the field asks the AI
+    ports_.set_draft(mode_.Enter(ports_.active_thread()));
   }
   ports_.changed();
 }
@@ -30,7 +28,7 @@ void ChatAiModeController::Leave() {
     return;
   }
   mode_.Leave(ports_.draft());
-  ports_.set_draft("");
+  ports_.set_draft(std::exchange(people_draft_, std::string()));
   ports_.changed();
 }
 
@@ -63,7 +61,7 @@ std::string ChatAiModeController::DraftLeavingChat(const std::string& owner, con
     return current;
   }
   question_owner_.clear();
-  return "";
+  return std::exchange(people_draft_, std::string()); // the chat keeps its message; the question goes
 }
 
 void ChatAiModeController::ChatHidden() {
@@ -73,7 +71,7 @@ void ChatAiModeController::ChatHidden() {
   }
   mode_.Exit();
   question_owner_.clear();
-  ports_.set_draft("");
+  ports_.set_draft(std::exchange(people_draft_, std::string()));
   ports_.changed();
 }
 
@@ -84,9 +82,9 @@ void ChatAiModeController::Follow() {
     question_owner_ = was;
   }
   if (mode_.OnIn(thread_id) && !ports_.offered()) {
-    // The chat lost its AI mode (messaging went down, it became an AI chat): its question leaves the field.
+    // The chat lost its AI mode (messaging went down, it became an AI chat): as if switched off.
     mode_.Leave(ports_.draft());
-    ports_.set_draft("");
+    ports_.set_draft(std::exchange(people_draft_, std::string()));
   }
   ports_.changed();
 }
@@ -94,6 +92,7 @@ void ChatAiModeController::Follow() {
 void ChatAiModeController::Reset() {
   mode_.Exit();
   question_owner_.clear();
+  people_draft_.clear();
   ports_.changed();
 }
 

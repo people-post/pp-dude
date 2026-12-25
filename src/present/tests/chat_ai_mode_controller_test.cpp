@@ -105,45 +105,62 @@ TEST_F(ChatAiModeControllerTest, ASharedLevelSendsItsLiteralAndReadsBackAsIt) {
   EXPECT_TRUE(asked_locally_.empty());
 }
 
-// 2. An edit and the mode do not mix: switching it on ends the edit (the draft from before comes back), and no edit
-// starts while it is on.
+// 2. An edit and the mode do not mix: switching it on ends the edit (the draft from before is set aside for the chat's
+// people), and no edit starts while it is on.
 TEST_F(ChatAiModeControllerTest, SwitchingTheModeOnEndsAnEditAndNoneStartsWhileItIsOn) {
-  draft_before_edit_ = "";
+  draft_before_edit_ = "see you at 5";
   editing_ = true;
   draft_ = "my edited words";
   EXPECT_TRUE(mode_.OffersEdit());
   mode_.Enter();
   EXPECT_TRUE(mode_.On());
   EXPECT_FALSE(editing_) << "the edit ended";
-  EXPECT_EQ(draft_, "") << "the edited words are not the question";
+  EXPECT_EQ(draft_, "") << "neither the edited words nor the draft from before is the question";
   EXPECT_FALSE(mode_.OffersEdit());
   Type("is this right?");
   EXPECT_TRUE(Send());
-  EXPECT_EQ(asked_locally_.size(), 1u) << "a question, not an edit of our message";
+  ASSERT_EQ(asked_locally_.size(), 1u) << "a question, not an edit of our message";
+  EXPECT_EQ(asked_locally_.back().second, "is this right?");
   mode_.Leave();
   EXPECT_TRUE(mode_.OffersEdit());
+  EXPECT_EQ(draft_, "see you at 5") << "the draft from before the edit is back";
 }
 
-// 3. Switched off, the question leaves the field (Enter would send it to the chat); Ask AI again brings it back.
-TEST_F(ChatAiModeControllerTest, SwitchedOffTheQuestionLeavesTheFieldAndAskAiAgainBringsItBack) {
+// 3. The mode's field is its own: what was typed for the chat waits aside and comes back; the question never stays
+// where Enter would send it to the chat.
+TEST_F(ChatAiModeControllerTest, ADraftTypedBeforeTheModeIsStillThereAfterTheClose) {
+  Type("see you at 5");
   mode_.Enter();
+  EXPECT_EQ(draft_, "") << "the field asks the AI now";
   Type("what did Ann mean?");
   mode_.Leave(); // the bar's ×, Escape, Ask AI again
   EXPECT_FALSE(mode_.On());
-  EXPECT_EQ(draft_, "") << "Enter now would send it to Ann";
-  EXPECT_FALSE(mode_.Send(draft_)) << "the mode no longer takes sends";
-  mode_.Enter();
-  EXPECT_EQ(draft_, "what did Ann mean?");
-  EXPECT_EQ(mode_.Level(), AiModeLevel::OnlyMe);
+  EXPECT_EQ(draft_, "see you at 5") << "the message for Ann is back, and nothing of the question";
+  EXPECT_FALSE(mode_.Send(draft_)) << "Enter sends Ann her message";
 }
 
-TEST_F(ChatAiModeControllerTest, AnotherChatTakesTheModeAndItsQuestionWithIt) {
+TEST_F(ChatAiModeControllerTest, AskAiAgainBringsTheQuestionBackAndSetsThePeoplesMessageAsideAgain) {
+  mode_.Enter();
+  Type("what did Ann mean?");
+  mode_.Leave();
+  Type("people text");
+  mode_.Enter();
+  EXPECT_EQ(draft_, "what did Ann mean?") << "the kept question, though the field had text";
+  EXPECT_EQ(mode_.Level(), AiModeLevel::OnlyMe);
+  mode_.Leave();
+  EXPECT_EQ(draft_, "people text");
+  mode_.Enter();
+  EXPECT_EQ(draft_, "what did Ann mean?") << "kept again by the last close";
+}
+
+TEST_F(ChatAiModeControllerTest, AnotherChatKeepsThePeoplesMessageAndDropsTheQuestion) {
+  Type("hi Ann");
   mode_.Enter();
   mode_.SetLevel(AiModeLevel::ShareAll);
   Type("a question for the AI");
   // The drafts save the old chat's text before the mode follows the new chat...
   const std::string ann_keeps = mode_.DraftLeavingChat("chat-ann", draft_);
-  EXPECT_EQ(ann_keeps, "") << "Ann's chat keeps nothing of it";
+  EXPECT_EQ(ann_keeps, "hi Ann") << "Ann's chat keeps her message, not the question";
   thread_ = "chat-bob";
   draft_ = "";
   mode_.Follow();
@@ -152,52 +169,59 @@ TEST_F(ChatAiModeControllerTest, AnotherChatTakesTheModeAndItsQuestionWithIt) {
   draft_ = ann_keeps;
   mode_.Follow();
   EXPECT_FALSE(mode_.On()) << "not remembered";
-  EXPECT_EQ(draft_, "") << "Enter in Ann's chat has nothing to send her";
   mode_.Enter();
   EXPECT_EQ(mode_.Level(), AiModeLevel::OnlyMe);
-  EXPECT_EQ(draft_, "") << "and nothing comes back: leaving the chat dropped it";
+  EXPECT_EQ(draft_, "") << "the question went with the chat";
+  mode_.Leave();
+  EXPECT_EQ(draft_, "hi Ann");
 }
 
 TEST_F(ChatAiModeControllerTest, TheQuestionGoesWhenTheModeFollowedTheNewChatFirst) {
+  Type("hi Ann");
   mode_.Enter();
   Type("a question for the AI");
   // ...or the mode follows first, and the drafts save the old chat's text after.
   thread_ = "chat-bob";
   mode_.Follow();
-  EXPECT_EQ(mode_.DraftLeavingChat("chat-ann", "a question for the AI"), "");
+  EXPECT_EQ(mode_.DraftLeavingChat("chat-ann", "a question for the AI"), "hi Ann");
   EXPECT_EQ(mode_.DraftLeavingChat("chat-ann", "later words"), "later words") << "only once";
   EXPECT_EQ(mode_.DraftLeavingChat("chat-carl", "carl's words"), "carl's words") << "another chat's text is its own";
 }
 
 // 5. A phone's Back to Chats, and a new profile, end the mode with its question; reopening the chat finds it off.
 TEST_F(ChatAiModeControllerTest, BackToChatsAndAProfileResetEndTheMode) {
+  Type("for Ann");
   mode_.Enter();
   Type("half typed");
   mode_.ChatHidden();
   EXPECT_FALSE(mode_.On());
-  EXPECT_EQ(draft_, "");
+  EXPECT_EQ(draft_, "for Ann") << "the chat's own message stays with it";
   mode_.Follow(); // the chat opens again
   EXPECT_FALSE(mode_.On()) << "reopening finds it off";
   mode_.Enter();
-  EXPECT_EQ(draft_, "") << "nothing kept from before Back";
+  EXPECT_EQ(draft_, "") << "nothing kept of the question from before Back";
 
   mode_.SetLevel(AiModeLevel::ShareAll);
   mode_.Reset();
   EXPECT_FALSE(mode_.On());
+  draft_ = "";
   mode_.Enter();
   EXPECT_EQ(mode_.Level(), AiModeLevel::OnlyMe);
+  mode_.Leave();
+  EXPECT_EQ(draft_, "") << "the old profile's message is gone";
 }
 
-TEST_F(ChatAiModeControllerTest, AChatThatLosesItsAiModeTakesTheQuestionOutOfTheField) {
+TEST_F(ChatAiModeControllerTest, AChatThatLosesItsAiModeGivesThePeoplesMessageBack) {
+  Type("for Ann");
   mode_.Enter();
   Type("pending question");
   offered_ = false; // messaging went down
   mode_.Follow();
   EXPECT_FALSE(mode_.On());
-  EXPECT_EQ(draft_, "");
+  EXPECT_EQ(draft_, "for Ann");
   offered_ = true;
   mode_.Enter();
-  EXPECT_EQ(draft_, "pending question");
+  EXPECT_EQ(draft_, "pending question") << "kept as if switched off";
 }
 
 // 6. Without a model the send is refused where it is: the question stays and the hint says where to set one up.

@@ -230,9 +230,12 @@ and only while messaging is up: `ChatOffersAiMode`) switches into its **AI mode*
 - **How long it lasts:** on in one chat until switched off (its close key, the top bar's pill, Escape in its field),
   at Only me each time it is switched on. Escape stops a running answer, or cancels a waiting question, first.
   Leaving the chat switches it off; it is not remembered (`ChatAiMode`).
-- **Its question never stays where Enter would send it to the chat:** switched off, it leaves the field, and Ask AI
-  again in that chat brings it back. Another chat, a phone's Back to Chats or a new profile drop it with the mode.
-  An edit and the mode do not mix: switching it on ends an edit, and the menu offers no Edit while it is on.
+- **The mode's field is its own:** switched on, a message already typed for the chat's people is set aside and the
+  field holds only the question; switched off, the question is kept for Ask AI again in that chat and the message
+  comes back. Another chat or a phone's Back to Chats drop the question with the mode and give the message back. So
+  nothing typed for people is lost, and no question stays where Enter would send it to them. An edit and the mode do
+  not mix: switching it on ends an edit (its draft from before is the message set aside), and the menu offers no Edit
+  while it is on.
 - **Answers:** an Only me answer stays on this device and its row says "Only you" (`OnlyYouSeesAnswer`,
   `view::AddOnlyYouMark`), as a shared one says "Shared".
 

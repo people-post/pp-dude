@@ -37,11 +37,17 @@ struct ChatAiModePorts {
 };
 
 /**
- * The chat's AI mode in the composer: switching it on and off, a send at the lit level, and what happens to an unsent
- * question. The question is for the AI only, so it never stays where Enter would send it to the chat's people:
- * - switched off (the bar's ×, Escape, Ask AI again), it leaves the field and Ask AI again in that chat brings it back;
- * - leaving the chat, a phone's Back to Chats or a profile reset drop it with the mode.
- * An edit and the mode do not mix: switching the mode on ends an edit, and no edit starts while it is on.
+ * The chat's AI mode in the composer: switching it on and off, a send at the lit level, and the field's two texts. The
+ * mode's field is its own: switched on, the message typed for the chat's people is set aside and the field holds only
+ * the question; whatever happens, nothing typed for people is lost and no question stays where Enter would send it to
+ * them:
+ * - switched off (the bar's ×, Escape, Ask AI again), the question is kept for Ask AI again in that chat and the
+ *   people's message comes back;
+ * - leaving the chat, a phone's Back to Chats or the chat losing its AI mode give the people's message back too; the
+ *   question goes with the mode (kept only when the chat lost it);
+ * - a profile reset drops both.
+ * An edit and the mode do not mix: switching the mode on ends an edit (its draft from before is the one set aside),
+ * and no edit starts while it is on.
  */
 class ChatAiModeController {
 public:
@@ -51,8 +57,9 @@ public:
   bool On() const;
   AiModeLevel Level() const { return mode_.Level(); }
 
+  /** On in the open chat: the field's message for people is set aside, the question kept from before shows. */
   void Enter();
-  /** The bar's ×, Escape, Ask AI again: off, the unsent question kept for Ask AI again in this chat. */
+  /** The bar's ×, Escape, Ask AI again: off, the question kept for Ask AI again here, the people's message back. */
   void Leave();
   void Toggle();
   void SetLevel(AiModeLevel level);
@@ -64,10 +71,11 @@ public:
 
   /**
    * The composer moves from `owner`'s chat to another: what `owner` keeps as its draft. With the mode on there, the
-   * mode goes and its question with it (nothing is kept for that chat).
+   * mode goes and its question with it; the chat keeps the message set aside for its people.
    */
   std::string DraftLeavingChat(const std::string& owner, const std::string& current);
-  /** The open chat is no longer on screen (a phone's Back to Chats): the mode and its question go. */
+  /** The open chat is no longer on screen (a phone's Back to Chats): the mode and its question go, the people's
+   *  message comes back. */
   void ChatHidden();
   /** The open chat changed, or lost its AI mode: off unless it is still the chat the mode is on in. */
   void Follow();
@@ -89,6 +97,8 @@ private:
   ChatAiMode mode_;
   /** The chat whose field still holds the question of a mode that went off when another chat opened. */
   std::string question_owner_;
+  /** The message typed for the chat's people before the mode came on: back in the field when it goes. */
+  std::string people_draft_;
 };
 
 } // namespace pp::dude::present
