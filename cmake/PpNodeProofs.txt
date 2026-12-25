@@ -1,0 +1,16 @@
+# Proofs of pp-node's library on this tree's set (pp-specs DG012 2–3; AGENTS.md § Pins). A pin pull request that takes a
+# lower tag ahead of the pinned lib-v tag's own list adds the record of a green proof here: the lines pp-node's proof.yml
+# prints in its last job (its line, then each pin as `<repo> <tag> <commit>`), and the date. Records are kept, oldest
+# first, one blank line between them; scripts/check/check_node_set.py reads them.
+
+proof green: pp-node lib-v5.2.0 1871b83e252fba899c593279eb545eac542aaeb4, run https://github.com/people-post/pp-node/actions/runs/51809887829
+date: 2026-12-25
+pp-cpp-amp v9.17.0 b724bc80f7965a5b50e7cb42068869373458ebf2
+pp-cpp-common v1.17.0 3e2af38178f909d5d2c70fb6315079909e1a2591
+pp-cpp-core v9.0.0 d1b85d8439888997524755a5d65a16849f25c4d1
+pp-cpp-crypto v2.5.0 b5db27175ea9fdcaebf2b5d8b04b2efd2e26030c
+pp-cpp-mesh v16.3.1 e5783258bb5de0260af93d572269e4c5d009ab19
+pp-cpp-mesh-types v3.0.0 ddf9f936e2452bf5de7bc89764ed982449637084
+pp-cpp-third-party v1.2.1 5427076af670efb4c43e8d30171d459750590b59
+pp-ledger lib-v7.9.0 70f03cb631b0fa940ac6b5e74df542ca88c0d1ef
+pp-specs v1.17.0 b9571f77260c6ebfd93da2b34d46eb8ab5b16ff4

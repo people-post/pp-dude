@@ -26,7 +26,7 @@ adds it with its options.
 - **pp-cpp-core**: base, product, people, payment and net, with curl.
 - **pp-cpp-comms**: the comms modules, messaging to calls.
 - **pp-node**: its library `pp_node_hosting` for the node role; the `pp-node-standalone` target builds pp-node from its
-  own root.
+  own root, on this tree's set.
 - **pp-cpp-ui** (the UI engine: [RMLUI_UPSTREAM.md](docs/architecture/RMLUI_UPSTREAM.md)) and **pp-cpp-sdl** (SDL3,
   SDL3_image).
 - **pp-specs**: the shared contracts' frozen vectors, for the tests.
@@ -88,6 +88,14 @@ Platforms, the node, Android and iOS: [BUILD.md](docs/ops/BUILD.md). Tests: [TES
   all pending releases at once; a user-visible change, or a security, crash or data fix, may move alone. A pinned tag
   is on the dependency's `main`. On a release branch, `check_release_pins.sh` holds the pp-node and pp-ledger pins to
   library release tags (`lib-vX.Y.Z`), never a candidate, dev tag, branch or commit.
+- **Pinning ahead of pp-node** (pp-specs DG012). pp-node's library is not released only to move pins, so a lower tag
+  may be pinned here before pp-node's own list takes it, on a proof: run pp-node's `proof.yml` from its `main` on the
+  pinned `lib-v` tag and exactly this set (`-f set='<repo>=<tag>@<commit> …'`), and add the lines its last job prints
+  to [`cmake/PpNodeProofs.txt`](cmake/PpNodeProofs.txt), with the date, in the pin pull request.
+  `scripts/check/check_node_set.py` (the lint job) refuses a set that differs from the `lib-v` tag's own list on a
+  repository both pin with no record that matches it (a green proof of that tag and commit, each repository at the tag
+  used here and the commit it names now), and a tag older than any pinned library asks for. A release branch, and the backport
+  bot's branch for one, takes no record: it ships the set its `lib-v` tag lists. `pp-node-standalone` and the lab's node image build on this set.
 - **Deprecate with a doc comment, never `[[deprecated]]`:** this tree and its libraries build with `-Werror`, so the
   attribute turns a pin move into a forced code change.
 - **Released apps keep working.** Wire compatibility with released apps holds, and every in-range app version keeps

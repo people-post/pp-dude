@@ -6,7 +6,8 @@
 # Bump a pin here, and only here. -D<PREFIX>_GIT_TAG=… overrides one tag for a build, -D<PREFIX>_SOURCE_DIR=… one
 # library's source, -DPP_SIBLINGS_DIR=.. all of them (docs/ops/BUILD.md § Pins and sibling builds). The cmake/Pp<Lib>.cmake
 # files add each library with its options; they hold no tags. During release 1's freeze the pins stay as they are
-# (projects/release-compatibility PHASES P1).
+# (projects/release-compatibility PHASES P1). A lower tag that differs from pp-node's library list on a repository both
+# pin needs a proof recorded in cmake/PpNodeProofs.txt (pp-specs DG012; AGENTS.md, Pinning ahead of pp-node).
 
 include_guard(GLOBAL)
 include(PpFetchPin)

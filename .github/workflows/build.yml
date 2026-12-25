@@ -318,6 +318,9 @@ jobs:
       # pp-ledger RL013 / pp-node RELEASE.md: a release branch pins pp-node / pp-ledger by library release tags only.
       - name: Release pins (a release branch pins pp-node / pp-ledger by lib-vX.Y.Z tags)
         run: ./scripts/check/check_release_pins.sh
+      # pp-specs DG012: a set that differs from pp-node's library list needs a recorded proof; none on a release branch.
+      - name: Node set (pp-node's list, or a proof recorded in cmake/PpNodeProofs.txt)
+        run: python3 scripts/check/check_node_set.py
       # Only the self-test: the check itself still fails on main (hard-coded colours in components.rcss).
       - name: Theme colour check (self-test)
         run: python3 ./scripts/check/check_theme_colors.py --self-test
