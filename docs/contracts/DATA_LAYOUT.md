@@ -195,6 +195,11 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
                             # call_participants.removal_n (10): a guest's removals from the call (MC007: odd removed, even let back in, 0 neither);
                             # only rises: a write keeps the larger of the stored and the written
                             # control_lane_seen — control-lane messages already applied, pruned past their retention (SqliteControlLaneSeenStore)
+                            # group_missed (group_id, member_identity, message_id, sent_at; PRIMARY KEY (group_id, member_identity,
+                            # message_id)): our group messages a member did not get because this device had no card of theirs; they go to
+                            # the member once a card is known (comms' IGroupMissedStore; SqliteGroupMissedStore). The newest 50 per group
+                            # and member; a row leaves once the member has the message, or after 7 days. Ids and times only, plaintext.
+                            # Not in the account locker. Additive table
                             # device_sessions — device-pair sessions with their own numbering (M021; PSK columns under the DEK; SqlitePeerSessionStore)
                             # group_member_seq — per member, the newest roster sequence seen (SqliteGroupRosterStore)
                             # post_entries, post_heads, post_own_lanes — public posts: signed entries, each author's head, our own lanes

@@ -2001,6 +2001,100 @@ def scenario_chat_list_settings(lab):
     b.cmd("unmute", thread=b_thread)
 
 
+def profile_dbs(u):
+    """`u`'s profile.db files (one per profile)."""
+    profiles = os.path.join(u.dir, "profiles")
+    found = []
+    for profile in os.listdir(profiles) if os.path.isdir(profiles) else []:
+        db = os.path.join(profiles, profile, "threads", "profile.db")
+        if os.path.isfile(db):
+            found.append(db)
+    return found
+
+
+def missed_copies(u, member):
+    """The message ids `u`'s device keeps as missed by `member` (comms' IGroupMissedStore: `group_missed`)."""
+    ids = []
+    for path in profile_dbs(u):
+        db = sqlite3.connect("file:%s?mode=ro" % path, uri=True)
+        try:
+            ids += [r[0] for r in db.execute("SELECT message_id FROM group_missed WHERE member_identity = ? "
+                                             "ORDER BY sent_at, message_id", (member,))]
+        except sqlite3.OperationalError:
+            pass  # no table yet: nothing missed
+        finally:
+            db.close()
+    return ids
+
+
+def scenario_group_late_copies(lab):
+    """Bob's device has no card of Carol's, and no session with her it may use (her card gone from its kept cards, its
+    pair with her to start again) and his directory is out of reach. His messages to the group reach Alice; Carol's copies cannot be sealed, so his
+    device keeps which she missed, and keeps them across a restart. Once her card comes (his device asks hers for it), they go to her: each
+    once, in the order he sent them, with his card on the first."""
+    (a, b, c), threads = open_group(lab)
+    # What the group's joining put in Bob's mailbox (Carol's card rides some of it) is read before he stops. Alice
+    # writes, not Carol: a message of Carol's would leave Bob a session with her, which needs no card.
+    a.cmd("show_chat", thread=threads[a.name])
+    a.cmd("compose_send", text="welcome both")
+    wait_for(lambda: any(r.get("text") == "welcome both" for r in b.cmd("transcript", thread=threads[b.name])["rows"])
+             or None, 30, "bob: alice's welcome")
+    time.sleep(3)
+    b.quit()
+    # Bob's device loses her card, and its pair with her must start its next epoch (as after Reset chats): that send
+    # opens a session to a key on her card, so without it nothing can be sealed for her.
+    for path in profile_dbs(b):
+        db = sqlite3.connect(path)
+        db.execute("DELETE FROM peer_cards WHERE account_id = ?", (c.account,))
+        for table in ("chat_targets", "device_sessions"):
+            columns = [r[1] for r in db.execute("PRAGMA table_info(%s)" % table)]
+            peer = "peer_identity_value" if "peer_identity_value" in columns else columns[1]
+            db.execute("UPDATE %s SET restart_pending = 1 WHERE %s = ?" % (table, peer), (c.account,))
+        db.commit()
+        db.close()
+    with open(b.config) as f:  # and his directory is out of reach: nothing brings her card back on its own
+        config = json.load(f)
+    config["directory"]["base_url"] = NO_DIRECTORY
+    with open(b.config, "w") as f:
+        json.dump(config, f)
+    b.start()
+    b.wait_ready()
+    time.sleep(5)  # the start's inbox poll
+    if b.cmd("kept_card", account=c.account).get("account_id"):
+        raise ProbeError("bob: carol's card is back at the start, before anything was sent")
+    texts = ["while you were unknown 1", "while you were unknown 2", "while you were unknown 3"]
+    b.cmd("show_chat", thread=threads[b.name])
+    for t in texts:
+        b.cmd("compose_send", text=t)
+    rows = {r.get("text"): r["id"] for r in b.cmd("transcript", thread=threads[b.name])["rows"]}
+    sent = [rows[t] for t in texts]
+    for m in sent:
+        wait_for(lambda: transcript_row(a, threads[a.name], m), 30, "alice: bob's message")
+    wait_for(lambda: sorted(missed_copies(b, c.account)) == sorted(sent) or None, 30,
+             "bob: carol's copies kept as missed")
+    if any(transcript_row(c, threads[c.name], m) for m in sent):
+        raise ProbeError("carol: got a message bob's device could not seal for her")
+    b.restart()
+    if sorted(missed_copies(b, c.account)) != sorted(sent):
+        raise ProbeError("bob: the missed copies after a restart: %s" % missed_copies(b, c.account))
+    c_peer = c.cmd("whoami")["peer_id"]
+    wait_for(lambda: b.cmd("fetch_card", peer=c_peer, account=c.account, check=False).get("ok") or None, 60,
+             "bob: carol's card from her device")
+
+    def carol_has_them():
+        rows = [r for r in c.cmd("transcript", thread=threads[c.name])["rows"] if r["id"] in sent]
+        return rows if len(rows) >= len(sent) else None
+
+    rows = wait_for(carol_has_them, 90, "carol: bob's messages, late")
+    if [r["id"] for r in rows] != sent or [r.get("text") for r in rows] != texts:
+        raise ProbeError("carol: %s, not each once in order" % [(r["id"], r.get("text")) for r in rows])
+    wait_for(lambda: not missed_copies(b, c.account) or None, 60, "bob: nothing left as missed")
+    c.restart()
+    again = [r["id"] for r in c.cmd("transcript", thread=threads[c.name])["rows"] if r["id"] in sent]
+    if again != sent:
+        raise ProbeError("carol: after a restart %s" % again)
+
+
 def transcript_row(u, thread, message):
     for row in u.cmd("transcript", thread=thread)["rows"]:
         if row["id"] == message:
@@ -4885,6 +4979,7 @@ SCENARIOS = [
     ("group_late_starter", scenario_group_late_starter, "calls groups"),
     ("group_member_removed", scenario_group_member_removed, "calls messaging groups"),
     ("group_owner_hands_over", scenario_group_owner_hands_over, "messaging groups"),
+    ("group_late_copies", scenario_group_late_copies, "messaging groups"),
     ("group_calling_at_once", scenario_group_calling_at_once, "calls groups"),
     ("group_call_one_way_contact", scenario_group_call_one_way_contact, "calls people groups"),
     ("group_fourth_answers_late", scenario_group_fourth_answers_late, "calls groups"),
