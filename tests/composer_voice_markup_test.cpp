@@ -240,9 +240,19 @@ TEST_F(ComposerWideTest, ADraftBringsTheSendButtonInTheMicrophonesPlace) {
   EXPECT_EQ(Shown("prompt-send-btn"), 1);
   state.loading = true;
   Apply();
-  EXPECT_EQ(Shown("prompt-send-btn"), 0) << "an AI answer is running: the stop key replaces Send";
+  // An AI answer is running: its stop key ends the row in Send's place, drawn as Send (Hongwei 2026-12-24).
   EXPECT_EQ(Shown("prompt-stop-btn"), 1);
-  EXPECT_EQ(Shown("prompt-composer-status"), 1);
+  EXPECT_EQ(Shown("prompt-send-btn"), 1) << "the stop key is the only key at the row's end";
+  EXPECT_TRUE(InsideClass("prompt-stop-btn", "prompt-composer-row"));
+  EXPECT_EQ(Shown("prompt-composer-status"), 0) << "no row of its own above the field";
+  state.draft = "";
+  Apply();
+  EXPECT_EQ(Shown("prompt-stop-btn"), 1);
+  EXPECT_EQ(Shown("prompt-voice-toggle-btn"), 0) << "the microphone waits until the answer is done";
+  state.loading = false;
+  Apply();
+  EXPECT_EQ(Shown("prompt-stop-btn"), 0);
+  EXPECT_EQ(Shown("prompt-voice-toggle-btn"), 1);
 }
 
 TEST_F(ComposerVoiceMarkupTest, TheBarSaysHoldOnAPhoneAndClickOnTheDesktop) {

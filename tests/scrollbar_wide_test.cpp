@@ -649,7 +649,8 @@ protected:
       for (const char* gate :
            {"data-if=\"show_attach_button && !ai_mode && !voice_recording && !voice_finishing\"",
             "data-if=\"show_capture && !ai_mode && !voice_recording\"",
-            "data-if=\"(show_voice || voice_entry_off) && !ai_mode && (draft == '' || voice_recording)\""}) {
+            "data-if=\"(show_voice || voice_entry_off) && !ai_mode && (draft == '' || voice_recording) && "
+            "(!loading || voice_recording)\""}) {
         const size_t at = composer.find(gate);
         ASSERT_NE(at, std::string::npos) << gate;
         composer.erase(at, std::string(gate).size());
