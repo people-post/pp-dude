@@ -13,7 +13,6 @@
 #include "core/types/ProtocolIds.h"
 #include "core/people/MeshHopPolicy.h"
 #include "mesh/discovery/AmpDirectoryProtocol.h"
-#include "mesh/discovery/NameDirectory.h"
 #include "mesh/host/MeshPorts.h"
 #include "common/runtime/AppRuntime.h"
 
@@ -647,13 +646,12 @@ void ProductMesh::StartDirectoryCache(mesh::IDirectoryClient& directory, const s
   mesh::IDirectoryClient* client = &directory;
   directory_cache_ = std::make_unique<mesh::MeshDirectoryCache>(
       [client]() -> Roe<std::vector<mesh::MeshDirectoryNode>> {
-        // Sync fetcher: HTTP INameDirectory (tests / async-unset path).
-        mesh::DirectoryClientNameDirectory names(*client);
-        auto records = names.ListService("mesh_node");
-        if (!records) {
-          return records.error();
+        // Sync fetcher: the directory's node list over HTTP (tests / async-unset path).
+        auto hits = client->ListMeshNodes();
+        if (!hits) {
+          return hits.error();
         }
-        return mesh::MeshDirectoryNodesFromNameRecords(*records);
+        return mesh::MeshDirectoryNodesFromHits(*hits);
       },
       AppRuntimeMeshExecutors().blocking);
   directory_cache_->SetPersistPath(MeshDirectoryNodesPath(profile_data_dir));
@@ -670,13 +668,12 @@ void ProductMesh::StartDirectoryCache(mesh::IDirectoryClient& directory, const s
       [this, client](std::function<void(Roe<std::vector<mesh::MeshDirectoryNode>>)> done) {
         auto fetch_http = [client, done]() {
           AppRuntime::PostWorkerNormal([client, done]() {
-            mesh::DirectoryClientNameDirectory names(*client);
-            auto records = names.ListService("mesh_node");
-            if (!records) {
-              done(records.error());
+            auto hits = client->ListMeshNodes();
+            if (!hits) {
+              done(hits.error());
               return;
             }
-            done(mesh::MeshDirectoryNodesFromNameRecords(*records));
+            done(mesh::MeshDirectoryNodesFromHits(*hits));
           });
         };
         if (mesh_ && mesh_->IsRunning()) {
