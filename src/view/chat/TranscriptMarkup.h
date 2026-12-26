@@ -24,7 +24,7 @@ namespace pp::dude::view {
  */
 std::string JsArgInAttribute(const std::string& value);
 
-/** A centred grey line (system rows, group events, failures). */
+/** A centred grey line (system rows, group events, failures); a '\n' in `text` breaks the line there. */
 std::string SystemLineRml(const std::string& text);
 
 /** The music card's cover without a picture (also what a cover becomes under the PIN lock: DropPictureImages). */

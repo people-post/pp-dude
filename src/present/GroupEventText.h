@@ -17,6 +17,8 @@ namespace pp::dude::present {
  * old rows and for kinds with no wording here. `member_name`: an account's public name (never a local remark);
  * `local_account`: this account, whose lines read "you". Not escaped: the caller escapes what it draws.
  * None: not a membership line, or one that does not decode — show the stored text.
+ * The one line of several lines is `group_changes_lost`'s: its heading, then a sentence per change, '\n' between them
+ * (the transcript breaks the line there; a chat's preview is the heading alone).
  */
 std::optional<std::string> GroupEventText(const ThreadMessage& message,
                                           const std::function<std::string(const std::string& account_id)>& member_name,

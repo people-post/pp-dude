@@ -58,7 +58,18 @@ std::string JsArgInAttribute(const std::string& value) {
 }
 
 std::string SystemLineRml(const std::string& text) {
-  return "<div class=\"chat-system-line muted\"><p>" + EscapeRml(text) + "</p></div>";
+  // One pill; a line of several lines ('\n', GroupEventText) breaks inside it.
+  std::string body;
+  for (size_t start = 0;;) {
+    const size_t end = text.find('\n', start);
+    body += EscapeRml(text.substr(start, end == std::string::npos ? std::string::npos : end - start));
+    if (end == std::string::npos) {
+      break;
+    }
+    body += "<br/>";
+    start = end + 1;
+  }
+  return "<div class=\"chat-system-line muted\"><p>" + body + "</p></div>";
 }
 
 std::string ChatActionButtonsRml(const std::vector<std::string>& labels) {

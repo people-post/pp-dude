@@ -4,6 +4,9 @@
 #include "conversation/GroupMembershipCodec.h"
 
 #include <gtest/gtest.h>
+
+#include <string>
+#include <vector>
 #include "present/types/Names.h"
 
 namespace pp::dude::present {
@@ -171,6 +174,55 @@ TEST_F(GroupEventTextTest, APictureLineSaysWhoSetOrRemovedIt) {
   EXPECT_EQ(GroupEventText(picture("acct-me", true), kNames, "acct-me").value_or(""), "You removed the group picture");
   EXPECT_TRUE(IsStoredGroupEventText("Group picture changed"));
   EXPECT_TRUE(IsStoredGroupEventText("Group picture removed"));
+}
+
+// A device's own line on its changes the group does not show: the heading, a sentence per change on its own line (three
+// at most), then how many more; each says what holds now. Its stored text is a preview, and the preview is the heading.
+TEST_F(GroupEventTextTest, ChangesNotInTheGroupAreSaidOnePerLineUnderTheHeading) {
+  LocalizationService::Instance().SetPreferredLanguage("en");
+  using Kind = GroupMembershipCodec::LostChange::Kind;
+  const auto lost = [](std::vector<GroupMembershipCodec::LostChange> changes) {
+    return Event(GroupMembershipControlType::GroupChangesLost,
+                 Roe<std::string>(GroupMembershipCodec::EncodeGroupChangesLost({.group_id = "g", .lost = changes})),
+                 "Some of your changes aren't in the group", "acct-me");
+  };
+  EXPECT_EQ(GroupEventText(lost({{.kind = Kind::Add, .member = "acct-ann"},
+                                 {.kind = Kind::Add, .member = "acct-bob", .by_link = true},
+                                 {.kind = Kind::Remove, .member = "acct-ann"}}),
+                           kNames, "acct-me")
+                .value_or(""),
+            "Some of your changes aren't in the group\n"
+            "You added Ann, who isn't in the group now.\n"
+            "acct-bob asked to join by your invite link and isn't in the group now.\n"
+            "You removed Ann, who is still in the group.");
+  EXPECT_EQ(GroupEventText(lost({{.kind = Kind::Rename, .title = "Sunday {name} hike"},
+                                 {.kind = Kind::LinkAdd, .link_id = "l1"},
+                                 {.kind = Kind::LinkRevoke, .link_id = "l2"},
+                                 {.kind = Kind::Other}}),
+                           kNames, "acct-me")
+                .value_or(""),
+            "Some of your changes aren't in the group\n"
+            "You named the group \xE2\x80\x9CSunday {name} hike\xE2\x80\x9D, but that isn't its name now.\n"
+            "An invite link you made doesn't work now.\n"
+            "An invite link you revoked still works.\n"
+            "One more of your changes isn't in the group either.")
+      << "a title's marker stays as it is; past three, the rest are counted";
+  const std::vector<GroupMembershipCodec::LostChange> five(5, {.kind = Kind::LinkAdd});
+  const std::string many = GroupEventText(lost(five), kNames, "acct-me").value_or("");
+  EXPECT_EQ(many.substr(many.rfind('\n') + 1), "2 more of your changes aren't in the group either.");
+  EXPECT_EQ(GroupEventText(lost({{.kind = Kind::Other}}), kNames, "acct-me").value_or(""),
+            "Some of your changes aren't in the group\nOne of your changes isn't in the group now.")
+      << "a kind this build does not know is said, not dropped";
+  EXPECT_TRUE(IsStoredGroupEventText("Some of your changes aren't in the group"));
+
+  LocalizationService::Instance().SetPreferredLanguage("zh-Hans");
+  const std::string zh =
+      GroupEventText(lost({{.kind = Kind::Add, .member = "acct-ann"}}), kNames, "acct-me").value_or("");
+  EXPECT_EQ(zh,
+            "\xE7\xBE\xA4\xE9\x87\x8C\xE7\x8E\xB0\xE5\x9C\xA8\xE6\xB2\xA1\xE6\x9C\x89\xE4\xBD\xA0\xE7\x9A\x84\xE9\x83"
+            "\xA8\xE5\x88\x86\xE6\x9B\xB4\xE6\x94\xB9\n\xE4\xBD\xA0\xE6\xB7\xBB\xE5\x8A\xA0\xE7\x9A\x84 "
+            "Ann"
+            " \xE7\x8E\xB0\xE5\x9C\xA8\xE4\xB8\x8D\xE5\x9C\xA8\xE7\xBE\xA4\xE9\x87\x8C\xE3\x80\x82");
 }
 
 } // namespace

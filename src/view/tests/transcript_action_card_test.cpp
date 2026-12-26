@@ -58,5 +58,14 @@ TEST(TranscriptActionCardTest, NoStatusLineNoLine) {
   EXPECT_FALSE(Has(TranscriptBodyRml(card), "chat-action-card-status"));
 }
 
+// A system line of several lines (a group's lost-changes line) breaks inside its one pill, each part escaped.
+TEST(TranscriptActionCardTest, ASystemLineOfSeveralLinesBreaksInsideItsPill) {
+  EXPECT_EQ(
+      SystemLineRml("Some of your changes aren't in the group\nYou added <Ann>, who isn't in the group now."),
+      "<div class=\"chat-system-line muted\"><p>Some of your changes aren't in the group<br/>You added &lt;Ann&gt;, "
+      "who isn't in the group now.</p></div>");
+  EXPECT_EQ(SystemLineRml("Member left"), "<div class=\"chat-system-line muted\"><p>Member left</p></div>");
+}
+
 } // namespace
 } // namespace pp::dude::view

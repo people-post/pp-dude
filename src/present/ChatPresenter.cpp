@@ -748,7 +748,7 @@ std::string ChatPresenter::GroupEventPreviewOr(const Thread& thread, const std::
   const auto line = GroupEventText(
       page->back(), [facade](const std::string& account) { return facade->MemberPublicNameOf(account); },
       local_account);
-  return line ? *line : thread.preview;
+  return line ? line->substr(0, line->find('\n')) : thread.preview; // a line of several lines: its heading
 }
 
 void ChatPresenter::SetPinned(const std::string& thread_id, const bool pinned) {

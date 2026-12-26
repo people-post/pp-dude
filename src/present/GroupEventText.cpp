@@ -4,6 +4,7 @@
 #include "calls/CallControlFamily.h"
 #include "conversation/GroupMembershipCodec.h"
 
+#include <functional>
 #include <string_view>
 #include "present/types/Names.h"
 
@@ -31,6 +32,54 @@ std::string FillOnce(const std::string& templ, const std::string& name, const st
     if (!filled) {
       out.push_back(templ[i++]);
     }
+  }
+  return out;
+}
+
+/** Most changes a lost-changes line names one by one; the rest are counted. */
+constexpr size_t kLostChangesNamed = 3;
+
+/**
+ * A device's own line on its changes the group does not show: the heading, then one sentence per change on its own line,
+ * the first kLostChangesNamed of them, then how many more. Each says what holds now, never why.
+ */
+std::string LostChangesText(const GroupMembershipCodec::GroupChangesLostPayload& lost,
+                            const std::function<std::string(const std::string& account_id)>& member_name) {
+  using Kind = GroupMembershipCodec::LostChange::Kind;
+  std::string out = Tr("chat.group_event.lost.title");
+  size_t named = 0;
+  for (const GroupMembershipCodec::LostChange& change : lost.lost) {
+    if (named == kLostChangesNamed) {
+      break;
+    }
+    std::string sentence;
+    switch (change.kind) {
+      case Kind::Add:
+        sentence = FillOnce(Tr(change.by_link ? "chat.group_event.lost.add_by_link" : "chat.group_event.lost.add"),
+                            member_name(change.member), "");
+        break;
+      case Kind::Remove:
+        sentence = FillOnce(Tr("chat.group_event.lost.remove"), member_name(change.member), "");
+        break;
+      case Kind::Rename:
+        sentence = FillOnce(Tr("chat.group_event.lost.rename"), "", change.title);
+        break;
+      case Kind::LinkAdd:
+        sentence = Tr("chat.group_event.lost.link_add");
+        break;
+      case Kind::LinkRevoke:
+        sentence = Tr("chat.group_event.lost.link_revoke");
+        break;
+      case Kind::Other:
+        sentence = Tr("chat.group_event.lost.other");
+        break;
+    }
+    out += "\n" + sentence;
+    ++named;
+  }
+  if (const size_t more = lost.lost.size() - named; more > 0) {
+    out += "\n" + (more == 1 ? Tr("chat.group_event.lost.more.one")
+                             : Tr("chat.group_event.lost.more", {{"count", std::to_string(more)}}));
   }
   return out;
 }
@@ -177,6 +226,11 @@ std::optional<std::string> GroupEventText(const ThreadMessage& message,
       return Tr(refused && refused->reason == kInviteRefusedNotAllowed ? "chat.group_event.not_added"
                                                                        : "chat.group_event.full");
     }
+    case GroupMembershipControlType::GroupChangesLost: {
+      // A device's own line: its changes the group does not show now (one per line under the heading).
+      auto lost = GroupMembershipCodec::DecodeGroupChangesLostFromMessage(message);
+      return lost ? std::optional<std::string>(LostChangesText(*lost, member_name)) : std::nullopt;
+    }
     case GroupMembershipControlType::GroupForked:
       // Both threads hold the event; the stored text says which side this is.
       if (message.text == "Forked from group") {
@@ -208,7 +262,8 @@ bool IsStoredGroupEventText(const std::string& preview) {
                                        "Group set to managed",
                                        "Group set to open",
                                        "Group picture changed",
-                                       "Group picture removed"};
+                                       "Group picture removed",
+                                       "Some of your changes aren't in the group"};
   for (const char* text : kExact) {
     if (preview == text) {
       return true;
