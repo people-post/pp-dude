@@ -2029,9 +2029,9 @@ def missed_copies(u, member):
 
 def scenario_group_late_copies(lab):
     """Bob's device has no card of Carol's, and no session with her it may use (her card gone from its kept cards, its
-    pair with her to start again) and his directory is out of reach. His messages to the group reach Alice; Carol's copies cannot be sealed, so his
-    device keeps which she missed, and keeps them across a restart. Once her card comes (his device asks hers for it), they go to her: each
-    once, in the order he sent them, with his card on the first."""
+    pair with her to start again) and his directory is out of reach. His messages to the group reach Alice; Carol's
+    copies cannot be sealed, so his device keeps which she missed, and keeps them across a restart. Once her card comes
+    (his device asks hers for it), they go to her: each once, in the order he sent them, with his card on the first."""
     (a, b, c), threads = open_group(lab)
     # What the group's joining put in Bob's mailbox (Carol's card rides some of it) is read before he stops. Alice
     # writes, not Carol: a message of Carol's would leave Bob a session with her, which needs no card.
