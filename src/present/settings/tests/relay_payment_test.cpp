@@ -166,11 +166,13 @@ TEST(RelayPaymentTest, APaymentSeenAdmitsAndIsNotAskedAgain) {
   seen.quote.admitted_until = kMarch1st2027;
   seen.request_text.clear(); // the hub makes none once it is all seen
   const RelayPayView admitted = RelayPayViewFor(seen, kMarch1st2027 - kDay);
-  EXPECT_EQ(admitted.state, "Payment seen, waiting to settle. You can use the relay until 2027-03-01.");
+  EXPECT_EQ(admitted.state,
+            "The node says it has seen your payment, and lets you in until 2027-03-01 while it settles.");
   EXPECT_EQ(admitted.request_text, "");
 
   seen.quote.admitted_until = 0;
-  EXPECT_EQ(RelayPayViewFor(seen, kMarch1st2027 - kDay).state, "Paid, waiting to settle.");
+  EXPECT_EQ(RelayPayViewFor(seen, kMarch1st2027 - kDay).state,
+            "The node says your payment is in and waiting to settle.");
 }
 
 TEST(RelayPaymentTest, APartPaymentAsksForTheRest) {
@@ -178,7 +180,7 @@ TEST(RelayPaymentTest, APartPaymentAsksForTheRest) {
   NodeRelayPayment part = Pending(Priced(500));
   part.quote.received = 200;
   const RelayPayView view = RelayPayViewFor(part, kMarch1st2027 - kDay);
-  EXPECT_EQ(view.state, "200 Credits of 500 Credits paid. Pay the rest with the request below.");
+  EXPECT_EQ(view.state, "The node says 200 Credits of 500 Credits is paid. Pay the rest with the request below.");
   EXPECT_EQ(view.request_text, "pp-pay-v1:request");
 }
 
@@ -188,7 +190,7 @@ TEST(RelayPaymentTest, CreditedShowsThePaidTimeAndAnOldQuoteIsNeverOfferedForPay
   credited.quote.state = RelayPayState::kCredited;
   credited.quote.paid_until = kMarch1st2027;
   credited.request_text.clear();
-  EXPECT_EQ(RelayPayViewFor(credited, kMarch1st2027 - kDay).state, "Paid until 2027-03-01.");
+  EXPECT_EQ(RelayPayViewFor(credited, kMarch1st2027 - kDay).state, "The node says you're paid until 2027-03-01.");
 
   NodeRelayPayment old = Pending(Priced(500));
   old.matches = false;
@@ -289,19 +291,19 @@ TEST(RelayPaymentTest, TheRelaysTermsAreLinesAndAFriendSeesTheLowerOfOfferAndRel
           .store = RelayStoreLimits{.quota_bytes = 256ULL * 1024 * 1024, .max_blob_bytes = 64ULL * 1024 * 1024}}};
   answer.end = RelayEndNotice{.ends_at = kMarch1st2027 + 10 * kDay};
   const RelayTermsView friend_view = RelayTermsViewFor(answer, Priced(5), kMarch1st2027);
-  EXPECT_EQ(friend_view.mailbox, "Keeps messages for 3 days: up to 1000 messages, 1.0 MB.")
+  EXPECT_EQ(friend_view.mailbox, "The node says it keeps messages for 3 days: up to 1000 messages, 1.0 MB.")
       << "the offer's 30 days lowered to the relay's 3; its 5000 records to 1000";
-  EXPECT_EQ(friend_view.store, "Storage: 256 MB for each person, files up to 64 MB.");
-  EXPECT_EQ(friend_view.grace, "If you stop using it, you have 30 days to take your things out.");
-  EXPECT_EQ(friend_view.end, "This relay stops on 2027-03-11.");
+  EXPECT_EQ(friend_view.store, "The node says each person gets 256 MB of storage, with files up to 64 MB.");
+  EXPECT_EQ(friend_view.grace, "The node says that if you stop using it, you have 30 days to take your things out.");
+  EXPECT_EQ(friend_view.end, "This node stops on 2027-03-11.");
 
-  EXPECT_EQ(RelayTermsViewFor(answer, std::nullopt, kMarch1st2027 + 11 * kDay).end, "This relay has stopped.");
+  EXPECT_EQ(RelayTermsViewFor(answer, std::nullopt, kMarch1st2027 + 11 * kDay).end, "This node has stopped.");
   answer.end->ends_at = 0;
   EXPECT_EQ(RelayTermsViewFor(answer, std::nullopt, kMarch1st2027).end, "") << "a notice withdrawn";
   answer.limits->store.reset();
   answer.limits->grace_s = 0;
   const RelayTermsView own = RelayTermsViewFor(answer, std::nullopt, kMarch1st2027);
-  EXPECT_EQ(own.mailbox, "Keeps messages for 3 days: up to 1000 messages, 16 MB.");
+  EXPECT_EQ(own.mailbox, "The node says it keeps messages for 3 days: up to 1000 messages, 16 MB.");
   EXPECT_EQ(own.store, "") << "the store off";
   EXPECT_EQ(own.grace, "");
 }

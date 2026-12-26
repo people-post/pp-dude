@@ -349,8 +349,8 @@ void NodesController::RemovePerson(const std::string& account_id) {
                              Tr(OursCount(facts_) > 1 ? "settings.node_relays.revoke_confirm_message.all_nodes"
                                                       : "settings.node_relays.revoke_confirm_message",
                                 {{"name", who}}),
-                             Tr("settings.node_relays.revoke_delete_mail"), Tr("nodes.remove_person.ok"),
-                             [this, account_id](const bool ok, const bool delete_mail) {
+                             Tr("settings.node_relays.revoke_delete_mail", {{"name", who}}),
+                             Tr("nodes.remove_person.ok"), [this, account_id](const bool ok, const bool delete_mail) {
                                if (!ok) {
                                  return;
                                }
