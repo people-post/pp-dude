@@ -32,6 +32,8 @@ TEST_F(GroupActionFailureTest, EngineErrorsMapToLocalizedLines) {
   EXPECT_EQ(
       GroupActionFailureText(Error(kGroupLinkPlaceSoonError)),
       "A link of yours that someone revoked still counts until the group's owner has been online. Try again later.");
+  EXPECT_EQ(GroupActionFailureText(Error(kGroupLinkNoRoomError)),
+            "This group has no room for another invite link right now. Try again later.");
 }
 
 TEST_F(GroupActionFailureTest, AnUnknownErrorNeverShowsItsRawText) {

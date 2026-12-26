@@ -1229,7 +1229,9 @@ void ChatController::OnCloseThread(const std::string& thread_id) {
       if (AskAiCompact() && group_leave_.Open(thread_id)) {
         return;
       }
-      DissolveGroupAfterConfirm(group_id);
+      // Handed on as often as it can be, its one past owner not here: the confirm says why nobody can take it.
+      DissolveGroupAfterConfirm(group_id,
+                                plan.hand_over_limited ? ViewText("group_leave.no_past_owner_short") : std::string());
       return;
     case CloseChatPlan::Kind::Leave:
       confirm_then("chat.group.leave_title", "chat.group.leave_confirm", [this, thread_id, group_id]() {
@@ -1242,63 +1244,77 @@ void ChatController::OnCloseThread(const std::string& thread_id) {
       if (AskAiCompact() && group_leave_.Open(thread_id)) {
         return;
       }
-      confirm_then("chat.group.leave_title", "chat.group.leave_owner_confirm",
-                   [this, thread_id, group_id, successors = plan.successors]() {
-                     std::vector<ContextMenuAction> actions;
-                     for (const std::string& successor : successors) {
-                       std::string label = successor;
-                       if (auto contact = facade_->FindContactByIdentity(successor, core::ContactIdKind::Account);
-                           contact && *contact) {
-                         label =
-                             (*contact)->display_name.empty() ? (*contact)->server_nickname : (*contact)->display_name;
-                         if (label.empty()) {
-                           label = successor;
-                         }
-                       }
-                       actions.push_back({
-                           "transfer_" + successor,
-                           ViewText("chat.group.transfer_to", {{"name", label}}),
-                           nullptr,
-                           [this, thread_id, group_id, successor]() {
-                             CloseChatWith(
-                                 thread_id,
-                                 [this, thread_id, group_id, successor]() {
-                                   return presenter_.HandOverAndClose(thread_id, group_id, successor);
-                                 },
-                                 /*show_error_text=*/true);
-                           },
-                           "../icons/contacts.svg",
-                       });
-                     }
-                     actions.push_back({
-                         "dissolve",
-                         ViewText("chat.group.dissolve"),
-                         nullptr,
-                         [this, group_id]() { DissolveGroupAfterConfirm(group_id); },
-                         "../icons/trash.svg",
-                         true,
-                     });
-                     ContextMenuHost::Instance().ShowActions(ui::Vector2i(120, 120), std::move(actions));
-                     NotifySurfaceChanged();
-                   });
+      ShowConfirm(
+          ViewText("chat.group.leave_title"),
+          // Only one past owner may take it: the confirm names them too (the list below offers no one else).
+          plan.hand_over_limited
+              ? ViewText("chat.group.leave_owner_confirm") + "\n\n" + presenter_.OwnerLeaveSheetOf(thread_id).note
+              : ViewText("chat.group.leave_owner_confirm"),
+          [this, thread_id, group_id, successors = plan.successors](const bool ok) {
+            if (!ok) {
+              return;
+            }
+            std::vector<ContextMenuAction> actions;
+            for (const std::string& successor : successors) {
+              std::string label = successor;
+              if (auto contact = facade_->FindContactByIdentity(successor, core::ContactIdKind::Account);
+                  contact && *contact) {
+                label = (*contact)->display_name.empty() ? (*contact)->server_nickname : (*contact)->display_name;
+                if (label.empty()) {
+                  label = successor;
+                }
+              }
+              actions.push_back({
+                  "transfer_" + successor,
+                  ViewText("chat.group.transfer_to", {{"name", label}}),
+                  nullptr,
+                  [this, thread_id, group_id, successor]() {
+                    CloseChatWith(
+                        thread_id,
+                        [this, thread_id, group_id, successor]() {
+                          return presenter_.HandOverAndClose(thread_id, group_id, successor);
+                        },
+                        /*show_error_text=*/true);
+                  },
+                  "../icons/contacts.svg",
+              });
+            }
+            actions.push_back({
+                "dissolve",
+                ViewText("chat.group.dissolve"),
+                nullptr,
+                [this, group_id]() { DissolveGroupAfterConfirm(group_id); },
+                "../icons/trash.svg",
+                true,
+            });
+            ContextMenuHost::Instance().ShowActions(ui::Vector2i(120, 120), std::move(actions));
+            NotifySurfaceChanged();
+          },
+          true);
       return;
   }
 }
 
-void ChatController::DissolveGroupAfterConfirm(const std::string& group_id) {
-  ShowConfirm(
-      ViewText("chat.group.dissolve_title"), ViewText("chat.group.dissolve_confirm"),
-      [this, group_id](const bool ok) {
-        if (!ok) {
-          return;
-        }
-        // The chat stays for everyone, read-only: nothing is closed, the screen only refreshes.
-        if (auto dissolved = presenter_.DissolveGroup(group_id); !dissolved) {
-          UserFeedback::Fail(dissolved.error().message);
-        }
-        RefreshFromMessaging();
-      },
-      true);
+void ChatController::DissolveGroupAfterConfirm(const std::string& group_id, const std::string& why) {
+  const std::string title = ViewText("chat.group.dissolve_title");
+  const std::string message =
+      why.empty() ? ViewText("chat.group.dissolve_confirm") : why + "\n\n" + ViewText("chat.group.dissolve_confirm");
+  auto done = [this, group_id](const bool ok) {
+    if (!ok) {
+      return;
+    }
+    // The chat stays for everyone, read-only: nothing is closed, the screen only refreshes.
+    if (auto dissolved = presenter_.DissolveGroup(group_id); !dissolved) {
+      UserFeedback::Fail(dissolved.error().message);
+    }
+    RefreshFromMessaging();
+  };
+  if (shell_feedback_.show_confirm_destructive) {
+    // Its button names what it does ("Dissolve group"); the other one keeps the group as it is.
+    shell_feedback_.show_confirm_destructive(title, message, std::move(done), ViewText("chat.group.dissolve"));
+    return;
+  }
+  ShowConfirm(title, message, std::move(done), true);
 }
 
 void ChatController::AfterThreadPrefsChanged() {

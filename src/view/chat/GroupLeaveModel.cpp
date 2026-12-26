@@ -24,6 +24,7 @@ bool GroupLeaveModel::Register(ui::Context* context) {
     ctor.RegisterArray<std::vector<GroupLeaveRow>>();
     ctor.Bind("empty", &view_.empty);
     ctor.Bind("rows", &view_.rows);
+    ctor.Bind("note", &view_.note);
     ctor.BindEventCallback("group_leave_pick", DataEvent<std::string>([this](const std::string& identity) {
                              if (actions_.pick) {
                                actions_.pick(identity);

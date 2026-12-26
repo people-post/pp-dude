@@ -8,7 +8,8 @@
   <div class="ac-scroll contact-detail-panel">
     <div class="cd-phone">
       <p class="cd-footnote cd-footnote--center" data-if="!empty">{{i18n:chat.group.leave_owner_confirm}}</p>
-      <p class="cd-footnote cd-footnote--center" data-if="empty">{{i18n:group_leave.empty_note}}</p>
+      <p class="cd-footnote cd-footnote--center" data-if="empty && note == ''">{{i18n:group_leave.empty_note}}</p>
+      <p class="cd-footnote cd-footnote--center" data-if="note != ''">{{note}}</p>
       <div class="cd-card" data-if="!empty">
         <button class="cd-row cd-row--member" type="button" data-for="row : rows"
                 data-event-click="group_leave_pick(row.identity)">
