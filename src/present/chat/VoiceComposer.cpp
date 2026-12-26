@@ -4,6 +4,7 @@
 #include "platform/Haptics.h"
 #include "common/runtime/AppRuntime.h"
 #include "messaging/voice/VoiceSupport.h"
+#include "voice_binding/VoiceDevices.h"
 
 #include <algorithm>
 #include <cmath>
@@ -69,7 +70,7 @@ VoiceComposer::VoiceComposer(ChatScreenState& state, VoiceComposerPorts ports, M
   }
   if (!ports_.make_source) {
     MediaDeviceArbiter* devices_ptr = &devices_;
-    ports_.make_source = [devices_ptr]() { return CreateArbiterVoiceCaptureSource(*devices_ptr); };
+    ports_.make_source = [devices_ptr]() { return voice_binding::CreateArbiterVoiceCaptureSource(*devices_ptr); };
   }
   for (ui::String& bar : state_.voice_lv) {
     bar = Dp(kBarMinDp).c_str();

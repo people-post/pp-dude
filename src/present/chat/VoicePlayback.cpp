@@ -4,7 +4,8 @@
 #include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"
 #include "present/chat/VoiceBubble.h"
-#include "messaging/voice/VoiceAudioSession.h"
+#include "voice_binding/VoiceAudioSession.h"
+#include "voice_binding/VoiceDevices.h"
 #include "messaging/voice/VoiceFile.h"
 
 #include <algorithm>
@@ -46,15 +47,15 @@ VoicePlayback::VoicePlayback(VoicePlaybackPorts ports, MediaDeviceArbiter& devic
       }
     });
   };
-  player_ = std::make_unique<VoicePlayer>([this]() { return CreateArbiterVoicePlaybackSink(devices_); },
+  player_ = std::make_unique<VoicePlayer>([this]() { return voice_binding::CreateArbiterVoicePlaybackSink(devices_); },
                                           std::move(callbacks));
   file_player_ = ports_.make_file_player ? ports_.make_file_player() : CreatePlatformAudioFilePlayer();
   if (!ports_.file_session) {
     ports_.file_session = [](const bool playing) {
       if (playing) {
-        VoiceAudioSession::ActivateForPlayback();
+        voice_binding::VoiceAudioSession::ActivateForPlayback();
       } else {
-        VoiceAudioSession::Release();
+        voice_binding::VoiceAudioSession::Release();
       }
     };
   }

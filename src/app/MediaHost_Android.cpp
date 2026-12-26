@@ -4,6 +4,7 @@
 #include "media/AudioSession.h"
 #include "media/MediaHost.h"
 #include "messaging/voice/AudioFilePlayer_Android.h"
+#include "voice_binding/AndroidVoice_Android.h"
 
 #include <optional>
 #include <utility>
@@ -231,6 +232,9 @@ namespace {
  * activity's class loader: FindClass on SDL's native thread sees only the system's classes.
  */
 void BindAudioFilePlayerNatives() {
+  // Sound files and their tags reach Android through media's platform: given first, whatever happens below (the tag
+  // reader needs it also when the player class is not found).
+  pp::voice_binding::BindAndroidVoice();
   auto log = logging::getLogger("MediaHost");
   auto* env = static_cast<JNIEnv*>(SDL_GetAndroidJNIEnv());
   auto* activity = static_cast<jobject>(SDL_GetAndroidActivity());

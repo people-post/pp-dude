@@ -28,6 +28,7 @@ if(NOT PP_HEADLESS)
     pp_media
     pp_calls_audio
     pp_messaging_voice
+    pp_voice_binding
     pp_dude_scan
     pp_dude_storage
   )
