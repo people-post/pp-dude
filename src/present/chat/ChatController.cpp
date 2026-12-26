@@ -1296,19 +1296,24 @@ void ChatController::OnCloseThread(const std::string& thread_id) {
 }
 
 void ChatController::DissolveGroupAfterConfirm(const std::string& group_id, const std::string& why) {
-  ShowConfirm(
-      ViewText("chat.group.dissolve_title"), why.empty() ? ViewText("chat.group.dissolve_confirm") : why,
-      [this, group_id](const bool ok) {
-        if (!ok) {
-          return;
-        }
-        // The chat stays for everyone, read-only: nothing is closed, the screen only refreshes.
-        if (auto dissolved = presenter_.DissolveGroup(group_id); !dissolved) {
-          UserFeedback::Fail(dissolved.error().message);
-        }
-        RefreshFromMessaging();
-      },
-      true);
+  const std::string title = ViewText("chat.group.dissolve_title");
+  const std::string message = why.empty() ? ViewText("chat.group.dissolve_confirm") : why;
+  auto done = [this, group_id](const bool ok) {
+    if (!ok) {
+      return;
+    }
+    // The chat stays for everyone, read-only: nothing is closed, the screen only refreshes.
+    if (auto dissolved = presenter_.DissolveGroup(group_id); !dissolved) {
+      UserFeedback::Fail(dissolved.error().message);
+    }
+    RefreshFromMessaging();
+  };
+  if (shell_feedback_.show_confirm_destructive) {
+    // Its button names what it does ("Dissolve group"); the other one keeps the group as it is.
+    shell_feedback_.show_confirm_destructive(title, message, std::move(done), ViewText("chat.group.dissolve"));
+    return;
+  }
+  ShowConfirm(title, message, std::move(done), true);
 }
 
 void ChatController::AfterThreadPrefsChanged() {
