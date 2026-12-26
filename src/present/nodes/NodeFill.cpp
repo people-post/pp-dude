@@ -178,8 +178,13 @@ StatusTone PayTone(const NodeRelayPayment& payment, const int64_t now_ms) {
     return StatusTone::Attention;
   }
   const RelayPayQuote& quote = payment.quote;
-  if (quote.paid_until > now_ms || quote.admitted_until > now_ms || quote.state == RelayPayState::kFree ||
-      !AsksAPrice(payment)) {
+  if (quote.paid_until > now_ms || quote.admitted_until > now_ms) {
+    return StatusTone::Ok;
+  }
+  if (payment.offer_not_current) {
+    return StatusTone::Attention; // older terms than ones seen: not free, nothing to pay yet
+  }
+  if (quote.state == RelayPayState::kFree || !AsksAPrice(payment)) {
     return StatusTone::Ok;
   }
   return StatusTone::Pending;
@@ -260,6 +265,9 @@ view::NodeRow NodeRowFor(const NodeRelayFacts& facts, const size_t ours_count, c
   } else if (quote.admitted_until > now_ms) {
     row.line = Tr("nodes.line.let_in_until", {{"date", NodeRelayDay(quote.admitted_until)}}).c_str();
     row.tone = StatusTone::Ok;
+  } else if (last_pay->offer_not_current) {
+    row.line = Tr("nodes.terms.not_current").c_str();
+    row.tone = StatusTone::Attention;
   } else {
     row.line = state.c_str();
     row.tone = tone;

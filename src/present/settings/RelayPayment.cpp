@@ -274,15 +274,19 @@ RelayPayView RelayPayViewFor(const NodeRelayPayment& payment, const int64_t now_
   }
   const RelayPayQuote& quote = payment.quote;
   const bool paid_now = quote.paid_until > now_ms;
+  if (payment.offer_not_current && !paid_now && quote.admitted_until <= now_ms) {
+    // Older terms than ones seen, and nothing paid or let in on them: whatever the node answers (free, ended, a quote),
+    // there is nothing to pay now and no quote to ask for.
+    view.state = Tr("settings.relay_pay.state.older_terms");
+    return view;
+  }
   switch (quote.state) {
     case RelayPayState::kFree:
       view.state = Tr("settings.relay_pay.state.free");
       return view;
     case RelayPayState::kNone:
-      // Nothing paid on older terms than one seen: no quote is given on them, so nothing is asked for either.
       view.state = paid_now ? Tr("settings.relay_pay.state.paid_until", {{"date", NodeRelayDay(quote.paid_until)}})
-                            : Tr(payment.offer_not_current ? "settings.relay_pay.state.older_terms"
-                                                           : "settings.relay_pay.state.none");
+                            : Tr("settings.relay_pay.state.none");
       return view;
     case RelayPayState::kCredited:
       view.state = paid_now ? Tr("settings.relay_pay.state.paid_until", {{"date", NodeRelayDay(quote.paid_until)}})

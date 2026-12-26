@@ -259,6 +259,14 @@ TEST(RelayPaymentTest, OlderTermsThanOnesSeenAreNeitherAPriceNorFreeAndAskNothin
   EXPECT_NE(view.state.find("older terms"), std::string::npos) << view.state;
   EXPECT_EQ(view.request_text, "");
 
+  NodeRelayPayment free_before = older; // the owner's older offer was free: the node answers free
+  free_before.quote.state = RelayPayState::kFree;
+  EXPECT_NE(RelayPayViewFor(free_before, now).state.find("older terms"), std::string::npos);
+
+  NodeRelayPayment ended = older; // a paid time over: checking again would give no quote either
+  ended.quote = RelayPayQuote{.state = RelayPayState::kCredited, .paid_until = now - kDay};
+  EXPECT_NE(RelayPayViewFor(ended, now).state.find("older terms"), std::string::npos);
+
   NodeRelayPayment paid = older; // paid time still counts
   paid.quote = RelayPayQuote{.state = RelayPayState::kCredited, .paid_until = kMarch1st2027};
   EXPECT_NE(RelayPayViewFor(paid, now).state.find("2027-03-01"), std::string::npos);
