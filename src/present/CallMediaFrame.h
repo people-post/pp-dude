@@ -40,6 +40,11 @@ struct CallMediaFrameFacts {
   bool on_hop = false;
   /** When the call first went live (0: never): the call timer's start (now_ms's clock). */
   int64_t live_since_ms = 0;
+  /**
+   * This device may be behind the call's key (CallUiBackend::BehindKey): as many of the others are on a key it lacks as
+   * on the one it has. For the status line alone; false when the call is not live.
+   */
+  bool behind_key = false;
 
   // --- The 1:1 peer's roster row (PeerMediaForCall; none before the peer is known).
   bool have_peer_row = false;

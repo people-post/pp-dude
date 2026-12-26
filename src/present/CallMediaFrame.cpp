@@ -139,6 +139,14 @@ CallStatusLine DecideStatusLine(const CallScreen& screen, const CallMediaFrameFa
     line = Words("call.quality.no_mic"); // short; the full sentence is the pill's
     line.warning = true;
   }
+  // Behind the call's key: as many of the others are on a key this device lacks as on the one it has. "Reconnecting…" in
+  // place of the timer or the head count while it lasts; holds, failures and this device's own audio faults keep their
+  // line, and nothing else on the page reads it.
+  if (facts.behind_key && (line.kind == LineKind::Timer || line.kind == LineKind::Participants) && !d.on_hold &&
+      !d.path_lost && !d.reconnect) {
+    line = Words("call.status.reconnecting");
+    line.path_key.clear();
+  }
   line.hint = screen.status == Status::CouldntConnect ? screen.hint : CallScreen::Hint::None;
   return line;
 }

@@ -5,6 +5,7 @@
 
 #include <functional>
 #include <optional>
+#include <vector>
 #include <string>
 
 #include "present/types/Names.h"
@@ -17,10 +18,18 @@ namespace pp::dude::present {
  * old rows and for kinds with no wording here. `member_name`: an account's public name (never a local remark);
  * `local_account`: this account, whose lines read "you". Not escaped: the caller escapes what it draws.
  * None: not a membership line, or one that does not decode — show the stored text.
+ * A name or a title filled in stays on one line. For `group_changes_lost` this is its heading alone (the chat's preview).
  */
 std::optional<std::string> GroupEventText(const ThreadMessage& message,
                                           const std::function<std::string(const std::string& account_id)>& member_name,
                                           const std::string& local_account);
+
+/**
+ * A `group_changes_lost` line as the transcript shows it, one string per line: the heading, a sentence per change (three
+ * at most), then how many more. None: not such a line, or one that does not decode. Not escaped.
+ */
+std::optional<std::vector<std::string>> GroupChangesLostLines(
+    const ThreadMessage& message, const std::function<std::string(const std::string& account_id)>& member_name);
 
 /**
  * The words of a system line its writer stores in English (a joined / declined invitation, a blocked inviter, the

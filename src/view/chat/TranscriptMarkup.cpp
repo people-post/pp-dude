@@ -57,8 +57,12 @@ std::string JsArgInAttribute(const std::string& value) {
   return out;
 }
 
-std::string SystemLineRml(const std::string& text) {
-  return "<div class=\"chat-system-line muted\"><p>" + EscapeRml(text) + "</p></div>";
+std::string SystemLineRml(const std::string& text, const std::vector<std::string>& lines_below) {
+  std::string body = EscapeRml(text);
+  for (const std::string& line : lines_below) {
+    body += "<br/>" + EscapeRml(line); // only where the app puts a line
+  }
+  return "<div class=\"chat-system-line muted\"><p>" + body + "</p></div>";
 }
 
 std::string ChatActionButtonsRml(const std::vector<std::string>& labels) {
@@ -930,7 +934,7 @@ std::string FileTypeTileKind(const std::string& label) {
 std::string TranscriptBodyRml(const TranscriptBody& body) {
   struct Draw {
     std::string operator()(const TranscriptPrebuilt& b) const { return b.rml; }
-    std::string operator()(const TranscriptSystemLine& b) const { return SystemLineRml(b.text); }
+    std::string operator()(const TranscriptSystemLine& b) const { return SystemLineRml(b.text, b.lines_below); }
     std::string operator()(const TranscriptCallRow& b) const { return CallRowRml(b); }
     std::string operator()(const TranscriptActionCard& b) const { return ActionCardRml(b); }
     std::string operator()(const TranscriptDeleted& b) const { return DeletedRml(b); }

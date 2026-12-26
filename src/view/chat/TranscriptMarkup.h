@@ -24,8 +24,11 @@ namespace pp::dude::view {
  */
 std::string JsArgInAttribute(const std::string& value);
 
-/** A centred grey line (system rows, group events, failures). */
-std::string SystemLineRml(const std::string& text);
+/**
+ * A centred grey line (system rows, group events, failures). `lines_below` break under it in the same pill; a line break
+ * inside any of them does not (RML folds it into a space).
+ */
+std::string SystemLineRml(const std::string& text, const std::vector<std::string>& lines_below = {});
 
 /** The music card's cover without a picture (also what a cover becomes under the PIN lock: DropPictureImages). */
 inline constexpr const char* kAudioCoverNoteRml =
@@ -203,6 +206,8 @@ struct TranscriptPrebuilt {
 };
 struct TranscriptSystemLine {
   std::string text;
+  /** Lines of the app's own under `text`, in the same pill (a group's lost-changes line). */
+  std::vector<std::string> lines_below;
 };
 /** A call record: state icon + duration or short outcome word + the time, in a small pill on the starter's side. */
 struct TranscriptCallRow {

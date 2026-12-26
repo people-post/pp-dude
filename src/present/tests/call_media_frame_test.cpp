@@ -927,6 +927,69 @@ TEST(CallMediaFrameTest, HoldsAndFailuresKeepTheirLineOverAStuckPlayout) {
   EXPECT_NE(frame.Step(InCallScreen(Status::Reconnecting), f, Health()).line.key, "call.status.cant_hear_peer");
 }
 
+// Behind the call's key (as many of the others on a key this device lacks as on its own): "Reconnecting…" in place of
+// the head count or the timer, without the path word, and the line is back when it ends. Nothing else reads it.
+TEST(CallMediaFrameTest, BehindTheKeyTheLineSaysReconnectingInPlaceOfTheHeadCountAndComesBack) {
+  CallMediaFrame frame;
+  CallScreen group = InCallScreen();
+  group.group = true;
+  group.members = {{.identity = "a"}, {.identity = "b"}, {.identity = "me", .is_local = true}};
+  CallMediaFrameFacts f = LiveFacts(160'000);
+  f.have_peer_row = false;
+  EXPECT_EQ(frame.Step(group, f, Health("media_relay")).line.kind, LineKind::Participants);
+  f.behind_key = true;
+  const CallMediaScreen behind = frame.Step(group, f, Health("media_relay"));
+  EXPECT_EQ(behind.line.kind, LineKind::Words);
+  EXPECT_EQ(behind.line.key, "call.status.reconnecting");
+  EXPECT_TRUE(behind.line.path_key.empty());
+  EXPECT_FALSE(behind.line.warning);
+  EXPECT_FALSE(behind.media.reconnect) << "the call does not reconnect for it";
+  EXPECT_EQ(behind.reconnect.kind, CallReconnectKind::None) << "nor does the capsule say it";
+  f.behind_key = false;
+  const CallMediaScreen back = frame.Step(group, f, Health("media_relay"));
+  EXPECT_EQ(back.line.kind, LineKind::Participants);
+  EXPECT_EQ(back.line.path_key, "call.details.path.media_relay");
+
+  EXPECT_EQ(frame
+                .Step(
+                    InCallScreen(),
+                    [&] {
+                      CallMediaFrameFacts one = LiveFacts(170'000);
+                      one.behind_key = true;
+                      return one;
+                    }(),
+                    Health())
+                .line.key,
+            "call.status.reconnecting")
+      << "the timer gives way the same";
+}
+
+// Holds, the countdown, a lost path and this device's own audio faults keep their line over it.
+TEST(CallMediaFrameTest, HoldsCountdownsFailuresAndOurAudioFaultsKeepTheirLineOverBehindTheKey) {
+  CallMediaFrame frame;
+  CallMediaFrameFacts f = LiveFacts(160'000);
+  f.behind_key = true;
+  f.local_on_hold = true;
+  EXPECT_EQ(frame.Step(InCallScreen(), f, Health()).line.key, "call.status.on_hold_local");
+  f.local_on_hold = false;
+  f.peer_on_hold = true;
+  EXPECT_EQ(frame.Step(InCallScreen(), f, Health()).line.kind, LineKind::PeerOnHold);
+  f.peer_on_hold = false;
+  f.playout_stuck = true;
+  EXPECT_EQ(frame.Step(InCallScreen(), f, Health()).line.key, "call.status.cant_hear_peer");
+  f.playout_stuck = false;
+  EXPECT_EQ(frame.Step(InCallScreen(), f, Health("direct", LivePathQuality::NoMic)).line.key, "call.quality.no_mic");
+
+  CallScreen waiting = InCallScreen(Status::WaitingForOthers);
+  waiting.group = true;
+  waiting.alone_until_ms = 200'000;
+  EXPECT_EQ(frame.Step(waiting, f, Health()).line.kind, LineKind::Countdown);
+
+  f.media_status = CallMediaStatus::Reconnecting;
+  const CallStatusLine lost = frame.Step(InCallScreen(Status::Reconnecting), f, Health()).line;
+  EXPECT_EQ(lost.kind, LineKind::Timer) << "a reconnect keeps its own line";
+}
+
 TEST(CallMediaFrameTest, AHoldThatDoesNotEndSaysWhatHelpsAndTheHoldLineComesBack) {
   CallMediaFrame frame;
   CallMediaFrameFacts f = LiveFacts(160'000);
