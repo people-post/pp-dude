@@ -2589,7 +2589,7 @@ CallConflictNames CallController::ConflictNames(const std::string& caller_label,
 }
 
 std::string CallController::GroupTitle(const std::string& thread_id, const int64_t now_ms) {
-  if (thread_id.empty() || !call_ports_.get_thread) {
+  if (thread_id.empty() || !call_ports_.chat_title) {
     return {};
   }
   // Read again every kGroupTitleReadMs (a rename shows; a thread not readable yet is tried again), per thread: a ring
@@ -2600,9 +2600,7 @@ std::string CallController::GroupTitle(const std::string& thread_id, const int64
   }
   read.read_ms = now_ms;
   read.title.clear();
-  if (auto thread = call_ports_.get_thread(thread_id); thread && *thread) {
-    read.title = (*thread)->local_title.empty() ? (*thread)->title : (*thread)->local_title;
-  }
+  read.title = call_ports_.chat_title(thread_id);
   return read.title;
 }
 

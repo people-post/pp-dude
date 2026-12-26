@@ -15,8 +15,7 @@
 #include "common/Utilities.h"
 #include "common/ValueJson.h"
 
-#include "calls/CallControlCodec.h"
-#include "calls/CallControlFamily.h"
+#include "calls_binding/CallMessages.h"
 #include "messaging/AttachmentCache.h"
 #include "messaging/EditMessage.h"
 #include "delivery/ChatPayloadCodec.h"
@@ -132,17 +131,7 @@ std::unordered_set<std::string> SummarizedCallIds(const std::vector<TranscriptRo
     return ids;
   }
   for (const TranscriptRow& entry : entries) {
-    const ThreadMessage& message = entry.message;
-    const auto type = CallControlCodec::ControlTypeFromMessage(message);
-    if (!type || *type != CallControlType::CallSummary) {
-      continue;
-    }
-    const auto payload = TryParseObject(message.payload_json);
-    const auto detail = payload ? payload->getString("detail") : std::nullopt;
-    if (!detail) {
-      continue;
-    }
-    if (auto summary = CallControlCodec::DecodeSummary(*detail)) {
+    if (auto summary = calls_binding::CallSummaryOf(entry.message)) {
       ids.insert(summary->call_id);
     }
   }
@@ -818,7 +807,8 @@ std::vector<MessageDisplayRow> RenderTranscript(const std::vector<TranscriptRow>
     }
     const ThreadMessage& message = entry.message;
     // A call summary: decoded once, its side is the starter's (a group's is written locally).
-    const std::optional<CallSummaryRow> call_row = entry.control ? CallSummaryRowOf(message) : std::nullopt;
+    const std::optional<CallSummaryRow> call_row =
+        entry.control ? calls_binding::CallSummaryRowOf(message) : std::nullopt;
     bool mentions_me = false;
     const auto row_mark = marks.find(entry.message.id);
     TimeMarks time_marks;

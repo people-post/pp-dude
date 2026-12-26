@@ -113,15 +113,8 @@ protected:
   }
 
   Roe<void> Ingest(const CallControlType type, const std::string& detail) {
-    auto msg = CallControlCodec::BuildSystemMessage("thread:inbox", type, "call control", detail, "account:peer");
-    if (!msg) {
-      return msg.error();
-    }
-    const auto family = side_.controls.Find(*msg);
-    if (!family || !family->apply) {
-      return Error("inbound not bound");
-    }
-    auto applied = family->apply(*msg, SystemControlContext{"account:peer", std::nullopt, std::nullopt});
+    auto applied = side_.Deliver({.type = type, .detail_json = detail, .words = "call control", .from = "account:peer"},
+                                 "account:peer");
     AppRuntime::RunUIAndOwnerTasks();
     return applied;
   }

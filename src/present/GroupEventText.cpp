@@ -1,7 +1,7 @@
 #include "present/GroupEventText.h"
 
 #include "i18n/LocalizationService.h"
-#include "calls/CallControlFamily.h"
+#include "calls_binding/CallMessages.h"
 #include "conversation/GroupMembershipCodec.h"
 
 #include <functional>
@@ -357,7 +357,7 @@ std::optional<CallPreview> StoredCallPreview(const ThreadMessage& latest) {
   if (latest.content_type != ChatContentType::System || !IsStoredCallPreview(latest.text)) {
     return std::nullopt;
   }
-  if (const auto row = CallSummaryRowOf(latest)) {
+  if (const auto row = calls_binding::CallSummaryRowOf(latest)) {
     const CallRowLook look = CallRowLookOf(*row);
     return CallPreview{look.text, look.icon};
   }

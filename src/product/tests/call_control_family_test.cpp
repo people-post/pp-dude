@@ -1,7 +1,8 @@
 // Call control as a system-control family: signaling on the lane, one summary line per call.
-#include "calls/CallControlFamily.h"
+#include "calls_binding/CallControlFamily.h"
 
 #include "calls/CallControlCodec.h"
+#include "calls_binding/CallMessages.h"
 #include "i18n/LocalizationService.h"
 #include "common/ValueJson.h"
 
@@ -22,7 +23,8 @@ protected:
   }
 
   static ThreadMessage Message(CallControlType type, const std::string& sender, const std::string& detail = "{}") {
-    return CallControlCodec::BuildSystemMessage("thread:t", type, "text", detail, sender).value();
+    return calls_binding::CallMessageOf({.type = type, .detail_json = detail, .words = "text", .from = sender},
+                                        "thread:t");
   }
 
   static ThreadMessage Summary(const std::string& sender, CallOutcome outcome, std::optional<int64_t> duration_ms,
@@ -37,14 +39,14 @@ protected:
   }
 
   std::optional<std::string> Line(const ThreadMessage& message) {
-    return MakeCallControlFamily({}).line(message, labels_);
+    return calls_binding::MakeCallControlFamily({}).line(message, labels_);
   }
 
   SystemControlLabels labels_;
 };
 
 TEST_F(CallControlFamilyTest, SignalingRidesTheLaneTheSummaryTheStream) {
-  const SystemControlFamily family = MakeCallControlFamily({});
+  const SystemControlFamily family = calls_binding::MakeCallControlFamily({});
   EXPECT_TRUE(family.on_lane(Message(CallControlType::CallInvite, "account:bob")));
   EXPECT_TRUE(family.on_lane(Message(CallControlType::CallMediaKey, "account:bob")));
   EXPECT_TRUE(family.on_lane(Message(CallControlType::CallRoster, "account:bob")));
@@ -77,15 +79,14 @@ TEST_F(CallControlFamilyTest, AGroupSummaryIsTheReadersOwnPartInTheCall) {
   EXPECT_EQ(Line(Summary(kLocalSelfContactId, CallOutcome::Declined, std::nullopt, true, CallMediaMode::Video)),
             std::optional<std::string>("Declined group video call"));
   auto started = Summary(kLocalSelfContactId, CallOutcome::Missed, std::nullopt, true);
-  CallSummaryDetail detail =
-      CallControlCodec::DecodeSummary(TryParseObject(started.payload_json)->getString("detail").value()).value();
+  CallSummaryDetail detail = calls_binding::CallSummaryOf(started).value();
   detail.started = true;
   started = Message(CallControlType::CallSummary, kLocalSelfContactId, CallControlCodec::EncodeSummary(detail).value());
   EXPECT_EQ(Line(started), std::optional<std::string>("Group voice call · no answer"));
 }
 
 TEST_F(CallControlFamilyTest, AMissedCancelledOrFailedIncomingCallIsNews) {
-  const SystemControlFamily family = MakeCallControlFamily({});
+  const SystemControlFamily family = calls_binding::MakeCallControlFamily({});
   EXPECT_FALSE(family.quiet(Summary("account:bob", CallOutcome::Missed, std::nullopt)));
   EXPECT_FALSE(family.quiet(Summary("account:bob", CallOutcome::Cancelled, std::nullopt)));
   EXPECT_FALSE(family.quiet(Summary("account:bob", CallOutcome::Failed, std::nullopt))) << "he tried, we never knew";
@@ -100,13 +101,13 @@ TEST_F(CallControlFamilyTest, AMissedCancelledOrFailedIncomingCallIsNews) {
 TEST_F(CallControlFamilyTest, HandsSignalingToTheCallStack) {
   bool live = true;
   int received = 0;
-  CallControlFamilyPorts ports;
-  ports.receive = [&](const ThreadMessage&, const SystemControlContext& context) {
-    EXPECT_EQ(context.sender_identity, "account:bob");
+  CallInbound calls;
+  calls.receive = [&](const InboundCallControl& came) {
+    EXPECT_EQ(came.control.from, "account:bob");
     ++received;
   };
-  ports.has_active_local_call = [&]() { return live; };
-  SystemControlFamily family = MakeCallControlFamily(ports);
+  calls.has_active_local_call = [&]() { return live; };
+  SystemControlFamily family = calls_binding::MakeCallControlFamily(calls);
   ThreadMessage invite = Message(CallControlType::CallInvite, "account:bob");
   EXPECT_TRUE(family.owns(invite));
   ASSERT_TRUE(family.apply(invite, SystemControlContext{"account:bob", std::nullopt, std::nullopt}));

@@ -304,8 +304,8 @@ void CallPresenter::NotifyBlocked(const BlockedCallInvite& blocked) {
   CallNotice notice;
   notice.kind = CallNotice::Kind::CallBlocked;
   notice.identity = blocked.sender_identity;
-  notice.key = blocked.policy == conversation::LiveInvitePolicy::Nobody ? "call.blocked.pill.nobody"
-                                                                        : "call.blocked.pill.contacts_only";
+  notice.key =
+      blocked.policy == CallInvitePolicy::Nobody ? "call.blocked.pill.nobody" : "call.blocked.pill.contacts_only";
   Notify(notice);
 }
 
@@ -1240,13 +1240,13 @@ bool CallPresenter::StartCall(const std::string& thread_id, const bool video, St
     Fail("call.error.unavailable", done);
     return false;
   }
-  auto thread = ports_.get_thread ? ports_.get_thread(thread_id)
-                                  : Roe<std::optional<Thread>>::error(Error("call port unavailable"));
-  if (!thread || !*thread) {
+  auto chat =
+      ports_.chat_of ? ports_.chat_of(thread_id) : Roe<std::optional<CallChat>>::error(Error("call port unavailable"));
+  if (!chat || !*chat) {
     Fail("call.error.thread_not_found", done);
     return false;
   }
-  if ((*thread)->kind == ThreadKind::Group) {
+  if ((*chat)->kind == CallChatKind::Group) {
     if (backend->JoinableCallInThread(thread_id)) {
       RequestStart(thread_id, false, {}, std::move(done)); // V053: the group's call goes on — join it
       return true;
@@ -1261,15 +1261,15 @@ bool CallPresenter::StartCall(const std::string& thread_id, const bool video, St
     }
     return true;
   }
-  if ((*thread)->kind != ThreadKind::Direct) {
+  if ((*chat)->kind != CallChatKind::Direct) {
     Fail("call.error.wrong_thread_type", done);
     return false;
   }
-  if ((*thread)->peer_identity_value.empty()) {
+  if ((*chat)->peer.empty()) {
     Fail("call.error.missing_peer", done);
     return false;
   }
-  return StartCallWithInvitees(thread_id, video, {(*thread)->peer_identity_value}, std::move(done));
+  return StartCallWithInvitees(thread_id, video, {(*chat)->peer}, std::move(done));
 }
 
 bool CallPresenter::StartCallWithInvitees(const std::string& thread_id, const bool video,
@@ -1654,7 +1654,7 @@ std::string CallPresenter::Accept(const bool voice_only, const std::string& answ
     return {};
   }
   StopLeaving("a call answered");
-  backend->SetPendingAcceptChargeDecision(InitiationChargeDecision::Waive);
+  backend->SetPendingAcceptChargeDecision(CallCharge::Waive);
   backend->SetPendingAcceptVoiceOnly(voice_only);
   if (callbacks_.on_accept) {
     callbacks_.on_accept(call_id, voice_only);
@@ -1696,7 +1696,7 @@ std::string CallPresenter::AcceptWithCharge() {
     return {};
   }
   StopLeaving("a call answered");
-  backend->SetPendingAcceptChargeDecision(InitiationChargeDecision::TakeAll);
+  backend->SetPendingAcceptChargeDecision(CallCharge::TakeAll);
   if (callbacks_.on_accept) {
     callbacks_.on_accept(call_id, false);
   }

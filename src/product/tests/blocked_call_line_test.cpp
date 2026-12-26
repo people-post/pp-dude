@@ -23,7 +23,7 @@ BlockedCallInvite Blocked(const std::string& call_id) {
   BlockedCallInvite blocked;
   blocked.call_id = call_id;
   blocked.sender_identity = kCaller;
-  blocked.policy = conversation::LiveInvitePolicy::Contacts;
+  blocked.policy = CallInvitePolicy::Contacts;
   return blocked;
 }
 

@@ -25,6 +25,7 @@ pp_browser_add_feature_library(pp_dude_product
   PUBLIC_LIBS
     pp_messaging_hub
     pp_calls_hub
+    pp_calls_binding
     pp_live_hub
     pp_broadcast_hub
     pp_dude_ai
