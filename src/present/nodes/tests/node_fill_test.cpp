@@ -257,12 +257,51 @@ TEST(NodeFillTest, PayShowsWhatIsLeftToWhomAndBeforeWhen) {
   EXPECT_EQ(std::string(done.state.c_str()), "The node says you're paid until 2027-03-01.");
 }
 
-TEST(NodeFillTest, TheTermsSummaryIsThePrice) {
+TEST(NodeFillTest, TheTermsPriceIsWhatFriendsPay) {
   LoadLocales();
   RelayOffersAnswer answer;
   const pp::dude::view::NodeTerms terms = NodeTermsFor(answer, Priced(300), kMarch1st2027);
   EXPECT_EQ(std::string(terms.price.c_str()), "300 Credits a month");
-  EXPECT_EQ(std::string(terms.summary.c_str()), "300 Credits a month") << "what the node says it keeps is on its page";
+  EXPECT_EQ(std::string(NodeTermsFor(answer, std::nullopt, kMarch1st2027).price.c_str()), "Free for friends");
+}
+
+// A friend's node that shows older terms than ones seen, the older ones free: its row and Pay page say so, never "free"
+// or paid, and nothing is due.
+TEST(NodeFillTest, AFriendsNodeOnOlderTermsIsNeitherFreeNorDue) {
+  LoadLocales();
+  const int64_t now = kMarch1st2027 - 10 * kDay;
+  NodeRelayPayment older;
+  older.offer_not_current = true;
+  older.quote.state = RelayPayState::kFree;
+  EXPECT_FALSE(NodePaymentDue(older, now));
+  const NodesFacts facts{.relays = {Anns(0x22)}, .editable = false};
+  const pp::dude::view::NodesShown shown = NodesShownFor(facts, {{IdOf(0x22).ToString(), older}}, now);
+  ASSERT_EQ(shown.used.size(), 1u);
+  EXPECT_EQ(std::string(shown.used[0].line.c_str()), "Not the owner's present terms");
+  EXPECT_EQ(shown.used[0].tone, StatusTone::Attention);
+  EXPECT_EQ(std::string(shown.used[0].chip.c_str()), "");
+  EXPECT_EQ(shown.badge, 0);
+
+  const pp::dude::view::PayRequestView pay = PayRequestFor(older, "Ann's node", now, true);
+  EXPECT_NE(std::string(pay.state.c_str()).find("older terms"), std::string::npos);
+  EXPECT_EQ(pay.tone, StatusTone::Attention);
+  EXPECT_EQ(std::string(pay.request.c_str()), "");
+
+  NodeRelayPayment paid = older; // a paid time still counts, whatever the terms shown
+  paid.quote = RelayPayQuote{.state = RelayPayState::kCredited, .paid_until = kMarch1st2027};
+  EXPECT_EQ(PayRequestFor(paid, "Ann's node", now, true).tone, StatusTone::Ok);
+}
+
+// An offer to friends older than one this device saw is not among the offers: the price says so, never "free".
+TEST(NodeFillTest, OlderTermsThanOnesSeenAreNotCalledFree) {
+  LoadLocales();
+  RelayOffersAnswer answer;
+  answer.older_than_seen = {RelayOfferWho::Friends};
+  EXPECT_TRUE(FriendsOfferNotCurrent(answer));
+  EXPECT_EQ(std::string(NodeTermsFor(answer, std::nullopt, kMarch1st2027).price.c_str()),
+            "Not the owner's present terms");
+  answer.older_than_seen.clear();
+  EXPECT_FALSE(FriendsOfferNotCurrent(answer));
   EXPECT_EQ(std::string(NodeTermsFor(answer, std::nullopt, kMarch1st2027).price.c_str()), "Free for friends");
 }
 

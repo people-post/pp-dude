@@ -31,7 +31,7 @@ void NodePricePage::Show() {
 void NodePricePage::ShowTerms() {
   // What the node enforces: its own limits, beside the price friends pay.
   shown_.terms = NodeTermsFor(answer_, std::nullopt, Now());
-  shown_.terms.price = RelayOfferPriceText(held_).c_str();
+  shown_.terms.price = RelayOfferPriceText(held_, !held_ && FriendsOfferNotCurrent(answer_)).c_str();
   shown_.networks = RelayOfferNetworksText(ReadableNetworksOf(answer_)).c_str();
 }
 
@@ -61,8 +61,11 @@ void NodePricePage::Open(const std::string& key, const std::string& title) {
         answer_ = std::move(*answer);
         held_ = FriendsOffer(answer_.offers);
         ShowTerms();
+        // An older offer than one seen is not among them: the fields start empty, never from "free", and the line says so.
         const RelayOfferDraft draft = RelayOfferDraftOf(held_, ReadableNetworksOf(answer_));
-        shown_.now = Tr("settings.relay_offer.now", {{"price", RelayOfferPriceText(held_)}}).c_str();
+        shown_.now = (!held_ && FriendsOfferNotCurrent(answer_))
+                         ? Tr("nodes.price.older_on_node").c_str()
+                         : Tr("settings.relay_offer.now", {{"price", RelayOfferPriceText(held_)}}).c_str();
         shown_.price = draft.price.c_str();
         shown_.network = draft.network.c_str();
         shown_.account = draft.account.c_str();

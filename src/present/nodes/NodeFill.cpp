@@ -178,8 +178,13 @@ StatusTone PayTone(const NodeRelayPayment& payment, const int64_t now_ms) {
     return StatusTone::Attention;
   }
   const RelayPayQuote& quote = payment.quote;
-  if (quote.paid_until > now_ms || quote.admitted_until > now_ms || quote.state == RelayPayState::kFree ||
-      !AsksAPrice(payment)) {
+  if (quote.paid_until > now_ms || quote.admitted_until > now_ms) {
+    return StatusTone::Ok;
+  }
+  if (payment.offer_not_current) {
+    return StatusTone::Attention; // older terms than ones seen: not free, nothing to pay yet
+  }
+  if (quote.state == RelayPayState::kFree || !AsksAPrice(payment)) {
     return StatusTone::Ok;
   }
   return StatusTone::Pending;
@@ -260,6 +265,9 @@ view::NodeRow NodeRowFor(const NodeRelayFacts& facts, const size_t ours_count, c
   } else if (quote.admitted_until > now_ms) {
     row.line = Tr("nodes.line.let_in_until", {{"date", NodeRelayDay(quote.admitted_until)}}).c_str();
     row.tone = StatusTone::Ok;
+  } else if (last_pay->offer_not_current) {
+    row.line = Tr("nodes.terms.not_current").c_str();
+    row.tone = StatusTone::Attention;
   } else {
     row.line = state.c_str();
     row.tone = tone;
@@ -308,13 +316,12 @@ view::NodesShown NodesShownFor(const NodesFacts& facts, const LastPayByNode& las
 view::NodeTerms NodeTermsFor(const RelayOffersAnswer& answer, const std::optional<RelayOffer>& offer,
                              const int64_t now_ms) {
   const RelayTermsView terms = RelayTermsViewFor(answer, offer, now_ms);
-  const std::string price = RelayOfferPriceText(offer);
+  const std::string price = RelayOfferPriceText(offer, !offer && FriendsOfferNotCurrent(answer));
   return view::NodeTerms{.price = price.c_str(),
                          .mailbox = terms.mailbox.c_str(),
                          .store = terms.store.c_str(),
                          .grace = terms.grace.c_str(),
-                         .end = terms.end.c_str(),
-                         .summary = price.c_str()};
+                         .end = terms.end.c_str()};
 }
 
 view::NodePerson InviteePersonFor(const NodeRelayInviteeFacts& invitee, const bool editable) {
@@ -445,7 +452,8 @@ std::optional<view::NodePageShown> NodePageFor(const NodesFacts& facts, const st
     shown.terms = relay && relay->ours ? NodeTermsFor(*page.offers, std::nullopt, now_ms)
                                        : NodeTermsFor(*page.offers, offer, now_ms);
     if (relay && relay->ours) {
-      shown.terms.price = RelayOfferPriceText(offer).c_str(); // what friends pay, beside what it keeps
+      // What friends pay, beside what it keeps.
+      shown.terms.price = RelayOfferPriceText(offer, !offer && FriendsOfferNotCurrent(*page.offers)).c_str();
     }
   }
   if (invite) {

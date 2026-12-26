@@ -130,6 +130,11 @@ std::optional<RelayOffer> FriendsOffer(const std::vector<RelayOffer>& offers) {
   return friends == offers.end() ? std::nullopt : std::optional<RelayOffer>(*friends);
 }
 
+bool FriendsOfferNotCurrent(const RelayOffersAnswer& answer) {
+  return std::find(answer.older_than_seen.begin(), answer.older_than_seen.end(), RelayOfferWho::Friends) !=
+         answer.older_than_seen.end();
+}
+
 RelayOfferDraft RelayOfferDraftOf(const std::optional<RelayOffer>& offer, const RelayReadableNetworks& readable) {
   RelayOfferDraft draft;
   if (offer && RelayOfferIsPriced(*offer)) {
@@ -187,7 +192,10 @@ std::string RelayOfferReviewText(const RelayOfferTerms& terms) {
                                                    {"network", terms.pay_to->network_id}});
 }
 
-std::string RelayOfferPriceText(const std::optional<RelayOffer>& offer) {
+std::string RelayOfferPriceText(const std::optional<RelayOffer>& offer, const bool not_current) {
+  if (!offer && not_current) {
+    return Tr("nodes.terms.not_current");
+  }
   if (!offer || !RelayOfferIsPriced(*offer)) {
     return Tr("settings.relay_pay.free");
   }
@@ -250,7 +258,7 @@ RelayTermsView RelayTermsViewFor(const RelayOffersAnswer& answer, const std::opt
 
 RelayPayView RelayPayViewFor(const NodeRelayPayment& payment, const int64_t now_ms) {
   RelayPayView view;
-  view.price = RelayOfferPriceText(payment.offer);
+  view.price = RelayOfferPriceText(payment.offer, payment.offer_not_current);
   switch (payment.outcome) {
     case RelayPayQuoteOutcome::kInviteRequired:
       view.state = Tr("settings.relay_pay.state.invite_required");
@@ -266,6 +274,12 @@ RelayPayView RelayPayViewFor(const NodeRelayPayment& payment, const int64_t now_
   }
   const RelayPayQuote& quote = payment.quote;
   const bool paid_now = quote.paid_until > now_ms;
+  if (payment.offer_not_current && !paid_now && quote.admitted_until <= now_ms) {
+    // Older terms than ones seen, and nothing paid or let in on them: whatever the node answers (free, ended, a quote),
+    // there is nothing to pay now and no quote to ask for.
+    view.state = Tr("settings.relay_pay.state.older_terms");
+    return view;
+  }
   switch (quote.state) {
     case RelayPayState::kFree:
       view.state = Tr("settings.relay_pay.state.free");
@@ -283,8 +297,9 @@ RelayPayView RelayPayViewFor(const NodeRelayPayment& payment, const int64_t now_
       break;
   }
   if (!payment.matches) {
-    // A quote under an earlier offer: shown, never offered for payment.
-    view.state = Tr("settings.relay_pay.state.old_price");
+    // A quote under an earlier offer, or the relay serves an older offer than one seen: shown, never offered for payment.
+    view.state =
+        Tr(payment.offer_not_current ? "settings.relay_pay.state.older_terms" : "settings.relay_pay.state.old_price");
     return view;
   }
   if (quote.admitted_until > now_ms) {
@@ -313,6 +328,9 @@ bool RelayPayStatusSuffices(const NodeRelayPayment& status, const int64_t now_ms
   if (status.outcome != RelayPayQuoteOutcome::kAnswered) {
     return true; // a refusal: a quote would be refused the same way
   }
+  if (status.offer_not_current) {
+    return true; // an older offer than one seen: no quote is given on it, the status is what there is
+  }
   if (!status.offer || !RelayOfferIsPriced(*status.offer)) {
     return true;
   }
@@ -335,6 +353,9 @@ bool RelayPayStatusSuffices(const NodeRelayPayment& status, const int64_t now_ms
 std::string RelayPaymentFailureText(const Error& error) {
   if (error.message == NodeRelayPayments::kQuoteMismatch) {
     return Tr("settings.relay_pay.error.mismatch");
+  }
+  if (error.message == NodeRelayPayments::kOfferNotCurrent) {
+    return Tr("settings.relay_pay.error.not_current");
   }
   return NodeRelayFailureText(error);
 }

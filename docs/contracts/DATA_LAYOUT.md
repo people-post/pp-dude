@@ -59,6 +59,10 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
                             # retry_at_ms? (the registrar could not sign: not asked before then)}]}, one per provider, at most 64; kept from a registration's answer,
                             # renewed with two days left, dropped when it ends or its provider revokes the account; plaintext (not a credential: a request is still
                             # the account's signed call); a newer schema_version is refused and never written
+  relay_offer_marks.json    # the newest offer seen of each node relay, per whom it is for (pp-specs NODE_RELAY_RECORDS.md § Giving a relay its offer;
+                            # pp-cpp-core RelayOfferMarks): {schema_version: 1, marks: [{relay_id, who, issued_at}]}, at most 512, the one noted longest ago
+                            # going first; an offer older than its mark is not the owner's present terms (shown so, never paid); moved only by an offer
+                            # that verified under its owner's key; plaintext (dates of signed offers); a newer schema_version is kept and never written
   our_relays.json           # My relays (multi-relay R3, MR006, MR008, SIGNED_FORMATS § 3.3): {schema_version: 3, relays: [{origin, relay_id? (`relay:…`, the relay id its address names: its relay link's,
                             # the build's / config's for the org's relay, our own card's on a linked device; absent only for a developer build's bare origin, or the org's
                             # in a build that names none; one that is not a relay id drops the entry), registration: {state registered|failed|not_registered|expired|unknown,

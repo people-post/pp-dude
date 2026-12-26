@@ -65,8 +65,14 @@ Roe<uint64_t> ReadLedgerAccountNumber(const std::string& text);
 Roe<RelayOfferTerms> ReadRelayOfferDraft(const RelayOfferDraft& draft,
                                          const RelayReadableNetworks& readable = std::nullopt);
 
-/** The offer to friends among the relay's offers (one per `who`); none: free. */
+/** The offer to friends among the relay's offers (one per `who`); none: free, unless FriendsOfferNotCurrent. */
 std::optional<RelayOffer> FriendsOffer(const std::vector<RelayOffer>& offers);
+
+/**
+ * The relay serves an offer to friends older than one this device saw (RelayOffersAnswer::older_than_seen): it is not
+ * among the offers, and the relay is not free for that. Neither a price nor free.
+ */
+bool FriendsOfferNotCurrent(const RelayOffersAnswer& answer);
 
 /**
  * The fields as an offer fills them (its price and pay_to; empty for none). With no network from the offer and one
@@ -89,8 +95,11 @@ RelayOffer RelayOfferFor(const RelayOfferTerms& terms, const std::optional<Relay
 /** What the person is asked to check before it is signed: "Friends pay 500 Credits a month to …" or free. */
 std::string RelayOfferReviewText(const RelayOfferTerms& terms);
 
-/** The friends price an offer states: "Free for friends", "500 Credits a month". None: free too. */
-std::string RelayOfferPriceText(const std::optional<RelayOffer>& offer);
+/**
+ * The friends price an offer states: "Free for friends", "500 Credits a month". None: free too, unless `not_current`
+ * (an older offer than one seen is served): "Not the owner's present terms".
+ */
+std::string RelayOfferPriceText(const std::optional<RelayOffer>& offer, bool not_current = false);
 
 /**
  * The relay's answer to the owner's offer in words; empty when it was taken. A price it can't be paid on says why
@@ -103,11 +112,11 @@ std::string RelayOfferRefusalText(const RelayOfferSetResult& result);
  * three limits, the store's when it is on, the grace period, and the provider's end notice. An empty line is not shown.
  */
 struct RelayTermsView {
-  /** "Keeps messages for 7 days: up to 1000 messages, 16 MB." */
+  /** "The node says it keeps messages for 7 days: up to 1000 messages, 16 MB." */
   std::string mailbox;
-  /** "Storage: 256 MB for each person, files up to 256 MB." */
+  /** "The node says each person gets 256 MB of storage, with files up to 256 MB." */
   std::string store;
-  /** "If you stop using it, you have 30 days to take your things out." */
+  /** "The node says that if you stop using it, you have 30 days to take your things out." */
   std::string grace;
   /** "This node stops on 2027-01-20." */
   std::string end;
