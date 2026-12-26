@@ -308,7 +308,7 @@ view::NodesShown NodesShownFor(const NodesFacts& facts, const LastPayByNode& las
 view::NodeTerms NodeTermsFor(const RelayOffersAnswer& answer, const std::optional<RelayOffer>& offer,
                              const int64_t now_ms) {
   const RelayTermsView terms = RelayTermsViewFor(answer, offer, now_ms);
-  const std::string price = RelayOfferPriceText(offer);
+  const std::string price = RelayOfferPriceText(offer, !offer && FriendsOfferNotCurrent(answer));
   return view::NodeTerms{.price = price.c_str(),
                          .mailbox = terms.mailbox.c_str(),
                          .store = terms.store.c_str(),
@@ -445,7 +445,8 @@ std::optional<view::NodePageShown> NodePageFor(const NodesFacts& facts, const st
     shown.terms = relay && relay->ours ? NodeTermsFor(*page.offers, std::nullopt, now_ms)
                                        : NodeTermsFor(*page.offers, offer, now_ms);
     if (relay && relay->ours) {
-      shown.terms.price = RelayOfferPriceText(offer).c_str(); // what friends pay, beside what it keeps
+      // What friends pay, beside what it keeps.
+      shown.terms.price = RelayOfferPriceText(offer, !offer && FriendsOfferNotCurrent(*page.offers)).c_str();
     }
   }
   if (invite) {

@@ -65,8 +65,14 @@ Roe<uint64_t> ReadLedgerAccountNumber(const std::string& text);
 Roe<RelayOfferTerms> ReadRelayOfferDraft(const RelayOfferDraft& draft,
                                          const RelayReadableNetworks& readable = std::nullopt);
 
-/** The offer to friends among the relay's offers (one per `who`); none: free. */
+/** The offer to friends among the relay's offers (one per `who`); none: free, unless FriendsOfferNotCurrent. */
 std::optional<RelayOffer> FriendsOffer(const std::vector<RelayOffer>& offers);
+
+/**
+ * The relay serves an offer to friends older than one this device saw (RelayOffersAnswer::older_than_seen): it is not
+ * among the offers, and the relay is not free for that. Neither a price nor free.
+ */
+bool FriendsOfferNotCurrent(const RelayOffersAnswer& answer);
 
 /**
  * The fields as an offer fills them (its price and pay_to; empty for none). With no network from the offer and one
@@ -89,8 +95,11 @@ RelayOffer RelayOfferFor(const RelayOfferTerms& terms, const std::optional<Relay
 /** What the person is asked to check before it is signed: "Friends pay 500 Credits a month to …" or free. */
 std::string RelayOfferReviewText(const RelayOfferTerms& terms);
 
-/** The friends price an offer states: "Free for friends", "500 Credits a month". None: free too. */
-std::string RelayOfferPriceText(const std::optional<RelayOffer>& offer);
+/**
+ * The friends price an offer states: "Free for friends", "500 Credits a month". None: free too, unless `not_current`
+ * (an older offer than one seen is served): "Not the owner's present terms".
+ */
+std::string RelayOfferPriceText(const std::optional<RelayOffer>& offer, bool not_current = false);
 
 /**
  * The relay's answer to the owner's offer in words; empty when it was taken. A price it can't be paid on says why

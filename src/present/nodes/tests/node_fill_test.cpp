@@ -266,6 +266,19 @@ TEST(NodeFillTest, TheTermsSummaryIsThePrice) {
   EXPECT_EQ(std::string(NodeTermsFor(answer, std::nullopt, kMarch1st2027).price.c_str()), "Free for friends");
 }
 
+// An offer to friends older than one this device saw is not among the offers: the price says so, never "free".
+TEST(NodeFillTest, OlderTermsThanOnesSeenAreNotCalledFree) {
+  LoadLocales();
+  RelayOffersAnswer answer;
+  answer.older_than_seen = {RelayOfferWho::Friends};
+  EXPECT_TRUE(FriendsOfferNotCurrent(answer));
+  EXPECT_EQ(std::string(NodeTermsFor(answer, std::nullopt, kMarch1st2027).price.c_str()),
+            "Not the owner's present terms");
+  answer.older_than_seen.clear();
+  EXPECT_FALSE(FriendsOfferNotCurrent(answer));
+  EXPECT_EQ(std::string(NodeTermsFor(answer, std::nullopt, kMarch1st2027).price.c_str()), "Free for friends");
+}
+
 namespace {
 
 /** Our node's answer: 11.4.0, up 3 days, reached directly, 2 accounts, 1.5 GB of 10 GB stored. */

@@ -238,6 +238,40 @@ TEST(RelayPaymentTest, TheStatusAnswersUnlessANewQuoteIsNeeded) {
   EXPECT_TRUE(RelayPayStatusSuffices(expired, now));
 }
 
+// A node serving its owner's older terms than ones this device saw (RelayOffersAnswer::older_than_seen): neither a
+// price nor free, nothing to pay, and no quote is asked for.
+TEST(RelayPaymentTest, OlderTermsThanOnesSeenAreNeitherAPriceNorFreeAndAskNothing) {
+  LoadLocales();
+  const int64_t now = kMarch1st2027 - kDay;
+  NodeRelayPayment older;
+  older.offer_not_current = true;
+  RelayPayView view = RelayPayViewFor(older, now);
+  EXPECT_EQ(view.price, "Not the owner's present terms");
+  EXPECT_NE(view.state.find("older terms"), std::string::npos) << view.state;
+  EXPECT_EQ(view.request_text, "");
+  EXPECT_TRUE(RelayPayStatusSuffices(older, now)) << "no quote is given on them";
+
+  NodeRelayPayment quoted = Pending(Priced(500)); // a quote kept from before, under terms no longer shown
+  quoted.offer.reset();
+  quoted.matches = false;
+  quoted.offer_not_current = true;
+  view = RelayPayViewFor(quoted, now);
+  EXPECT_NE(view.state.find("older terms"), std::string::npos) << view.state;
+  EXPECT_EQ(view.request_text, "");
+
+  NodeRelayPayment paid = older; // paid time still counts
+  paid.quote = RelayPayQuote{.state = RelayPayState::kCredited, .paid_until = kMarch1st2027};
+  EXPECT_NE(RelayPayViewFor(paid, now).state.find("2027-03-01"), std::string::npos);
+
+  NodeRelayPayment free; // none, and not older terms: free
+  EXPECT_EQ(RelayPayViewFor(free, now).price, "Free for friends");
+
+  EXPECT_NE(RelayPaymentFailureText(pp::Error(NodeRelayPayments::kOfferNotCurrent)).find("older terms"),
+            std::string::npos);
+  EXPECT_NE(RelayPaymentFailureText(pp::Error(NodeRelayPayments::kQuoteMismatch)).find("doesn't match"),
+            std::string::npos);
+}
+
 // NODE_RELAY_RECORDS.md § What the relay says of itself: the networks it reads bound the price form (none said: a
 // relay from before them, typed freely; said and empty: free only).
 TEST(RelayPaymentTest, TheNetworksTheRelayReadsFillAndBoundTheNetworkField) {

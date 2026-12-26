@@ -10,7 +10,7 @@ namespace pp::dude::storage {
 
 namespace {
 
-constexpr std::array<std::string_view, 18> kAccountTopLevel = {
+constexpr std::array<std::string_view, 19> kAccountTopLevel = {
     "vault.bin",
     "identity.enc",
     "own_card.enc",
@@ -23,6 +23,7 @@ constexpr std::array<std::string_view, 18> kAccountTopLevel = {
     "payment_promises.json",
     "attachment_suppressions.json",
     "provider_receipts.json",
+    "relay_offer_marks.json",
     "object_index.db",
     "our_node_relays.json",
     "operator_key.enc",
