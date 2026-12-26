@@ -43,14 +43,12 @@ struct NodeRow {
 struct NodeTerms {
   /** "300 Credits a month", "Free for friends". */
   ui::String price;
-  /** "Keeps messages for 7 days: up to 1000 messages, 16 MB." */
+  /** "The node says it keeps messages for 7 days: up to 1000 messages, 16 MB." */
   ui::String mailbox;
   ui::String store;
   ui::String grace;
   /** "This node stops on 2027-01-31"; "" when no end date is set. */
   ui::String end;
-  /** One line for a chat card: the price. */
-  ui::String summary;
 };
 
 /** A person on a node page: an invitee or member on ours, the owner on a friend's. */

@@ -112,11 +112,11 @@ std::string RelayOfferRefusalText(const RelayOfferSetResult& result);
  * three limits, the store's when it is on, the grace period, and the provider's end notice. An empty line is not shown.
  */
 struct RelayTermsView {
-  /** "Keeps messages for 7 days: up to 1000 messages, 16 MB." */
+  /** "The node says it keeps messages for 7 days: up to 1000 messages, 16 MB." */
   std::string mailbox;
-  /** "Storage: 256 MB for each person, files up to 256 MB." */
+  /** "The node says each person gets 256 MB of storage, with files up to 256 MB." */
   std::string store;
-  /** "If you stop using it, you have 30 days to take your things out." */
+  /** "The node says that if you stop using it, you have 30 days to take your things out." */
   std::string grace;
   /** "This node stops on 2027-01-20." */
   std::string end;

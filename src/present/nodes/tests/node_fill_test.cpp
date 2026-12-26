@@ -257,12 +257,11 @@ TEST(NodeFillTest, PayShowsWhatIsLeftToWhomAndBeforeWhen) {
   EXPECT_EQ(std::string(done.state.c_str()), "The node says you're paid until 2027-03-01.");
 }
 
-TEST(NodeFillTest, TheTermsSummaryIsThePrice) {
+TEST(NodeFillTest, TheTermsPriceIsWhatFriendsPay) {
   LoadLocales();
   RelayOffersAnswer answer;
   const pp::dude::view::NodeTerms terms = NodeTermsFor(answer, Priced(300), kMarch1st2027);
   EXPECT_EQ(std::string(terms.price.c_str()), "300 Credits a month");
-  EXPECT_EQ(std::string(terms.summary.c_str()), "300 Credits a month") << "what the node says it keeps is on its page";
   EXPECT_EQ(std::string(NodeTermsFor(answer, std::nullopt, kMarch1st2027).price.c_str()), "Free for friends");
 }
 

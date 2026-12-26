@@ -313,8 +313,7 @@ view::NodeTerms NodeTermsFor(const RelayOffersAnswer& answer, const std::optiona
                          .mailbox = terms.mailbox.c_str(),
                          .store = terms.store.c_str(),
                          .grace = terms.grace.c_str(),
-                         .end = terms.end.c_str(),
-                         .summary = price.c_str()};
+                         .end = terms.end.c_str()};
 }
 
 view::NodePerson InviteePersonFor(const NodeRelayInviteeFacts& invitee, const bool editable) {

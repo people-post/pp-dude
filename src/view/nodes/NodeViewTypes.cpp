@@ -66,7 +66,6 @@ void BindNodeViewTypes(ui::DataModelConstructor& ctor) {
     terms.RegisterMember("store", &NodeTerms::store);
     terms.RegisterMember("grace", &NodeTerms::grace);
     terms.RegisterMember("end", &NodeTerms::end);
-    terms.RegisterMember("summary", &NodeTerms::summary);
   }
   if (auto person = ctor.RegisterStruct<NodePerson>()) {
     person.RegisterMember("account", &NodePerson::account);
