@@ -9,15 +9,13 @@
 #include "present/CallUiAttachGuard.h"
 #include "core/runtime/AppLifecycle.h"
 #include "calls/CallControlCodec.h"
-#include "calls/ICallChats.h"
+#include "calls/testing/FakeCallChats.h"
 #include "live/types/MediaSessionsOwner.h"
 
 #include <gtest/gtest.h>
 
 #include <deque>
 #include <functional>
-#include <map>
-#include <mutex>
 #include <memory>
 #include <string>
 #include <vector>
@@ -31,41 +29,10 @@ using test::DestroyStackSide;
 using test::SoftStopStackSide;
 using test::StackSide;
 
-/** A phone's chats as calls see them: put, and forgotten (a chat deleted). Any thread. */
-class PhoneChats final : public ICallChats {
-public:
-  void Put(const CallChat& chat) {
-    std::lock_guard lock(mutex_);
-    chats_[chat.id] = chat;
-  }
-  void Forget(const std::string& chat_id) {
-    std::lock_guard lock(mutex_);
-    chats_.erase(chat_id);
-  }
-  Roe<std::optional<CallChat>> ChatOf(const std::string& chat_id) const override {
-    std::lock_guard lock(mutex_);
-    const auto found = chats_.find(chat_id);
-    return found == chats_.end() ? std::optional<CallChat>() : std::optional<CallChat>(found->second);
-  }
-  std::optional<std::string> GroupChat(const std::string& group_id) const {
-    std::lock_guard lock(mutex_);
-    for (const auto& [id, chat] : chats_) {
-      if (chat.Group() && *chat.Group() == group_id) {
-        return id;
-      }
-    }
-    return std::nullopt;
-  }
-
-private:
-  mutable std::mutex mutex_;
-  std::map<std::string, CallChat> chats_;
-};
-
 /** One phone: its chats, its call stack, its call screen, the pills it was told to show. */
 struct Phone {
   /** Its chats, which its stack and its screen read: they outlive the stack. */
-  std::shared_ptr<PhoneChats> chats = std::make_shared<PhoneChats>();
+  std::shared_ptr<FakeCallChats> chats = std::make_shared<FakeCallChats>();
   StackSide side;
   std::unique_ptr<CallPresenter> presenter;
   std::vector<CallNotice> notices;

@@ -6,7 +6,7 @@
 #include "view/UserFeedback.h"
 #include "view/chat/MessageTimeLabel.h"
 #include "core/people/AvatarGlyph.h"
-#include "messaging/voice/VoiceAudioSession.h"
+#include "voice_binding/VoiceAudioSession.h"
 #include "present/chat/VoiceBubble.h"
 #include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"
@@ -637,7 +637,7 @@ void StorageManagerController::ToggleAudio(const StoredAttachmentItem& item) {
     if (commands_.storage.audio_session) {
       commands_.storage.audio_session(true);
     } else {
-      VoiceAudioSession::ActivateForPlayback(); // loudspeaker, also with the silent switch on
+      voice_binding::VoiceAudioSession::ActivateForPlayback(); // loudspeaker, also with the silent switch on
     }
     if (!audio_->Play(path, std::move(callbacks))) {
       StorageLog().warning << "sound file: the player did not start";
@@ -669,7 +669,7 @@ void StorageManagerController::OnAudioEnded(const uint64_t serial, const VoicePl
     if (commands_.storage.audio_session) {
       commands_.storage.audio_session(false);
     } else {
-      VoiceAudioSession::Release();
+      voice_binding::VoiceAudioSession::Release();
     }
   }
   if (end == VoicePlayEnd::Unplayable) {
