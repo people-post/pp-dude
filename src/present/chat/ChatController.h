@@ -431,8 +431,10 @@ private:
   void AfterHistoryCleared(const std::string& thread_id);
   /** After a chat's settings changed (the presenter refreshed its list): badges and the surface follow. */
   void AfterThreadPrefsChanged() override;
-  /** G016: asks once, then the owner dissolves the group for everyone (the chat stays, read-only). */
-  /** Asks first, with `why` (when set) in place of the usual words; then the group ends for everyone. */
+  /**
+   * G016: asks once, then the owner dissolves the group for everyone (the chat stays, read-only). `why`, when set, comes
+   * before the usual words: why nobody can take the group over.
+   */
   void DissolveGroupAfterConfirm(const std::string& group_id, const std::string& why = {});
   /** Run a close (`action`) and, when it went through, clear what the open chat held; tells the user
    *  when it failed (`show_error_text`: the action's own message, else "could not delete"). */

@@ -96,6 +96,14 @@ TEST_F(OwnerLeaveSheetTest, OnlyOnePastOwnerIsNamedAndWithoutThemTheSheetSaysWhy
   EXPECT_TRUE(sheet.candidates.empty());
   EXPECT_EQ(sheet.note, Tr("group_leave.no_past_owner"));
 
+  // Ann is on the roster but out of reach: the plan has nobody to hand over to, and the words hold for her too.
+  CloseChatPlan unreachable = Plan(CloseChatPlan::Kind::Dissolve, {});
+  unreachable.hand_over_limited = true;
+  unreachable.hand_over_only_to = "acct:a";
+  sheet = BuildOwnerLeaveSheet("t1", unreachable, NameOf);
+  EXPECT_EQ(sheet.note, Tr("group_leave.no_past_owner"));
+  EXPECT_NE(sheet.note.find("can't be reached"), std::string::npos) << sheet.note;
+
   EXPECT_TRUE(BuildOwnerLeaveSheet("t1", Plan(CloseChatPlan::Kind::LeaveAsOwner, {"acct:a"}), NameOf).note.empty())
       << "to anyone: the usual words";
 

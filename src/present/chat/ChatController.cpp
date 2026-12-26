@@ -1231,7 +1231,7 @@ void ChatController::OnCloseThread(const std::string& thread_id) {
       }
       // Handed on as often as it can be, its one past owner not here: the confirm says why nobody can take it.
       DissolveGroupAfterConfirm(group_id,
-                                plan.hand_over_limited ? presenter_.OwnerLeaveSheetOf(thread_id).note : std::string());
+                                plan.hand_over_limited ? ViewText("group_leave.no_past_owner_short") : std::string());
       return;
     case CloseChatPlan::Kind::Leave:
       confirm_then("chat.group.leave_title", "chat.group.leave_confirm", [this, thread_id, group_id]() {
@@ -1297,7 +1297,8 @@ void ChatController::OnCloseThread(const std::string& thread_id) {
 
 void ChatController::DissolveGroupAfterConfirm(const std::string& group_id, const std::string& why) {
   const std::string title = ViewText("chat.group.dissolve_title");
-  const std::string message = why.empty() ? ViewText("chat.group.dissolve_confirm") : why;
+  const std::string message =
+      why.empty() ? ViewText("chat.group.dissolve_confirm") : why + "\n\n" + ViewText("chat.group.dissolve_confirm");
   auto done = [this, group_id](const bool ok) {
     if (!ok) {
       return;
