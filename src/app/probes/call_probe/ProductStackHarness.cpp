@@ -10,6 +10,10 @@
 #include "common/ValueJson.h"
 #include "delivery/types/RelayEnvelope.h"
 #include "calls/CallControlCodec.h"
+#include "calls_binding/CallChats.h"
+#include "calls_binding/CallControlFamily.h"
+#include "calls_binding/CallDelivery.h"
+#include "calls_binding/CallMessages.h"
 #include "calls/CallTypes.h"
 #include "core/people/ContactIdentity.h"
 #include "core/people/ContactTypes.h"
@@ -195,8 +199,8 @@ Roe<void> ProductStackHarness::InitStoresAndStack(const std::string& hop_ma,
 
   PublishAddressDisclosure();
   CallStackDeps deps;
-  deps.threads = store_.get();
-  deps.transcript = store_.get();
+  deps.chats = pp::calls_binding::MakeCallChats(*store_);
+  deps.lines = pp::calls_binding::MakeCallLines(*store_, {}); // a call's line is kept here, sent nowhere
   deps.contacts = contacts_.get();
   deps.account = identity_.get();
   deps.prefetch_peer_reachability = [](const std::string&) {};
@@ -218,8 +222,8 @@ Roe<void> ProductStackHarness::InitStoresAndStack(const std::string& hop_ma,
       (void)host_->RegisterEndpoint(*pid, multiaddr);
     }
   };
-  deps.delivery.send_control = [this](const std::string& peer_account, const ThreadMessage& control,
-                                      bool /*urgent*/) -> Roe<void> {
+  pp::calls_binding::CallControlSends sends;
+  sends.to_peer = [this](const std::string& peer_account, const ThreadMessage& control, bool /*urgent*/) -> Roe<void> {
     ThreadMessage msg = control;
     msg.sender_contact_id = local_account_;
     if (peer_account.empty()) {
@@ -230,8 +234,9 @@ Roe<void> ProductStackHarness::InitStoresAndStack(const std::string& hop_ma,
     }
     return {};
   };
+  pp::calls_binding::BindCallControlSends(deps.delivery, std::move(sends));
   deps.delivery.send_control_to_many = ControlSendsOneByOne(deps.delivery.send_control);
-  deps.system_controls = &controls_;
+  deps.inbound = pp::calls_binding::MakeCallInboundPort(controls_);
   MeshConnectivityWiringInputs reach;
   reach.mesh = [this]() -> mesh::MeshHost* { return host_.get(); };
   reach.contacts = contacts_.get();
@@ -754,14 +759,14 @@ void ProductStackHarness::OnChatInbound(RelayEnvelope env) {
   } else {
     msg.content_type = ChatContentType::System;
   }
-  if (!CallControlCodec::IsCallControlMessage(msg)) {
+  const std::optional<CallControlType> ctype = pp::calls_binding::CallControlTypeOf(msg);
+  if (!ctype) {
     return;
   }
   // Learn inviter PeerId before Accept so AmpDialKey uses carrier-keyed PeerId (HL004).
-  if (auto ctype = CallControlCodec::ControlTypeFromMessage(msg); ctype && *ctype == CallControlType::CallInvite) {
-    if (auto payload = TryParseObject(msg.payload_json)) {
-      const std::string detail = payload->getString("detail").value_or("");
-      if (auto invite = CallControlCodec::DecodeInvite(detail); invite) {
+  if (*ctype == CallControlType::CallInvite) {
+    if (const auto detail = pp::calls_binding::CallDetailOf(msg)) {
+      if (auto invite = CallControlCodec::DecodeInvite(*detail); invite) {
         const std::string account = invite->inviter_identity.empty() ? env.sender_contact_id : invite->inviter_identity;
         if (!invite->libp2p_peer_id.empty()) {
           LearnAccountPeerId(account, invite->libp2p_peer_id);

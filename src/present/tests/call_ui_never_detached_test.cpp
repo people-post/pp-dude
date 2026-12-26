@@ -15,7 +15,6 @@
 #include "calls/testing/FailingCallSessionStore.h"
 #include "media/types/IVideoCodec.h"
 #include "conversation/testing/FakeLiveSessionConversation.h"
-#include "conversation/testing/InMemoryConversationStore.h"
 #include "core/people/ContactsStore.h"
 #include "core/people/IdentityStore.h"
 #include "core/crypto/CryptoConstants.h"
@@ -72,7 +71,6 @@ protected:
     ASSERT_NE(side_.stack->Engine(), nullptr) << "never a real microphone or camera: the kit skips the devices";
     stack_ = side_.stack.get();
     ui_ = side_.ui.get();
-    store_ = side_.store.get();
     local_identity_ = side_.local_identity;
     side_.dial->connected["account:peer"] = true;
     side_.dial->endpoints["account:peer"] = "/ip4/127.0.0.1/udp/47100/adp/2/p2p/12D3KooWPeer";
@@ -92,7 +90,6 @@ protected:
     (void)AppRuntime::DrainWorkersThenUI(std::chrono::milliseconds(2000));
     stack_ = nullptr;
     ui_ = nullptr;
-    store_ = nullptr;
     sessions_ = nullptr;
     test::SoftStopStackSide(side_);
     AppRuntime::ShutdownUI();
@@ -156,15 +153,8 @@ protected:
   }
 
   Roe<void> Ingest(const CallControlType type, const std::string& detail, const std::string& sender) {
-    auto msg = CallControlCodec::BuildSystemMessage("thread:inbox", type, "call control", detail, sender);
-    if (!msg) {
-      return msg.error();
-    }
-    const auto family = side_.controls.Find(*msg);
-    if (!family || !family->apply) {
-      return Error("inbound not bound");
-    }
-    auto applied = family->apply(*msg, SystemControlContext{sender, std::nullopt, std::nullopt});
+    auto applied =
+        side_.Deliver({.type = type, .detail_json = detail, .words = "call control", .from = sender}, sender);
     AppRuntime::RunUIAndOwnerTasks();
     return applied;
   }
@@ -218,7 +208,6 @@ protected:
   test::StackSide side_;
   CallStack* stack_ = nullptr;
   CallUiBackend* ui_ = nullptr;
-  InMemoryConversationStore* store_ = nullptr;
   FailingCallSessionStore* sessions_ = nullptr;
   std::unique_ptr<CallPresenter> presenter_;
   std::string local_identity_;
@@ -325,14 +314,10 @@ TEST_F(CallUiNeverDetachedTest, ARingNotAnsweredNeverTriggersTheGuard) {
 }
 
 TEST_F(CallUiNeverDetachedTest, CallingOutUnansweredNeverTriggersTheGuard) {
-  Thread thread;
-  thread.id = "thread-out";
-  thread.kind = ThreadKind::Direct;
-  thread.title = "Peer";
-  thread.updated_at = util::NowUnixMs();
-  ASSERT_TRUE(store_->UpsertThread(thread));
+  const CallChat chat{.id = "thread-out", .kind = CallChatKind::Direct};
+  side_.chats->Put(chat);
   std::optional<Roe<CallSession>> started;
-  ui_->StartCall(thread.id, false, {"account:peer"}, [&started](Roe<CallSession> r) { started = std::move(r); });
+  ui_->StartCall(chat.id, false, {"account:peer"}, [&started](Roe<CallSession> r) { started = std::move(r); });
   DrainUntil([&]() { return started.has_value(); });
   ASSERT_TRUE(started && *started) << (started ? started->error().message : "no report");
   presenter_->Refresh();
@@ -346,7 +331,7 @@ TEST_F(CallUiNeverDetachedTest, CallingOutUnansweredNeverTriggersTheGuard) {
 }
 
 TEST_F(CallUiNeverDetachedTest, ABlockedInviteNeverTriggersTheGuard) {
-  stack_->SetCallInvitePolicy(conversation::LiveInvitePolicy::Nobody);
+  stack_->SetCallInvitePolicy(CallInvitePolicy::Nobody);
   AppRuntime::RunUIAndOwnerTasks();
   ASSERT_TRUE(IngestInvite("call:blocked"));
   presenter_->Refresh();

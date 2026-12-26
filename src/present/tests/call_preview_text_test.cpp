@@ -2,6 +2,7 @@
 
 #include "i18n/LocalizationService.h"
 #include "calls/CallControlCodec.h"
+#include "calls_binding/CallMessages.h"
 
 #include <gtest/gtest.h>
 #include "present/types/Names.h"
@@ -21,12 +22,11 @@ ThreadMessage Summary(CallMediaMode media, CallOutcome outcome, const std::strin
   detail.duration_ms = duration_ms;
   auto encoded = CallControlCodec::EncodeSummary(detail);
   EXPECT_TRUE(static_cast<bool>(encoded));
-  auto message = CallControlCodec::BuildSystemMessage("thread-1", CallControlType::CallSummary,
-                                                      media == CallMediaMode::Video ? "Video call" : "Voice call",
-                                                      *encoded, sender);
-  EXPECT_TRUE(static_cast<bool>(message));
-  message->sender_contact_id = sender;
-  return *message;
+  return calls_binding::CallMessageOf({.type = CallControlType::CallSummary,
+                                       .detail_json = *encoded,
+                                       .words = media == CallMediaMode::Video ? "Video call" : "Voice call",
+                                       .from = sender},
+                                      "thread-1");
 }
 
 class CallPreviewTextTest : public ::testing::Test {

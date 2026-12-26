@@ -149,7 +149,8 @@ pp_browser_add_feature_library(pp_dude_present
     pp_dude_ai_hub
     pp_dude_product
     pp_messaging_hub
-    pp_calls_hub)
+    pp_calls_hub
+    pp_calls_binding)
 # The saved QR picture (QrPng.cpp) encodes with the same library as the view's QR code.
 target_link_libraries(pp_dude_present PRIVATE qrcodegen)
 

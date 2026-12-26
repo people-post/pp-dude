@@ -8,6 +8,11 @@
 #include "calls/CallSessionQueries.h"
 #include "conversation/LiveSessionConversation.h"
 #include "calls/hub/CallSessionManager.h"
+#include "calls_binding/CallBilling.h"
+#include "calls_binding/CallChats.h"
+#include "calls_binding/CallControlFamily.h"
+#include "calls_binding/CallDelivery.h"
+#include "calls_binding/CallWords.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "product/ProductStack.h"
 #include "common/runtime/AppRuntime.h"
@@ -40,11 +45,14 @@ logging::Logger& CallsLog() {
  */
 CallStackDeps MakeCallStackDeps(ConversationsHub& hub, ProductStack& session, ProfileData& profile) {
   CallStackDeps deps;
-  deps.threads = profile.threads.get();
-  deps.transcript = profile.threads.get();
+  if (profile.threads) {
+    deps.chats = calls_binding::MakeCallChats(*profile.threads);
+  }
   deps.contacts = profile.contacts.get();
   deps.account = profile.identity.get();
-  deps.initiation_billing = profile.initiation_billing.get();
+  if (profile.identity) {
+    deps.billing = calls_binding::MakeCallBilling(profile.initiation_billing.get(), *profile.identity);
+  }
   deps.live_device = &session.Live(); // the device's live side, the session's (LS006)
   // V070 4: the account's device list as kept (no lookup; the address disclosure's read, SessionMesh), read at each
   // leg on the calls' owner. Read through the session: its resolver is there only while the profile is open.
@@ -60,16 +68,18 @@ CallStackDeps MakeCallStackDeps(ConversationsHub& hub, ProductStack& session, Pr
     }
     return OwnAccountDeviceOrUnknown(devices, peer_id);
   };
+  calls_binding::SendToThread send_to_thread;
   if (hub.MeshMessagingOrNull()) {
-    deps.delivery.send_control = [&hub](const std::string& peer_identity, const ThreadMessage& control,
-                                        const bool urgent) -> Roe<void> {
+    calls_binding::CallControlSends sends;
+    sends.to_peer = [&hub](const std::string& peer_identity, const ThreadMessage& control,
+                           const bool urgent) -> Roe<void> {
       auto* messaging = hub.MeshMessagingOrNull();
       if (!messaging) {
         return Error("Messaging not ready");
       }
       return messaging->SendControl(peer_identity, control, urgent);
     };
-    deps.delivery.send_control_to_many = [&hub](std::vector<ControlSend> sends, ControlSendsDone done) {
+    sends.to_many = [&hub](std::vector<ControlSend> sends, ControlSendsDone done) {
       auto* messaging = hub.MeshMessagingOrNull();
       if (!messaging) {
         std::vector<ControlSendResult> results;
@@ -84,15 +94,16 @@ CallStackDeps MakeCallStackDeps(ConversationsHub& hub, ProductStack& session, Pr
       }
       messaging->SendControlToMany(std::move(sends), std::move(done));
     };
-    deps.delivery.notify_own_devices = [&hub](const ThreadMessage& control) -> Roe<void> {
+    sends.to_own_devices = [&hub](const ThreadMessage& control) -> Roe<void> {
       auto* messaging = hub.MeshMessagingOrNull();
       if (!messaging) {
         return Error("Messaging not ready");
       }
       return messaging->NotifyOwnDevices(control);
     };
-    deps.delivery.send_to_thread = [&hub, &profile](const std::string& thread_id, const std::string& text,
-                                                    const SendRelayOptions& options) -> Roe<ThreadMessage> {
+    calls_binding::BindCallControlSends(deps.delivery, std::move(sends));
+    send_to_thread = [&hub, &profile](const std::string& thread_id, const std::string& text,
+                                      const SendRelayOptions& options) -> Roe<ThreadMessage> {
       auto* messaging = hub.MeshMessagingOrNull();
       if (!messaging) {
         return Error("Messaging not ready");
@@ -112,7 +123,7 @@ CallStackDeps MakeCallStackDeps(ConversationsHub& hub, ProductStack& session, Pr
     // MC002 3: a group call's invite whose copy of the group differs from ours asks its caller for a catch-up, the
     // group's own (the membership workflow's StartCatchUp, at most once per group per gap). It holds the roster lock
     // and sends: off the calls' owner, and only while the groups are open (WithGroups: a sign-out waits for it).
-    deps.conversation = std::make_shared<LiveSessionConversation>(
+    deps.conversation = calls_binding::MakeCallConversation(std::make_shared<LiveSessionConversation>(
         *profile.threads, *profile.contacts,
         [&session]() { return session.Profile() ? session.Profile()->rosters.get() : nullptr; },
         [&hub](const std::string& group_id, const std::string& peer) {
@@ -122,7 +133,7 @@ CallStackDeps MakeCallStackDeps(ConversationsHub& hub, ProductStack& session, Pr
             }
             (void)hub.WithGroups([&](auto& groups) { (void)groups.StartCatchUp(group_id, peer); });
           });
-        });
+        }));
     deps.delivery.grant_call_peers = [&hub](std::vector<std::string> accounts) {
       if (auto* messaging = hub.MeshMessagingOrNull()) {
         messaging->GrantSessionPeers(std::move(accounts));
@@ -146,7 +157,12 @@ CallStackDeps MakeCallStackDeps(ConversationsHub& hub, ProductStack& session, Pr
         messaging->TailSyncActiveE2eThread();
       }
     };
-    deps.system_controls = &session.SystemControls(); // the session's registry, which the hub binds its families in
+    // The session's registry, which the hub binds its families in.
+    deps.inbound = calls_binding::MakeCallInboundPort(session.SystemControls());
+  }
+  // A call's line kept in the profile's transcript; sent into its chat while messaging is up.
+  if (profile.threads) {
+    deps.lines = calls_binding::MakeCallLines(*profile.threads, std::move(send_to_thread));
   }
   SessionMesh& mesh_part = session.MeshPart();
   deps.note_peer_device = [&hub](const std::string& account, const std::string& peer_id) {
@@ -198,7 +214,7 @@ bool CallsParticipant::ThreadInActiveCall(const Thread& thread) {
   if (auto parts = calls->JoinedParticipants((*active)->call_id); parts) {
     joined = std::move(*parts);
   }
-  return ThreadMatchesActiveCall(thread, **active, joined);
+  return ChatMatchesActiveCall(calls_binding::CallChatOf(thread), **active, joined);
 }
 
 bool CallsParticipant::AnyCallLive() {
@@ -258,7 +274,7 @@ void CallsParticipant::OnMessagingBuilt() {
 }
 
 void CallsParticipant::OnPolicyPrefs(const HubPolicyPrefs& prefs) {
-  stack_.SetCallInvitePolicy(prefs.live_invite_policy);
+  stack_.SetCallInvitePolicy(calls_binding::CallPolicyOf(prefs.live_invite_policy));
 }
 
 void CallsParticipant::OnTeardownStarting() {

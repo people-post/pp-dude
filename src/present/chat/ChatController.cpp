@@ -99,7 +99,7 @@
 #include "core/product/AppPaths.h"
 #include "view/chat/DropPane.h"
 #include "view/chat/PasteTrigger.h"
-#include "calls/CallControlFamily.h"
+#include "calls_binding/CallMessages.h"
 #include "messaging/DeleteForEveryone.h"
 #include "messaging/MentionAlert.h"
 #include "messaging/AttachmentCache.h"
@@ -2971,7 +2971,7 @@ bool ChatController::IsCallRecord(const std::string& message_id) const {
     return false;
   }
   auto found = facade_->GetMessage(ActiveThreadId(), message_id);
-  return found && found->has_value() && CallSummaryRowOf(**found).has_value();
+  return found && found->has_value() && calls_binding::CallSummaryRowOf(**found).has_value();
 }
 
 void ChatController::AddContactFromCard(const std::string& message_id) {

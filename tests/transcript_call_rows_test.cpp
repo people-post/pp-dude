@@ -1,6 +1,6 @@
 // A call summary is drawn as a pill with an icon on the starter's side, not as a centered system line.
 #include "calls/CallControlCodec.h"
-#include "calls/CallControlFamily.h"
+#include "calls_binding/CallMessages.h"
 #include "calls/CallTypes.h"
 #include "common/ValueJson.h"
 #include "storage/SqliteThreadStore.h"
@@ -21,6 +21,8 @@
 
 namespace pbr {
 namespace {
+
+namespace calls_binding = ::pp::calls_binding;
 
 ByteVector TestDek() {
   ByteVector dek(32);
@@ -76,10 +78,12 @@ protected:
     detail.started = started;
     auto encoded = CallControlCodec::EncodeSummary(detail);
     EXPECT_TRUE(encoded);
-    auto built = CallControlCodec::BuildSystemMessage("thread-calls", CallControlType::CallSummary, "call",
-                                                      encoded ? *encoded : std::string("{}"), sender);
-    EXPECT_TRUE(built);
-    ThreadMessage message = built ? *built : ThreadMessage{};
+    const ThreadMessage built = calls_binding::CallMessageOf({.type = CallControlType::CallSummary,
+                                                              .detail_json = encoded ? *encoded : std::string("{}"),
+                                                              .words = "call",
+                                                              .from = sender},
+                                                             "thread-calls");
+    ThreadMessage message = built;
     message.id = "row-" + util::GenerateUuid();
     message.timestamp = util::NowUnixMs();
     message.transport = transport;
@@ -247,10 +251,10 @@ TEST_F(TranscriptCallRowsTest, ARecordInAGroupThreadIsInertEvenIfTheRowIsNotMark
   detail.outcome = CallOutcome::Missed;
   auto encoded = CallControlCodec::EncodeSummary(detail);
   ASSERT_TRUE(encoded);
-  auto built = CallControlCodec::BuildSystemMessage("thread-calls", CallControlType::CallSummary, "call", *encoded,
-                                                    "account:peer");
-  ASSERT_TRUE(built);
-  ThreadMessage message = *built;
+  const ThreadMessage built = calls_binding::CallMessageOf(
+      {.type = CallControlType::CallSummary, .detail_json = *encoded, .words = "call", .from = "account:peer"},
+      "thread-calls");
+  ThreadMessage message = built;
   message.id = "row-in-group";
   message.timestamp = util::NowUnixMs();
   ASSERT_TRUE(store_->AppendMessage(message));
@@ -278,23 +282,26 @@ ThreadMessage CallRecordMessage(const CallMediaMode mode, const CallOutcome outc
   detail.duration_ms = duration_ms;
   auto encoded = CallControlCodec::EncodeSummary(detail);
   EXPECT_TRUE(encoded);
-  auto built = CallControlCodec::BuildSystemMessage("thread-calls", CallControlType::CallSummary, "call",
-                                                    encoded ? *encoded : std::string("{}"), "account:peer");
-  EXPECT_TRUE(built);
-  return built ? *built : ThreadMessage{};
+  const ThreadMessage built = calls_binding::CallMessageOf({.type = CallControlType::CallSummary,
+                                                            .detail_json = encoded ? *encoded : std::string("{}"),
+                                                            .words = "call",
+                                                            .from = "account:peer"},
+                                                           "thread-calls");
+  return built;
 }
 
 TEST(CallRecordMenuTest, VoiceVideoAndMissedRecordsAreCallRecordsAndTextIsNot) {
-  EXPECT_TRUE(CallSummaryRowOf(CallRecordMessage(CallMediaMode::Voice, CallOutcome::Completed, 71'000)));
-  EXPECT_TRUE(CallSummaryRowOf(CallRecordMessage(CallMediaMode::Video, CallOutcome::Completed, 56'000)));
-  EXPECT_TRUE(CallSummaryRowOf(CallRecordMessage(CallMediaMode::Voice, CallOutcome::Missed, std::nullopt)));
+  EXPECT_TRUE(calls_binding::CallSummaryRowOf(CallRecordMessage(CallMediaMode::Voice, CallOutcome::Completed, 71'000)));
+  EXPECT_TRUE(calls_binding::CallSummaryRowOf(CallRecordMessage(CallMediaMode::Video, CallOutcome::Completed, 56'000)));
+  EXPECT_TRUE(
+      calls_binding::CallSummaryRowOf(CallRecordMessage(CallMediaMode::Voice, CallOutcome::Missed, std::nullopt)));
   ThreadMessage text;
   text.content_type = ChatContentType::Text;
   text.text = "hello";
-  EXPECT_FALSE(CallSummaryRowOf(text));
+  EXPECT_FALSE(calls_binding::CallSummaryRowOf(text));
   ThreadMessage card;
   card.content_type = ChatContentType::ContactCard;
-  EXPECT_FALSE(CallSummaryRowOf(card));
+  EXPECT_FALSE(calls_binding::CallSummaryRowOf(card));
 }
 
 TEST(CallRecordMenuTest, TheMessageMenuIsEmptyForACallRecordBeforeAnythingIsOffered) {
@@ -318,7 +325,7 @@ TEST(CallRecordMenuTest, TheMessageMenuIsEmptyForACallRecordBeforeAnythingIsOffe
   const std::string controller = read("/src/present/chat/ChatController.cpp");
   const size_t is_record = controller.find("bool ChatController::IsCallRecord(");
   ASSERT_NE(is_record, std::string::npos);
-  EXPECT_NE(controller.find("CallSummaryRowOf(", is_record), std::string::npos);
+  EXPECT_NE(controller.find("calls_binding::CallSummaryRowOf(", is_record), std::string::npos);
 }
 
 // A stranger's call that rang and was not answered here leaves a local line; the caller's own summary of the same call
@@ -349,11 +356,13 @@ TranscriptRow SummaryRow(const std::string& call_id) {
   detail.outcome = CallOutcome::Missed;
   auto encoded = CallControlCodec::EncodeSummary(detail);
   EXPECT_TRUE(encoded);
-  auto built = CallControlCodec::BuildSystemMessage("thread-calls", CallControlType::CallSummary, "call",
-                                                    encoded ? *encoded : std::string("{}"), "account:peer");
-  EXPECT_TRUE(built);
+  const ThreadMessage built = calls_binding::CallMessageOf({.type = CallControlType::CallSummary,
+                                                            .detail_json = encoded ? *encoded : std::string("{}"),
+                                                            .words = "call",
+                                                            .from = "account:peer"},
+                                                           "thread-calls");
   TranscriptRow row;
-  row.message = built ? *built : ThreadMessage{};
+  row.message = built;
   row.message.id = "summary-" + call_id;
   row.message.timestamp = 2'000;
   row.control = true;

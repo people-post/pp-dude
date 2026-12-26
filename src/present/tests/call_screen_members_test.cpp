@@ -12,8 +12,6 @@
 #include "calls/CallControlCodec.h"
 #include "calls/CallTypes.h"
 #include "calls/testing/InMemoryCallStores.h"
-#include "conversation/testing/FakeLiveSessionConversation.h"
-#include "conversation/testing/InMemoryConversationStore.h"
 #include "core/people/ContactsStore.h"
 #include "core/people/IdentityStore.h"
 #include "core/crypto/CryptoConstants.h"
@@ -118,14 +116,14 @@ protected:
     stack_ = side_.stack.get();
     ui_ = side_.ui.get();
     local_identity_ = side_.local_identity;
-    side_.conversation->group_thread = [](const std::string& group_id) -> std::optional<std::string> {
+    side_.conversation->group_chat = [](const std::string& group_id) -> std::optional<std::string> {
       return "thread:" + group_id;
     };
     side_.conversation->standing = [this](const std::string&,
-                                          const std::string& account) -> std::optional<SessionGroupStanding> {
+                                          const std::string& account) -> std::optional<CallGroupStanding> {
       ++standing_reads_;
       auto it = standings_.find(account);
-      return it == standings_.end() ? SessionGroupStanding{} : it->second;
+      return it == standings_.end() ? CallGroupStanding{} : it->second;
     };
     side_.dial->connected["account:peer"] = true;
     side_.dial->endpoints["account:peer"] = "/ip4/127.0.0.1/udp/47100/adp/2/p2p/12D3KooWPeer";
@@ -161,15 +159,8 @@ protected:
   }
 
   Roe<void> Ingest(const CallControlType type, const std::string& detail, const std::string& sender) {
-    auto msg = CallControlCodec::BuildSystemMessage("thread:inbox", type, "call control", detail, sender);
-    if (!msg) {
-      return msg.error();
-    }
-    const auto family = side_.controls.Find(*msg);
-    if (!family || !family->apply) {
-      return Error("inbound not bound");
-    }
-    auto applied = family->apply(*msg, SystemControlContext{sender, std::nullopt, std::nullopt});
+    auto applied =
+        side_.Deliver({.type = type, .detail_json = detail, .words = "call control", .from = sender}, sender);
     AppRuntime::RunUIAndOwnerTasks();
     return applied;
   }
@@ -266,7 +257,7 @@ protected:
   Shown Local() const { return {.identity = local_identity_, .is_local = true}; }
 
   test::StackSide side_;
-  std::map<std::string, SessionGroupStanding> standings_;
+  std::map<std::string, CallGroupStanding> standings_;
   /** How many standings the call has read (each is a read of the group's roster store on a device). */
   int standing_reads_ = 0;
   CallStack* stack_ = nullptr;

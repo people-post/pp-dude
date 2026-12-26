@@ -3,6 +3,8 @@
 #include "config/SessionStore.h"
 #include "live/types/LiveHealth.h"
 #include "calls/hub/CallUiBackend.h"
+#include "calls_binding/CallChats.h"
+#include "calls_binding/CallWords.h"
 #include "conversation/LiveSessionConversation.h"
 #include "conversation/types/LiveInvitePolicy.h"
 #include "core/types/Localized.h"
@@ -66,7 +68,7 @@ Roe<std::optional<std::string>> RecordBlockedCallLine(IThreadStore& store, const
   }
   Object detail;
   detail.set("count", count);
-  detail.set("setting", conversation::LiveInvitePolicyName(blocked.policy));
+  detail.set("setting", conversation::LiveInvitePolicyName(calls_binding::LivePolicyOf(blocked.policy)));
   detail.set("call_ids", makeArray(std::move(ids)));
   Object payload;
   payload.set("control_type", "call_blocked");
@@ -171,7 +173,22 @@ CallFunctionalPorts MakeCallFunctionalPorts(CallUiBackend& backend, Conversation
   CallFunctionalPorts ports;
   ports.initialized = [&hub]() { return hub.IsInitialized(); };
   ports.backend = [&backend]() -> CallUiBackend* { return &backend; };
-  ports.get_thread = [&hub](const std::string& thread_id) { return hub.Store().GetThread(thread_id); };
+  ports.chat_of = [&hub](const std::string& chat_id) -> Roe<std::optional<CallChat>> {
+    auto thread = hub.Store().GetThread(chat_id);
+    if (!thread) {
+      return thread.error();
+    }
+    if (!*thread) {
+      return std::optional<CallChat>{};
+    }
+    return std::optional<CallChat>{calls_binding::CallChatOf(**thread)};
+  };
+  ports.chat_title = [&hub](const std::string& chat_id) -> std::string {
+    if (auto thread = hub.Store().GetThread(chat_id); thread && *thread) {
+      return (*thread)->local_title.empty() ? (*thread)->title : (*thread)->local_title;
+    }
+    return {};
+  };
   ports.find_contact_by_identity = [&hub](const std::string& identity, const core::ContactIdKind kind) {
     return hub.Contacts().FindByIdentity(identity, kind);
   };

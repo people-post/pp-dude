@@ -9,12 +9,15 @@
 #include "present/CallUiAttachGuard.h"
 #include "core/runtime/AppLifecycle.h"
 #include "calls/CallControlCodec.h"
+#include "calls/ICallChats.h"
 #include "live/types/MediaSessionsOwner.h"
 
 #include <gtest/gtest.h>
 
 #include <deque>
 #include <functional>
+#include <map>
+#include <mutex>
 #include <memory>
 #include <string>
 #include <vector>
@@ -28,8 +31,41 @@ using test::DestroyStackSide;
 using test::SoftStopStackSide;
 using test::StackSide;
 
-/** One phone: its call stack, its call screen, the pills it was told to show. */
+/** A phone's chats as calls see them: put, and forgotten (a chat deleted). Any thread. */
+class PhoneChats final : public ICallChats {
+public:
+  void Put(const CallChat& chat) {
+    std::lock_guard lock(mutex_);
+    chats_[chat.id] = chat;
+  }
+  void Forget(const std::string& chat_id) {
+    std::lock_guard lock(mutex_);
+    chats_.erase(chat_id);
+  }
+  Roe<std::optional<CallChat>> ChatOf(const std::string& chat_id) const override {
+    std::lock_guard lock(mutex_);
+    const auto found = chats_.find(chat_id);
+    return found == chats_.end() ? std::optional<CallChat>() : std::optional<CallChat>(found->second);
+  }
+  std::optional<std::string> GroupChat(const std::string& group_id) const {
+    std::lock_guard lock(mutex_);
+    for (const auto& [id, chat] : chats_) {
+      if (chat.Group() && *chat.Group() == group_id) {
+        return id;
+      }
+    }
+    return std::nullopt;
+  }
+
+private:
+  mutable std::mutex mutex_;
+  std::map<std::string, CallChat> chats_;
+};
+
+/** One phone: its chats, its call stack, its call screen, the pills it was told to show. */
 struct Phone {
+  /** Its chats, which its stack and its screen read: they outlive the stack. */
+  std::shared_ptr<PhoneChats> chats = std::make_shared<PhoneChats>();
   StackSide side;
   std::unique_ptr<CallPresenter> presenter;
   std::vector<CallNotice> notices;
@@ -38,10 +74,10 @@ struct Phone {
   /** How often the presenter asked for the "call ended" tone. */
   int end_tones = 0;
   /** Call control on its way to this phone. */
-  std::deque<ThreadMessage> inbox;
+  std::deque<CallControl> inbox;
   /** Messages to this phone the "relay" keeps back while this returns true. */
-  std::function<bool(const ThreadMessage&)> hold;
-  std::deque<ThreadMessage> held;
+  std::function<bool(const CallControl&)> hold;
+  std::deque<CallControl> held;
   /** The DM with the other phone (its id is what the stack files that peer's calls under). */
   std::string thread_id;
   int64_t steady_ms = 1'000'000;
@@ -57,13 +93,25 @@ struct Phone {
   }
 };
 
-bool IsControl(const ThreadMessage& msg, const char* type) {
-  return msg.payload_json.find(type) != std::string::npos;
+bool IsControl(const CallControl& control, const char* type) {
+  return CallControlTypeToWire(control.type) == type;
 }
 
 /** A hang-up's call control: the leave and the ended that go with it. */
-bool IsCallEnd(const ThreadMessage& msg) {
+bool IsCallEnd(const CallControl& msg) {
   return IsControl(msg, "call_leave") || IsControl(msg, "call_ended");
+}
+
+/** The phone's stack reads the phone's chats, a group's among them. */
+test::StackSideOptions OverItsChats(Phone& phone) {
+  test::StackSideOptions options;
+  options.deps = [&phone](CallStackDeps& deps) {
+    deps.chats = phone.chats;
+    phone.side.conversation->group_chat = [chats = phone.chats](const std::string& group_id) {
+      return chats->GroupChat(group_id);
+    };
+  };
+  return options;
 }
 
 class CallFailedRedialTest : public ::testing::Test {
@@ -73,20 +121,20 @@ protected:
     AppRuntime::Initialize(MediaSessionsManualRuntimeConfig());
     AppRuntime::InitializeUI();
     // Call control for the other phone goes into its inbox; anything for someone else goes nowhere.
-    a_.side.on_send = [this](const std::string& peer, const ThreadMessage& msg) {
+    a_.side.on_send = [this](const std::string& peer, const CallControl& msg) {
       sent_by_a_.push_back(msg);
       if (peer == b_.side.local_identity) {
         b_.inbox.push_back(msg);
       }
     };
-    b_.side.on_send = [this](const std::string& peer, const ThreadMessage& msg) {
+    b_.side.on_send = [this](const std::string& peer, const CallControl& msg) {
       sent_by_b_.push_back(msg);
       if (peer == a_.side.local_identity) {
         a_.inbox.push_back(msg);
       }
     };
-    BuildStackSide(a_.side, "redial_a", 0xa0);
-    BuildStackSide(b_.side, "redial_b", 0xb0);
+    BuildStackSide(a_.side, "redial_a", 0xa0, OverItsChats(a_));
+    BuildStackSide(b_.side, "redial_b", 0xb0, OverItsChats(b_));
     a_.side.dial->connected[b_.side.local_identity] = true;
     a_.side.dial->endpoints[b_.side.local_identity] = "/ip4/127.0.0.1/udp/47101/adp/1.0.0/p2p/12D3KooWB";
     b_.side.dial->connected[a_.side.local_identity] = true;
@@ -95,14 +143,10 @@ protected:
     Wire(a_, b_);
     Wire(b_, a_);
     for (auto [self, other] : {std::pair{&a_, &b_}, std::pair{&b_, &a_}}) {
-      Thread thread;
-      thread.id = "dm:" + other->side.local_identity; // the stack's conversation (its fake: "dm:" + peer)
-      thread.kind = ThreadKind::Direct;
-      thread.title = "Peer";
-      thread.peer_identity_value = other->side.local_identity;
-      thread.updated_at = util::NowUnixMs();
-      ASSERT_TRUE(self->side.store->UpsertThread(thread));
-      self->thread_id = thread.id;
+      // The stack's conversation (its fake: "dm:" + peer).
+      const CallChat chat{.id = "dm:" + other->side.local_identity, .peer = other->side.local_identity};
+      self->chats->Put(chat);
+      self->thread_id = chat.id;
       BindPresenter(*self);
     }
   }
@@ -159,7 +203,7 @@ protected:
     ports.initialized = [this, &phone]() { return &phone == &a_ ? a_unlocked_ : true; };
     ports.backend = [this, &phone]() { return &phone == &a_ && a_backend_ ? a_backend_ : phone.side.ui.get(); };
     ports.local_account_identity = [&phone]() { return std::optional<std::string>(phone.side.local_identity); };
-    ports.get_thread = [&phone](const std::string& id) { return phone.side.store->GetThread(id); };
+    ports.chat_of = [&phone](const std::string& id) { return phone.chats->ChatOf(id); };
     CallPresenter::Callbacks callbacks;
     callbacks.notify = [&phone](const CallNotice& notice) { phone.notices.push_back(notice); };
     callbacks.on_changed = [&phone]() { ++phone.changed; };
@@ -193,7 +237,7 @@ protected:
       bool moved = false;
       for (auto [to, from] : {std::pair{&b_, &a_}, std::pair{&a_, &b_}}) {
         while (!to->inbox.empty()) {
-          ThreadMessage msg = to->inbox.front();
+          CallControl msg = to->inbox.front();
           to->inbox.pop_front();
           if (to->hold && to->hold(msg)) {
             to->held.push_back(std::move(msg));
@@ -305,12 +349,7 @@ protected:
     if (auto key = to.side.stack->MediaKeys()->PutEpochKey(call_id, 1, ByteVector(32, 0x5a)); !key) {
       return key.error();
     }
-    auto msg = CallControlCodec::BuildSystemMessage("thread:inbox", CallControlType::CallInvite, "call control",
-                                                    *detail, sender);
-    if (!msg) {
-      return msg.error();
-    }
-    return to.side.Deliver(*msg, sender);
+    return to.side.Deliver({.type = CallControlType::CallInvite, .detail_json = *detail, .from = sender}, sender);
   }
 
   /** The kept page, or none (FailedPage) — and with it, nothing of a call open on `phone`. */
@@ -326,11 +365,11 @@ protected:
   }
 
   /** Call invites `phone` sent since `from` (an index into its sent list). */
-  static std::vector<std::string> InvitesSent(const std::vector<ThreadMessage>& sent, size_t from = 0) {
+  static std::vector<std::string> InvitesSent(const std::vector<CallControl>& sent, size_t from = 0) {
     std::vector<std::string> out;
     for (size_t i = from; i < sent.size(); ++i) {
       if (IsControl(sent[i], "call_invite")) {
-        out.push_back(sent[i].payload_json);
+        out.push_back(sent[i].detail_json);
       }
     }
     return out;
@@ -342,8 +381,8 @@ protected:
 
   Phone a_;
   Phone b_;
-  std::vector<ThreadMessage> sent_by_a_;
-  std::vector<ThreadMessage> sent_by_b_;
+  std::vector<CallControl> sent_by_a_;
+  std::vector<CallControl> sent_by_b_;
   std::set<std::string> shared_;
   bool a_unlocked_ = true;
   /** Set: phone A's screen reads another call stack (another account's). */
@@ -701,13 +740,8 @@ TEST_F(CallFailedRedialTest, CallingFromAnotherChatOverTheKeptPageReplacesIt) {
   (void)FailedCall(a_, b_);
   (void)a_.presenter->Leave();
   PumpUntil([&]() { return b_.presenter->FailedPage().has_value(); });
-  Thread carol;
-  carol.id = "dm:account:carol";
-  carol.kind = ThreadKind::Direct;
-  carol.title = "Carol";
-  carol.peer_identity_value = "account:carol";
-  carol.updated_at = util::NowUnixMs();
-  ASSERT_TRUE(b_.side.store->UpsertThread(carol));
+  const CallChat carol{.id = "dm:account:carol", .peer = "account:carol"};
+  b_.chats->Put(carol);
   bool asked = false;
   CallPresenter::Callbacks callbacks;
   callbacks.confirm_end_current_call = [&asked](std::function<void(bool)> answer) {
@@ -867,8 +901,8 @@ TEST_F(CallFailedRedialTest, ADeclineStillSaysSo) {
 // Their Call again: the new invite overtakes the failed call's leave.
 TEST_F(CallFailedRedialTest, TheFailedCallsOldInviteDeliveredAgainChangesNothing) {
   const std::string failed = FailedCall(a_, b_);
-  for (const ThreadMessage& msg : sent_by_a_) {
-    if (IsControl(msg, "call_invite") && msg.payload_json.find(failed) != std::string::npos) {
+  for (const CallControl& msg : sent_by_a_) {
+    if (IsControl(msg, "call_invite") && msg.detail_json.find(failed) != std::string::npos) {
       (void)b_.side.Deliver(msg, a_.side.local_identity);
     }
   }
@@ -880,13 +914,7 @@ TEST_F(CallFailedRedialTest, TheFailedCallsOldInviteDeliveredAgainChangesNothing
 
 TEST_F(CallFailedRedialTest, TheSamePersonsGroupCallOverTheKeptPageRingsWithNoConflict) {
   const std::string failed = FailedCall(a_, b_);
-  Thread group;
-  group.id = "thread-group-1";
-  group.kind = ThreadKind::Group;
-  group.group_id = "group-1";
-  group.title = "Group";
-  group.updated_at = util::NowUnixMs();
-  ASSERT_TRUE(b_.side.store->UpsertThread(group));
+  b_.chats->Put({.id = "thread-group-1", .kind = CallChatKind::Group, .group_id = "group-1"});
   ASSERT_TRUE(InviteFrom(b_, a_.side.local_identity, "call:group-1", std::string("group-1")));
   PumpUntil([&]() { return b_.Screen().kind == CallScreen::Kind::Ringing; });
   ASSERT_EQ(b_.Screen().kind, CallScreen::Kind::Ringing);
@@ -926,7 +954,7 @@ TEST_F(CallFailedRedialTest, BothPressingCallAgainEndInOneCall) {
   for (auto [sent, from] : {std::pair{&sent_by_a_, a_sent}, std::pair{&sent_by_b_, b_sent}}) {
     for (size_t i = from; i < sent->size(); ++i) {
       if (IsCallEnd((*sent)[i])) {
-        EXPECT_EQ((*sent)[i].payload_json.find(merged), std::string::npos) << "nobody leaves the call both are in";
+        EXPECT_EQ((*sent)[i].detail_json.find(merged), std::string::npos) << "nobody leaves the call both are in";
       }
     }
   }
@@ -957,7 +985,7 @@ TEST_F(CallFailedRedialTest, ALateLeaveOfTheOldCallLeavesTheNewCallingPageAlone)
 
 TEST_F(CallFailedRedialTest, ARedialThatCannotStartIsNoLongerPending) {
   (void)FailedCall(a_, b_);
-  ASSERT_TRUE(a_.side.store->DeleteThread(a_.thread_id));
+  a_.chats->Forget(a_.thread_id);
   a_.presenter->Redial();
   Pump();
   EXPECT_FALSE(a_.presenter->RedialPending());
@@ -969,7 +997,7 @@ TEST_F(CallFailedRedialTest, CallAgainOnTheKeptPageThatCannotStartStillTakesTheP
   (void)b_.presenter->Leave();
   PumpUntil([&]() { return a_.presenter->FailedPage().has_value(); });
   ASSERT_TRUE(a_.presenter->FailedPage().has_value());
-  ASSERT_TRUE(a_.side.store->DeleteThread(a_.thread_id));
+  a_.chats->Forget(a_.thread_id);
   const int changed = a_.changed;
   a_.presenter->Redial();
   EXPECT_FALSE(a_.presenter->FailedPage().has_value());
@@ -1088,13 +1116,7 @@ TEST_F(CallFailedRedialTest, CallAgainTappedAsTheirCallAgainArrivesAnswersItWith
 // new call; the ring is what the user gets, with no error pill over it.
 TEST_F(CallFailedRedialTest, ACallAgainRefusedForTheSamePersonsRingSaysNothing) {
   (void)FailedCall(a_, b_);
-  Thread group;
-  group.id = "thread-group-2";
-  group.kind = ThreadKind::Group;
-  group.group_id = "group-2";
-  group.title = "Group";
-  group.updated_at = util::NowUnixMs();
-  ASSERT_TRUE(a_.side.store->UpsertThread(group));
+  a_.chats->Put({.id = "thread-group-2", .kind = CallChatKind::Group, .group_id = "group-2"});
   a_.notices.clear();
   ASSERT_TRUE(InviteFrom(a_, b_.side.local_identity, "call:group-2", std::string("group-2")));
   a_.presenter->Redial();
