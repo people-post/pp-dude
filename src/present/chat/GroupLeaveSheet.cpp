@@ -70,6 +70,7 @@ void GroupLeaveSheet::Apply(const OwnerLeaveSheet& sheet) {
   }
   sheet_ = sheet;
   model_.state().empty = sheet.candidates.empty();
+  model_.state().note = sheet.note.c_str();
   model_.state().rows.clear();
   for (const OwnerLeaveCandidate& candidate : sheet.candidates) {
     GroupLeaveRow row;

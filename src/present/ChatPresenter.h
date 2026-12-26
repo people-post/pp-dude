@@ -143,6 +143,12 @@ struct CloseChatPlan {
   Kind kind = Kind::Delete;
   std::string group_id;
   std::vector<std::string> successors;
+  /**
+   * The owner's group has been handed on as often as it can be (GroupHandOverOf): only `hand_over_only_to`, who owned it
+   * before, may take it over, and `successors` holds at most them.
+   */
+  bool hand_over_limited = false;
+  std::string hand_over_only_to;
 };
 const char* CloseChatPlanKindName(CloseChatPlan::Kind kind);
 
@@ -165,6 +171,11 @@ struct OwnerLeaveSheet {
   std::string thread_id;
   std::string group_id;
   std::vector<OwnerLeaveCandidate> candidates;
+  /**
+   * Only one past owner may take the group over (CloseChatPlan::hand_over_limited): "{name} owned this group before…"
+   * beside them, or, when they can't take it now, why nobody can. Empty: the sheet's usual words.
+   */
+  std::string note;
 
   bool operator==(const OwnerLeaveSheet&) const = default;
 };
@@ -175,6 +186,11 @@ OwnerLeaveSheet BuildOwnerLeaveSheet(const std::string& thread_id, const CloseCh
 std::string HandOverConfirmText(const std::string& name);
 /** The one picked left or went out of reach meanwhile: "{name} is no longer in the group. Choose someone else." */
 std::string HandOverGoneText(const std::string& name);
+/**
+ * The owner's hand-over refused because only one past owner may take the group (chat.group.err.hand_over_at_most), with
+ * their name; with no name, or when they can't take it now, why nobody can (group_leave.no_past_owner).
+ */
+std::string HandOverAtMostText(const std::string& only_to_name, bool they_can_take_it);
 /** `successor` can still take the group over, by a close plan read now. */
 bool HandOverStillPossible(const CloseChatPlan& plan, const std::string& successor);
 

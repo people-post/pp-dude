@@ -26,6 +26,8 @@ struct GroupLeaveView {
   /** Nobody can take over now: the sheet says so and offers only Dissolve. */
   bool empty = false;
   std::vector<GroupLeaveRow> rows;
+  /** Only one past owner may take the group over: why (beside them, or in place of the "nobody" note). Empty: none. */
+  ui::String note;
 };
 
 /** The sheet's buttons. */

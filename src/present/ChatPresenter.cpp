@@ -1010,7 +1010,7 @@ std::string GroupActionFailureText(const Error& error) {
   for (const char* key :
        {kGroupInviteNotAllowedError, kGroupInviteRemovedError, kGroupAlreadyMemberError, kGroupRenameNotAllowedError,
         kGroupRenameNotSetError, kGroupLinkNotAllowedError, kGroupLinkRevokeNotAllowedError, kGroupLinkGoneError,
-        kGroupLinksAtMostError, kGroupLinkPlaceSoonError}) {
+        kGroupLinksAtMostError, kGroupLinkPlaceSoonError, kGroupLinkNoRoomError}) {
     if (error.message == key) {
       return Tr(key);
     }
@@ -1496,6 +1496,12 @@ CloseChatPlan ChatPresenter::PlanClose(const std::string& thread_id) {
     }
   }
   if (is_owner) {
+    // Handed on as often as it can be (G027): the one past owner it can go to, if they are here and reachable.
+    if (auto hand_over = facade_->GroupHandOverOf(plan.group_id); hand_over && !hand_over->to_anyone) {
+      plan.hand_over_limited = true;
+      plan.hand_over_only_to = hand_over->only_to;
+      std::erase_if(plan.successors, [&](const std::string& identity) { return identity != hand_over->only_to; });
+    }
     // Solo, or only unreachable peers: no transfer into a ghost roster — the group ends instead (G016).
     plan.kind = plan.successors.empty() ? CloseChatPlan::Kind::Dissolve : CloseChatPlan::Kind::LeaveAsOwner;
     return plan;
@@ -1528,6 +1534,10 @@ OwnerLeaveSheet BuildOwnerLeaveSheet(const std::string& thread_id, const CloseCh
   }
   std::stable_sort(sheet.candidates.begin(), sheet.candidates.end(),
                    [](const OwnerLeaveCandidate& a, const OwnerLeaveCandidate& b) { return a.name < b.name; });
+  if (plan.hand_over_limited) {
+    sheet.note = sheet.candidates.empty() ? Tr("group_leave.no_past_owner")
+                                          : Tr("group_leave.only_past_owner", {{"name", sheet.candidates[0].name}});
+  }
   return sheet;
 }
 
@@ -1537,6 +1547,11 @@ std::string HandOverConfirmText(const std::string& name) {
 
 std::string HandOverGoneText(const std::string& name) {
   return Tr("group_leave.gone", {{"name", name}});
+}
+
+std::string HandOverAtMostText(const std::string& only_to_name, const bool they_can_take_it) {
+  return they_can_take_it && !only_to_name.empty() ? Tr("chat.group.err.hand_over_at_most", {{"name", only_to_name}})
+                                                   : Tr("group_leave.no_past_owner");
 }
 
 bool HandOverStillPossible(const CloseChatPlan& plan, const std::string& successor) {
@@ -1642,6 +1657,12 @@ Roe<void> ChatPresenter::HandOverAndClose(const std::string& thread_id, const st
     return Error("Messaging not ready");
   }
   if (auto left = facade_->LeaveAsOwner(group_id, successor); !left) {
+    if (left.error().message == kGroupHandOverAtMostError) {
+      // Only one past owner may take it now (G027): named when they can, else why nobody can.
+      const OwnerLeaveSheet sheet = OwnerLeaveSheetOf(thread_id);
+      return Error(sheet.candidates.empty() ? HandOverAtMostText({}, false)
+                                            : HandOverAtMostText(sheet.candidates[0].name, true));
+    }
     return left.error();
   }
   return CloseThread(thread_id);

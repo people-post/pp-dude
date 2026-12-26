@@ -77,3 +77,29 @@ TEST_F(OwnerLeaveSheetTest, HandingOverIsCheckedAgainstAPlanReadNow) {
   EXPECT_FALSE(HandOverStillPossible(Plan(CloseChatPlan::Kind::Dissolve, {}), "acct:a"));
   EXPECT_FALSE(HandOverStillPossible(Plan(CloseChatPlan::Kind::Leave, {"acct:a"}), "acct:a"));
 }
+
+// Handed on as often as it can be (G027): the one past owner it can go to is named beside them; when they can't take it,
+// the sheet says why nobody can. The refusal names them only when they can take it.
+TEST_F(OwnerLeaveSheetTest, OnlyOnePastOwnerIsNamedAndWithoutThemTheSheetSaysWhy) {
+  CloseChatPlan limited = Plan(CloseChatPlan::Kind::LeaveAsOwner, {"acct:a"});
+  limited.hand_over_limited = true;
+  limited.hand_over_only_to = "acct:a";
+  OwnerLeaveSheet sheet = BuildOwnerLeaveSheet("t1", limited, NameOf);
+  ASSERT_EQ(sheet.candidates.size(), 1u);
+  EXPECT_EQ(sheet.note, Tr("group_leave.only_past_owner", {{"name", "Ann"}}));
+  EXPECT_NE(sheet.note.find("Ann"), std::string::npos);
+
+  CloseChatPlan absent = Plan(CloseChatPlan::Kind::Dissolve, {});
+  absent.hand_over_limited = true;
+  absent.hand_over_only_to = "acct:gone";
+  sheet = BuildOwnerLeaveSheet("t1", absent, NameOf);
+  EXPECT_TRUE(sheet.candidates.empty());
+  EXPECT_EQ(sheet.note, Tr("group_leave.no_past_owner"));
+
+  EXPECT_TRUE(BuildOwnerLeaveSheet("t1", Plan(CloseChatPlan::Kind::LeaveAsOwner, {"acct:a"}), NameOf).note.empty())
+      << "to anyone: the usual words";
+
+  EXPECT_EQ(HandOverAtMostText("Ann", true), Tr("chat.group.err.hand_over_at_most", {{"name", "Ann"}}));
+  EXPECT_EQ(HandOverAtMostText("Ann", false), Tr("group_leave.no_past_owner"));
+  EXPECT_EQ(HandOverAtMostText("", true), Tr("group_leave.no_past_owner")) << "never a sentence with no one in it";
+}
