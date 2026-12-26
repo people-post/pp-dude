@@ -109,7 +109,7 @@ struct RelayTermsView {
   std::string store;
   /** "If you stop using it, you have 30 days to take your things out." */
   std::string grace;
-  /** "This relay stops on 2027-01-20." */
+  /** "This node stops on 2027-01-20." */
   std::string end;
 };
 

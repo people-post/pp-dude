@@ -47,9 +47,9 @@ struct NodeTerms {
   ui::String mailbox;
   ui::String store;
   ui::String grace;
-  /** "This relay stops on 2027-01-31"; "" when no end date is set. */
+  /** "This node stops on 2027-01-31"; "" when no end date is set. */
   ui::String end;
-  /** One line for a chat card: price · mailbox. */
+  /** One line for a chat card: the price. */
   ui::String summary;
 };
 

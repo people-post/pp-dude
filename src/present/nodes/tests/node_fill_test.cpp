@@ -123,15 +123,30 @@ TEST(NodeFillTest, APaymentDueOnAFriendsNodeShowsOnItsRowAndCountsOnTheBadge) {
 
   ASSERT_EQ(shown.used.size(), 2u);
   EXPECT_EQ(std::string(shown.used[0].chip.c_str()), "Payment due");
-  EXPECT_EQ(std::string(shown.used[0].line.c_str()), "Not paid yet");
+  EXPECT_EQ(std::string(shown.used[0].line.c_str()), "Not paid yet, the node says");
   EXPECT_EQ(shown.used[0].tone, StatusTone::Attention);
-  EXPECT_EQ(std::string(shown.used[1].line.c_str()), "Paid until 2027-03-01");
+  EXPECT_EQ(std::string(shown.used[1].line.c_str()), "Paid until 2027-03-01, the node says");
   EXPECT_EQ(std::string(shown.used[1].chip.c_str()), "");
   EXPECT_EQ(shown.badge, 1);
   EXPECT_FALSE(shown.can_add) << "a linked device adds nothing";
 
   EXPECT_TRUE(NodePaymentDue(PaidUntil(Priced(500), now - kDay), now)) << "paid time over on a priced node";
   EXPECT_FALSE(NodePaymentDue(PaidUntil(Priced(0), now - kDay), now)) << "a free node asks nothing";
+}
+
+TEST(NodeFillTest, ATimeTheNodeLetsAFriendInIsNotCalledPaid) {
+  LoadLocales();
+  const int64_t now = kMarch1st2027 - 10 * kDay;
+  NodeRelayPayment seen = Pending(Priced(500));
+  seen.quote.seen = 500;
+  seen.quote.admitted_until = kMarch1st2027;
+  seen.request_text.clear(); // all of it seen: nothing left to ask
+  const NodesFacts facts{.relays = {Anns(0x22)}, .editable = false};
+  const pp::dude::view::NodesShown shown = NodesShownFor(facts, {{IdOf(0x22).ToString(), seen}}, now);
+
+  ASSERT_EQ(shown.used.size(), 1u);
+  EXPECT_EQ(std::string(shown.used[0].line.c_str()), "Let in until 2027-03-01, the node says");
+  EXPECT_EQ(std::string(shown.used[0].chip.c_str()), "");
 }
 
 TEST(NodeFillTest, WhatIsWrongWithAFriendsNodeComesBeforeWhatIsPaid) {
@@ -192,7 +207,7 @@ TEST(NodeFillTest, AFriendsPageShowsTheOwnerWhatIsPaidAndPayOnEveryDevice) {
   EXPECT_EQ(std::string(page->owner.name.c_str()), "Ann");
   EXPECT_EQ(page->owner.account, "account:ann");
   EXPECT_TRUE(page->owner.can_message);
-  EXPECT_EQ(std::string(page->you_line.c_str()), "Paid until 2027-03-01");
+  EXPECT_EQ(std::string(page->you_line.c_str()), "Paid until 2027-03-01, the node says");
   EXPECT_EQ(std::string(page->terms.price.c_str()), "500 Credits a month");
   EXPECT_FALSE(std::string(page->terms.mailbox.c_str()).empty());
   EXPECT_TRUE(page->can_pay) << "Pay changes no record of the account (ND005)";
@@ -239,16 +254,15 @@ TEST(NodeFillTest, PayShowsWhatIsLeftToWhomAndBeforeWhen) {
   EXPECT_EQ(std::string(done.amount.c_str()), "") << "nothing to pay: no amount, no account";
   EXPECT_FALSE(done.can_open_wallet);
   EXPECT_EQ(done.tone, StatusTone::Ok);
-  EXPECT_EQ(std::string(done.state.c_str()), "Paid until 2027-03-01.");
+  EXPECT_EQ(std::string(done.state.c_str()), "The node says you're paid until 2027-03-01.");
 }
 
-TEST(NodeFillTest, TheTermsSummaryIsThePriceAndWhatIsKept) {
+TEST(NodeFillTest, TheTermsSummaryIsThePrice) {
   LoadLocales();
   RelayOffersAnswer answer;
   const pp::dude::view::NodeTerms terms = NodeTermsFor(answer, Priced(300), kMarch1st2027);
   EXPECT_EQ(std::string(terms.price.c_str()), "300 Credits a month");
-  const std::string summary = terms.summary.c_str();
-  EXPECT_EQ(summary.rfind("300 Credits a month · ", 0), 0u) << summary;
+  EXPECT_EQ(std::string(terms.summary.c_str()), "300 Credits a month") << "what the node says it keeps is on its page";
   EXPECT_EQ(std::string(NodeTermsFor(answer, std::nullopt, kMarch1st2027).price.c_str()), "Free for friends");
 }
 
@@ -358,7 +372,8 @@ TEST(NodeFillTest, OurPagePeopleShowUntilWhenTheyAreInAndWhoJoinedByTheLink) {
   ASSERT_TRUE(page);
   EXPECT_EQ(page->status.size(), 5u);
   ASSERT_EQ(page->people.size(), 3u) << "Bob and Carol invited, Dave by the link; the revoked and the owner not added";
-  EXPECT_EQ(std::string(page->people[0].line.c_str()), "Paid until 2027-03-31") << "a priced node: paid time";
+  EXPECT_EQ(std::string(page->people[0].line.c_str()), "Paid until 2027-03-31, the node says")
+      << "a priced node: paid time";
   EXPECT_EQ(page->people[0].tone, StatusTone::Ok);
   EXPECT_EQ(std::string(page->people[1].line.c_str()), "Invited · waiting for them to join") << "no registration yet";
   EXPECT_EQ(std::string(page->people[2].name.c_str()), "Dave");
@@ -404,8 +419,9 @@ TEST(NodeFillTest, OurPagePeopleOnAPricedNodeShowWhatTheyPaidAndWhatEnded) {
     lines.emplace_back(person.line.c_str());
     tones.push_back(person.tone);
   }
-  EXPECT_EQ(lines, (std::vector<std::string>{"Not paid yet", "Payment on its way", "Paid time ended 2027-02-19",
-                                             "Joined · until 2027-03-11", "Joined · ended 2027-02-19"}))
+  EXPECT_EQ(lines, (std::vector<std::string>{"Not paid yet, the node says", "Payment on its way, the node says",
+                                             "Paid time ended 2027-02-19, the node says", "Joined · until 2027-03-11",
+                                             "Joined · ended 2027-02-19"}))
       << "a payment is never read as paid; a date gone by never as still in";
   EXPECT_EQ(tones, (std::vector<StatusTone>{StatusTone::Pending, StatusTone::Pending, StatusTone::Attention,
                                             StatusTone::Ok, StatusTone::Attention}));

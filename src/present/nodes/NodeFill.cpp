@@ -258,7 +258,7 @@ view::NodeRow NodeRowFor(const NodeRelayFacts& facts, const size_t ours_count, c
     row.line = Tr("nodes.line.paid_until", {{"date", NodeRelayDay(quote.paid_until)}}).c_str();
     row.tone = StatusTone::Ok;
   } else if (quote.admitted_until > now_ms) {
-    row.line = Tr("nodes.line.paid_until", {{"date", NodeRelayDay(quote.admitted_until)}}).c_str();
+    row.line = Tr("nodes.line.let_in_until", {{"date", NodeRelayDay(quote.admitted_until)}}).c_str();
     row.tone = StatusTone::Ok;
   } else {
     row.line = state.c_str();
@@ -309,15 +309,12 @@ view::NodeTerms NodeTermsFor(const RelayOffersAnswer& answer, const std::optiona
                              const int64_t now_ms) {
   const RelayTermsView terms = RelayTermsViewFor(answer, offer, now_ms);
   const std::string price = RelayOfferPriceText(offer);
-  return view::NodeTerms{
-      .price = price.c_str(),
-      .mailbox = terms.mailbox.c_str(),
-      .store = terms.store.c_str(),
-      .grace = terms.grace.c_str(),
-      .end = terms.end.c_str(),
-      .summary =
-          (terms.mailbox.empty() ? price : Tr("nodes.terms.summary", {{"price", price}, {"mailbox", terms.mailbox}}))
-              .c_str()};
+  return view::NodeTerms{.price = price.c_str(),
+                         .mailbox = terms.mailbox.c_str(),
+                         .store = terms.store.c_str(),
+                         .grace = terms.grace.c_str(),
+                         .end = terms.end.c_str(),
+                         .summary = price.c_str()};
 }
 
 view::NodePerson InviteePersonFor(const NodeRelayInviteeFacts& invitee, const bool editable) {
