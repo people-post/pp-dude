@@ -1025,6 +1025,7 @@ CallMediaFrameFacts CallPresenter::ReadMediaFacts(CallUiBackend& backend, const 
   f.awaiting_sfu_recovery = backend.IsAwaitingSfuRecovery();
   f.on_hop = backend.MediaPath() == CallMediaPath::Hop;
   f.live_since_ms = backend.LiveSinceMs(s.call_id);
+  f.behind_key = backend.BehindKey();
   if (const CallScreen::Member* remote = FirstJoinedRemote(s.members)) {
     f.have_peer_row = true;
     f.peer_camera_on = remote->video_enabled;
