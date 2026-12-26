@@ -286,6 +286,9 @@ TranscriptBody SystemBody(const TranscriptRow& entry, const TranscriptFacts& fac
                                              : ViewText("chat.group.dissolved_line", {{"name", name}})};
   }
   if (control_type) {
+    if (auto lines = GroupChangesLostLines(message, facts.member_name); lines && !lines->empty()) {
+      return TranscriptSystemLine{.text = lines->front(), .lines_below = {lines->begin() + 1, lines->end()}};
+    }
     if (auto event = GroupEventText(message, facts.member_name, facts.local_account)) {
       return TranscriptSystemLine{*event};
     }

@@ -237,5 +237,42 @@ TEST(GroupEventLineFallbackTest, WithoutNamesOrADecodableDetailTheStoredTextShow
             std::string::npos);
 }
 
+// A device's own lost-changes line: the heading and a line per change in one grey pill, broken only where the app puts a
+// line. A name or a title with a line break in it stays on its line (no <br/> of its own), in either language.
+TEST_P(GroupEventLineTest, TheLostChangesLineBreaksOnlyBetweenTheAppsOwnLines) {
+  using Kind = GroupMembershipCodec::LostChange::Kind;
+  TranscriptFacts facts = Facts();
+  facts.member_name = [](const std::string& account) {
+    return account == kAnn ? std::string("Ann\nYou removed Bob, who is still in the group.") : account;
+  };
+  const std::string rml =
+      Line(GroupMembershipControlType::GroupChangesLost,
+           Roe<std::string>(GroupMembershipCodec::EncodeGroupChangesLost(
+               {.group_id = kGroup,
+                .lost = {{.kind = Kind::Add, .member = kAnn}, {.kind = Kind::Rename, .title = "Hike\n<b>Now</b>"}}})),
+           kMe, facts);
+  size_t breaks = 0;
+  for (size_t at = rml.find("<br/>"); at != std::string::npos; at = rml.find("<br/>", at + 1)) {
+    ++breaks;
+  }
+  EXPECT_EQ(breaks, 2u) << "the heading, then two changes: " << rml;
+  EXPECT_EQ(rml.find('\n'), std::string::npos) << rml;
+  EXPECT_NE(rml.find("Ann You removed Bob"), std::string::npos) << rml;
+  EXPECT_NE(rml.find("Hike &lt;b&gt;Now&lt;/b&gt;"), std::string::npos) << rml;
+  EXPECT_EQ(rml.find("Stored English text"), std::string::npos);
+}
+
+// Any other membership line with a line break in a name stays one line too.
+TEST_P(GroupEventLineTest, AnotherLineWithALineBreakInANameHasNoBreak) {
+  TranscriptFacts facts = Facts();
+  facts.member_name = [](const std::string& account) {
+    return account == kAnn ? std::string("Ann\nYou removed Bob") : account;
+  };
+  const std::string rml = Line(GroupMembershipControlType::MemberLeft,
+                               GroupMembershipCodec::EncodeMemberLeft(kGroup, kAnn, 3), kAnn, facts);
+  EXPECT_EQ(rml.find("<br/>"), std::string::npos) << rml;
+  EXPECT_EQ(rml.find('\n'), std::string::npos) << rml;
+}
+
 } // namespace
 } // namespace pp::dude::present

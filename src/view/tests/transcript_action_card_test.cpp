@@ -58,13 +58,17 @@ TEST(TranscriptActionCardTest, NoStatusLineNoLine) {
   EXPECT_FALSE(Has(TranscriptBodyRml(card), "chat-action-card-status"));
 }
 
-// A system line of several lines (a group's lost-changes line) breaks inside its one pill, each part escaped.
-TEST(TranscriptActionCardTest, ASystemLineOfSeveralLinesBreaksInsideItsPill) {
+// A system line of several lines (a group's lost-changes line) breaks inside its one pill, each line escaped, and only
+// between the lines it was given: a line break inside one is left to RML, which folds it into a space.
+TEST(TranscriptActionCardTest, ASystemLineBreaksOnlyBetweenTheLinesItIsGiven) {
   EXPECT_EQ(
-      SystemLineRml("Some of your changes aren't in the group\nYou added <Ann>, who isn't in the group now."),
+      SystemLineRml("Some of your changes aren't in the group", {"You added <Ann>, who isn't in the group now."}),
       "<div class=\"chat-system-line muted\"><p>Some of your changes aren't in the group<br/>You added &lt;Ann&gt;, "
       "who isn't in the group now.</p></div>");
   EXPECT_EQ(SystemLineRml("Member left"), "<div class=\"chat-system-line muted\"><p>Member left</p></div>");
+  EXPECT_EQ(SystemLineRml("Ann\nYou removed Bob"),
+            "<div class=\"chat-system-line muted\"><p>Ann\nYou removed Bob</p></div>")
+      << "a line break in the text is no <br/>";
 }
 
 } // namespace
