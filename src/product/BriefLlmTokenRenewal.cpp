@@ -3,7 +3,7 @@
 #include "core/types/Localized.h"
 #include "common/Utilities.h"
 #include "common/runtime/AppRuntime.h"
-#include "delivery/hub/RelayAccess.h"
+#include "account/hub/ProviderRegistrations.h"
 #include "core/error/AppError.h"
 #include "core/people/RegistrationStatus.h"
 
@@ -13,7 +13,7 @@
 
 namespace pp::dude::product {
 
-BriefLlmTokenRenewal::BriefLlmTokenRenewal(RelayAccess& relays) : relays_(relays) {
+BriefLlmTokenRenewal::BriefLlmTokenRenewal(ProviderRegistrations& registrations) : registrations_(registrations) {
   redirectLogger("BriefLlmTokenRenewal");
 }
 
@@ -40,12 +40,10 @@ Roe<void> BriefLlmTokenRenewal::Renew() {
     return AppError::Auth(Err::Auth::NotRegistered, "No Brief LLM token yet")
         .WithUser(Localized("chat.hint.brief_register"));
   }
-  const std::shared_ptr<IRegistrationClient> registry = Registry();
-  if (!registry) {
-    return AppError::Config(Err::Config::Invalid, "The org's relay is not one of ours: no Brief LLM token to renew");
-  }
-  auto renewed = RenewBackendLlmTokenWithIdentity(*registry, *store);
-  if (!renewed) {
+  if (auto renewed = registrations_.RenewLlmKey(); !renewed) {
+    if (renewed.error().message == ProviderRegistrations::kOrgRelayNotOurs) {
+      return AppError::Config(Err::Config::Invalid, "The org's relay is not one of ours: no Brief LLM token to renew");
+    }
     return renewed.error();
   }
   std::function<void()> callback;
@@ -62,18 +60,6 @@ Roe<void> BriefLlmTokenRenewal::Renew() {
 void BriefLlmTokenRenewal::SetOnRenewed(std::function<void()> callback) {
   std::lock_guard lock(renewed_mu_);
   on_renewed_ = std::move(callback);
-}
-
-std::shared_ptr<IRegistrationClient> BriefLlmTokenRenewal::Registry() const {
-  if (std::shared_ptr<IRegistrationClient> preferred = relays_.Registration(); preferred->TakesBackendLlmKey()) {
-    return preferred;
-  }
-  for (const BackendClientSet::OurRelay& relay : relays_.Clients().OurRelays()) {
-    if (relay.registration && relay.registration->TakesBackendLlmKey()) {
-      return relay.registration;
-    }
-  }
-  return nullptr;
 }
 
 void BriefLlmTokenRenewal::Start() {

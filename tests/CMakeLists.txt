@@ -8,8 +8,7 @@ pp_browser_add_feature_folder_tests(
   LINK_LIBS pp_core_net_testing qrcodegen
   PRIVATE_DEFINITIONS
     PP_BROWSER_ASSETS_DIR="${CMAKE_SOURCE_DIR}/assets"
-    PP_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
-    PP_CPP_COMMS_SOURCE_DIR="${PP_CPP_COMMS_DIR}") # source pins of the comms modules' files (cmake/PpCppComms.cmake)
+    PP_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
 include(pp_lib_rmlui)
 pp_browser_link_rmlui_core(pp_dude_screens_test)

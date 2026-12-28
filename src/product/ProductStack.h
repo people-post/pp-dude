@@ -216,8 +216,8 @@ private:
   // The participants' list is emptied (and the hub's listener cleared) in the destructor's body, before any of them goes.
   std::unique_ptr<ProfileData> profile_;
   SessionRuntimes runtimes_;
-  /** Reads the runtimes' relays; its ports read the hub and the profile (the hub stops its timer at Shutdown). */
-  BriefLlmTokenRenewal brief_llm_token_{runtimes_.relays};
+  /** Renews through the session's registrations; its ports read the hub and profile (the hub stops it at Shutdown). */
+  BriefLlmTokenRenewal brief_llm_token_{runtimes_.registrations};
   ProductMesh mesh_;
   SessionMesh session_mesh_;
   std::atomic<bool> inbox_held_for_account_{false};

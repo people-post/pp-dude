@@ -1669,7 +1669,7 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     const std::string account_id = job->account_id;
     auto work = [job = std::move(*job)]() -> Roe<RegistrationResult> {
       try {
-        return ConversationsFacade::RunRegistration(job);
+        return ProviderRegistrations::RunRegistration(job);
       } catch (const std::exception& e) {
         return Error(std::string("Registration threw: ") + e.what());
       } catch (...) {

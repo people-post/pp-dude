@@ -77,9 +77,7 @@ TEST(AccountSyncPageTest, TheSpinnerIsAnimatedAndColouredInBothThemes) {
 
 TEST(AccountSyncPageTest, TheBothModelsBindTheTwoFlags) {
   for (const char* source : {"src/view/contacts/ContactsModel.cpp", "src/view/chat/ChatDataModel.cpp"}) {
-    std::ifstream in(
-        std::filesystem::path(std::string(source).rfind("modules/", 0) == 0 ? PP_CPP_COMMS_SOURCE_DIR : PP_SOURCE_DIR) /
-        source);
+    std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / source);
     std::stringstream buffer;
     buffer << in.rdbuf();
     const std::string text = buffer.str();
@@ -89,9 +87,7 @@ TEST(AccountSyncPageTest, TheBothModelsBindTheTwoFlags) {
 }
 
 std::string ReadSource(const std::string& relative) {
-  std::ifstream in(
-      std::filesystem::path(std::string(relative).rfind("modules/", 0) == 0 ? PP_CPP_COMMS_SOURCE_DIR : PP_SOURCE_DIR) /
-      relative);
+  std::ifstream in(std::filesystem::path(PP_SOURCE_DIR) / relative);
   std::stringstream buffer;
   buffer << in.rdbuf();
   return buffer.str();
@@ -106,17 +102,9 @@ std::string FunctionBody(const std::string& source, const std::string& signature
 }
 
 // A sync that can never run (no recovery seed, not registered, signed out) is reported, so the indicator does not wait
-// for it forever; one that only cannot run yet (messaging not up) reports nothing and stays pending. The locker's
-// publish is our own account's (OwnAccount, CR029 2c); the hub forwards its result.
-TEST(AccountSyncPageTest, TheHubReportsASyncThatCanNeverRunAndTheAppEndsTheIndicator) {
-  const std::string account =
-      FunctionBody(ReadSource("modules/account/hub/OwnAccount.cpp"), "void OwnAccount::PublishAccountLockerSoon() {");
-  ASSERT_FALSE(account.empty());
-  const size_t impossible = account.find("LockerSyncImpossible(");
-  ASSERT_NE(impossible, std::string::npos);
-  EXPECT_NE(account.find("report(AccountSyncResult::CannotSync);", impossible), std::string::npos);
-  EXPECT_LT(impossible, account.find("locker_->Publish()"));
-
+// for it forever; one that only cannot run yet (messaging not up) reports nothing and stays pending. pp-cpp-comms
+// tests the report (OwnAccountTest); here the app ends the indicator when it hears it.
+TEST(AccountSyncPageTest, ASyncThatCanNeverRunEndsTheIndicator) {
   const std::string app = ReadSource("src/app/Application.cpp");
   const std::string on_result = FunctionBody(app, "void Application::OnAccountSyncResult(");
   const size_t cannot = on_result.find("AccountSyncResult::CannotSync");

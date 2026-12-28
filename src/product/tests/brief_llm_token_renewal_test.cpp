@@ -1,6 +1,8 @@
 #include "product/BriefLlmTokenRenewal.h"
 
 #include "common/Utilities.h"
+#include "account/hub/ProviderRegistrations.h"
+#include "delivery/hub/OwnerKey.h"
 #include "delivery/hub/RelayAccess.h"
 #include "core/crypto/CryptoConstants.h"
 #include "core/crypto/CryptoUtil.h"
@@ -32,6 +34,7 @@ protected:
         .messaging_ready = [this]() { return ready_.load(); },
         .identity = [this]() { return identity_open_.load() ? identity_.get() : nullptr; },
     });
+    registrations_.SetPorts(pp::delivery::kOwner, {.identity = [this]() { return identity_.get(); }});
     renewal_.SetOnRenewed([this]() { ++renewed_; });
   }
   void TearDown() override {
@@ -57,7 +60,8 @@ protected:
   std::atomic<bool> identity_open_{false};
   std::atomic<int> renewed_{0};
   RelayAccess relays_; // not opened: no relay of ours takes the token
-  BriefLlmTokenRenewal renewal_{relays_};
+  ProviderRegistrations registrations_{relays_};
+  BriefLlmTokenRenewal renewal_{registrations_};
 };
 
 TEST_F(SessionBriefLlmTokenTest, ItRefusesInTheHubsOrderWithItsTexts) {
@@ -86,10 +90,6 @@ TEST_F(SessionBriefLlmTokenTest, ItRefusesInTheHubsOrderWithItsTexts) {
   EXPECT_EQ(refused.error().message, "The org's relay is not one of ours: no Brief LLM token to renew");
   EXPECT_EQ(renewed_.load(), 0) << "nothing was renewed: no one is told";
   EXPECT_EQ(identity_->Get().value().backend_llm_api_key, "ppl1.k.old.s");
-}
-
-TEST_F(SessionBriefLlmTokenTest, TheRegistryIsARelayOfOursThatTakesTheToken) {
-  EXPECT_EQ(renewal_.Registry(), nullptr) << "the stand-in registration of no relay takes none";
 }
 
 } // namespace
