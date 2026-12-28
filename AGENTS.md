@@ -24,7 +24,8 @@ adds it with its options.
   directory, relays; `mesh::` in app code): [MESH.md](docs/architecture/MESH.md),
   [NETWORKING.md](docs/architecture/NETWORKING.md).
 - **pp-cpp-core**: base, product, people, payment and net, with curl.
-- **pp-cpp-comms**: the comms modules, messaging to calls.
+- **pp-cpp-comms**: the comms modules, messaging to calls; it adds **pp-cpp-media** (the devices, codecs and media
+  engine; Opus from pp-cpp-third-party).
 - **pp-node**: its library `pp_node_hosting` for the node role; the `pp-node-standalone` target builds pp-node from its
   own root, on this tree's set.
 - **pp-cpp-ui** (the UI engine: [RMLUI_UPSTREAM.md](docs/architecture/RMLUI_UPSTREAM.md)) and **pp-cpp-sdl** (SDL3,

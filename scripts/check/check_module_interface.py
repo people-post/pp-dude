@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """The comms modules' interface to the app (capability-repos CR030): what pp-dude may include of modules/<name>.
 
-The modules (content, delivery, pricing, conversation, account, messaging, media, live, calls) are pp-cpp-comms'
-(CR030), read here at its pin. What the app reaches of them must be their interface, so a pin bump is not a rewrite. A module's public
-headers are its `types/` (vocabulary and ports), its `testing/` (from tests only) and what its `interface.txt` names:
-under `[app]`, for any of the app's code; under `[composition]`, for the app's composition root only (COMPOSITION:
-the session that builds and owns the hub, the app's start and its probes). Anything else the app includes is a leak. Today's leaks are in module_interface_allowlist.txt with their include sites; the list
-only shrinks: a new leak, or one that grows, fails; one that shrinks fails too, with the line to lower, so the list
-stays true as leaks are cut.
+The modules (content, delivery, pricing, conversation, account, messaging, live, calls) are pp-cpp-comms' (CR030), and
+media is pp-cpp-media's (src/media, pp-specs DG013), each read here at its pin. What the app reaches of them must be
+their interface, so a pin bump is not a rewrite. A module's public headers are its `types/` (vocabulary and ports), its
+`testing/` (from tests only) and what its `interface.txt` names: under `[app]`, for any of the app's code; under
+`[composition]`, for the app's composition root only (COMPOSITION: the session that builds and owns the hub, the app's
+start and its probes); under `[testing]`, for tests only, as `testing/`. Anything else the app includes is a leak.
+Today's leaks are in module_interface_allowlist.txt with their include sites; the list only shrinks: a new leak, or one
+that grows, fails; one that shrinks fails too, with the line to lower, so the list stays true as leaks are cut.
 
 The app here is this whole tree.
 
@@ -25,8 +26,10 @@ from pathlib import Path
 from pinned_checkout import pinned_checkout
 
 ROOT = Path(__file__).resolve().parents[2]
-# The modules at pp-cpp-comms' pin (cmake/PpPins.cmake; $PP_CPP_COMMS_DIR for a checkout): their interface.txt.
-MODULES = pinned_checkout("pp-cpp-comms") / "modules"
+# The modules at their repositories' pins (cmake/PpPins.cmake; $PP_CPP_COMMS_DIR, $PP_CPP_MEDIA_DIR for a checkout):
+# pp-cpp-comms' modules/<name>, and media, which is pp-cpp-media's src/media.
+COMMS = "pp-cpp-comms"
+MEDIA = "pp-cpp-media"
 ALLOWLIST = Path(__file__).with_name("module_interface_allowlist.txt")
 # The app's composition root: what builds and owns the modules' runtimes.
 COMPOSITION = ("src/app/", "src/product/")
@@ -34,31 +37,45 @@ SOURCE = (".h", ".hpp", ".cpp", ".cc", ".mm")
 INCLUDE = re.compile(r'^\s*#\s*(?:include|import)\s+"([a-z_]+)/([^"]+)"', re.M)
 
 
-def module_names() -> set[str]:
-    names = {p.name for p in MODULES.iterdir() if (p / "CMakeLists.txt").is_file()} if MODULES.is_dir() else set()
-    if not names:
-        sys.exit(f"{MODULES}: no modules (pp-cpp-comms' checkout)")
-    return names
+def module_folders() -> dict[str, Path]:
+    """Each module's name and folder: pp-cpp-comms' modules, and pp-cpp-media's media."""
+    comms = pinned_checkout(COMMS) / "modules"
+    folders = {p.name: p for p in comms.iterdir() if (p / "CMakeLists.txt").is_file()} if comms.is_dir() else {}
+    if not folders:
+        sys.exit(f"{comms}: no modules ({COMMS}' checkout)")
+    if "media" in folders:
+        sys.exit(f"{comms}: still has media, which is {MEDIA}'s: pin a {COMMS} without it")
+    media = pinned_checkout(MEDIA) / "src" / "media"
+    if not (media / "interface.txt").is_file():
+        sys.exit(f"{media}: no interface.txt ({MEDIA}'s checkout)")
+    folders["media"] = media
+    return folders
 
 
-def interface() -> tuple[set[str], set[str]]:
-    """(headers any app code may include, headers its composition root may) from each module's interface.txt."""
-    app: set[str] = set()
-    composition: set[str] = set()
-    for name in sorted(module_names()):
-        path = MODULES / name / "interface.txt"
+SECTIONS = ("[app]", "[composition]", "[testing]")
+
+
+def interface(folders: dict[str, Path]) -> dict[str, set[str]]:
+    """Each section's headers (SECTIONS: any app code, its composition root, its tests), from each interface.txt."""
+    headers: dict[str, set[str]] = {section: set() for section in SECTIONS}
+    for name, folder in sorted(folders.items()):
+        path = folder / "interface.txt"
         if not path.is_file():
             continue
         section = None
         for raw in path.read_text(encoding="utf-8").splitlines():
             line = raw.split("#", 1)[0].strip()
-            if line in ("[app]", "[composition]"):
+            if line.startswith("["):
+                if line not in SECTIONS:
+                    sys.exit(f"{path}: {line} is no section this check knows ({', '.join(SECTIONS)})")
                 section = line
             elif line:
-                if not (MODULES / name / line).is_file():
-                    sys.exit(f"modules/{name}/interface.txt: {line} is no header of {name}")
-                (app if section == "[app]" else composition).add(f"{name}/{line}")
-    return app, composition
+                if section is None:
+                    sys.exit(f"{path}: {line} is in no section")
+                if not (folder / line).is_file():
+                    sys.exit(f"{path}: {line} is no header of {name}")
+                headers[section].add(f"{name}/{line}")
+    return headers
 
 
 def is_test(path: str) -> bool:
@@ -67,9 +84,11 @@ def is_test(path: str) -> bool:
 
 
 def leaks() -> tuple[Counter, list[str]]:
-    """(include sites per leaked header, testing/ headers included from code that is no test)."""
-    names = module_names()
-    public, composition = interface()
+    """(include sites per leaked header, test-only headers (testing/, [testing]) included from code that is no test)."""
+    folders = module_folders()
+    names = set(folders)
+    headers = interface(folders)
+    public, composition, testing = headers["[app]"], headers["[composition]"], headers["[testing]"]
     files = subprocess.run(["git", "ls-files"], cwd=ROOT, check=True, capture_output=True, text=True).stdout.split()
     sites: Counter = Counter()
     wrong: list[str] = []
@@ -86,9 +105,10 @@ def leaks() -> tuple[Counter, list[str]]:
                 continue
             if header in composition and rel.startswith(COMPOSITION):
                 continue
-            if rest.startswith("testing/"):
+            if rest.startswith("testing/") or header in testing:
                 if not is_test(rel):
-                    wrong.append(f"{rel}: {header} (testing/ is for tests)")
+                    why = "testing/" if rest.startswith("testing/") else "its interface's [testing]"
+                    wrong.append(f"{rel}: {header} ({why} is for tests)")
                 continue
             sites[header] += 1
     return sites, wrong

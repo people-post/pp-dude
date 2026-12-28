@@ -66,7 +66,7 @@ if(NOT TARGET quirc)
                    "${CMAKE_BINARY_DIR}/third_party/quirc" EXCLUDE_FROM_ALL)
 endif()
 
-# Opus is pp-cpp-comms' (media), added with the comms modules (cmake/PpCppComms.cmake).
+# Opus is pp-cpp-third-party's, added by pp-cpp-media, which pp-cpp-comms adds (cmake/PpCppComms.cmake).
 
 # SDL3 + SDL3_image are pp-cpp-sdl's (CS022), added through pp-cpp-ui (included after this file for non-headless);
 # cmake/PpCppUi.cmake sets PP_BROWSER_SDL3_*.
