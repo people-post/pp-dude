@@ -7,7 +7,7 @@ upstream (`repository` + `tag` + `commit`, or `source`) and how it is imported. 
 third-party components that live elsewhere in this repository (the fonts, three icons, code taken from other
 projects) and those the Android build fetches (`fetched_in`), each as THIRD_PARTY_NOTICES.md credits it. A
 capability folder holds no vendored code; one that needs a library links its target from here or from a pinned
-people-post library (below); Opus, media's, is pp-cpp-comms'.
+people-post library (below); Opus, media's, is pp-cpp-third-party's, added by pp-cpp-media.
 
 Built via `add_subdirectory` from [`cmake/dependencies.cmake`](../cmake/dependencies.cmake). SQLite, zlib, googletest
 and qrcodegen are [pp-cpp-third-party](https://github.com/people-post/pp-cpp-third-party)'s (pp-specs cpp-source-layout

@@ -168,7 +168,7 @@ logging::Level SdlLevel(SDL_LogPriority priority) {
 
 /**
  * SDL_Log's lines into the app logger ("SDL"), so the file log has them too: SDL's own, and the libraries' that log
- * through SDL (pp-cpp-comms' media and audio code does). SDL's priority filter still applies first. No handler of the
+ * through SDL (pp-cpp-media's code does). SDL's priority filter still applies first. No handler of the
  * app logger calls SDL_Log, so nothing loops.
  */
 void SDLCALL ForwardSdlLog(void* /*userdata*/, int /*category*/, SDL_LogPriority priority, const char* message) {

@@ -2,7 +2,7 @@
 # pp-cpp-core's cmake/PpCapabilitiesRoot.cmake knows which it builds (PP_CAPABILITIES_BUILT): pp-cpp-amp and pp-cpp-mesh
 # for the capabilities on the mesh (pp-cpp-core added both until its v3.0.0; their modules are this tree's own,
 # cmake/PpCppAmp.cmake and cmake/PpCppMesh.cmake), this tree's vendored code, pp-cpp-ui's SDL3 for media's devices
-# (Opus is pp-cpp-comms', with media).
+# (Opus is pp-cpp-third-party's, added by pp-cpp-media).
 # Core's root has added pp-cpp-common, pp-cpp-crypto and pp-cpp-mesh-types by then.
 set(_pp_browser_on_the_mesh FALSE)
 foreach(_pp_cap delivery live messaging calls broadcast)
