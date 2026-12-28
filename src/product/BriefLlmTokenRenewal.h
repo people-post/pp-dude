@@ -12,9 +12,9 @@
 #include <mutex>
 #include "product/types/Names.h"
 
-namespace pp::delivery {
-class RelayAccess;
-} // namespace pp::delivery
+namespace pp::account {
+class ProviderRegistrations;
+} // namespace pp::account
 
 namespace pp::dude::product {
 
@@ -49,8 +49,8 @@ public:
     std::function<IdentityStore*()> identity;
   };
 
-  /** `relays`: the session's (the registrations' clients); outlives this. */
-  explicit BriefLlmTokenRenewal(RelayAccess& relays);
+  /** `registrations`: the session's; outlives this. */
+  explicit BriefLlmTokenRenewal(ProviderRegistrations& registrations);
   ~BriefLlmTokenRenewal() override;
   BriefLlmTokenRenewal(const BriefLlmTokenRenewal&) = delete;
   BriefLlmTokenRenewal& operator=(const BriefLlmTokenRenewal&) = delete;
@@ -70,9 +70,6 @@ public:
   /** Messaging stops: no check from now on (a renewal on a worker finishes). Idempotent. */
   void Stop();
 
-  /** The registry that issued the account's Brief LLM token (the org's relay, MR006); none: not one of ours. */
-  std::shared_ptr<IRegistrationClient> Registry() const;
-
 private:
   bool Stopping() const { return ports_.stopping && ports_.stopping(); }
   bool Initialized() const { return ports_.initialized && ports_.initialized(); }
@@ -81,7 +78,7 @@ private:
   /** Renews the token off the caller's thread when it is due (BackendLlmTokenRenewDue); one at a time. */
   void RenewSoon();
 
-  RelayAccess& relays_;
+  ProviderRegistrations& registrations_;
   Ports ports_;
   /** Checks whether the token is due a renewal while messaging runs (it lasts 7 days). */
   uint64_t timer_id_ = 0;
