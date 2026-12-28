@@ -382,7 +382,7 @@ using namespace ::pp::broadcast;      // modules/broadcast
 using namespace ::pp::social;         // modules/social
 using namespace ::pp::calls;          // pp-cpp-comms (CR030)
 using namespace ::pp::live;           // pp-cpp-comms (CR030)
-using namespace ::pp::media;          // pp-cpp-comms (CR030)
+using namespace ::pp::media;          // pp-cpp-media (DG013)
 using namespace ::pp::messaging;      // pp-cpp-comms (CR030)
 using namespace ::pp::account;        // pp-cpp-comms (CR030)
 using namespace ::pp::conversation;   // pp-cpp-comms (CR030)
