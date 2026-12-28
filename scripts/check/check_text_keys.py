@@ -3,9 +3,9 @@
 
 A capability names user-facing text by catalog key; the app's catalogs (assets/locales) hold the words, through core's
 Localized() and the translator the app installs. A library that leaves this repo takes the list of keys it names
-(modules/<name>/text_keys.txt): what any app built on it must word. pp-cpp-comms' modules (CR030) are read at its
-pin ($PP_CPP_COMMS_DIR for a checkout): it checks their lists against their code, this the half it cannot, against this
-app's catalog. This fails when a capability's code names a
+(modules/<name>/text_keys.txt): what any app built on it must word. pp-cpp-comms' modules (CR030) and
+pp-cpp-realtime's (pp-specs DG014) are read at their pins ($PP_CPP_COMMS_DIR, $PP_CPP_REALTIME_DIR for a checkout):
+each checks its lists against its code, this the half it cannot, against this app's catalog. This fails when a capability's code names a
 catalog key its list does not declare (passed to Localized() or returned for the app to word), passes Localized() a
 key-shaped literal its list does not declare, or declares a key the English catalog lacks. A declared `prefix.*` stands
 for keys built at run time (`"call.summary." + kind`): at least one catalog key must start with the prefix.
@@ -110,12 +110,14 @@ def main(argv: list[str]) -> int:
         return write(argv[2], catalog)
     failed = False
     total = 0
-    modules = pinned_checkout("pp-cpp-comms") / "modules"
     folders = sorted(p for p in OWN_MODULES.iterdir() if (p / "CMakeLists.txt").is_file())
-    folders += sorted(p for p in modules.iterdir() if (p / "CMakeLists.txt").is_file())
-    if not any(p.parent == modules for p in folders):
-        print(f"FAIL: {modules}: no modules (pp-cpp-comms' checkout)")
-        return 1
+    for repo in ("pp-cpp-comms", "pp-cpp-realtime"):
+        modules = pinned_checkout(repo) / "modules"
+        theirs = sorted(p for p in modules.iterdir() if (p / "CMakeLists.txt").is_file()) if modules.is_dir() else []
+        if not theirs:
+            print(f"FAIL: {modules}: no modules ({repo}'s checkout)")
+            return 1
+        folders += theirs
     for capability in folders:
         entries = declared(capability)
         named, unknown = named_keys(capability, catalog)

@@ -23,9 +23,9 @@ import os
 import re
 import subprocess
 
-# One tag per capability (modules/<name>/ here, or a pinned repo's: pp-cpp-core, pp-node, pp-cpp-comms; CTest label
-# capability:<name>, build.yml's `changes` filters). The base (pp-cpp-core's) is below all of them and has no tag: a
-# change there picks everything.
+# One tag per capability (modules/<name>/ here, or a pinned repo's: pp-cpp-core, pp-node, pp-cpp-comms,
+# pp-cpp-realtime, pp-cpp-media; CTest label capability:<name>, build.yml's `changes` filters). The base (pp-cpp-core's)
+# is below all of them and has no tag: a change there picks everything.
 CAPABILITY_TAGS = {
     "product": "the product base both apps use (capabilities/product): backends, paths, profiles, the build's identity",
     "people": "identity, contacts, account cards and keys, the directory",
@@ -120,6 +120,9 @@ PATH_RULES = [
       ".exmaple-config.json"), NONE, "other platforms, tooling and CI (not on the lab's Linux build)"),
     (("modules/CMakeLists.txt", "cmake/*", "CMakeLists.txt", "src/CMakeLists.txt", "third_party/*"), ALL,
      "the base, the build and the pinned libraries (pp-cpp-*)"),
+    # The joins (pp-specs DG014) have no tag of their own: a change to one is a change to what it joins for the user.
+    (("modules/calls_binding/*",), ("calls",), "calls' join to the records: the call scenarios"),
+    (("modules/voice_binding/*",), ("messaging",), "voice messages' join to media's devices: the message scenarios"),
     (("modules/*",), "capability", "a module folder (modules/<name>): it and the capabilities above it"),
     (("src/platform/*", "src/config/*", "src/i18n/*", "src/storage/*", "src/domain/*", "src/product/*",
       "src/present/*", "src/app/Bootstrap.*"), ALL,

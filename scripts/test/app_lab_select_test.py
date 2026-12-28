@@ -29,8 +29,11 @@ EVERYTHING = set(S.VOCABULARY)
 CORE = {"base", "product", "people", "net", "node"}
 # pp-node's (CR027, CR028): tagged here too, their folders in pp-node.
 NODE = {"relay", "ledger"}
-# pp-cpp-comms' modules (CR030): tagged here too, their folders in pp-cpp-comms.
+# The libraries' modules: tagged here too, their folders in pp-cpp-comms (CR030), pp-cpp-realtime (live, calls;
+# pp-specs DG014) and pp-cpp-media (media; DG013).
 COMMS = {"content", "delivery", "pricing", "conversation", "account", "media", "live", "messaging", "calls"}
+# The joins (pp-specs DG014): folders here with no tag of their own; a change picks what they join (PathTableTest).
+JOINS = {"calls_binding", "voice_binding"}
 
 
 class CapabilityOrderTest(unittest.TestCase):
@@ -49,7 +52,7 @@ class CapabilityOrderTest(unittest.TestCase):
     def test_every_capability_folder_has_a_tag(self):
         folders = {d for d in os.listdir(os.path.join(ROOT, "modules"))
                    if os.path.isdir(os.path.join(ROOT, "modules", d))}
-        self.assertEqual((folders | CORE | NODE | COMMS) - {"base"}, set(S.CAPABILITY_TAGS))
+        self.assertEqual(((folders - JOINS) | CORE | NODE | COMMS) - {"base"}, set(S.CAPABILITY_TAGS))
         self.assertEqual(set(S.BELOW), set(S.CAPABILITY_TAGS))
 
     def test_below_matches_the_ci_capability_filters(self):
@@ -69,8 +72,8 @@ class CapabilityOrderTest(unittest.TestCase):
                 else:
                     yield item
 
-        # pp-cpp-core's, pp-node's and pp-cpp-comms' folders are not in this tree: a change to them arrives by the pin
-        # (cmake/), the base's filter.
+        # pp-cpp-core's, pp-node's, pp-cpp-comms', pp-cpp-realtime's and pp-cpp-media's folders are not in this tree:
+        # a change to them arrives by the pin (cmake/), the base's filter.
         for capability in S.CAPABILITY_TAGS:
             folders = {p.split("/")[1] for p in flat(filters[capability]) if p.startswith("modules/")
                        and p != "modules/CMakeLists.txt"}
@@ -87,6 +90,10 @@ class PathTableTest(unittest.TestCase):
         self.assertEqual(self.tags("modules/social/PostEntry.h"), S.above("social"))
         self.assertEqual(self.tags("modules/CMakeLists.txt"), EVERYTHING)
         self.assertEqual(self.tags("modules/newthing/x.cpp"), EVERYTHING)
+
+    def test_the_joins_pick_what_they_join(self):
+        self.assertEqual(self.tags("modules/calls_binding/CallChats.cpp"), {"calls"})
+        self.assertEqual(self.tags("modules/voice_binding/VoiceDeviceBlock.cpp"), {"messaging"})
 
     def test_build_and_pins_pick_everything(self):
         for path in ("cmake/PpCppMesh.cmake", "CMakeLists.txt", "src/CMakeLists.txt", "third_party/curl/x.c"):
