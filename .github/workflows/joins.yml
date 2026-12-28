@@ -1,0 +1,108 @@
+name: joins
+
+# Calls against real chats and groups (pp-specs programs/dependency-graph DG014 4): the joins' tests (modules/
+# calls_binding, modules/voice_binding: each port over the records' own objects, the call stack over all of them, and
+# the three group-call cases with a group's real statements and catch-up) built against a named ref and commit of
+# pp-cpp-comms and of pp-cpp-realtime, started by hand. Each repository's docs/RELEASE.md says when a release needs it:
+# one that changes the ports between calls and the chat, what is answered through them, or how a group's copy catches
+# up. The summary names the three trees and the result, for that release's pull request. Every build of this tree runs
+# the same tests at its pins (build.yml, the nightly included). Linux only.
+
+on:
+  workflow_dispatch:
+    inputs:
+      comms_ref:
+        description: 'pp-cpp-comms: the branch or tag (refs/pull/<n>/head for a pull request)'
+        required: true
+      comms_commit:
+        description: 'pp-cpp-comms: the commit on it (full sha)'
+        required: true
+      realtime_ref:
+        description: 'pp-cpp-realtime: the branch or tag (refs/pull/<n>/head for a pull request)'
+        required: true
+      realtime_commit:
+        description: 'pp-cpp-realtime: the commit on it (full sha)'
+        required: true
+      repeat:
+        description: 'Runs of each test (a timing failure in one is a failure)'
+        default: '1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: joins-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  joins:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      COMMS_REF: ${{ inputs.comms_ref }}
+      COMMS_COMMIT: ${{ inputs.comms_commit }}
+      REALTIME_REF: ${{ inputs.realtime_ref }}
+      REALTIME_COMMIT: ${{ inputs.realtime_commit }}
+      REPEAT: ${{ inputs.repeat }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: The two libraries at their commits
+        run: |
+          set -euo pipefail
+          case "$REPEAT" in ''|*[!0-9]*) echo "::error::repeat is a count, not '$REPEAT'"; exit 1 ;; esac
+          fetch() { # repo, ref, commit, folder: the commit, refused unless the ref holds it
+            local repo=$1 ref=$2 commit=$3 dir=$4
+            if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "::error::$repo: '$commit' is no full commit id"
+              exit 1
+            fi
+            git init -q "$dir"
+            git -C "$dir" fetch -q --no-tags "https://github.com/people-post/$repo.git" "$ref"
+            local tip
+            tip=$(git -C "$dir" rev-parse 'FETCH_HEAD^{commit}')
+            git -C "$dir" fetch -q --no-tags "https://github.com/people-post/$repo.git" "$commit"
+            if ! git -C "$dir" merge-base --is-ancestor "$commit" "$tip"; then
+              echo "::error::$repo: $commit is not on $ref (its tip is $tip)"
+              exit 1
+            fi
+            git -C "$dir" -c advice.detachedHead=false checkout -q "$commit"
+            echo "$repo $ref $commit (the ref's tip: $tip)"
+          }
+          fetch pp-cpp-comms "$COMMS_REF" "$COMMS_COMMIT" "$RUNNER_TEMP/pp-cpp-comms"
+          fetch pp-cpp-realtime "$REALTIME_REF" "$REALTIME_COMMIT" "$RUNNER_TEMP/pp-cpp-realtime"
+
+      - name: Install Linux deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev libxext-dev libxcursor-dev libxinerama-dev libxi-dev libxrandr-dev libxfixes-dev libxrender-dev libxss-dev libgl-dev libdbus-1-dev libssl-dev libpulse-dev libasound2-dev
+
+      - name: Configure
+        run: |
+          cmake -B build -S . -DCMAKE_BUILD_TYPE=Release -DPP_BUILD_TESTS=ON \
+            -DPP_CPP_COMMS_SOURCE_DIR="$RUNNER_TEMP/pp-cpp-comms" \
+            -DPP_CPP_REALTIME_SOURCE_DIR="$RUNNER_TEMP/pp-cpp-realtime"
+
+      - name: Build the joins' tests
+        run: cmake --build build -j --target pp_capability_calls_binding_tests pp_capability_voice_binding_tests
+
+      - name: Run them
+        id: run
+        run: |
+          set -o pipefail
+          ctest --test-dir build -j --output-on-failure --repeat "until-fail:$REPEAT" \
+            -L '^capability:(calls_binding|voice_binding)$' | tee ctest.log
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### The joins against named commits"
+            echo
+            echo "- pp-dude: \`${GITHUB_REF_NAME}\` ${GITHUB_SHA}"
+            echo "- pp-cpp-comms: \`${COMMS_REF}\` ${COMMS_COMMIT}"
+            echo "- pp-cpp-realtime: \`${REALTIME_REF}\` ${REALTIME_COMMIT}"
+            echo "- runs of each test: ${REPEAT}"
+            echo "- result: ${{ steps.run.outcome }}; $(grep -E 'tests passed|tests failed' ctest.log 2>/dev/null || echo 'no tests ran')"
+            echo "- run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          } >> "$GITHUB_STEP_SUMMARY"
