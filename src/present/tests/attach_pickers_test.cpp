@@ -16,6 +16,8 @@ namespace {
 class FakeScreen : public AttachmentSendsHost, public PictureSendsHost, public AttachPickersHost {
 public:
   ConversationsFacade* Facade() const override { return nullptr; }
+  const MessagingParts& Parts() const override { return parts_; }
+  MessagingParts parts_; // none: messaging is not up
   bool MessagingIsReady() const override { return ready; }
   bool MessagingReady() const override { return ready; }
   uint64_t MessagingSession() const override { return 1; }
@@ -62,6 +64,8 @@ public:
 class NoIntake : public AttachDropPasteHost {
 public:
   ConversationsFacade* Facade() const override { return nullptr; }
+  const MessagingParts& Parts() const override { return parts_; }
+  MessagingParts parts_; // none: messaging is not up
   const std::string& ActiveThreadId() const override { return thread_; }
   bool InAiComposerContext() const override { return false; }
   uint64_t MessagingSession() const override { return 1; }

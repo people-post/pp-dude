@@ -2,9 +2,11 @@
 
 #include "messaging/hub/ConversationsFacade.h"
 #include "messaging/hub/ConversationsHub.h"
+#include "messaging/hub/SessionRuntimes.h"
 
 #include "core/base/testing/TeardownLikeTheApp.h"
 
+#include "product/MessagingParts.h"
 #include "product/types/Names.h"
 
 namespace pp::dude::product {
@@ -19,9 +21,13 @@ class TestMessagingFacade {
 public:
   TestMessagingFacade() : facade_(*hub_) {}
   ConversationsFacade& Facade() { return facade_; }
+  /** The hub's parts, as the app hands them out with the facade. */
+  MessagingParts Parts() { return PartsOf(runtimes_, *hub_); }
 
 private:
-  pp::core::test::TestOwner<ConversationsHub> hub_;
+  SessionRuntimes
+      runtimes_; // the session's, as the app's: the hub borrows them, so they outlive it (never opened here)
+  pp::core::test::TestOwner<ConversationsHub> hub_{runtimes_};
   ConversationsFacade facade_;
 };
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "product/MessagingParts.h"
 #include "common/Module.h"
 #include "core/runtime/BackgroundActivity.h"
 #include "messaging/hub/ConversationsFacade.h"
@@ -31,6 +32,8 @@ class AttachmentSendsHost {
 public:
   virtual ~AttachmentSendsHost() = default;
   virtual ConversationsFacade* Facade() const = 0;
+  /** The parts of messaging, bound with the facade (one bundle): null while it is. */
+  virtual const MessagingParts& Parts() const = 0;
   virtual bool MessagingIsReady() const = 0;
   /** The vault is unlocked now (false under a lock that came after messaging was ready). */
   virtual bool MessagingReady() const = 0;

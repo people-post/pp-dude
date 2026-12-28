@@ -103,7 +103,7 @@ TEST(ForwardPreviewFilesTest, LeftoverForwardPreviewFilesAreRemovedAtStart) {
     ASSERT_FALSE(killed.Put(JpegOfSize(160, 120), 0).empty());
     ASSERT_EQ(FilesUnder(profile.path), 1u);
   }
-  // Next start: ConversationsHub::CleanStaleAttachmentFiles runs this wipe once per start.
+  // Next start: ChatFiles::CleanStaleAttachmentFiles runs this wipe once per start.
   ASSERT_TRUE(WipeAllAttachmentViewCaches(profile.path.string()));
   EXPECT_EQ(FilesUnder(profile.path), 0u);
   // And the first file of a new page clears whatever an earlier page left, even without that start wipe.

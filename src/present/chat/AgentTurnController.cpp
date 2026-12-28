@@ -471,8 +471,8 @@ std::optional<AiImageRef> AgentTurnHost::StoredAiPictureOf(const std::string& me
 }
 
 std::optional<std::string> AgentTurnHost::StoredAiPictureFile(const std::string& thread_id, const AiImageRef& ref) {
-  ConversationsFacade* facade = Facade();
-  return facade ? facade->AiImageViewPath(thread_id, ref.content_hash, ref.mime) : std::nullopt;
+  ChatFiles* files = Parts().files;
+  return files ? files->AiImageViewPath(thread_id, ref.content_hash, ref.mime) : std::nullopt;
 }
 
 bool AgentTurnController::OpenAiPicture(const std::string& message_id,
@@ -792,10 +792,10 @@ void AgentTurnController::StartPreparedImageSend(const std::string& thread_id, c
   // stores a reference to it, so the bubble can show it after a restart. Hashing, encrypting and writing
   // ~1.5 MB is blocking work: off the UI thread, submit from the reply. If the store fails the question
   // still goes out and the bubble shows only the marker.
-  ConversationsFacade* facade = host_.Facade();
+  ChatFiles* files = host_.Parts().files;
   AppRuntime::PostWorkerNormal(
-      [this, facade, thread_id, text, question, message_id, image = std::move(image)]() mutable {
-        auto stored = facade->StoreAiImage(thread_id, image.image.data, image.image.mime);
+      [this, files, thread_id, text, question, message_id, image = std::move(image)]() mutable {
+        auto stored = files->StoreAiImage(thread_id, image.image.data, image.image.mime);
         AppRuntime::PostUI([this, thread_id, text, question, message_id, image = std::move(image),
                             stored = std::move(stored)]() mutable {
           std::string ai_image_json;
@@ -887,7 +887,7 @@ void AgentTurnController::DecorateAiImageRows(std::vector<MessageDisplayRow>& ro
     int width = 0;
     int height = 0;
     if (const auto ref = AiImageRefFromJson(row.ai_image_json)) {
-      if (const auto view = host_.Facade()->AiImageViewPath(thread->id, ref->content_hash, ref->mime)) {
+      if (const auto view = host_.Parts().files->AiImageViewPath(thread->id, ref->content_hash, ref->mime)) {
         src = StructuredTextParser::EscapeText(*view);
         width = ref->width;
         height = ref->height;

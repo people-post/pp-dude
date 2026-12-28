@@ -14,6 +14,7 @@ pp_browser_add_feature_library(pp_dude_product
     MeshConnectivityWiring.cpp
     MeshNetworkReaction.cpp
     DeviceConditionsReporter.cpp
+    MessagingParts.cpp
     MessagingPeoplePickerPorts.cpp
     MessagingTools.cpp
     HubSettingsProjection.cpp

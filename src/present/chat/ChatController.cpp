@@ -295,7 +295,7 @@ ChatController::ChatController()
           messaging_ready_, mesh_ready_) {
   redirectLogger("ChatController");
   VoiceComposerPorts voice_ports;
-  voice_ports.limits = [this]() { return facade_ ? facade_->CurrentAttachmentLimits() : AttachmentLimits{}; };
+  voice_ports.limits = [this]() { return parts_.files ? parts_.files->CurrentAttachmentLimits() : AttachmentLimits{}; };
   voice_ports.out_dir = [this]() {
     // blobs_view/voice-rec under a reserved name that is not a chat: wiped at start and when the vault locks.
     return facade_
@@ -346,18 +346,20 @@ ChatController::ChatController()
 
   VoicePlaybackPorts playback_ports;
   playback_ports.max_seconds = [this]() {
-    return facade_ ? facade_->CurrentAttachmentLimits().voice_max_seconds : AttachmentLimits{}.voice_max_seconds;
+    return parts_.files ? parts_.files->CurrentAttachmentLimits().voice_max_seconds
+                        : AttachmentLimits{}.voice_max_seconds;
   };
   playback_ports.resolve = [this](const std::string& message_id, std::function<void(std::optional<std::string>)> done) {
-    if (!facade_) {
+    ChatFiles* const files = parts_.files;
+    if (!files) {
       done(std::nullopt);
       return;
     }
     const std::string thread_id = ActiveThreadId();
     // Making the plaintext view of a stored copy is blocking work: off the UI thread.
-    AppRuntime::PostWorkerNormal([this, thread_id, message_id, done = std::move(done)]() mutable {
+    AppRuntime::PostWorkerNormal([this, files, thread_id, message_id, done = std::move(done)]() mutable {
       bool made_view = false;
-      auto path = facade_->AttachmentLocalPathForMessage(thread_id, message_id, &made_view);
+      auto path = files->AttachmentLocalPathForMessage(thread_id, message_id, &made_view);
       AppRuntime::PostUI([this, made_view, done = std::move(done), path = std::move(path)]() mutable {
         done(std::move(path));
         if (made_view) {
@@ -416,12 +418,12 @@ ChatController::ChatController()
   forward_ports.post_ui = [](std::function<void()> task) { AppRuntime::PostUI(std::move(task)); };
   forward_ports.worker_preview = [this]() {
     ForwardPreviewPorts ports;
-    ConversationsFacade* const facade = facade_;
-    ports.plaintext = [facade](const std::vector<uint8_t>& hash) -> Roe<ByteVector> {
-      if (!facade) {
+    ChatFiles* const files = parts_.files;
+    ports.plaintext = [files](const std::vector<uint8_t>& hash) -> Roe<ByteVector> {
+      if (!files) {
         return Roe<ByteVector>::error(Error("no messaging"));
       }
-      return facade->StoredAttachmentPlaintext(hash);
+      return files->StoredAttachmentPlaintext(hash);
     };
     ports.thumbnail = [](const ByteVector& bytes, const int max_px) { return MakeImageThumbnailJpeg(bytes, max_px); };
     return ports;
@@ -551,35 +553,37 @@ void ChatController::UpkeepResend(const std::string& thread_id, const std::strin
   ApplySendMarkTap(thread_id, message_id, presenter_.ResendAfterCardUpdate(thread_id, message_id));
 }
 
-void ChatController::BindConversationsFacade(ConversationsFacade* facade) {
+void ChatController::BindConversationsFacade(ConversationsFacade* facade, const MessagingParts& parts) {
   facade_ = facade;
+  parts_ = facade ? parts : MessagingParts{}; // one bundle: no part without the facade
   upkeep_.OnFacadeBound();
   if (facade_) {
-    // The server space is filling up: a plain line, said once per level (the hub counts).
-    facade_->SetOnBlobSpaceWarning([this](const int percent) {
+    // The server space is filling up: a plain line, said once per level (the files count).
+    parts_.files->SetOnBlobSpaceWarning([this](const int percent) {
       ShowToast(ViewText("chat.attachment.space_warning", {{"percent", std::to_string(percent)}}));
     });
     // The relay does not know this account (B216): register again, or ask (RegistrationRecovery).
-    facade_->SetOnRelayRegistrationSignal(
+    parts_.relays->SetOnRelayRegistrationSignal(
         [this](const RelayRegistrationSignal signal) { upkeep_.OnRelaySignal(signal); });
     // A picture's preview came (or cannot come): only the rows showing its placeholder are redrawn (B203).
     // Download percents moved: only the rings of those downloads are redrawn (no rows built, no store read).
-    facade_->SetOnAttachmentProgress(
+    parts_.files->SetOnAttachmentProgress(
         [this, alive = std::weak_ptr<int>(chat_window_alive_)](const std::map<std::string, int>& percents) {
           if (alive.lock()) {
             downloads_.DrawProgress(percents);
           }
         });
-    facade_->SetOnChatPreviewDone([this, alive = std::weak_ptr<int>(chat_window_alive_)](
-                                      const std::string& thread_id, const std::vector<uint8_t>& hash, const bool made) {
-      if (alive.lock()) {
-        OnChatPreviewDone(thread_id, hash, made);
-      }
-    });
+    parts_.files->SetOnChatPreviewDone(
+        [this, alive = std::weak_ptr<int>(chat_window_alive_)](const std::string& thread_id,
+                                                               const std::vector<uint8_t>& hash, const bool made) {
+          if (alive.lock()) {
+            OnChatPreviewDone(thread_id, hash, made);
+          }
+        });
   }
-  presenter_.BindFacade(facade);
+  presenter_.BindFacade(facade, parts_);
   scroller_.BindConversationsFacade(facade);
-  chrome_.BindConversationsFacade(facade);
+  chrome_.BindConversationsFacade(facade, parts_.people);
   scroller_.SetRowBuilder(
       [this](const std::string& thread_id, std::optional<int64_t> oldest, std::optional<int64_t> newest) {
         return BuildMessageRows(thread_id, oldest, newest, /*remember_drawn=*/true);
@@ -753,10 +757,10 @@ ForwardPreviewPorts ChatController::MakeForwardPreviewPorts() {
                : std::string();
   };
   ports.plaintext = [this](const std::vector<uint8_t>& hash) -> Roe<ByteVector> {
-    if (!facade_) {
+    if (!parts_.files) {
       return Roe<ByteVector>::error(Error("no messaging"));
     }
-    return facade_->StoredAttachmentPlaintext(hash);
+    return parts_.files->StoredAttachmentPlaintext(hash);
   };
   ports.thumbnail = [](const ByteVector& bytes, const int max_px) { return MakeImageThumbnailJpeg(bytes, max_px); };
   ports.put_file = [this](const std::vector<uint8_t>& jpeg, const size_t index) -> std::string {
@@ -939,8 +943,8 @@ void ChatController::FinalizeThreadDisplay() {
   // The chat before (or this one, opened again): its preview requests not started go; this open asks for its own.
   FinishPreviewsProbe();
   preview_batcher_.Clear();
-  if (facade_) {
-    facade_->CancelChatPreviews();
+  if (parts_.files) {
+    parts_.files->CancelChatPreviews();
   }
   // Measurement (chat.open): this open's display sync and the SyncLayout after it are the ones timed.
   open_probe_ = ChatOpenProbe{};
@@ -2047,7 +2051,7 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
     offer.reply = slots.reply;
     return offer;
   };
-  facts.voice_max_seconds = facade_->CurrentAttachmentLimits().voice_max_seconds;
+  facts.voice_max_seconds = parts_.files->CurrentAttachmentLimits().voice_max_seconds;
   facts.voice_state = [this](const std::string& message_id) { return voice_playback_->State(message_id); };
   facts.audio_files_play = voice_playback_->PlaysFiles();
   if (remember_drawn && thread_id == ActiveThreadId() && facts.attachment) {
@@ -2377,7 +2381,7 @@ void ChatController::SyncDisplayFromThread() {
   const auto sync_started = std::chrono::steady_clock::now();
   row_build_ns_ = 0;
   attachment_view_ns_ = 0;
-  const bool attachment_cause = facade_->TakeAttachmentChange(); // read and cleared: the next sync starts afresh
+  const bool attachment_cause = parts_.files->TakeAttachmentChange(); // read and cleared: the next sync starts afresh
   const std::string thread_id = ActiveThreadId();
   const bool thread_changed = scroller_.BeginDisplaySync(thread_id, FirstScreenMessages(active->kind));
   if (thread_changed) {
@@ -2389,7 +2393,7 @@ void ChatController::SyncDisplayFromThread() {
   int64_t backfill_ms = 0;
   if (ShouldBackfillAttachments(thread_changed, sync_started, last_attachment_backfill_)) {
     last_attachment_backfill_ = sync_started;
-    facade_->EnsureThreadAttachments(thread_id);
+    parts_.files->EnsureThreadAttachments(thread_id);
     backfill_ms =
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - sync_started).count();
   }
@@ -4008,7 +4012,7 @@ void ChatController::WireMessagingBindings() {
 
   {
     // Off the UI thread; the result is stored back on it (MessagingReadyTasks), with the expiry hint.
-    logging::StartupPhase phase("ChatController::WireMessagingBindings/MaybeAutoRenewRegistration");
+    logging::StartupPhase phase("ChatController::WireMessagingBindings/RenewRegistration");
     upkeep_.RenewRegistration();
   }
   // Always reload so Brief key from identity is applied after unlock (not only on renew).
@@ -4707,8 +4711,8 @@ void ChatController::PollChatShowing() {
     ai_mode_.ChatHidden(); // a phone's Back to Chats: the mode and its question go, as on leaving the chat
     FinishPreviewsProbe();
     preview_batcher_.Clear(); // a redraw already scheduled finds nothing for rows no longer shown
-    if (facade_) {
-      facade_->CancelChatPreviews(); // only the chat's requests not started; the storage grid's stay
+    if (parts_.files) {
+      parts_.files->CancelChatPreviews(); // only the chat's requests not started; the storage grid's stay
     }
     ScheduleChatWindowMetric(std::chrono::seconds(5), /*exited=*/true);
     // Left on its newest messages, the chat opens again from its first screen (not a vault lock: the PIN page over it).

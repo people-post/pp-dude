@@ -2,6 +2,7 @@
 
 #include "view/ChatWidgetTypes.h"
 #include "messaging/hub/ConversationsFacade.h"
+#include "account/hub/KnownPeople.h"
 
 #include <ui/base/Types.h>
 
@@ -79,7 +80,8 @@ public:
   };
 
   ChatThreadChrome(View view, bool& messaging_ready, bool& mesh_ready);
-  void BindConversationsFacade(ConversationsFacade* facade);
+  /** The facade and the people we know (the thread's photo), bound and cleared together. */
+  void BindConversationsFacade(ConversationsFacade* facade, KnownPeople* people);
   void BindShellNavigation(ShellNavigationPorts ports);
   void BindShellFeedback(ShellFeedbackPorts ports);
   /** App/chat controller fills: surface→shell notify (not dirty_nav). */
@@ -139,6 +141,7 @@ public:
   std::function<void(const std::string&, int64_t)> expand_loaded_min_;
   std::chrono::steady_clock::time_point last_peer_link_poll_{};
   ConversationsFacade* facade_ = nullptr;
+  KnownPeople* people_ = nullptr;
   ShellNavigationPorts shell_navigation_;
   ShellFeedbackPorts shell_feedback_;
   std::function<void()> notify_surface_changed_;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "product/MessagingParts.h"
 #include "common/Module.h"
 #include "present/types/Names.h"
 #include "view/chat/DownloadRings.h"
@@ -21,6 +22,8 @@ class AttachmentDownloadsHost {
 public:
   virtual ~AttachmentDownloadsHost() = default;
   virtual ConversationsFacade* Facade() const = 0;
+  /** The parts of messaging, bound with the facade (one bundle): null while it is. */
+  virtual const MessagingParts& Parts() const = 0;
   virtual bool MessagingIsReady() const = 0;
   virtual const std::string& ActiveThreadId() const = 0;
   /** The chat page's document while the chat is shown (messaging ready, the page has one); null otherwise. */

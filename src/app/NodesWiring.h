@@ -1,6 +1,7 @@
 #pragma once
 
 #include "present/nodes/NodesPorts.h"
+#include "product/MessagingParts.h"
 
 #include <functional>
 #include <map>
@@ -10,6 +11,10 @@
 
 namespace pp::messaging {
 class ConversationsFacade;
+}
+
+namespace pp::delivery {
+class RelayAccess;
 }
 
 namespace pp::dude::present {
@@ -25,7 +30,7 @@ namespace pbr {
 using pp::messaging::ConversationsFacade;
 
 /**
- * The engine says the relay lists changed (ConversationsFacade::SetOnOurRelaysChanged) to one callback: My relays and
+ * The engine says the relay lists changed (RelayAccess::SetOnOurRelaysChanged) to one callback: My relays and
  * the node screens each set theirs here, by name, and the one callback calls every one. Any thread.
  */
 class RelayChangeWatchers {
@@ -40,19 +45,19 @@ private:
 };
 
 /**
- * `who`'s watch over `watchers`: each call sets the facade's one callback again too, as My relays always did (the hub
- * under the facade may be new after a profile reset).
+ * `who`'s watch over `watchers`: each call sets the relays' one callback again too, as My relays always did.
  */
-std::function<void(std::function<void()> changed)> WatchRelayChanges(ConversationsFacade& facade,
+std::function<void(std::function<void()> changed)> WatchRelayChanges(pp::delivery::RelayAccess& relays,
                                                                      std::shared_ptr<RelayChangeWatchers> watchers,
                                                                      std::string who);
 
 /**
- * The node screens' engine calls (pp-dude projects/node-screens) over the messaging facade: the node relays and the
+ * The node screens' engine calls (pp-dude projects/node-screens) over the facade and the parts: the node relays and the
  * invites as facts, by the names this device shows, and each change by relay key. `claim`: the owner's claim of a new
  * node (NodeClaimFlow), the link it added.
  */
 pp::dude::present::NodesCommands NodesCommandsFor(ConversationsFacade& facade,
+                                                  const pp::dude::product::MessagingParts& parts,
                                                   std::shared_ptr<RelayChangeWatchers> watchers,
                                                   std::function<Roe<std::string>(const std::string& text)> claim);
 

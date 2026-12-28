@@ -281,11 +281,12 @@ ChatPresenter::ChatPresenter() {
   redirectLogger("ChatPresenter");
 }
 
-void ChatPresenter::BindFacade(ConversationsFacade* facade) {
+void ChatPresenter::BindFacade(ConversationsFacade* facade, const MessagingParts& parts) {
   if (facade != facade_) {
     AbortForward(); // the messaging it sends through is gone or replaced
   }
   facade_ = facade;
+  parts_ = facade ? parts : MessagingParts{}; // one bundle: no part without the facade
   facade_ports_.reset();
   prefs_.reset();
 }
@@ -473,7 +474,7 @@ void ChatPresenter::Refresh() {
     }
     if (thread.kind == ThreadKind::Direct && label.contact_id) {
       row.contact_id = *label.contact_id;
-      row.icon_path = facade_->ContactIconPath(*label.contact_id);
+      row.icon_path = parts_.people->ContactIconPath(*label.contact_id);
       // Kenneth 2026-11-04: a blocked person's chat must be findable again to unblock them.
       if (auto contact = facade_->GetContact(*label.contact_id); contact && *contact) {
         row.blocked = (*contact)->trust == TrustLevel::Blocked;
@@ -562,13 +563,13 @@ std::function<std::string(const ThreadMessage& message)> ChatPresenter::ViaNodeL
     return {};
   }
   auto nodes = std::make_shared<std::optional<std::vector<ListedNodeRelay>>>();
-  return [facade = facade_, nodes](const ThreadMessage& message) -> std::string {
+  return [facade = facade_, node_relays = parts_.node_relays, nodes](const ThreadMessage& message) -> std::string {
     if (!CarriedByNodeRelay(message.relays)) {
       return {};
     }
     if (!*nodes) {
       std::vector<ListedNodeRelay> listed;
-      for (const NodeRelayStatus& node : facade->NodeRelays()) {
+      for (const NodeRelayStatus& node : node_relays->Status()) {
         listed.push_back({.key = node.key, .ours = node.ours, .owner = node.owner});
       }
       *nodes = std::move(listed);
@@ -849,9 +850,9 @@ Roe<std::string> ChatPresenter::BlockStranger(const std::string& peer_id) {
   }
   // The add and the block are two writes to the same store: a failed block is retried once, and if it still fails the
   // user is told the person was added but not blocked (there is no contact removal on this facade to roll back with).
-  auto set = facade_->SetContactTrust(*added, TrustLevel::Blocked);
+  auto set = parts_.people->SetContactTrust(*added, TrustLevel::Blocked);
   if (!set) {
-    set = facade_->SetContactTrust(*added, TrustLevel::Blocked);
+    set = parts_.people->SetContactTrust(*added, TrustLevel::Blocked);
   }
   if (!set) {
     return Error("block stranger: added but not blocked").WithUser(Tr("chat.block.added_not_blocked"));
@@ -952,7 +953,7 @@ GroupInfoScreen ChatPresenter::GroupInfoOf(const std::string& thread_id) {
           contact = **found;
         }
       }
-      const std::string nickname = contact ? std::string() : facade_->KeptCardNickname(member.member_identity);
+      const std::string nickname = contact ? std::string() : parts_.people->KeptCardNickname(member.member_identity);
       facts.members.push_back(
           BuildGroupMemberRow(member, contact, unreachable.count(member.member_identity) > 0, nickname));
     }
@@ -1596,7 +1597,7 @@ OwnerLeaveSheet ChatPresenter::OwnerLeaveSheetOf(const std::string& thread_id) {
         return title;
       }
     }
-    return facade_->KeptCardNickname(identity);
+    return parts_.people->KeptCardNickname(identity);
   });
   // The same colour seed as the member list shows for the same person.
   for (OwnerLeaveCandidate& candidate : sheet.candidates) {
@@ -1770,7 +1771,7 @@ std::vector<ForwardCandidate> ForwardCandidatesOf(ConversationsFacade* facade) {
   return out;
 }
 
-ForwardPorts FacadeForwardPorts(ConversationsFacade* facade) {
+ForwardPorts FacadeForwardPorts(ConversationsFacade* facade, ChatFiles* files) {
   ForwardPorts ports;
   ports.active_thread = [facade]() { return facade->ActiveThreadId(); };
   ports.get_message = [facade](const std::string& thread_id,
@@ -1802,17 +1803,17 @@ ForwardPorts FacadeForwardPorts(ConversationsFacade* facade) {
     auto contact = facade->GetContact(contact_id);
     return contact && *contact && (*contact)->trust != TrustLevel::Blocked;
   };
-  ports.local_bytes = [facade](const std::vector<uint8_t>& content_hash) {
-    return facade->AttachmentStoredBytes(content_hash);
+  ports.local_bytes = [files](const std::vector<uint8_t>& content_hash) {
+    return files->AttachmentStoredBytes(content_hash);
   };
-  ports.load_plaintext = [facade](const std::vector<uint8_t>& content_hash) {
-    return facade->StoredAttachmentPlaintext(content_hash);
+  ports.load_plaintext = [files](const std::vector<uint8_t>& content_hash) {
+    return files->StoredAttachmentPlaintext(content_hash);
   };
-  ports.send_attachment = [facade](const std::string& thread_id, OutgoingAttachment attachment,
-                                   std::function<void(Roe<ThreadMessage>)> on_done,
-                                   std::function<bool(uint64_t, uint64_t)> progress) {
+  ports.send_attachment = [files](const std::string& thread_id, OutgoingAttachment attachment,
+                                  std::function<void(Roe<ThreadMessage>)> on_done,
+                                  std::function<bool(uint64_t, uint64_t)> progress) {
     // The messaging layer answers from a worker (or at once, for a refusal): the run is only ever told on the UI thread.
-    facade->SendAttachmentAsync(
+    files->SendAttachmentAsync(
         thread_id, std::move(attachment),
         [on_done = std::move(on_done)](Roe<ThreadMessage> sent) {
           AppRuntime::PostUI([on_done, sent = std::move(sent)]() { on_done(sent); });
@@ -1822,8 +1823,8 @@ ForwardPorts FacadeForwardPorts(ConversationsFacade* facade) {
   // The ids of the encrypted copies held for a retry in this chat (OutgoingAttachmentStore, via the hub), read on the UI
   // thread like ChatController does. A send that fails after staging leaves one; the device's pace refusal, which comes
   // before anything is staged, leaves none: that is how the run tells a server 429 from the pace.
-  ports.staged_attachments = [facade](const std::string& thread_id) -> std::optional<std::vector<std::string>> {
-    const auto records = facade->PendingOutgoingAttachmentsChecked(thread_id);
+  ports.staged_attachments = [files](const std::string& thread_id) -> std::optional<std::vector<std::string>> {
+    const auto records = files->PendingOutgoingAttachmentsChecked(thread_id);
     if (!records) {
       return std::nullopt; // locked, or the list could not be read: not the same as "nothing staged"
     }
@@ -1846,7 +1847,7 @@ constexpr size_t kForwardSendsPerBatch = 10;
 
 } // namespace
 
-ContactCardPorts FacadeContactCardPorts(ConversationsFacade* facade) {
+ContactCardPorts FacadeContactCardPorts(ConversationsFacade* facade, KnownPeople* people) {
   ContactCardPorts ports;
   ports.active_thread = [facade]() { return facade->ActiveThreadId(); };
   ports.contacts = [facade]() {
@@ -1863,9 +1864,9 @@ ContactCardPorts FacadeContactCardPorts(ConversationsFacade* facade) {
   ports.share = [facade](const std::string& thread_id, const std::string& contact_id) {
     return facade->ShareContactStaged(thread_id, contact_id);
   };
-  ports.refresh_card = [facade](const std::string& contact_id, std::function<void(bool)> done) {
+  ports.refresh_card = [people](const std::string& contact_id, std::function<void(bool)> done) {
     // The answer comes on a worker or I/O thread; the retry belongs on the UI thread.
-    facade->RefreshContactCard(
+    people->RefreshContactCard(
         contact_id, [done = std::move(done)](const bool kept) { AppRuntime::PostUI([done, kept]() { done(kept); }); });
   };
   ports.get_message = [facade](const std::string& thread_id,
@@ -1886,7 +1887,7 @@ const ForwardPorts& ChatPresenter::ForwardPortsNow() {
     return kNone;
   }
   if (!facade_ports_) {
-    facade_ports_ = FacadeForwardPorts(facade_);
+    facade_ports_ = FacadeForwardPorts(facade_, parts_.files);
   }
   return *facade_ports_;
 }
@@ -1895,7 +1896,7 @@ ContactCardPorts ChatPresenter::ContactCardPortsNow() {
   if (card_ports_) {
     return *card_ports_;
   }
-  return facade_ ? FacadeContactCardPorts(facade_) : ContactCardPorts();
+  return facade_ ? FacadeContactCardPorts(facade_, parts_.people) : ContactCardPorts();
 }
 
 bool ChatPresenter::ContactCardSendHeld(const std::string& thread_id) {

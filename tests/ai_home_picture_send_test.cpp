@@ -37,6 +37,8 @@ public:
   bool ensure_ok = true;
   SessionStore store;
   ConversationsFacade* Facade() const override { return nullptr; }
+  const MessagingParts& Parts() const override { return parts_; }
+  MessagingParts parts_; // none: messaging is not up
   bool MessagingIsReady() const override { return true; }
   bool MessagingInitialized() const override { return true; }
   bool MessagingReady() const override { return true; }

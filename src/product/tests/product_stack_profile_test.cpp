@@ -4,6 +4,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "core/base/testing/TeardownLikeTheApp.h"
 #include "product/ProductOwners.h"
+#include "delivery/hub/OwnerKey.h"
 #include "product/SessionParticipant.h"
 #include "core/crypto/ProfileSecretsEngine.h"
 #include "live/hub/LiveMeshNetwork.h"
@@ -397,7 +398,6 @@ TEST_F(ProductStackProfileTest, AnUnregisteredAccountNeverStartsLanDiscoveryWhat
 TEST_F(ProductStackProfileTest, TheSessionOwnsTheRuntimesTheHubAndTheCallsBorrowThem) {
   SessionRuntimes& runtimes = stack_->Runtimes();
   ConversationsHub& hub = stack_->Hub();
-  EXPECT_EQ(&hub.Relays(), &runtimes.relays);
   EXPECT_EQ(&hub.SystemControls(), &runtimes.system_controls);
   EXPECT_EQ(&stack_->SystemControls(), &runtimes.system_controls);
   EXPECT_EQ(&hub.SigningKeys(), &runtimes.signing_keys);
@@ -409,7 +409,7 @@ TEST_F(ProductStackProfileTest, TheSessionOwnsTheRuntimesTheHubAndTheCallsBorrow
   EXPECT_EQ(&hub.DirectoryShadows(), runtimes.directory_shadows.get());
   // The call stack, built with the messaging objects, binds its family in the session's registry.
   EXPECT_TRUE(HasFamily(runtimes.system_controls, "call"));
-  EXPECT_NE(hub.AccountLocker(), nullptr);
+  EXPECT_NE(runtimes.own_account.Locker(pp::delivery::kOwner), nullptr);
 
   stack_->CloseProfile();
   // Closed in order: the hub (its families, the calls' too, unbound), then the runtimes' profile part, then the
@@ -418,8 +418,7 @@ TEST_F(ProductStackProfileTest, TheSessionOwnsTheRuntimesTheHubAndTheCallsBorrow
   EXPECT_EQ(runtimes.account_keys, nullptr);
   EXPECT_EQ(runtimes.directory_shadows, nullptr);
   EXPECT_EQ(stack_->Profile(), nullptr);
-  EXPECT_EQ(hub.AccountLocker(), nullptr);
-  EXPECT_EQ(&hub.Relays(), &runtimes.relays);
+  EXPECT_EQ(runtimes.own_account.Locker(pp::delivery::kOwner), nullptr);
 }
 
 TEST_F(ProductStackProfileTest, AResetOpensTheSameRuntimesOnTheNewProfile) {
@@ -433,7 +432,6 @@ TEST_F(ProductStackProfileTest, AResetOpensTheSameRuntimesOnTheNewProfile) {
   std::filesystem::remove_all(dir_, ec);
   const std::filesystem::path new_dir = dir_.string() + "-new";
   ASSERT_TRUE(Open(new_dir));
-  EXPECT_EQ(&stack_->Hub().Relays(), &runtimes.relays);
   ASSERT_NE(runtimes.directory_shadows, nullptr);
   EXPECT_EQ(&stack_->Hub().DirectoryShadows(), runtimes.directory_shadows.get());
   EXPECT_TRUE(HasFamily(runtimes.system_controls, "call"));

@@ -1,6 +1,7 @@
 #include "present/settings/RelayPayment.h"
 
 #include "present/settings/NodeRelays.h"
+#include "delivery/types/NodeRelayPayment.h"      // kRelayQuoteMismatch, kRelayOfferNotCurrent
 #include "present/settings/StorageManagerModel.h" // FormatByteSize
 #include "i18n/LocalizationService.h"
 
@@ -351,10 +352,10 @@ bool RelayPayStatusSuffices(const NodeRelayPayment& status, const int64_t now_ms
 }
 
 std::string RelayPaymentFailureText(const Error& error) {
-  if (error.message == NodeRelayPayments::kQuoteMismatch) {
+  if (error.message == kRelayQuoteMismatch) {
     return Tr("settings.relay_pay.error.mismatch");
   }
-  if (error.message == NodeRelayPayments::kOfferNotCurrent) {
+  if (error.message == kRelayOfferNotCurrent) {
     return Tr("settings.relay_pay.error.not_current");
   }
   return NodeRelayFailureText(error);

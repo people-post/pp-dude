@@ -1,5 +1,6 @@
 #pragma once
 
+#include "product/MessagingParts.h"
 #include "common/Module.h"
 #include "messaging/hub/ConversationsFacade.h"
 #include "platform/CameraCapture.h"
@@ -24,6 +25,8 @@ class AttachPickersHost {
 public:
   virtual ~AttachPickersHost() = default;
   virtual ConversationsFacade* Facade() const = 0;
+  /** The parts of messaging, bound with the facade (one bundle): null while it is. */
+  virtual const MessagingParts& Parts() const = 0;
   virtual bool MessagingIsReady() const = 0;
   /** One up each time messaging is wired or goes away (a result of another session is dropped). */
   virtual uint64_t MessagingSession() const = 0;

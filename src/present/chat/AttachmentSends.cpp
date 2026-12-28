@@ -377,7 +377,8 @@ void AttachmentSends::OnCancelPicking() {
 
 std::function<bool(uint64_t done, uint64_t total)> AttachmentSends::MakeSendProgress(
     std::shared_ptr<std::atomic<bool>> offline_stop) {
-  const uint64_t stay_hint_bytes = host_.Facade() ? host_.Facade()->CurrentAttachmentLimits().stay_hint_bytes : 0;
+  const uint64_t stay_hint_bytes =
+      host_.Parts().files ? host_.Parts().files->CurrentAttachmentLimits().stay_hint_bytes : 0;
   auto last_percent = std::make_shared<std::atomic<int>>(-1);
   ConversationsFacade* const facade = host_.Facade();
   struct Held {
@@ -461,7 +462,7 @@ void AttachmentSends::RefreshPendingAttachmentChip(const bool force) {
   const bool had_chip = chat_.attachment_failed;
   chat_.attachment_failed = false;
   if (!thread_id.empty() && !host_.InAiComposerContext()) {
-    const auto pending = host_.Facade()->PendingOutgoingAttachments(thread_id);
+    const auto pending = host_.Parts().files->PendingOutgoingAttachments(thread_id);
     if (!pending.empty()) {
       ShowFailedAttachment(pending.front().id, pending.front().fields.filename);
       return;
@@ -614,7 +615,7 @@ void AttachmentSends::OnDiscardAttachmentSend(const std::string& item_id) {
     } else if (item->record_id.empty()) {
       return; // a bubble acts only on its own staged copy
     } else {
-      host_.Facade()->DiscardOutgoingAttachment(item->record_id);
+      host_.Parts().files->DiscardOutgoingAttachment(item->record_id);
     }
     pending_uploads_.Apply(item_id, OnUploadDiscardTapped);
     RefreshAttachmentInTranscript();
@@ -643,7 +644,7 @@ void AttachmentSends::OnDiscardAttachmentSend(const std::string& item_id) {
   if (!host_.Facade() || failed_record_id_.empty()) {
     return;
   }
-  host_.Facade()->DiscardOutgoingAttachment(failed_record_id_);
+  host_.Parts().files->DiscardOutgoingAttachment(failed_record_id_);
   RefreshPendingAttachmentChip(/*force=*/true);
 }
 
@@ -763,8 +764,8 @@ void AttachmentSends::StartAttachmentRetry(const std::string& item_id, const std
   auto offline_stop = std::make_shared<std::atomic<bool>>(false);
   BlobQuotaRecoveryFlow::RunUploadAsync<ThreadMessage>(
       [this, thread_id, record_id, cancel, offline_stop](std::function<void(Roe<ThreadMessage>)> done) {
-        host_.Facade()->ResumeAttachmentAsync(thread_id, record_id, std::move(done), MakeSendProgress(offline_stop),
-                                              cancel);
+        host_.Parts().files->ResumeAttachmentAsync(thread_id, record_id, std::move(done),
+                                                   MakeSendProgress(offline_stop), cancel);
       },
       [this, cancel, thread_id, record_id, picture, item_id, offline_stop,
        on_done = std::move(on_done)](Roe<ThreadMessage> sent) {
@@ -787,7 +788,7 @@ void AttachmentSends::StartAttachmentRetry(const std::string& item_id, const std
           // the retry), with the same record; only a copy that is really gone removes it.
           bool staged = false;
           if (!sent && !stale_chip) {
-            for (const auto& record : host_.Facade()->PendingOutgoingAttachments(thread_id)) {
+            for (const auto& record : host_.Parts().files->PendingOutgoingAttachments(thread_id)) {
               staged = staged || record.id == record_id;
             }
           }
@@ -816,8 +817,8 @@ void AttachmentSends::StartAttachmentRetry(const std::string& item_id, const std
         DirtyChatChrome();
         DirtyChatHeader();
       },
-      [this](const Error& quota_error) { return host_.Facade()->PlanRelayQuotaRecovery(quota_error); },
-      [this](const std::string& blob_id) { return host_.Facade()->DeleteRelayFileById(blob_id); });
+      [this](const Error& quota_error) { return host_.Parts().files->PlanRelayQuotaRecovery(quota_error); },
+      [this](const std::string& blob_id) { return host_.Parts().files->DeleteRelayFileById(blob_id); });
 }
 
 void AttachmentSends::StartAttachmentUpload(const std::string& path, const OutgoingPickSource source,
@@ -897,7 +898,7 @@ void AttachmentSends::StartAttachmentUpload(const std::string& path, const Outgo
   // copy, never on an older one the chip shows later).
   std::vector<std::string> staged_ids_before;
   if (voice_file || with_bubble) {
-    for (const auto& record : host_.Facade()->PendingOutgoingAttachments(thread_id)) {
+    for (const auto& record : host_.Parts().files->PendingOutgoingAttachments(thread_id)) {
       staged_ids_before.push_back(record.id);
     }
   }
@@ -978,7 +979,7 @@ void AttachmentSends::StartAttachmentUpload(const std::string& path, const Outgo
   };
 
   // Reading, decoding and shrinking a photo is blocking work: off the UI thread, reply on it.
-  const AttachmentLimits limits = host_.Facade()->CurrentAttachmentLimits();
+  const AttachmentLimits limits = host_.Parts().files->CurrentAttachmentLimits();
   const std::string scratch_dir = (std::filesystem::path(host_.Facade()->ProfileDataDir()) / "picked").string();
   const std::string shown_title = chat_.attachment_draft_name.c_str();
   AppRuntime::PostWorkerNormal([this, thread_id, path, source, limits, scratch_dir, finish_uploading, voice_file,
@@ -1120,13 +1121,13 @@ void AttachmentSends::StartAttachmentUpload(const std::string& path, const Outgo
           [this, thread_id, attachment, attempts, cancel, staged_ids_before,
            offline_stop](std::function<void(Roe<ThreadMessage>)> done) {
             if ((*attempts)++ == 0) {
-              host_.Facade()->SendAttachmentAsync(thread_id, std::move(*attachment), std::move(done),
-                                                  MakeSendProgress(offline_stop), cancel);
+              host_.Parts().files->SendAttachmentAsync(thread_id, std::move(*attachment), std::move(done),
+                                                       MakeSendProgress(offline_stop), cancel);
               return;
             }
             // This send's own staged copy (not one left by an earlier send in this chat).
             std::string own;
-            for (const auto& record : host_.Facade()->PendingOutgoingAttachments(thread_id)) {
+            for (const auto& record : host_.Parts().files->PendingOutgoingAttachments(thread_id)) {
               if (std::find(staged_ids_before.begin(), staged_ids_before.end(), record.id) == staged_ids_before.end()) {
                 own = record.id;
               }
@@ -1135,8 +1136,8 @@ void AttachmentSends::StartAttachmentUpload(const std::string& path, const Outgo
               done(Error("The attachment is no longer staged").WithUser(ViewText("chat.attachment.pick_again")));
               return;
             }
-            host_.Facade()->ResumeAttachmentAsync(thread_id, own, std::move(done), MakeSendProgress(offline_stop),
-                                                  cancel);
+            host_.Parts().files->ResumeAttachmentAsync(thread_id, own, std::move(done), MakeSendProgress(offline_stop),
+                                                       cancel);
           },
           [this, thread_id, path, finish_uploading, voice_file, staged_before, staged_ids_before, cancel, with_bubble,
            offline_stop, bubble_row, finished, from_picture_queue](Roe<ThreadMessage> sent) {
@@ -1150,7 +1151,7 @@ void AttachmentSends::StartAttachmentUpload(const std::string& path, const Outgo
             // This send's own staged copy, if it failed after staging (not one left by an earlier send in this chat).
             std::string new_record;
             if (!sent && !cancelled && (with_bubble || voice_file)) {
-              for (const auto& record : host_.Facade()->PendingOutgoingAttachments(thread_id)) {
+              for (const auto& record : host_.Parts().files->PendingOutgoingAttachments(thread_id)) {
                 if (std::find(staged_ids_before.begin(), staged_ids_before.end(), record.id) ==
                     staged_ids_before.end()) {
                   new_record = record.id;
@@ -1189,7 +1190,7 @@ void AttachmentSends::StartAttachmentUpload(const std::string& path, const Outgo
             } else if (voice_file) {
               // The recording's file goes once the message is out or its encrypted copy is staged for a retry; a send
               // refused before staging (the rate limit, for one) keeps it, with a Retry / Discard of its own.
-              const size_t staged_after = host_.Facade()->PendingOutgoingAttachments(thread_id).size();
+              const size_t staged_after = host_.Parts().files->PendingOutgoingAttachments(thread_id).size();
               switch (DecideVoiceSendSettle(ended, static_cast<bool>(sent), staged_before, staged_after)) {
                 case VoiceSendSettle::QueueKeeps:
                   break;
@@ -1232,8 +1233,8 @@ void AttachmentSends::StartAttachmentUpload(const std::string& path, const Outgo
               host_.UpdateSidebarPreview(sent->text);
             }
           },
-          [this](const Error& quota_error) { return host_.Facade()->PlanRelayQuotaRecovery(quota_error); },
-          [this](const std::string& blob_id) { return host_.Facade()->DeleteRelayFileById(blob_id); });
+          [this](const Error& quota_error) { return host_.Parts().files->PlanRelayQuotaRecovery(quota_error); },
+          [this](const std::string& blob_id) { return host_.Parts().files->DeleteRelayFileById(blob_id); });
     });
   });
 }

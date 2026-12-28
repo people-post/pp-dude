@@ -146,7 +146,7 @@ bool AttachDropPaste::TryPasteAttachment() {
     ports.read_files = []() { return ReadClipboardFileList(); };
     ports.has_text = []() { return ClipboardHasText(); };
     ports.read_image = [this]() {
-      return ReadClipboardImage(static_cast<size_t>(host_.Facade()->CurrentAttachmentLimits().max_file_bytes));
+      return ReadClipboardImage(static_cast<size_t>(host_.Parts().files->CurrentAttachmentLimits().max_file_bytes));
     };
     ports.chat_id = [this]() { return host_.ActiveThreadId(); };
     ports.session = [this]() { return host_.MessagingSession(); };

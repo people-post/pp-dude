@@ -8,10 +8,11 @@
 #include "product/types/Names.h"
 
 TEST(MessagingToolsTest, FindingAFriendOffersSearchAndLeavesAdditionToTheSelectedRow) {
-  pp::core::test::TestOwner<pp::dude::product::ConversationsHub> hub;
+  pp::dude::product::SessionRuntimes runtimes; // the hub borrows them (never opened here)
+  pp::core::test::TestOwner<pp::dude::product::ConversationsHub> hub{runtimes};
   pp::dude::product::ConversationsFacade facade(*hub);
   pp::dude::product::ToolRegistry registry;
-  pp::dude::product::RegisterMessagingTools(registry, facade);
+  pp::dude::product::RegisterMessagingTools(registry, facade, runtimes.registrations);
 
   bool has_search = false;
   for (const auto& tool : registry.Tools()) {

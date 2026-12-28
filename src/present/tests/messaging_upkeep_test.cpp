@@ -21,6 +21,8 @@ class FakeUpkeepHost : public MessagingUpkeepHost {
 public:
   explicit FakeUpkeepHost(SessionStore& store) : store_(store) {}
   ConversationsFacade* Facade() const override { return nullptr; }
+  const MessagingParts& Parts() const override { return parts_; }
+  MessagingParts parts_; // none: messaging is not up
   bool MessagingIsReady() const override { return true; }
   bool MessagingReady() const override { return unlocked; }
   SessionStore& Store() override { return store_; }

@@ -15,6 +15,8 @@ namespace {
 class FakeDownloadsHost : public AttachmentDownloadsHost {
 public:
   ConversationsFacade* Facade() const override { return nullptr; }
+  const MessagingParts& Parts() const override { return parts_; }
+  MessagingParts parts_; // none: messaging is not up
   bool MessagingIsReady() const override { return true; }
   const std::string& ActiveThreadId() const override { return thread; }
   ui::Element* ShownChatRoot() const override {

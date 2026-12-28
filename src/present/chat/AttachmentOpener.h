@@ -1,5 +1,6 @@
 #pragma once
 
+#include "product/MessagingParts.h"
 #include "common/Module.h"
 #include "messaging/types/TranscriptViews.h"
 #include "platform/PlatformShare.h"
@@ -29,6 +30,8 @@ class AttachmentOpenerHost {
 public:
   virtual ~AttachmentOpenerHost() = default;
   virtual ConversationsFacade* Facade() const = 0;
+  /** The parts of messaging, bound with the facade (one bundle): null while it is. */
+  virtual const MessagingParts& Parts() const = 0;
   virtual bool MessagingIsReady() const = 0;
   virtual const std::string& ActiveThreadId() const = 0;
   /** The open chat's rows are built again. */

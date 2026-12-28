@@ -54,6 +54,8 @@ public:
   std::vector<QueuedAgentSend> handed_over;
 
   ConversationsFacade* Facade() const override { return nullptr; }
+  const MessagingParts& Parts() const override { return parts_; }
+  MessagingParts parts_; // none: messaging is not up
   bool MessagingIsReady() const override { return messaging_ready; }
   bool MessagingInitialized() const override { return false; }
   bool MessagingReady() const override { return false; }

@@ -19,6 +19,8 @@ public:
   const SessionStore* ProfileStore() const override { return &store_; }
   SessionStore* ProfileStore() override { return &store_; }
   ConversationsFacade* Facade() const override { return nullptr; }
+  const MessagingParts& Parts() const override { return parts_; }
+  MessagingParts parts_; // none: messaging is not up
   bool MessagingIsReady() const override { return false; }
   ShellChromeSnapshot ChromeSnapshot() const override { return chrome; }
   const ChatListScreen& HomeChatList() const override { return list; }

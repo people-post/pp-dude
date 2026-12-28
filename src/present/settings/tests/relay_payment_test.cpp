@@ -3,6 +3,7 @@
 #include "present/settings/RelayPayment.h"
 
 #include "i18n/LocalizationService.h"
+#include "delivery/types/NodeRelayPayment.h"
 
 #include <gtest/gtest.h>
 #include "present/types/Names.h"
@@ -274,10 +275,8 @@ TEST(RelayPaymentTest, OlderTermsThanOnesSeenAreNeitherAPriceNorFreeAndAskNothin
   NodeRelayPayment free; // none, and not older terms: free
   EXPECT_EQ(RelayPayViewFor(free, now).price, "Free for friends");
 
-  EXPECT_NE(RelayPaymentFailureText(pp::Error(NodeRelayPayments::kOfferNotCurrent)).find("older terms"),
-            std::string::npos);
-  EXPECT_NE(RelayPaymentFailureText(pp::Error(NodeRelayPayments::kQuoteMismatch)).find("doesn't match"),
-            std::string::npos);
+  EXPECT_NE(RelayPaymentFailureText(pp::Error(kRelayOfferNotCurrent)).find("older terms"), std::string::npos);
+  EXPECT_NE(RelayPaymentFailureText(pp::Error(kRelayQuoteMismatch)).find("doesn't match"), std::string::npos);
 }
 
 // NODE_RELAY_RECORDS.md § What the relay says of itself: the networks it reads bound the price form (none said: a

@@ -11,7 +11,7 @@ install from its recovery phrase.
 
 Code: `foundation/crypto/RecoverySeed` (keys), `lib/people/AccountLocker` (seal / open / merge),
 `lib/people/ContactClock` (contact registers), `lib/people/AccountStateCodec` (rows, unknown fields kept), `feature/account/AccountLockerWorkflow` (sync),
-`ConversationsHub::RestoreFromRecoveryPhrase` (restore). HTTP API: [SERVICE_ENDPOINTS § HTTP account
+`OwnAccount::RestoreFromRecoveryPhrase` (restore). HTTP API: [SERVICE_ENDPOINTS § HTTP account
 lockers](SERVICE_ENDPOINTS.md#http-account-lockers-multi-device-m023). The seed on disk:
 [AT_REST_ENCRYPTION § Identity plaintext](AT_REST_ENCRYPTION.md).
 

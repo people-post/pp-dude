@@ -21,6 +21,8 @@ namespace {
 class FakeSendsHost : public AttachmentSendsHost {
 public:
   ConversationsFacade* Facade() const override { return nullptr; }
+  const MessagingParts& Parts() const override { return parts_; }
+  MessagingParts parts_; // none: messaging is not up
   bool MessagingIsReady() const override { return true; }
   bool MessagingReady() const override { return true; }
   uint64_t MessagingSession() const override { return 1; }

@@ -401,7 +401,7 @@ TEST_F(ContactCardShareTest, AContactWithNoAccountIsNotOffered) {
 // check_card, share and the rest must all be wired from the facade: a missing one makes a tap say "not valid" (or a
 // send fail) for every card, which no fake would show.
 TEST(ContactCardPortsWiringTest, TheFacadePortsAreAllSet) {
-  const ContactCardPorts ports = FacadeContactCardPorts(nullptr); // only built, never called
+  const ContactCardPorts ports = FacadeContactCardPorts(nullptr, nullptr); // only built, never called
   EXPECT_TRUE(ports.active_thread);
   EXPECT_TRUE(ports.contacts);
   EXPECT_TRUE(ports.thread);

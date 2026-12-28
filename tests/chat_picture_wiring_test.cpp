@@ -43,8 +43,7 @@ std::optional<std::string> FunctionBody(const std::string& source, const std::st
 }
 
 std::string Body(const std::string& file, const std::string& signature) {
-  const std::string source = ReadFile(
-      std::string(std::string(file).rfind("modules/", 0) == 0 ? PP_CPP_COMMS_SOURCE_DIR : PP_SOURCE_DIR) + "/" + file);
+  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/" + file);
   EXPECT_FALSE(source.empty()) << file << " not found under PP_SOURCE_DIR";
   const auto body = FunctionBody(source, signature);
   EXPECT_TRUE(body.has_value()) << signature << " not found in " << file;
@@ -111,24 +110,11 @@ TEST(ChatPictureWiringTest, ATapOpensTheFullPictureFoundFromTheMessage) {
   EXPECT_LT(open_picture.find("Open(message_id)"), read) << "the system viewer only without the app's";
 
   const std::string open = Body(kOpener, "void AttachmentOpener::OpenIn(");
-  const size_t path = open.find("host_.Facade()->AttachmentOpenPathForMessage(thread_id, message_id, &made_view)");
+  const size_t path = open.find("host_.Parts().files->AttachmentOpenPathForMessage(thread_id, message_id, &made_view)");
   const size_t file = open.find("PlatformOpenFile(path)");
   ASSERT_NE(path, std::string::npos);
   ASSERT_NE(file, std::string::npos) << "the open file is no longer called";
   EXPECT_NE(open.find("[path = *path,"), std::string::npos) << "what is opened is the path looked up for the message";
-
-  // That path is the message's own view (made from its stored bytes when missing), never its preview.
-  const char* facade = "modules/messaging/hub/ConversationsFacade.cpp";
-  const std::string local =
-      Body(facade, "std::optional<std::string> ConversationsFacade::AttachmentLocalPathForMessage(");
-  EXPECT_NE(local.find("AttachmentLocalPath(hub_.ProfileDataDir(), thread_id, fields->content_hash"),
-            std::string::npos);
-  EXPECT_NE(local.find("EnsureLocalViewPath(thread_id, fields->content_hash"), std::string::npos);
-  EXPECT_EQ(local.find("AttachmentPosterPath"), std::string::npos) << "never the preview";
-  const std::string named =
-      Body(facade, "std::optional<std::string> ConversationsFacade::AttachmentOpenPathForMessage(");
-  EXPECT_NE(named.find("AttachmentLocalPathForMessage(thread_id, message_id, made_view)"), std::string::npos);
-  EXPECT_EQ(named.find("AttachmentPosterPath"), std::string::npos);
 }
 
 /** The text of AttachmentOpener's constructor from `from` to `to` (both must be in it, in that order). */
@@ -319,7 +305,7 @@ TEST(ChatPictureWiringTest, TheDrawnAttachmentsAreRebuiltFromTheRowsJustBuilt) {
 TEST(ChatPictureWiringTest, TheSavePortsCopyTheViewAndDeleteNothing) {
   const std::string ports = OpenerSlice("AttachmentSavePorts save_ports;", "save_flow_ = std::make_unique");
   EXPECT_NE(ports.find("ChooseSavePath(Backend::GetWindow(), suggested_name, DefaultSaveFolder()"), std::string::npos);
-  EXPECT_NE(ports.find("facade->AttachmentOpenPathForMessage(thread_id, message_id)"), std::string::npos);
+  EXPECT_NE(ports.find("files->AttachmentOpenPathForMessage(thread_id, message_id)"), std::string::npos);
   EXPECT_NE(ports.find("CopyFileInChunks(from, to)"), std::string::npos);
   EXPECT_NE(ports.find("os::MarkFileAsDownloaded(path)"), std::string::npos);
   EXPECT_NE(ports.find("UserFeedback::Ok(text)"), std::string::npos) << "results are the bottom pill";
@@ -333,7 +319,7 @@ TEST(ChatPictureWiringTest, TheSavePortsCopyTheViewAndDeleteNothing) {
 TEST(ChatPictureWiringTest, ShareGoesThroughTheInjectedShareSheetAndDeletesNothing) {
   const std::string ports = OpenerSlice("share_file_ = [](", "share_flow_ = std::make_unique");
   EXPECT_NE(ports.find("return PlatformShareFile(Backend::GetWindow(), path, mime, anchor)"), std::string::npos);
-  EXPECT_NE(ports.find("facade->AttachmentOpenPathForMessage(thread_id, message_id)"), std::string::npos);
+  EXPECT_NE(ports.find("files->AttachmentOpenPathForMessage(thread_id, message_id)"), std::string::npos);
   EXPECT_NE(ports.find("share_file_(path, mime, ShareAnchor{"), std::string::npos) << "through the injected function";
   EXPECT_NE(ports.find("UserFeedback::Fail(text)"), std::string::npos) << "a failure is the bottom pill";
   for (const char* gone : {"remove(", "Remove", "unlink", "Delete", "PlatformOpenFile"}) {

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "product/MessagingParts.h"
 #include "present/AttachmentExit.h"
 #include "present/ChatPresenter.h"
 #include "messaging/hub/ConversationsFacade.h"
@@ -29,6 +30,8 @@ class ChatMenusHost {
 public:
   virtual ~ChatMenusHost() = default;
   virtual ConversationsFacade* Facade() const = 0;
+  /** The parts of messaging, bound with the facade (one bundle): null while it is. */
+  virtual const MessagingParts& Parts() const = 0;
   /** Messaging is wired to this screen (vault unlocked, bindings in place). */
   virtual bool MessagingIsReady() const = 0;
   virtual const std::string& ActiveThreadId() const = 0;
