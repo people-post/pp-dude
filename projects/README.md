@@ -60,15 +60,15 @@ One-line intent only. **Phase detail → each folder’s CURRENT_STATE.md.**
 | [i18n](i18n/) | EN + zh-Hans UI language |
 | [pricing](pricing/) | Initiation floor + media quote gates |
 | [p2p-mesh](p2p-mesh/) | Mesh deepen, relay scope, name directory / pre-chain |
-| [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/tree/main/projects/p2p-av-calls/) (in pp-cpp-comms) | Voice-first call media on mesh |
+| [p2p-av-calls](https://github.com/people-post/pp-cpp-realtime/tree/main/projects/p2p-av-calls/) (in pp-cpp-realtime) | Voice-first call media on mesh |
 | [call-screen](call-screen/) | What the user sees of a call: the ring, the call screen and its modes, the spotlight, the phone's own call screens (V018, V031, V059, V064 from p2p-av-calls; new ones `CU…`) |
-| [call-path-resilience](https://github.com/people-post/pp-cpp-comms/tree/main/projects/call-path-resilience/) (in pp-cpp-comms) | Calls survive link / network changes; mobility-aware path policy |
-| [live-sessions](https://github.com/people-post/pp-cpp-comms/tree/main/projects/live-sessions/) (in pp-cpp-comms) | One live-session engine in the `live` capability that calls and broadcast compose (design, awaiting review) |
+| [call-path-resilience](https://github.com/people-post/pp-cpp-realtime/tree/main/projects/call-path-resilience/) (in pp-cpp-realtime) | Calls survive link / network changes; mobility-aware path policy |
+| [live-sessions](https://github.com/people-post/pp-cpp-realtime/tree/main/projects/live-sessions/) (in pp-cpp-realtime) | One live-session engine in the `live` capability that calls and broadcast compose (design, awaiting review) |
 | [audio-resilience](https://github.com/people-post/pp-cpp-media/tree/main/projects/audio-resilience/) (in pp-cpp-media) | Test the class of OS / hardware audio failures: disruptions × moments × session owner against five invariants (hearing measured, an emulated phone audio system); planned, starts after the ongoing projects |
 | [capability-repos](capability-repos/) | Capability boundaries in the tree (gated); layered repos, each born when a second app needs it (pp-cpp-core, pp-node first); audience layers and planes below thin products (CR029) |
 | [peer-scoped-broadcast](peer-scoped-broadcast/) | Peer announce feeds + live broadcast (media tree scale = Spine F) |
 | [social-posts](social-posts/) | Public posts: signed hash-chained author logs, claimed → witnessed → anchored time |
-| [media-client-layers](https://github.com/people-post/pp-cpp-comms/tree/main/projects/media-client-layers/) (in pp-cpp-comms) | Neutral reach / relay-attach / pipeline / device layers; broadcast as a sibling feature of calls |
+| [media-client-layers](https://github.com/people-post/pp-cpp-realtime/tree/main/projects/media-client-layers/) (in pp-cpp-realtime) | Neutral reach / relay-attach / pipeline / device layers; broadcast as a sibling feature of calls |
 | [network-status-chrome](network-status-chrome/) | Desktop status bar cluster + popover |
 | [multi-device-account](multi-device-account/) | Account ID, shared DEK, link-device |
 | [adp](adp/) | The app's move onto the Amp stack (mesh underlay); the stack's own docs are in [pp-cpp-amp](https://github.com/people-post/pp-cpp-amp/blob/main/README.md#docs) |
@@ -104,8 +104,8 @@ Delivery ended; use **docs/** for normative refs. Folders are kept in [`_archive
 
 | Project | Stable refs |
 |---------|-------------|
-| [node-monitoring](_archive/node-monitoring/) | [pp-node METRICS](https://github.com/people-post/pp-node/blob/main/docs/METRICS.md), [WINDOW_SHELL](../docs/ui/WINDOW_SHELL.md), [CALLS § Call media health](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) |
-| [thread-ownership](_archive/thread-ownership/) | [THREADING.md § Owner threads](../docs/architecture/THREADING.md#owner-threads), [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) |
+| [node-monitoring](_archive/node-monitoring/) | [pp-node METRICS](https://github.com/people-post/pp-node/blob/main/docs/METRICS.md), [WINDOW_SHELL](../docs/ui/WINDOW_SHELL.md), [CALLS § Call media health](https://github.com/people-post/pp-cpp-realtime/blob/main/docs/architecture/CALLS.md) |
+| [thread-ownership](_archive/thread-ownership/) | [THREADING.md § Owner threads](../docs/architecture/THREADING.md#owner-threads), [CALLS.md](https://github.com/people-post/pp-cpp-realtime/blob/main/docs/architecture/CALLS.md) |
 | [liquid-glass](_archive/liquid-glass/) | [UI_DESIGN_SYSTEM — Floating Chrome](../docs/ui/UI_DESIGN_SYSTEM.md#compact-floating-chrome-materials), [WINDOW_SHELL](../docs/ui/WINDOW_SHELL.md) |
 | [libp2p-pq-transport](_archive/libp2p-pq-transport/) | [AT_REST_ENCRYPTION](../docs/contracts/AT_REST_ENCRYPTION.md), [DATA_LAYOUT](../docs/contracts/DATA_LAYOUT.md), [MESH_IDENTITY](../docs/architecture/MESH_IDENTITY.md) |
 | [at-rest-crypto](_archive/at-rest-crypto/) | [AT_REST_ENCRYPTION](../docs/contracts/AT_REST_ENCRYPTION.md), [DATA_LAYOUT](../docs/contracts/DATA_LAYOUT.md) |

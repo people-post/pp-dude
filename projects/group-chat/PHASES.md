@@ -91,7 +91,7 @@ screens and the lab cases stay here.
 - [x] gtests `group_link_text_test` (who sees "Invite link…" and the links, the preview text, how a join ends), `GroupInfoSheetTest.TheInviteLinkRowAndTheOwnersLinksWithRevoke`, `GroupEventTextTest.AJoinByLinkNamesWhoseLinkItWas`; probe `make_invite_link`, `revoke_invite_link`, `join_by_link`, `confirm_join`, `group_roster.links`
 - [ ] Lab (written, not yet run): `join_by_link` (a member's link, a stranger with no contacts joins, the full roster, "joined by {maker}'s link", the use counted), `refused_links` (revoked by the owner, expired, a maker who left; a wrong secret gets no answer)
 
-**Guests in a group's call ([calls V062](https://github.com/people-post/pp-cpp-comms/blob/main/projects/p2p-av-calls/DECISIONS.md#v062--guests-in-a-groups-call-labelled-brought-by-members-removed-by-owner-and-admins))** — after o1 and o4
+**Guests in a group's call ([calls V062](https://github.com/people-post/pp-cpp-realtime/blob/main/projects/p2p-av-calls/DECISIONS.md#v062--guests-in-a-groups-call-labelled-brought-by-members-removed-by-owner-and-admins))** — after o1 and o4
 - [x] "joined as …'s guest", the Guest label
 - [x] "Add {name} to the group" for a guest — whoever may invite under the preset since o4; the guest's "Joining shows you to N people"
 - [ ] Lab `group_call_guest` run (registered; Bob brings Erin, a member's remove refused, the owner's rotates the key, no rejoin by herself)

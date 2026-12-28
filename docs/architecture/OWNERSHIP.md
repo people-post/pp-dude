@@ -21,7 +21,7 @@ Which thread owns what (§ 12 rule 3: destroy on the owner's thread):
 | `ChannelSession` / mux / PeerLink | IO (`MeshPump`) |
 | SQLite stores | whatever opened them — close store before wiping files (a profile's: its session, `ProductStack`'s `ProfileData`, after the hub's `Shutdown`) |
 
-Calls chrome: [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) (never TearDown SDL on a worker).
+Calls chrome: [CALLS.md](https://github.com/people-post/pp-cpp-realtime/blob/main/docs/architecture/CALLS.md) (never TearDown SDL on a worker).
 
 ## No use-after-erase
 

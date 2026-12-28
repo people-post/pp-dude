@@ -43,6 +43,8 @@ lifecycles keeps them in `<module>/hub/`, and its pure vocabulary and ports in `
 |--------|----------------|-----------|---------------|
 | `modules/broadcast/` | `"broadcast/…"` | `pp::broadcast` | `pp_broadcast`, `pp_broadcast_*` |
 | `modules/social/` | `"social/…"` | `pp::social` | `pp_social` |
+| `modules/calls_binding/` | `"calls_binding/…"` | `pp::calls_binding` | `pp_calls_binding` |
+| `modules/voice_binding/` | `"voice_binding/…"` | `pp::voice_binding` | `pp_voice_binding` |
 | `src/<module>/` | `"<module>/…"` | `pp::dude::<module>` | `pp_dude_<module>` |
 | `src/app/` | `"app/…"` | `pp::dude::app` | `pp_dude_app`, the `pp-dude` executable |
 
@@ -69,7 +71,9 @@ view                            pp-cpp-ui, pp-cpp-common
 platform                        pp-cpp-core, pp-cpp-sdl, pp-cpp-ui
 i18n, config                    platform
 storage, scan, ai               config, i18n, platform; storage also the libraries whose store ports it fills
-modules/broadcast, social       pp-cpp-core, pp-cpp-comms, pp-cpp-mesh (never src/)
+modules/broadcast, social       pp-cpp-core, pp-cpp-comms, pp-cpp-realtime, pp-cpp-mesh (never src/)
+modules/calls_binding,          pp-cpp-comms, pp-cpp-realtime, pp-cpp-media (never src/): the joins
+  voice_binding
 product                         every row above except view; pp-node's hosting library
 present                         product, view and everything product may use
 app                             everything
@@ -143,6 +147,15 @@ models and their event listeners.
   draws it). `scripts/check/check_present_markup.py` (a lint step) fails on markup in `src/present/`.
 - Presenters that need no RmlUi (`ChatPresenter`, `CallPresenter`, the settings commands) stay testable without the
   view.
+
+## The joins
+
+`modules/calls_binding` and `modules/voice_binding` came from pp-cpp-comms v0.95.0 (pp-specs DG014): calls' ports bound
+to the records, and messaging's voice ports bound to media's devices. They bind the libraries' ports for the product
+(DG001), so the include check (`scripts/check/check_module_interface.py`) lets them include what the libraries name for
+composition. pp-cpp-comms' owner reviews every change to them. Their tests (labels `capability:calls_binding`,
+`capability:voice_binding`) run in every build here; `.github/workflows/joins.yml` runs them by hand against named
+commits of pp-cpp-comms and pp-cpp-realtime.
 
 ## Modules leaving later
 

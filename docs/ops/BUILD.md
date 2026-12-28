@@ -43,7 +43,7 @@ curl uses **BoringSSL** from [`pp-cpp-crypto`](https://github.com/people-post/pp
 
 **Vendored source** under [`third_party/`](../../third_party/) ([third_party/README.md](../../third_party/README.md), manifest [`UPSTREAM.json`](../../third_party/UPSTREAM.json): name, version, licence, upstream for each): quirc. SQLite, zlib, googletest, qrcodegen (the GUI's QR codes) and Opus (media's codec, added by pp-cpp-media) are [pp-cpp-third-party](https://github.com/people-post/pp-cpp-third-party)'s (pp-specs cpp-source-layout CS020) and curl is [pp-cpp-core](https://github.com/people-post/pp-cpp-core)'s, each built from its pin. Never fetched at configure time.
 
-**People-post libraries**, each at a release tag of the **pin list** [`cmake/PpPins.cmake`](../../cmake/PpPins.cmake) ([below](#pins-and-sibling-builds)): the capabilities base, product, people, net and node, with the cmake helpers they build with, from [`pp-cpp-core`](https://github.com/people-post/pp-cpp-core) (capability-repos CR027; `cmake/PpCore.cmake`); JSON (`Value`/`Object`) and the runtime from [`pp-cpp-common`](https://github.com/people-post/pp-cpp-common); libsodium + ML-KEM/ML-DSA + BoringSSL from [`pp-cpp-crypto`](https://github.com/people-post/pp-cpp-crypto); Amp links from [`pp-cpp-amp`](https://github.com/people-post/pp-cpp-amp); the mesh (host, reachability, DHT, directory, relays) from [`pp-cpp-mesh`](https://github.com/people-post/pp-cpp-mesh); RmlUi + FreeType/HarfBuzz/LunaSVG from [`pp-cpp-ui`](https://github.com/people-post/pp-cpp-ui); SDL3/SDL3_image from [`pp-cpp-sdl`](https://github.com/people-post/pp-cpp-sdl) (CS022); pp-node's ledger role from [`pp-ledger`](https://github.com/people-post/pp-ledger); the comms modules (content, delivery, pricing, conversation, account, messaging, live, calls) from [`pp-cpp-comms`](https://github.com/people-post/pp-cpp-comms) (CR030; `cmake/PpCppComms.cmake`); media (the devices, codecs and media engine) from [`pp-cpp-media`](https://github.com/people-post/pp-cpp-media), which pp-cpp-comms adds (pp-specs DG013).
+**People-post libraries**, each at a release tag of the **pin list** [`cmake/PpPins.cmake`](../../cmake/PpPins.cmake) ([below](#pins-and-sibling-builds)): the capabilities base, product, people, net and node, with the cmake helpers they build with, from [`pp-cpp-core`](https://github.com/people-post/pp-cpp-core) (capability-repos CR027; `cmake/PpCore.cmake`); JSON (`Value`/`Object`) and the runtime from [`pp-cpp-common`](https://github.com/people-post/pp-cpp-common); libsodium + ML-KEM/ML-DSA + BoringSSL from [`pp-cpp-crypto`](https://github.com/people-post/pp-cpp-crypto); Amp links from [`pp-cpp-amp`](https://github.com/people-post/pp-cpp-amp); the mesh (host, reachability, DHT, directory, relays) from [`pp-cpp-mesh`](https://github.com/people-post/pp-cpp-mesh); RmlUi + FreeType/HarfBuzz/LunaSVG from [`pp-cpp-ui`](https://github.com/people-post/pp-cpp-ui); SDL3/SDL3_image from [`pp-cpp-sdl`](https://github.com/people-post/pp-cpp-sdl) (CS022); pp-node's ledger role from [`pp-ledger`](https://github.com/people-post/pp-ledger); the records' modules (content, delivery, peer_rpc, pricing, conversation, account, messaging, net_binding) from [`pp-cpp-comms`](https://github.com/people-post/pp-cpp-comms) (CR030; `cmake/PpCppComms.cmake`); live and calls from [`pp-cpp-realtime`](https://github.com/people-post/pp-cpp-realtime) (pp-specs DG014; `cmake/PpCppRealtime.cmake`); media (the devices, codecs and media engine) from [`pp-cpp-media`](https://github.com/people-post/pp-cpp-media), which pp-cpp-realtime adds (DG013). The joins between them are this tree's: [`modules/calls_binding`](../../modules/calls_binding/) and [`modules/voice_binding`](../../modules/voice_binding/).
 
 **System packages:** Linux GUI (X11/GL) + voice (`libpulse-dev` + `libasound2-dev`) + optional video (`libva-dev`). Windows/macOS/mobile use OS audio/video stacks — see Prerequisites table above and [PLATFORMS.md § A/V media](../architecture/PLATFORMS.md#av-media-sdl--calls).
 
@@ -97,9 +97,19 @@ here; `-DPP_CPP_CORE_SOURCE_DIR=<checkout>` builds a local core with this tree b
 build their `testing/` kits for this tree's tests. A change to a module is made there, tagged, and pinned here in a
 pins-only PR; `-DPP_CPP_COMMS_SOURCE_DIR=<checkout>` (or `-DPP_SIBLINGS_DIR=..`) builds a local one with this tree.
 The lint job's interface and text-key gates read the modules at the pin; `PP_CPP_COMMS_DIR=<checkout>` points them at
-a checkout. **pp-cpp-media** is pinned beside it and added by it: `-DPP_CPP_MEDIA_SOURCE_DIR=<checkout>` builds a local
-one, and `PP_CPP_MEDIA_DIR=<checkout>` points the interface gate at it. A build holds one copy of media, so the two
-pins move together when a pp-cpp-comms release needs a new pp-cpp-media.
+a checkout.
+
+**pp-cpp-realtime** (live and calls, pp-specs DG014) the same way (`cmake/PpCppRealtime.cmake`,
+`pp_realtime_add_modules`; `-DPP_CPP_REALTIME_SOURCE_DIR=<checkout>`, `PP_CPP_REALTIME_DIR=<checkout>` for the gates). **pp-cpp-media** is pinned
+beside it and added by it: `-DPP_CPP_MEDIA_SOURCE_DIR=<checkout>` builds a local one, and `PP_CPP_MEDIA_DIR=<checkout>`
+points the interface gate at it. A build holds one copy of media, so the two pins move together when a pp-cpp-realtime
+release needs a new pp-cpp-media.
+
+**The joins** (`modules/calls_binding`, `modules/voice_binding`) bind calls' ports to the records and messaging's voice
+ports to media's devices. They are this tree's, and pp-cpp-comms' owner reviews every change to them. Their tests run
+in every build here at the pins. Against other commits of pp-cpp-comms and pp-cpp-realtime they run by hand: the
+[joins workflow](../../.github/workflows/joins.yml) builds them against a named ref and commit of each, as a release of
+either that changes the ports between calls and the chat asks for (DG014 4).
 
 **pp-node** ([people-post/pp-node](https://github.com/people-post/pp-node), CR027, CR028) is pinned the same way
 (`cmake/PpNode.cmake`). The app links one library of it, `pp_node_hosting`, added here from the pin with pp-node's
