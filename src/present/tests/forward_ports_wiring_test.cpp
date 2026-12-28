@@ -98,7 +98,7 @@ TEST(ForwardPortsWiringTest, EveryForwardPortIsWiredFromTheFacade) {
   const std::string source = StripComments(ReadAll(root + "/src/present/ChatPresenter.cpp"));
   ASSERT_FALSE(header.empty());
   ASSERT_FALSE(source.empty());
-  const size_t begin = source.find("ForwardPorts FacadeForwardPorts(ConversationsFacade* facade) {");
+  const size_t begin = source.find("ForwardPorts FacadeForwardPorts(ConversationsFacade* facade, ChatFiles* files) {");
   ASSERT_NE(begin, std::string::npos);
   const size_t end = source.find("\n}\n", begin);
   ASSERT_NE(end, std::string::npos);

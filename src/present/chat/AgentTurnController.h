@@ -1,5 +1,6 @@
 #pragma once
 
+#include "product/MessagingParts.h"
 #include "present/chat/BriefMintGuard.h"
 #include "ai/hub/AgentSession.h"
 #include "ai/hub/AgentUiPorts.h"
@@ -52,6 +53,8 @@ class AgentTurnHost {
 public:
   virtual ~AgentTurnHost() = default;
   virtual ConversationsFacade* Facade() const = 0;
+  /** The parts of messaging, bound with the facade (one bundle): null while it is. */
+  virtual const MessagingParts& Parts() const = 0;
   /** Messaging is wired to this screen (vault unlocked, bindings in place). */
   virtual bool MessagingIsReady() const = 0;
   virtual bool MessagingInitialized() const = 0;

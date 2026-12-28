@@ -153,6 +153,7 @@
 #include "view/PeoplePickerLogic.h"
 #include "core/crypto/ProfileSecretsEngine.h"
 #include "account/hub/AccountLockerWorkflow.h"
+#include "delivery/hub/OwnerKey.h" // the probe is its own composition root: the locker, pins and relay clients it reads
 #include "core/people/ContactClock.h"
 #include "core/crypto/RecoveryPhrase.h"
 #include "core/crypto/LinkHandshake.h"
@@ -186,6 +187,8 @@
 
 namespace pbr {
 namespace {
+
+using pp::delivery::kOwner;
 
 std::mutex g_out_mutex;
 
@@ -266,6 +269,7 @@ public:
     product_ = std::make_unique<ProductStack>(ProductStack::LanDiscoveryStart::Open);
     product_->BindSecrets(secrets_);
     facade_ = std::make_unique<ConversationsFacade>(product_->Hub());
+    parts_ = product_->Parts();
     product_->BindFacade(*facade_);
     calls_ = std::make_unique<CallUiBackend>(product_->Calls().Stack());
     presenter_.BindPorts(MakeCallFunctionalPorts(*calls_, product_->Hub(), &store_));
@@ -294,7 +298,7 @@ public:
         [this](const std::string& group_id) { presenter_.OnGroupRosterChanged(group_id); });
     // The preview line reads an AI reply as prose, as the app's does.
     chats_.BindCallbacks({.prose = [](const std::string& text) { return StructuredTextParser::PlainText(text); }});
-    chats_.BindFacade(facade_.get());
+    chats_.BindFacade(facade_.get(), parts_);
   }
 
   ConversationsHub& Hub() { return product_->Hub(); }
@@ -559,7 +563,7 @@ public:
     const int64_t id = request->getIf<int64_t>("id").value_or(0);
     const std::string cmd = request->getString("cmd").value_or("");
     if (cmd == "whoami") {
-      const ProfileIdentityView view = facade_->LoadProfileIdentityView();
+      const ProfileIdentityView view = parts_.account->LoadProfileIdentityView();
       Object out = Reply(id, true);
       out.set("account", view.account_id);
       out.set("nickname", view.nickname);
@@ -572,7 +576,7 @@ public:
       pbr::Emit(out);
     } else if (cmd == "locator") {
       // This account's locator, as a QR code or an invite line carries it.
-      auto locator = facade_->OwnContactLocator();
+      auto locator = parts_.account->OwnContactLocator();
       if (!locator) {
         ReplyError(id, locator.error().message);
         return;
@@ -582,19 +586,19 @@ public:
       pbr::Emit(out);
     } else if (cmd == "add_from_locator") {
       // "Add contact" with a pasted invite: the contact, then the account's card from a listed device.
-      facade_->AddContactFromLocator(request->getString("text").value_or(""),
-                                     [id](Roe<ContactCardExchange::LocatorAdded> added) {
-                                       AppRuntime::PostUI([id, added = std::move(added)]() {
-                                         if (!added) {
-                                           ReplyError(id, added.error().message);
-                                           return;
-                                         }
-                                         Object out = Reply(id, true);
-                                         out.set("contact", added.value().contact.id);
-                                         out.set("keys_known", added.value().keys_known);
-                                         pbr::Emit(out);
-                                       });
-                                     });
+      parts_.people->AddContactFromLocator(request->getString("text").value_or(""),
+                                           [id](Roe<ContactCardExchange::LocatorAdded> added) {
+                                             AppRuntime::PostUI([id, added = std::move(added)]() {
+                                               if (!added) {
+                                                 ReplyError(id, added.error().message);
+                                                 return;
+                                               }
+                                               Object out = Reply(id, true);
+                                               out.set("contact", added.value().contact.id);
+                                               out.set("keys_known", added.value().keys_known);
+                                               pbr::Emit(out);
+                                             });
+                                           });
     } else if (cmd == "fetch_card") {
       // Ask device `peer` for `account`'s card over Amp (ACCOUNT_CARD.md); kept when it proves itself.
       if (!Hub().IsMessagingReady()) {
@@ -650,7 +654,7 @@ public:
         ReplyError(id, "no such contact");
         return;
       }
-      const bool started = Hub().RefreshContact(
+      const bool started = parts_.people->RefreshContact(
           (*contact)->id, [id](const ContactRefreshResult& result) { Emit(RefreshReply(id, result)); });
       if (!started) {
         ReplyError(id, "a refresh runs already, or messaging is not up");
@@ -663,7 +667,7 @@ public:
         ReplyError(id, "no such contact");
         return;
       }
-      const ContactRelayView view = Hub().ContactRelay(**contact);
+      const ContactRelayView view = parts_.people->ContactRelay(**contact);
       Object out = Reply(id, true);
       out.set("list", view.list == ContactRelayView::List::Listed       ? "listed"
                       : view.list == ContactRelayView::List::NoneListed ? "none_listed"
@@ -685,8 +689,8 @@ public:
       // Our relays (multi-relay R2): preferred first, whether each other one holds our registration, and our card's.
       Object out = Reply(id, true);
       std::vector<Value> ours;
-      const auto others = Hub().OtherRelayRegistrations();
-      for (const std::string& origin : Hub().OurRelayOrigins()) {
+      const auto others = parts_.registrations->OtherRelayRegistrations(kOwner);
+      for (const std::string& origin : parts_.relays->OurRelayOrigins()) {
         Object row;
         row.set("origin", origin);
         row.set("preferred", ours.empty());
@@ -708,7 +712,7 @@ public:
     } else if (cmd == "my_relays") {
       // My relays (multi-relay R3) as the settings page reads them: preferred first, each one's registration.
       AppRuntime::PostWorkerAndReplyOnUI<Roe<OurRelaysStatus>>(
-          WorkerLane::Normal, [this]() { return facade_->OurRelays(); },
+          WorkerLane::Normal, [this]() { return parts_.relays->Status(); },
           [id](Roe<OurRelaysStatus> status) {
             if (!status) {
               ReplyError(id, status.error().message);
@@ -737,9 +741,9 @@ public:
           WorkerLane::Normal,
           [this, cmd, text]() {
             if (cmd == "add_relay") {
-              return facade_->AddOurRelay(text);
+              return parts_.relays->Add(text);
             }
-            return cmd == "remove_relay" ? facade_->RemoveOurRelay(text) : facade_->MakeOurRelayPreferred(text);
+            return cmd == "remove_relay" ? parts_.relays->Remove(text) : parts_.relays->MakePreferred(text);
           },
           [id](Roe<void> done) { done ? Emit(Reply(id, true)) : ReplyError(id, done.error().message); });
     } else if (cmd == "hold_sync" || cmd == "poll_relay" || cmd == "clear_relay" || cmd == "relay_identity") {
@@ -747,7 +751,7 @@ public:
     } else if (cmd == "register") {
       const std::string nickname = request->getString("nickname").value_or("");
       AppRuntime::PostWorkerAndReplyOnUI<Roe<void>>(
-          WorkerLane::Normal, [this, nickname]() { return facade_->RegisterIdentity(nickname); },
+          WorkerLane::Normal, [this, nickname]() { return parts_.registrations->RegisterIdentity(nickname); },
           [this, id](Roe<void> done) {
             if (!done) {
               ReplyError(id, done.error().message);
@@ -758,7 +762,7 @@ public:
           });
     } else if (cmd == "devices") {
       AppRuntime::PostWorkerAndReplyOnUI<Roe<OwnDeviceList>>(
-          WorkerLane::Normal, [this]() { return facade_->OwnDevices(); },
+          WorkerLane::Normal, [this]() { return parts_.account->OwnDevices(); },
           [id](Roe<OwnDeviceList> list) {
             if (!list) {
               ReplyError(id, list.error().message);
@@ -781,13 +785,13 @@ public:
       AppRuntime::PostWorkerAndReplyOnUI<Roe<void>>(
           WorkerLane::Normal,
           [this, peer_id, remove]() {
-            return remove ? facade_->RemoveOwnDevice(peer_id) : facade_->MakeMainDevice(peer_id);
+            return remove ? parts_.account->RemoveOwnDevice(peer_id) : parts_.account->MakeMainDevice(peer_id);
           },
           [id](Roe<void> done) { done ? Emit(Reply(id, true)) : ReplyError(id, done.error().message); });
     } else if (cmd == "link_offer") {
       // The new device's link page (M027): a fresh one-time offer, as text (the QR code's bytes), and its digits.
       AppRuntime::PostWorkerAndReplyOnUI<Roe<LinkOffer::Shown>>(
-          WorkerLane::Normal, [this]() { return facade_->BeginLinkOffer(); },
+          WorkerLane::Normal, [this]() { return parts_.account->BeginLinkOffer(); },
           [id](Roe<LinkOffer::Shown> shown) {
             if (!shown) {
               ReplyError(id, shown.error().message);
@@ -805,11 +809,11 @@ public:
       AppRuntime::PostWorkerAndReplyOnUI<Roe<std::pair<std::string, ByteVector>>>(
           WorkerLane::Normal,
           [this, offer]() -> Roe<std::pair<std::string, ByteVector>> {
-            auto code = facade_->LinkOfferCode(offer);
+            auto code = parts_.account->LinkOfferCode(offer);
             if (!code) {
               return code.error();
             }
-            auto reply = facade_->SealLinkReply(offer);
+            auto reply = parts_.account->SealLinkReply(offer);
             if (!reply) {
               return reply.error();
             }
@@ -828,7 +832,7 @@ public:
     } else if (cmd == "recovery_phrase") {
       const std::string pin = request->getString("pin").value_or("");
       AppRuntime::PostWorkerAndReplyOnUI<Roe<std::optional<SecretText>>>(
-          WorkerLane::Normal, [this, pin]() { return facade_->RecoveryPhrase(pin); },
+          WorkerLane::Normal, [this, pin]() { return parts_.account->RecoveryPhrase(pin); },
           [id](Roe<std::optional<SecretText>> phrase) {
             if (!phrase) {
               ReplyError(id, phrase.error().message);
@@ -876,7 +880,7 @@ public:
       AppRuntime::PostWorkerAndReplyOnUI<Roe<uint64_t>>(
           WorkerLane::Normal,
           [this]() {
-            AccountLockerWorkflow* locker = Hub().AccountLocker();
+            AccountLockerWorkflow* locker = parts_.account->Locker(kOwner);
             return locker ? locker->Publish() : Roe<uint64_t>(Error("messaging not ready"));
           },
           [id](Roe<uint64_t> version) {
@@ -891,7 +895,7 @@ public:
     } else if (cmd == "locker_export") {
       const std::string path = request->getString("path").value_or("");
       AppRuntime::PostWorkerAndReplyOnUI<Roe<std::string>>(
-          WorkerLane::Normal, [this]() { return facade_->ExportAccountCopy(); },
+          WorkerLane::Normal, [this]() { return parts_.account->ExportAccountCopy(); },
           [id, path](Roe<std::string> file) {
             if (!file) {
               ReplyError(id, file.error().message);
@@ -918,7 +922,7 @@ public:
             if (!seed) {
               return seed.error();
             }
-            AccountLockerWorkflow* locker = Hub().AccountLocker();
+            AccountLockerWorkflow* locker = parts_.account->Locker(kOwner);
             return locker ? locker->Fetch(*seed) : Roe<Fetched>(Error("messaging not ready"));
           },
           [id](Roe<Fetched> state) {
@@ -955,7 +959,7 @@ public:
       const std::string reply = request->getString("reply").value_or("");
       const std::string pin = request->getString("pin").value_or("");
       AppRuntime::PostWorkerAndReplyOnUI<Roe<void>>(
-          WorkerLane::Normal, [this, reply, pin]() { return facade_->ImportLinkDevice(reply, pin); },
+          WorkerLane::Normal, [this, reply, pin]() { return parts_.account->ImportLinkReply(reply, pin); },
           [this, id](Roe<void> done) {
             if (!done) {
               ReplyError(id, done.error().message);
@@ -1457,7 +1461,7 @@ private:
             }
             Object out = Reply(id, true);
             out.set("relay_id", identity->relay_id.ToString());
-            const auto pins = Hub().RelayIdentityPins();
+            const auto pins = parts_.relays->Pins(kOwner);
             const auto pin = pins ? pins->PinFor(origin) : std::nullopt;
             out.set("pinned", pin ? pin->relay_id.ToString() : std::string());
             out.set("mismatch", pin && pin->Mismatched());
@@ -1467,7 +1471,7 @@ private:
           });
       return;
     }
-    const std::shared_ptr<IRelayClient> relay = Hub().OurRelayClient(origin);
+    const std::shared_ptr<IRelayClient> relay = parts_.relays->OurRelayClient(kOwner, origin);
     const std::string account = Hub().Identity().Get().valueOr(LocalIdentity{}).account_id;
     if (!relay || account.empty()) {
       ReplyError(id, "not a relay of ours, or no account");
@@ -1691,7 +1695,7 @@ private:
     if (!roster) {
       return members;
     }
-    const std::string self = facade_->LoadProfileIdentityView().account_id;
+    const std::string self = parts_.account->LoadProfileIdentityView().account_id;
     for (const GroupRosterMember& member : *roster) {
       if (member.member_identity != self && !member.member_identity.empty()) {
         members.push_back(member.member_identity);
@@ -1975,7 +1979,7 @@ private:
         return name;
       }
     }
-    return Hub().KeptCardNickname(account);
+    return parts_.people->KeptCardNickname(account);
   }
 
   /**
@@ -1997,7 +2001,7 @@ private:
         members.push_back(participant.identity);
       }
     }
-    const std::string self = facade_->LoadProfileIdentityView().account_id;
+    const std::string self = parts_.account->LoadProfileIdentityView().account_id;
     std::vector<std::string> picked = CallMakeGroupPick(members, self);
     if (!accounts.empty()) {
       for (const std::string& account : accounts) {
@@ -2141,6 +2145,7 @@ private:
   ProfileSecretsEngine secrets_;
   std::unique_ptr<ProductStack> product_;
   std::unique_ptr<ConversationsFacade> facade_;
+  MessagingParts parts_; // the stack's, handed out with the facade as the app does
   std::unique_ptr<CallUiBackend> calls_;
   CallPresenter presenter_;
   /** The chats list, as ChatController shows it. */

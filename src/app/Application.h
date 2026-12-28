@@ -286,6 +286,8 @@ private:
   /** product_'s hub (non-owning; null once the stack is gone). */
   ConversationsHub* messaging_ = nullptr;
   std::unique_ptr<ConversationsFacade> messaging_facade_;
+  /** The parts of messaging the pages call (the stack's, for its life), handed out with the facade (one bundle). */
+  pp::dude::product::MessagingParts messaging_parts_;
   std::unique_ptr<ConfigApplyBridge> config_apply_;
   std::unique_ptr<ClientCompatController> client_compat_;
   /** Downloaded looks for the mascot (docs/contracts/MASCOT_PACKS.md). */

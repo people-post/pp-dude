@@ -1,5 +1,6 @@
 #pragma once
 
+#include "product/MessagingParts.h"
 #include "common/Module.h"
 #include "messaging/hub/ConversationsFacade.h" // RelayRegistrationSignal (the module's interface, CR030)
 #include "present/chat/MessagingReadyTasks.h"
@@ -24,6 +25,8 @@ class MessagingUpkeepHost {
 public:
   virtual ~MessagingUpkeepHost() = default;
   virtual ConversationsFacade* Facade() const = 0;
+  /** The parts of messaging, bound with the facade (one bundle): null while it is. */
+  virtual const MessagingParts& Parts() const = 0;
   virtual bool MessagingIsReady() const = 0;
   /** The vault is open (false once it locks). */
   virtual bool MessagingReady() const = 0;
@@ -62,7 +65,7 @@ public:
   void BindReconnectAccount(std::function<void(std::function<void(bool ok)> done)> reconnect) {
     reconnect_account_ = std::move(reconnect);
   }
-  /** What the relay said about this account's registration (ConversationsFacade::SetOnRelayRegistrationSignal). */
+  /** What the relay said about this account's registration (RelayAccess::SetOnRelayRegistrationSignal). */
   void OnRelaySignal(RelayRegistrationSignal signal);
   /** The reconnect row or alert was tapped. */
   void OnReconnectTapped();

@@ -27,6 +27,7 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
+#include "product/MessagingParts.h"
 #include "present/types/Names.h"
 
 namespace pp::messaging {
@@ -43,8 +44,8 @@ struct ThreadMessage;
 
 namespace pp::dude::present {
 
-/** The messaging calls the card flows make, from the facade (every one of them set). */
-ContactCardPorts FacadeContactCardPorts(ConversationsFacade* facade);
+/** The messaging calls the card flows make, from the facade and the people we know (every one of them set). */
+ContactCardPorts FacadeContactCardPorts(ConversationsFacade* facade, KnownPeople* people);
 
 /** One row of the chats list, as the user sees it (no RmlUi types). */
 struct ChatSessionRow {
@@ -425,8 +426,11 @@ public:
 
   ChatPresenter();
 
-  /** The messaging facade, or null while messaging is not ready (the list is then empty). */
-  void BindFacade(ConversationsFacade* facade);
+  /**
+   * The messaging facade, or null while messaging is not ready (the list is then empty), and the parts bound with it
+   * (MessagingParts: null with it).
+   */
+  void BindFacade(ConversationsFacade* facade, const MessagingParts& parts);
   void BindCallbacks(Callbacks callbacks);
   /** The profile's data was reset: nothing read from the old store may be written to the new one. */
   void ResetForNewProfile();
@@ -853,6 +857,7 @@ private:
   void FillGuidanceFacts(const std::string& thread_id, const std::string& message_id, SendMarkTapFacts& facts);
 
   ConversationsFacade* facade_ = nullptr;
+  MessagingParts parts_;
   Callbacks callbacks_;
   ChatListScreen list_;
   bool showing_archived_ = false;

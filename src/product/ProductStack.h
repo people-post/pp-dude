@@ -6,6 +6,7 @@
 #include "messaging/hub/ProfileData.h"
 #include "messaging/hub/SessionRuntimes.h"
 #include "product/BriefLlmTokenRenewal.h"
+#include "product/MessagingParts.h"
 #include "product/MessagingPeoplePickerPorts.h"
 #include "product/BroadcastParticipant.h"
 #include "product/CallsParticipant.h"
@@ -161,6 +162,11 @@ public:
 
   /** Let the facade answer call questions about threads. */
   void BindFacade(ConversationsFacade& facade);
+  /**
+   * The parts of messaging the pages call (the session's four, the owner's pay, the chats' files), for the composition
+   * root to hand out with the facade. They live as long as the stack.
+   */
+  MessagingParts Parts();
   /**
    * The agent's entry points for the message router. The hub drops them at every Shutdown (a profile or chat reset
    * closes and opens the profile again), so the stack keeps them and binds them again after each OpenProfile: a send

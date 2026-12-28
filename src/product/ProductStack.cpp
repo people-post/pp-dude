@@ -297,13 +297,17 @@ void ProductStack::BindFacade(ConversationsFacade& facade) {
   facade.SetAnySessionLiveQuery([this]() { return calls_.AnyCallLive(); });
 }
 
+MessagingParts ProductStack::Parts() {
+  return PartsOf(runtimes_, *hub_);
+}
+
 void ProductStack::BindAgentInbound(AgentInboundPorts ports) {
   agent_inbound_ = ports;
   hub_->BindAgentInbound(std::move(ports));
 }
 
 MessagingPeoplePickerPorts ProductStack::PeoplePickerPorts() {
-  MessagingPeoplePickerPorts ports = MakeMessagingPeoplePickerPorts(*hub_);
+  MessagingPeoplePickerPorts ports = MakeMessagingPeoplePickerPorts(*hub_, runtimes_.known_people);
   ports.list_call_participants = [this](const std::string& call_id) { return calls_.JoinedParticipants(call_id); };
   return ports;
 }

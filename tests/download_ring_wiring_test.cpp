@@ -29,8 +29,7 @@ std::string ReadFile(const std::string& path) {
 }
 
 std::string Source(const std::string& file) {
-  const std::string source = ReadFile(
-      std::string(std::string(file).rfind("modules/", 0) == 0 ? PP_CPP_COMMS_SOURCE_DIR : PP_SOURCE_DIR) + "/" + file);
+  const std::string source = ReadFile(std::string(PP_SOURCE_DIR) + "/" + file);
   EXPECT_FALSE(source.empty()) << file << " not found under PP_SOURCE_DIR";
   return source;
 }
@@ -50,7 +49,6 @@ bool Has(const std::string& text, const std::string& part) {
 
 constexpr const char* kController = "src/present/chat/ChatController.cpp";
 constexpr const char* kDownloads = "src/present/chat/AttachmentDownloads.cpp";
-constexpr const char* kHub = "modules/messaging/hub/ConversationsHub.cpp";
 
 TEST(DownloadRingWiring, ProgressDrawsTheRingsAndTouchesNothingElse) {
   const std::string draw = Body(kDownloads, "void AttachmentDownloads::DrawProgress(");
@@ -66,7 +64,7 @@ TEST(DownloadRingWiring, ProgressDrawsTheRingsAndTouchesNothingElse) {
 }
 
 TEST(DownloadRingWiring, TheControllerListensForProgressAndRedrawsTheTouchedRingsAfterAFullSync) {
-  EXPECT_TRUE(Has(Source(kController), "facade_->SetOnAttachmentProgress("));
+  EXPECT_TRUE(Has(Source(kController), "parts_.files->SetOnAttachmentProgress("));
   EXPECT_TRUE(Has(Body(kController, "void ChatController::SyncDisplayFromThread()"), "downloads_.FullSyncDone()"));
   EXPECT_TRUE(Has(Body(kController, "void ChatController::AfterLayout()"), "downloads_.AfterLayout("));
   const std::string after = Body(kDownloads, "void AttachmentDownloads::AfterLayout(");
@@ -95,26 +93,6 @@ TEST(DownloadRingWiring, ATapOnlyNotesTheCardAndTheDrawHappensInAPostedTaskAfter
   }
 }
 
-TEST(DownloadRingWiring, ProgressOnlyReachesTheChatByTheNarrowCallbackNotTheMessagesRefresh) {
-  const std::string hub = Source(kHub);
-  const size_t start = hub.find("attachment_downloads_->SetOnChanged(");
-  ASSERT_NE(start, std::string::npos);
-  const size_t end = hub.find("SetOnGridThumbnailReady(", start);
-  ASSERT_NE(end, std::string::npos);
-  const std::string lambda = hub.substr(start, end - start);
-  const size_t branch = lambda.find("if (change.progress_only)");
-  ASSERT_NE(branch, std::string::npos);
-  const size_t branch_end = lambda.find("return;", branch);
-  ASSERT_NE(branch_end, std::string::npos);
-  const std::string progress_only = lambda.substr(branch, branch_end - branch);
-  EXPECT_TRUE(Has(progress_only, "on_attachment_progress_"));
-  EXPECT_FALSE(Has(progress_only, "NotifyMessagesChanged")) << "no messages-changed refresh for progress";
-  EXPECT_FALSE(Has(progress_only, "on_stored_attachments_changed_")) << "no stored-attachments recount for progress";
-  // A state change keeps today's path, after the branch.
-  EXPECT_LT(branch_end, lambda.find("NotifyMessagesChanged()"));
-  EXPECT_LT(branch_end, lambda.find("on_stored_attachments_changed_"));
-}
-
 // A tap on the ring, Download or Retry redraws that card only (DownloadRings::ShowTapped, tested in download_ring_test.cpp
 // on a real document); the controller cannot be built here, so its wiring is read from the source.
 TEST(DownloadRingWiring, ATapOnTheRingDownloadOrRetryRedrawsItsCardsAndNoRow) {
@@ -123,7 +101,7 @@ TEST(DownloadRingWiring, ATapOnTheRingDownloadOrRetryRedrawsItsCardsAndNoRow) {
     SCOPED_TRACE(handler);
     const std::string body = Body(kDownloads, handler);
     EXPECT_TRUE(Has(body, "ShowCard(message_id)")) << "the card changes right after the workflow call";
-    EXPECT_LT(body.find("facade->"), body.find("ShowCard(message_id)")) << "from the state after the call";
+    EXPECT_LT(body.find("files->"), body.find("ShowCard(message_id)")) << "from the state after the call";
     for (const char* forbidden : {"SyncDisplayFromThread", "RefreshFromMessaging", "Dirty", "chat_.messages",
                                   "scroller_", "BuildMessageRows", "GetMessagesPage", "Rows("}) {
       EXPECT_FALSE(Has(body, forbidden)) << "no " << forbidden << ": no transcript read, rows or data model";

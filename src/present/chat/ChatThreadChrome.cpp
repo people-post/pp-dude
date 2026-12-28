@@ -20,8 +20,9 @@
 
 namespace pp::dude::present {
 
-void ChatThreadChrome::BindConversationsFacade(ConversationsFacade* facade) {
+void ChatThreadChrome::BindConversationsFacade(ConversationsFacade* facade, KnownPeople* people) {
   facade_ = facade;
+  people_ = people;
 }
 
 void ChatThreadChrome::BindShellNavigation(ShellNavigationPorts ports) {
@@ -229,7 +230,7 @@ void ChatThreadChrome::Update() {
     view_.thread_has_icon = false;
     view_.thread_uses_node = uses_node_ && uses_node_(DirectChatAccount(*thread));
     if (thread->kind == ThreadKind::Direct && label.contact_id) {
-      const std::string icon_path = facade_->ContactIconPath(*label.contact_id);
+      const std::string icon_path = people_->ContactIconPath(*label.contact_id);
       view_.thread_icon_src = icon_path.c_str();
       view_.thread_has_icon = !icon_path.empty();
     }

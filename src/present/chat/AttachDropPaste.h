@@ -1,5 +1,6 @@
 #pragma once
 
+#include "product/MessagingParts.h"
 #include "common/Module.h"
 #include "platform/ui/DropCollector.h"
 #include "present/AttachIntake.h"
@@ -30,6 +31,8 @@ class AttachDropPasteHost {
 public:
   virtual ~AttachDropPasteHost() = default;
   virtual ConversationsFacade* Facade() const = 0;
+  /** The parts of messaging, bound with the facade (one bundle): null while it is. */
+  virtual const MessagingParts& Parts() const = 0;
   virtual const std::string& ActiveThreadId() const = 0;
   /** The composer sends to an AI thread: an open AI thread, or Home. */
   virtual bool InAiComposerContext() const = 0;

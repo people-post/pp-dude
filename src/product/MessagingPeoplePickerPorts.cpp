@@ -1,6 +1,7 @@
 #include "product/MessagingPeoplePickerPorts.h"
 
 #include "messaging/hub/ConversationsHub.h"
+#include "account/hub/KnownPeople.h"
 #include "product/types/Names.h"
 #include "core/directory/DirectoryWords.h"
 
@@ -23,7 +24,7 @@ Result InGroups(ConversationsHub& hub, Result when_closed, Step step) {
 
 } // namespace
 
-MessagingPeoplePickerPorts MakeMessagingPeoplePickerPorts(ConversationsHub& hub) {
+MessagingPeoplePickerPorts MakeMessagingPeoplePickerPorts(ConversationsHub& hub, KnownPeople& people) {
   MessagingPeoplePickerPorts ports;
   ports.get_thread = [&hub](const std::string& thread_id) { return hub.Store().GetThread(thread_id); };
   ports.list_group_roster = [&hub](const std::string& group_id) {
@@ -68,7 +69,7 @@ MessagingPeoplePickerPorts MakeMessagingPeoplePickerPorts(ConversationsHub& hub)
     return InGroups<std::vector<PendingGroupInvite>>(hub, {},
                                                      [&](auto& groups) { return groups.ListInvitedWaiting(group_id); });
   };
-  ports.kept_card_nickname = [&hub](const std::string& account_id) { return hub.KeptCardNickname(account_id); };
+  ports.kept_card_nickname = [&people](const std::string& account_id) { return people.KeptCardNickname(account_id); };
   ports.remove_member_by_identity = [&hub](const std::string& group_id, const std::string& member_identity) {
     return InGroups<Roe<void>>(hub, Error(kGroupsClosed),
                                [&](auto& groups) { return groups.RemoveMemberByIdentity(group_id, member_identity); });

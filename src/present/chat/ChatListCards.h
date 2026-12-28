@@ -1,5 +1,6 @@
 #pragma once
 
+#include "product/MessagingParts.h"
 #include "common/Module.h"
 #include "present/UpdateCard.h"
 #include "present/UpdatePrefs.h"
@@ -27,6 +28,8 @@ public:
   virtual const SessionStore* ProfileStore() const = 0;
   virtual SessionStore* ProfileStore() = 0;
   virtual ConversationsFacade* Facade() const = 0;
+  /** The parts of messaging, bound with the facade (one bundle): null while it is. */
+  virtual const MessagingParts& Parts() const = 0;
   virtual bool MessagingIsReady() const = 0;
 };
 

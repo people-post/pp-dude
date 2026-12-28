@@ -38,7 +38,7 @@ bool ChatListCards::ReminderShows() {
     return false;
   }
   if (!phrase_present_.has_value() && host_.Facade() != nullptr && host_.MessagingIsReady()) {
-    phrase_present_ = host_.Facade()->HasRecoveryPhrase(); // one vault read per session, yes or no
+    phrase_present_ = host_.Parts().account->HasRecoveryPhrase(); // one vault read per session, yes or no
   }
   return phrase_present_.value_or(false);
 }

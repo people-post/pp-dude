@@ -174,7 +174,7 @@ TEST(ApprovalTapReactionTest, OnlyUnexpectedRefusalsRewriteAndNothingShowsARawCo
 TEST_P(ApprovalCardTest, EveryMutatingToolHasCopyAndNeverShowsItsName) {
   TestMessagingFacade messaging;
   ToolRegistry registry;
-  RegisterMessagingTools(registry, messaging.Facade());
+  RegisterMessagingTools(registry, messaging.Facade(), *messaging.Parts().registrations);
   RegisterSettingsTools(registry, SettingsToolPorts{});
 
   size_t mutating = 0;

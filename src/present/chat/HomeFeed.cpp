@@ -92,7 +92,7 @@ void HomeFeed::ApplyFavorites(const std::vector<ChatSessionRow>& rows) {
                               .title = title,
                               .avatar_letter = glyph.letter,
                               .avatar_tone = glyph.tone,
-                              .icon_path = host_.Facade()->ContactIconPath(id)});
+                              .icon_path = host_.Parts().people->ContactIconPath(id)});
     }
   }
   favorites_ = HomeFavorites(rows, starred, without_chat);

@@ -7,18 +7,18 @@
 
 namespace pbr {
 
-StorageManagerPorts MakeStorageManagerPorts(ConversationsFacade& facade,
+StorageManagerPorts MakeStorageManagerPorts(ConversationsFacade& facade, ChatFiles& files,
                                             std::function<std::string()> profile_data_dir) {
   StorageManagerPorts ports;
-  ports.list_stored = [&facade](std::function<void(std::vector<StoredAttachmentItem>)> done) {
-    facade.ListStoredAttachmentsAsync(std::move(done));
+  ports.list_stored = [&files](std::function<void(std::vector<StoredAttachmentItem>)> done) {
+    files.ListStoredAttachmentsAsync(std::move(done));
   };
-  ports.releasable_bytes = [&facade](std::vector<StoredAttachmentRef> items, std::function<void(uint64_t)> done) {
-    facade.ReleasableAttachmentBytesAsync(std::move(items), std::move(done));
+  ports.releasable_bytes = [&files](std::vector<StoredAttachmentRef> items, std::function<void(uint64_t)> done) {
+    files.ReleasableAttachmentBytesAsync(std::move(items), std::move(done));
   };
-  ports.delete_local = [&facade](std::vector<StoredAttachmentRef> items,
-                                 std::function<void(StoredAttachmentDeleteResult)> done) {
-    facade.DeleteLocalAttachmentsAsync(std::move(items), std::move(done));
+  ports.delete_local = [&files](std::vector<StoredAttachmentRef> items,
+                                std::function<void(StoredAttachmentDeleteResult)> done) {
+    files.DeleteLocalAttachmentsAsync(std::move(items), std::move(done));
   };
   ports.message_store_bytes = [&facade](std::function<void(uint64_t)> done) {
     facade.MessageStoreBytesAsync(std::move(done));
@@ -48,24 +48,24 @@ StorageManagerPorts MakeStorageManagerPorts(ConversationsFacade& facade,
     }
     return names;
   };
-  ports.request_thumbnail = [&facade](const std::string& thread_id, const std::vector<uint8_t>& content_hash,
-                                      const std::string& mime, const uint64_t page_generation) {
-    facade.RequestGridThumbnail(thread_id, content_hash, mime, page_generation);
+  ports.request_thumbnail = [&files](const std::string& thread_id, const std::vector<uint8_t>& content_hash,
+                                     const std::string& mime, const uint64_t page_generation) {
+    files.RequestGridThumbnail(thread_id, content_hash, mime, page_generation);
   };
-  ports.cancel_thumbnails = [&facade](const uint64_t page_generation) { facade.CancelGridThumbnails(page_generation); };
-  ports.thumbnail_path = [&facade](const std::string& thread_id, const std::vector<uint8_t>& content_hash) {
-    return facade.GridThumbnailPath(thread_id, content_hash);
+  ports.cancel_thumbnails = [&files](const uint64_t page_generation) { files.CancelGridThumbnails(page_generation); };
+  ports.thumbnail_path = [&files](const std::string& thread_id, const std::vector<uint8_t>& content_hash) {
+    return files.GridThumbnailPath(thread_id, content_hash);
   };
-  ports.open_item = [&facade](const StoredAttachmentItem& item,
-                              std::function<void(std::string path, bool needs_confirm)> done) {
+  ports.open_item = [&files](const StoredAttachmentItem& item,
+                             std::function<void(std::string path, bool needs_confirm)> done) {
     // Like a tap in the chat: the decrypt of a stored copy is blocking work, off the UI thread.
-    AppRuntime::PostWorkerNormal([&facade, item, done = std::move(done)]() mutable {
+    AppRuntime::PostWorkerNormal([&files, item, done = std::move(done)]() mutable {
       std::string path;
       bool needs_confirm = false;
-      if (auto view = facade.AttachmentOpenPathForMessage(item.thread_id, item.message_id)) {
+      if (auto view = files.AttachmentOpenPathForMessage(item.thread_id, item.message_id)) {
         path = std::move(*view);
-        needs_confirm = facade.AttachmentOpenNeedsConfirmForMessage(item.thread_id, item.message_id);
-      } else if (auto image = facade.AiImageViewPath(item.thread_id, item.content_hash, item.mime)) {
+        needs_confirm = files.AttachmentOpenNeedsConfirmForMessage(item.thread_id, item.message_id);
+      } else if (auto image = files.AiImageViewPath(item.thread_id, item.content_hash, item.mime)) {
         path = std::move(*image); // a picture asked to the AI: no attachment message to read
       }
       AppRuntime::PostUI([done = std::move(done), path = std::move(path), needs_confirm]() mutable {
@@ -75,12 +75,12 @@ StorageManagerPorts MakeStorageManagerPorts(ConversationsFacade& facade,
       });
     });
   };
-  ports.set_on_changed = [&facade](std::function<void()> on_changed) {
-    facade.SetOnStoredAttachmentsChanged(std::move(on_changed));
+  ports.set_on_changed = [&files](std::function<void()> on_changed) {
+    files.SetOnStoredAttachmentsChanged(std::move(on_changed));
   };
   ports.set_on_thumbnail_ready =
-      [&facade](std::function<void(const std::string& thread_id, const std::vector<uint8_t>& content_hash)> on_ready) {
-        facade.SetOnGridThumbnailReady(std::move(on_ready));
+      [&files](std::function<void(const std::string& thread_id, const std::vector<uint8_t>& content_hash)> on_ready) {
+        files.SetOnGridThumbnailReady(std::move(on_ready));
       };
   ports.run_later = [](const std::chrono::milliseconds delay, std::function<void()> task) {
     AppRuntime::ScheduleCoordinatorOneShot(delay,

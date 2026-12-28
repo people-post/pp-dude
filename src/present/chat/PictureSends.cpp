@@ -123,7 +123,8 @@ PictureSendQueue* PictureSends::BeginPictureQueue(const std::string& thread_id) 
   if (!ApplyPictureRoute(ports, thread_id, ThreadDrafts::kHome, kind, make_ai_deps)) {
     return nullptr;
   }
-  queue_ = std::make_unique<PictureSendQueue>(thread_id, host_.Facade()->CurrentAttachmentLimits(), std::move(ports));
+  queue_ =
+      std::make_unique<PictureSendQueue>(thread_id, host_.Parts().files->CurrentAttachmentLimits(), std::move(ports));
   return queue_.get();
 }
 

@@ -11,6 +11,7 @@
 #include "present/HomeToday.h"
 #include "present/ThreadSearchSession.h"
 #include "messaging/hub/ConversationsFacade.h"
+#include "product/MessagingParts.h"
 #include "platform/NativeFileDialog.h"
 #include "platform/PlatformShareFile.h"
 #include "platform/ui/DropCollector.h"
@@ -175,8 +176,11 @@ public:
   using SessionRow = SessionDisplayRow;
 
   bool Setup(ui::Context* context);
-  /** Non-owning; pass nullptr to clear. Rebinds sub-presenters (scroller/chrome). */
-  void BindConversationsFacade(ConversationsFacade* facade);
+  /**
+   * Non-owning; pass nullptr and empty parts to clear. The parts come with the facade, one bundle (MessagingParts):
+   * set while it is bound, null otherwise. Rebinds sub-presenters (scroller/chrome).
+   */
+  void BindConversationsFacade(ConversationsFacade* facade, const MessagingParts& parts);
   /** Shown messages a chat of `kind` opens with (the scroller's first screen): a group more than a direct or AI chat. */
   static size_t FirstScreenMessages(ThreadKind kind);
   /**
@@ -792,6 +796,7 @@ private:
   ::pp::dude::view::ChatPage page_{context_};
   ::pp::dude::view::DraftInput draft_input_{context_};
   ConversationsFacade* facade_ = nullptr;
+  MessagingParts parts_;
   /** The chats list's decisions and buttons (pp-app-probe drives the same presenter). */
   ChatPresenter presenter_;
   /** When each muted group last alerted on a mention (G015: at most once a minute). */
@@ -1044,6 +1049,7 @@ private:
   bool restore_voice_mode_pending_ = false;
   // AgentTurnHost, ChatMenusHost
   ConversationsFacade* Facade() const override { return facade_; }
+  const MessagingParts& Parts() const override { return parts_; }
   bool MessagingIsReady() const override { return messaging_ready_; }
   // HomeFeedHost / ChatListCardsHost
   const SessionStore* ProfileStore() const override { return session_store_; }

@@ -18,12 +18,16 @@ namespace pp::messaging {
 class ConversationsHub;
 } // namespace pp::messaging
 
+namespace pp::account {
+class KnownPeople;
+} // namespace pp::account
+
 namespace pp::dude::product {
 
 /**
  * Group / call / thread ports for people-picker flows.
  * Contact CRUD + DM thread ops live on MessagingContactsPorts.
- * Application fills from ConversationsHub. Clear via BindPickerPorts({}).
+ * Application fills from ConversationsHub and the people we know (KnownPeople). Clear via BindPickerPorts({}).
  */
 struct MessagingPeoplePickerPorts {
   std::function<Roe<std::optional<Thread>>(const std::string& thread_id)> get_thread;
@@ -72,6 +76,6 @@ struct MessagingPeoplePickerPorts {
       dispatch_action_async;
 };
 
-MessagingPeoplePickerPorts MakeMessagingPeoplePickerPorts(ConversationsHub& hub);
+MessagingPeoplePickerPorts MakeMessagingPeoplePickerPorts(ConversationsHub& hub, KnownPeople& people);
 
 } // namespace pp::dude::product

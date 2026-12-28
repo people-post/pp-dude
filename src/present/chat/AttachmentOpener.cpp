@@ -49,8 +49,8 @@ AttachmentOpener::AttachmentOpener(AttachmentOpenerHost& host, const ShellFeedba
   save_ports.post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); };
   save_ports.view_path = [this](const std::string& thread_id,
                                 const std::string& message_id) -> std::optional<std::string> {
-    ConversationsFacade* facade = host_.Facade();
-    return facade ? facade->AttachmentOpenPathForMessage(thread_id, message_id) : std::nullopt;
+    ChatFiles* files = host_.Parts().files;
+    return files ? files->AttachmentOpenPathForMessage(thread_id, message_id) : std::nullopt;
   };
   save_ports.copy = [this](const std::string& from, const std::string& to) {
     const auto copied = CopyFileInChunks(from, to);
@@ -79,8 +79,8 @@ AttachmentOpener::AttachmentOpener(AttachmentOpenerHost& host, const ShellFeedba
   share_ports.post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); };
   share_ports.view_path = [this](const std::string& thread_id,
                                  const std::string& message_id) -> std::optional<std::string> {
-    ConversationsFacade* facade = host_.Facade();
-    return facade ? facade->AttachmentOpenPathForMessage(thread_id, message_id) : std::nullopt;
+    ChatFiles* files = host_.Parts().files;
+    return files ? files->AttachmentOpenPathForMessage(thread_id, message_id) : std::nullopt;
   };
   share_ports.share = [this](const std::string& path, const std::string& mime, const int x, const int y) {
     return share_file_ && share_file_(path, mime, ShareAnchor{static_cast<float>(x), static_cast<float>(y), 1.f, 1.f});
@@ -115,15 +115,15 @@ AttachmentOpener::AttachmentOpener(AttachmentOpenerHost& host, const ShellFeedba
     return facts;
   };
   read_ports.stored_bytes = [this](const std::vector<uint8_t>& content_hash) -> uint64_t {
-    ConversationsFacade* facade = host_.Facade();
-    return facade ? facade->AttachmentStoredBytes(content_hash) : 0;
+    ChatFiles* files = host_.Parts().files;
+    return files ? files->AttachmentStoredBytes(content_hash) : 0;
   };
   read_ports.plaintext = [this](const std::vector<uint8_t>& content_hash) -> Roe<ByteVector> {
-    ConversationsFacade* facade = host_.Facade();
-    if (!facade) {
+    ChatFiles* files = host_.Parts().files;
+    if (!files) {
       return Error("messaging is not ready");
     }
-    return facade->StoredAttachmentPlaintext(content_hash);
+    return files->StoredAttachmentPlaintext(content_hash);
   };
   read_ports.decode_picture = DecodeViewerPicture;
   read_ports.show = [this](ReadDocument document) {
@@ -252,7 +252,7 @@ std::optional<DrawnAttachment> AttachmentOpener::LookUp(const std::string& messa
     return std::nullopt;
   }
   return DescribeDrawnAttachment(**message, facts.attachment(**message), VoicePlaybackSupported(),
-                                 host_.Facade()->CurrentAttachmentLimits().voice_max_seconds);
+                                 host_.Parts().files->CurrentAttachmentLimits().voice_max_seconds);
 }
 
 std::optional<DrawnAttachment> AttachmentOpener::DrawnOf(const std::string& message_id) const {
@@ -377,7 +377,7 @@ void AttachmentOpener::OpenIn(const std::string& thread_id, const std::string& m
     const auto ms_since = [](const std::chrono::steady_clock::time_point from) {
       return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - from).count();
     };
-    const auto info = host_.Facade()->AttachmentInfoForMessage(thread_id, message_id);
+    const auto info = host_.Parts().files->AttachmentInfoForMessage(thread_id, message_id);
     const int64_t lookup_ms = ms_since(tapped);
     const bool is_video = info && IsAttachmentVideoMime(info->mime);
     if (info && OpenShowsOpeningToast(/*picture_preview=*/false, info->byte_length)) {
@@ -388,8 +388,8 @@ void AttachmentOpener::OpenIn(const std::string& thread_id, const std::string& m
       });
     }
     bool made_view = false;
-    auto path = host_.Facade()->AttachmentOpenPathForMessage(thread_id, message_id, &made_view);
-    const bool needs_confirm = path && host_.Facade()->AttachmentOpenNeedsConfirmForMessage(thread_id, message_id);
+    auto path = host_.Parts().files->AttachmentOpenPathForMessage(thread_id, message_id, &made_view);
+    const bool needs_confirm = path && host_.Parts().files->AttachmentOpenNeedsConfirmForMessage(thread_id, message_id);
     // The open path carries the sender's name, so its extension types a sound file sent as octet-stream too.
     const bool is_sound = info && path && IsAudioFileAttachment(info->mime, *path);
     const int64_t worker_ms = ms_since(tapped);

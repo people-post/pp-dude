@@ -16,28 +16,28 @@ AttachmentDownloads::AttachmentDownloads(AttachmentDownloadsHost& host) : host_(
 }
 
 void AttachmentDownloads::Retry(const std::string& message_id) {
-  ConversationsFacade* facade = host_.Facade();
-  if (!host_.MessagingIsReady() || !facade || message_id.empty()) {
+  ChatFiles* files = host_.Parts().files;
+  if (!host_.MessagingIsReady() || !files || message_id.empty()) {
     return;
   }
   retried_.insert(message_id);
   log().info << "attachment retry: tapped";
-  facade->RetryAttachmentDownload(host_.ActiveThreadId(), message_id);
+  files->RetryAttachmentDownload(host_.ActiveThreadId(), message_id);
   ShowCard(message_id);
 }
 
 void AttachmentDownloads::AskForFile(const std::string& message_id) {
-  ConversationsFacade* facade = host_.Facade();
-  if (!host_.MessagingIsReady() || !facade || message_id.empty()) {
+  ChatFiles* files = host_.Parts().files;
+  if (!host_.MessagingIsReady() || !files || message_id.empty()) {
     return;
   }
   log().info << "file ask: tapped";
   AppRuntime::PostWorkerNormal(
-      [facade, thread_id = host_.ActiveThreadId(), message_id, alive = std::weak_ptr<int>(alive_)]() {
+      [files, thread_id = host_.ActiveThreadId(), message_id, alive = std::weak_ptr<int>(alive_)]() {
         if (!alive.lock()) {
           return;
         }
-        const Roe<void> asked = facade->AskForFile(thread_id, message_id); // a lane send: blocks briefly
+        const Roe<void> asked = files->AskForFile(thread_id, message_id); // a lane send: blocks briefly
         if (asked) {
           return; // the hub tells the change: the card redraws to "asked"
         }
@@ -52,20 +52,20 @@ void AttachmentDownloads::AskForFile(const std::string& message_id) {
 }
 
 void AttachmentDownloads::Download(const std::string& message_id) {
-  ConversationsFacade* facade = host_.Facade();
-  if (!host_.MessagingIsReady() || !facade || message_id.empty()) {
+  ChatFiles* files = host_.Parts().files;
+  if (!host_.MessagingIsReady() || !files || message_id.empty()) {
     return;
   }
-  facade->RequestAttachmentDownload(host_.ActiveThreadId(), message_id);
+  files->RequestAttachmentDownload(host_.ActiveThreadId(), message_id);
   ShowCard(message_id);
 }
 
 void AttachmentDownloads::Cancel(const std::string& message_id) {
-  ConversationsFacade* facade = host_.Facade();
-  if (!host_.MessagingIsReady() || !facade || message_id.empty()) {
+  ChatFiles* files = host_.Parts().files;
+  if (!host_.MessagingIsReady() || !files || message_id.empty()) {
     return;
   }
-  facade->CancelAttachmentDownload(host_.ActiveThreadId(), message_id);
+  files->CancelAttachmentDownload(host_.ActiveThreadId(), message_id);
   ShowCard(message_id);
 }
 
@@ -140,12 +140,12 @@ void AttachmentDownloads::DrawProgress(const std::map<std::string, int>& percent
 }
 
 void AttachmentDownloads::AfterLayout(ui::Element* root) {
-  ConversationsFacade* facade = host_.Facade();
-  if (!rings_.RedrawDue() || !facade || !root) {
+  ChatFiles* files = host_.Parts().files;
+  if (!rings_.RedrawDue() || !files || !root) {
     return;
   }
   // The rows of the sync before this layout are on the screen: the rings drawn directly show the true value again.
-  rings_.Redraw(root, [facade](const std::string& key) { return facade->AttachmentProgressForKey(key); });
+  rings_.Redraw(root, [files](const std::string& key) { return files->AttachmentProgressForKey(key); });
   rings_.RedrawCards(root, [this](const std::string& message_id) { return CardState(message_id); });
 }
 

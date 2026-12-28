@@ -36,7 +36,8 @@ void RunBlockFlow(ChatMenusHost& host, ChatPresenter& presenter, const ContactsN
         host.NotifySurfaceChanged();
         return;
       }
-    } else if (auto set = facade->SetContactTrust(*contact_id, block ? TrustLevel::Blocked : TrustLevel::Unknown);
+    } else if (auto set =
+                   host.Parts().people->SetContactTrust(*contact_id, block ? TrustLevel::Blocked : TrustLevel::Unknown);
                !set) {
       UserFeedback::Fail(ViewText("contacts.err.trust"));
       host.NotifySurfaceChanged();

@@ -177,8 +177,8 @@ Roe<BootstrapResult> Bootstrap::Run(const BootstrapOptions& options, ProductStac
   // is deferred until after first present (see DeferredStartup / ProfileUnlockGate).
   if (auto pin = PinResolver::Resolve(ResolveBootstrapPin(kUiDemoBuild, options.pin.Reveal())); pin) {
     if (!options.restore_recovery_phrase.empty()) {
-      if (auto restored =
-              messaging.RestoreFromRecoveryPhrase(options.restore_recovery_phrase, *pin, options.restore_saved_copies);
+      if (auto restored = product.Parts().account->RestoreFromRecoveryPhrase(options.restore_recovery_phrase, *pin,
+                                                                             options.restore_saved_copies);
           !restored) {
         return restored.error();
       }

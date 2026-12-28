@@ -46,9 +46,12 @@ void MessagingUpkeep::MakeReadyTasks() {
   if (!host_.Facade()) {
     return;
   }
-  // The three network ports run on a worker: they touch only the facade (its identity store and clients lock
-  // themselves) and never this controller, the Store, preferences or UserFeedback. Everything else runs on the UI.
+  // The three network ports run on a worker: they touch only the facade and the parts (their identity store and
+  // clients lock themselves) and never this controller, the Store, preferences or UserFeedback. Everything else runs
+  // on the UI.
   ConversationsFacade* const facade = host_.Facade();
+  RelayAccess* const relays = host_.Parts().relays;
+  ProviderRegistrations* const registrations = host_.Parts().registrations;
   MessagingReadyTasks::Ports ports;
   ports.run_worker_then_ui = [](std::function<void()> work, std::function<void()> on_ui) {
     AppRuntime::PostWorkerAndReplyOnUI<int>(
@@ -65,9 +68,9 @@ void MessagingUpkeep::MakeReadyTasks() {
   };
   // Its result in the log (the controller's channel; this runs on a worker, so not through `this`): never the error's
   // text, which may carry an address or a token (PushRegisterLogText).
-  ports.register_push = [facade]() {
+  ports.register_push = [relays]() {
     static logging::Logger push_log = logging::getLogger("ChatController");
-    const Roe<void> result = facade->SyncPushDevices();
+    const Roe<void> result = relays->SyncPushDevices();
     if (result) {
       push_log.info << PushRegisterLogText(result);
     } else {
@@ -75,7 +78,7 @@ void MessagingUpkeep::MakeReadyTasks() {
     }
   };
   ports.auto_renew = [this]() { return host_.Store().Snapshot().profile_prefs.auto_renew_registration; };
-  ports.renew_network = [facade](const bool auto_renew) {
+  ports.renew_network = [facade, registrations](const bool auto_renew) {
     RenewResult out;
     // The account this renewal runs for, read before the network: its result is stored only into that one.
     const std::optional<LocalIdentity> identity = facade->GetIdentity();
@@ -84,7 +87,7 @@ void MessagingUpkeep::MakeReadyTasks() {
       return out;
     }
     out.account_id = identity->account_id;
-    auto renewed = facade->MaybeAutoRenewRegistrationNetworkOnly(auto_renew);
+    auto renewed = registrations->MaybeAutoRenewRegistrationNetworkOnly(auto_renew);
     if (!renewed) {
       out.error = renewed.error();
     } else {
@@ -96,7 +99,7 @@ void MessagingUpkeep::MakeReadyTasks() {
     if (!host_.Facade()) {
       return Error("Messaging is not ready");
     }
-    if (auto saved = host_.Facade()->PersistRegistrationRenewal(registration, account_id); !saved) {
+    if (auto saved = host_.Parts().registrations->PersistRegistrationRenewal(registration, account_id); !saved) {
       return saved.error();
     }
     return {};
@@ -110,8 +113,8 @@ void MessagingUpkeep::MakeReadyTasks() {
     } else {
       const std::optional<LocalIdentity> identity = host_.Facade() ? host_.Facade()->GetIdentity() : std::nullopt;
       // The reconnect row says it already when the relay does not know the account (B216).
-      if (identity && ShouldRenewRegistration(*identity, 0, host_.Facade()->RegistrationBackendUrl()) && !auto_renew &&
-          !recovery_.BannerVisible()) {
+      if (identity && ShouldRenewRegistration(*identity, 0, host_.Parts().registrations->RegistrationBackendUrl()) &&
+          !auto_renew && !recovery_.BannerVisible()) {
         UserFeedback::NeedsSetup(ViewText("chat.hint.registration_expires"));
       }
     }
@@ -236,7 +239,8 @@ void MessagingUpkeep::OnRecoveryRenewal(const RenewResult& result, const bool au
       break;
   }
   if (outcome == RenewalOutcome::Renewed && host_.Facade()) {
-    host_.Facade()->PublishAccountLockerSoon(); // as Me → Profile's register does: the locker keeps the relay binding
+    host_.Parts()
+        .account->PublishAccountLockerSoon(); // as Me → Profile's register does: the locker keeps the relay binding
   }
   ApplyRecovery(recovery_.OnRenewal(outcome, auto_renew, host_.Facade() && host_.Facade()->AnySessionLive()));
 }

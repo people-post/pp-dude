@@ -267,7 +267,7 @@ void AttachPickers::OpenCameraCapture(const CameraCaptureKind kind) {
   if (!host_.Facade()) {
     return;
   }
-  const AttachmentLimits limits = host_.Facade()->CurrentAttachmentLimits();
+  const AttachmentLimits limits = host_.Parts().files->CurrentAttachmentLimits();
   const uint64_t serial = sends_.ArmPick();
   ShowCameraCapture(
       Backend::GetWindow(), kind, limits.video_max_seconds, limits.max_video_bytes,
@@ -321,9 +321,9 @@ CaptureFlowPorts AttachPickers::MakeCaptureFlowPorts(const uint64_t pick_serial,
         UserFeedback::Fail(ViewText("chat.attach.video_unprocessable"));
         break;
       case CaptureNotice::VideoTooLarge:
-        UserFeedback::Fail(
-            ViewText("chat.attachment.video_too_large",
-                     {{"limit", FormatAttachmentLimit(host_.Facade()->CurrentAttachmentLimits().max_video_bytes)}}));
+        UserFeedback::Fail(ViewText(
+            "chat.attachment.video_too_large",
+            {{"limit", FormatAttachmentLimit(host_.Parts().files->CurrentAttachmentLimits().max_video_bytes)}}));
         break;
     }
   };
@@ -332,7 +332,9 @@ CaptureFlowPorts AttachPickers::MakeCaptureFlowPorts(const uint64_t pick_serial,
     const auto size = std::filesystem::file_size(path, ec);
     return ec ? uint64_t{0} : static_cast<uint64_t>(size);
   };
-  ports.limits = [this]() { return host_.Facade() ? host_.Facade()->CurrentAttachmentLimits() : AttachmentLimits{}; };
+  ports.limits = [this]() {
+    return host_.Parts().files ? host_.Parts().files->CurrentAttachmentLimits() : AttachmentLimits{};
+  };
   return ports;
 }
 

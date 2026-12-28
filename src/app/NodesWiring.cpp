@@ -5,6 +5,9 @@
 
 #include "messaging/hub/ConversationsFacade.h"
 #include "messaging/hub/ConversationsHub.h"
+#include "messaging/hub/RelayOwnerPay.h"
+#include "delivery/hub/NodeRelayAccess.h"
+#include "delivery/hub/RelayAccess.h"
 #include "core/people/PeerDisplayLabel.h"
 #include "core/directory/DirectoryWords.h"
 
@@ -22,6 +25,10 @@ using pp::dude::present::PendingRelayInviteFacts;
 
 using pp::core::FormatContactTitle;
 using pp::core::RelayId;
+using pp::delivery::NodeRelayAccess;
+using pp::delivery::RelayAccess;
+using pp::dude::product::MessagingParts;
+using pp::messaging::RelayOwnerPay;
 
 namespace {
 
@@ -40,16 +47,17 @@ std::string ContactNameOf(ConversationsFacade& facade, const std::string& accoun
   return found && found->has_value() ? FormatContactTitle(**found) : std::string();
 }
 
-Roe<NodesFacts> ReadNodesFacts(ConversationsFacade& facade) {
-  auto ours = facade.OurRelays();
+Roe<NodesFacts> ReadNodesFacts(ConversationsFacade& facade, RelayAccess& relays) {
+  NodeRelayAccess& node_relays = relays.NodeRelays();
+  auto ours = relays.Status();
   if (!ours) {
     return ours.error();
   }
   const auto name_of = [&facade](const std::string& account_id) { return ContactNameOf(facade, account_id); };
   NodesFacts facts{.editable = ours->editable};
-  for (const NodeRelayStatus& status : facade.NodeRelays()) {
+  for (const NodeRelayStatus& status : node_relays.Status()) {
     const std::vector<IssuedInvite> issued =
-        status.ours ? facade.RelayInvitesIssued(status.relay_id) : std::vector<IssuedInvite>{};
+        status.ours ? node_relays.IssuedInvites(status.relay_id) : std::vector<IssuedInvite>{};
     facts.relays.push_back(NodeRelayFactsFor(status, issued, name_of));
   }
   // The main device of an account with no recovery seed claims with random node keys (ON008, ON009): no backup.
@@ -57,7 +65,7 @@ Roe<NodesFacts> ReadNodesFacts(ConversationsFacade& facade) {
     const auto seed = facade.Hub().Identity().RecoverySeed();
     facts.key_without_backup = seed && !seed->has_value();
   }
-  for (const ReceivedInvite& received : facade.PendingRelayInvites()) {
+  for (const ReceivedInvite& received : node_relays.PendingInvites()) {
     facts.pending.push_back(PendingRelayInviteFacts{.relay_id = received.invite.relay_id,
                                                     .from_account_id = received.invite.provider,
                                                     .from_name = name_of(received.invite.provider),
@@ -67,20 +75,20 @@ Roe<NodesFacts> ReadNodesFacts(ConversationsFacade& facade) {
 }
 
 /** Our node's status and members (ND003), the members named as this device knows them. */
-NodeOwnerFacts ReadOwnerFacts(ConversationsFacade& facade, const std::string& key) {
+NodeOwnerFacts ReadOwnerFacts(ConversationsFacade& facade, NodeRelayAccess& node_relays, const std::string& key) {
   NodeOwnerFacts owner;
   const Roe<RelayId> id = RelayOfKey(key);
   if (!id) {
     owner.error = id.error();
     return owner;
   }
-  if (auto status = facade.NodeRelayOwnerStatus(*id)) {
+  if (auto status = node_relays.OwnerStatus(*id)) {
     owner.status = std::move(*status);
   } else {
     owner.error = status.error();
     return owner; // one refusal answers both: the node is older, not ours, or not reached
   }
-  if (auto members = facade.NodeRelayOwnerMembers(*id)) {
+  if (auto members = node_relays.OwnerMembers(*id)) {
     for (const auto& member : members->members) {
       owner.names[member.account_id] = ContactNameOf(facade, member.account_id);
     }
@@ -115,16 +123,16 @@ void RelayChangeWatchers::Fire() {
   }
 }
 
-std::function<void(std::function<void()>)> WatchRelayChanges(ConversationsFacade& facade,
+std::function<void(std::function<void()>)> WatchRelayChanges(RelayAccess& relays,
                                                              std::shared_ptr<RelayChangeWatchers> watchers,
                                                              std::string who) {
-  return [&facade, watchers = std::move(watchers), who = std::move(who)](std::function<void()> changed) {
+  return [&relays, watchers = std::move(watchers), who = std::move(who)](std::function<void()> changed) {
     if (!watchers) {
       return;
     }
     watchers->Set(who, std::move(changed));
     std::weak_ptr<RelayChangeWatchers> weak = watchers;
-    facade.SetOnOurRelaysChanged([weak]() {
+    relays.SetOnOurRelaysChanged([weak]() {
       if (auto all = weak.lock()) {
         all->Fire();
       }
@@ -132,57 +140,63 @@ std::function<void(std::function<void()>)> WatchRelayChanges(ConversationsFacade
   };
 }
 
-NodesCommands NodesCommandsFor(ConversationsFacade& facade, std::shared_ptr<RelayChangeWatchers> watchers,
+NodesCommands NodesCommandsFor(ConversationsFacade& facade, const MessagingParts& parts,
+                               std::shared_ptr<RelayChangeWatchers> watchers,
                                std::function<Roe<std::string>(const std::string& text)> claim) {
+  RelayAccess& relays = *parts.relays;
+  NodeRelayAccess& node_relays = *parts.node_relays;
+  RelayOwnerPay& owner_pay = *parts.owner_pay;
   const auto with_relay = [](const std::string& key, const std::function<Roe<void>(const RelayId&)>& call) {
     auto id = RelayOfKey(key);
     return id ? call(*id) : Roe<void>(id.error());
   };
   NodesCommands commands;
-  commands.facts = [&facade]() { return ReadNodesFacts(facade); };
-  commands.add_link = [&facade](const std::string& text) { return facade.AddNodeRelay(text); };
+  commands.facts = [&facade, &relays]() { return ReadNodesFacts(facade, relays); };
+  commands.add_link = [&node_relays](const std::string& text) { return node_relays.Add(text); };
   commands.claim = std::move(claim);
-  commands.remove = [&facade, with_relay](const std::string& key) {
-    return with_relay(key, [&](const RelayId& id) { return facade.RemoveNodeRelay(id); });
+  commands.remove = [&node_relays, with_relay](const std::string& key) {
+    return with_relay(key, [&](const RelayId& id) { return node_relays.Remove(id); });
   };
-  commands.revoke = [&facade](const std::string& account_id, const bool delete_mail) {
-    return facade.RevokeRelayInvites(account_id, delete_mail);
+  commands.revoke = [&node_relays](const std::string& account_id, const bool delete_mail) {
+    return node_relays.RevokeInvites(account_id, delete_mail);
   };
-  commands.invite = [&facade, with_relay](const std::string& account_id, const std::string& key) {
-    return with_relay(key, [&](const RelayId& id) { return facade.InviteToMyRelay(account_id, id); });
+  commands.invite = [&node_relays, with_relay](const std::string& account_id, const std::string& key) {
+    return with_relay(key, [&](const RelayId& id) { return node_relays.Invite(account_id, id); });
   };
-  commands.accept = [&facade, with_relay](const std::string& key) {
-    return with_relay(key, [&](const RelayId& id) { return facade.AcceptRelayInvite(id); });
+  commands.accept = [&node_relays, with_relay](const std::string& key) {
+    return with_relay(key, [&](const RelayId& id) { return node_relays.AcceptInvite(id); });
   };
-  commands.decline = [&facade, with_relay](const std::string& key) {
-    return with_relay(key, [&](const RelayId& id) { return facade.DeclineRelayInvite(id); });
+  commands.decline = [&node_relays, with_relay](const std::string& key) {
+    return with_relay(key, [&](const RelayId& id) { return node_relays.DeclineInvite(id); });
   };
-  commands.offers = [&facade](const std::string& key) -> Roe<RelayOffersAnswer> {
+  commands.offers = [&owner_pay](const std::string& key) -> Roe<RelayOffersAnswer> {
     auto id = RelayOfKey(key);
-    return id ? facade.NodeRelayOffersAnswer(*id) : Roe<RelayOffersAnswer>(id.error());
+    return id ? owner_pay.OffersAnswer(*id) : Roe<RelayOffersAnswer>(id.error());
   };
-  commands.set_offer = [&facade](const std::string& key, const RelayOffer& terms,
-                                 const std::optional<RelayPayTo>& pay_to) -> Roe<RelayOfferSetResult> {
+  commands.set_offer = [&node_relays](const std::string& key, const RelayOffer& terms,
+                                      const std::optional<RelayPayTo>& pay_to) -> Roe<RelayOfferSetResult> {
     auto id = RelayOfKey(key);
-    return id ? facade.SetNodeRelayOfferResult(*id, terms, pay_to) : Roe<RelayOfferSetResult>(id.error());
+    return id ? node_relays.SetOffer(*id, terms, pay_to) : Roe<RelayOfferSetResult>(id.error());
   };
-  commands.pay = [&facade](const std::string& key, const uint64_t periods) -> Roe<NodeRelayPayment> {
+  commands.pay = [&owner_pay](const std::string& key, const uint64_t periods) -> Roe<NodeRelayPayment> {
     auto id = RelayOfKey(key);
     if (!id) {
       return id.error();
     }
-    return periods == 0 ? facade.NodeRelayPayStatus(*id) : facade.NodeRelayPayQuote(*id, periods);
+    return periods == 0 ? owner_pay.Status(*id) : owner_pay.Quote(*id, periods);
   };
-  commands.link_text = [&facade](const std::string& key) -> Roe<std::string> {
+  commands.link_text = [&node_relays](const std::string& key) -> Roe<std::string> {
     auto id = RelayOfKey(key);
-    return id ? facade.NodeRelayLinkText(*id) : Roe<std::string>(id.error());
+    return id ? node_relays.LinkText(*id) : Roe<std::string>(id.error());
   };
-  commands.set_end = [&facade](const std::string& key, const int64_t ends_at_ms) -> Roe<RelayEndSetOutcome> {
+  commands.set_end = [&node_relays](const std::string& key, const int64_t ends_at_ms) -> Roe<RelayEndSetOutcome> {
     auto id = RelayOfKey(key);
-    return id ? facade.SetNodeRelayEnd(*id, ends_at_ms) : Roe<RelayEndSetOutcome>(id.error());
+    return id ? node_relays.SetEnd(*id, ends_at_ms) : Roe<RelayEndSetOutcome>(id.error());
   };
-  commands.owner_read = [&facade](const std::string& key) { return ReadOwnerFacts(facade, key); };
-  commands.watch = WatchRelayChanges(facade, std::move(watchers), "nodes");
+  commands.owner_read = [&facade, &node_relays](const std::string& key) {
+    return ReadOwnerFacts(facade, node_relays, key);
+  };
+  commands.watch = WatchRelayChanges(relays, std::move(watchers), "nodes");
   return commands;
 }
 

@@ -5,6 +5,8 @@
 #include "common/Utilities.h"
 #include "core/directory/DirectoryCodecs.h"
 #include "messaging/hub/ConversationsHub.h"
+#include "messaging/hub/ChatFiles.h"
+#include "delivery/hub/OwnerKey.h" // the seeder feeds the stores (Downloads); a .cpp of the composition only
 #include "core/crypto/AttachmentContentHash.h"
 #include "platform/AssetIO.h"
 #include "platform/IAssetLocator.h"
@@ -758,8 +760,8 @@ Roe<DemoSeedDeps> MakeDemoSeedDeps(ConversationsHub& hub) {
                       *groups,
                       *content,
                       hub.ProfileDataDir(),
-                      hub.Attachments().CopyDek(),
-                      hub.CurrentAttachmentLimits().max_receive_bytes,
+                      hub.Files().Downloads(kOwner).CopyDek(), // the seeder feeds the stores: the owner's key
+                      hub.Files().CurrentAttachmentLimits().max_receive_bytes,
                       identity->registered ? identity->account_id : std::string(),
                       LocalMidnightMs(now_ms),
                       now_ms,

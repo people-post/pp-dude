@@ -77,8 +77,9 @@ ToolMeta OnUi(ToolMeta meta) {
 
 } // namespace
 
-MessagingToolProvider::MessagingToolProvider(ConversationsFacade& messaging, std::function<void()> on_registered)
-    : messaging_(messaging), on_registered_(std::move(on_registered)) {}
+MessagingToolProvider::MessagingToolProvider(ConversationsFacade& messaging, ProviderRegistrations& registrations,
+                                             std::function<void()> on_registered)
+    : messaging_(messaging), registrations_(registrations), on_registered_(std::move(on_registered)) {}
 
 std::string MessagingToolProvider::Id() const {
   return "messaging";
@@ -88,6 +89,7 @@ std::vector<ToolDescriptor> MessagingToolProvider::ListTools() {
   // Capture the long-lived facade, not `this` — providers are often stack-temporaries
   // during RegisterProvider.
   ConversationsFacade& messaging = messaging_;
+  ProviderRegistrations& registrations = registrations_;
   const std::function<void()> on_registered = on_registered_; // a copy: the provider may be a temporary
   std::vector<ToolDescriptor> tools;
 
@@ -181,7 +183,7 @@ std::vector<ToolDescriptor> MessagingToolProvider::ListTools() {
     tools.push_back(MakeTool(ToolDefinition{"register_user", "Register this device on the network with its identity.",
                                             ObjectSchema(std::move(properties))},
                              Meta("identity", "write", true),
-                             [&messaging, on_registered](const Object& arguments) -> Roe<std::string> {
+                             [&messaging, &registrations, on_registered](const Object& arguments) -> Roe<std::string> {
                                auto identity = messaging.GetLocalIdentity();
                                if (!identity) {
                                  return identity.error();
@@ -193,7 +195,7 @@ std::vector<ToolDescriptor> MessagingToolProvider::ListTools() {
                                  identity = messaging.GetLocalIdentity();
                                }
 
-                               auto result = messaging.FinishAndPersistRegistration(identity->nickname);
+                               auto result = registrations.FinishAndPersistRegistration(identity->nickname);
                                if (!result) {
                                  return result.error();
                                }
@@ -215,12 +217,12 @@ std::vector<ToolDescriptor> MessagingToolProvider::ListTools() {
     tools.push_back(MakeTool(ToolDefinition{"update_profile_nickname", "Update the registered nickname on the network.",
                                             ObjectSchema(std::move(properties), {"nickname"})},
                              Meta("identity", "write", true),
-                             [&messaging](const Object& arguments) -> Roe<std::string> {
+                             [&messaging, &registrations](const Object& arguments) -> Roe<std::string> {
                                const std::string nickname = arguments.getString("nickname").value_or("");
                                if (nickname.empty()) {
                                  return Error("nickname required");
                                }
-                               auto result = messaging.UpdateRegisteredNickname(nickname);
+                               auto result = registrations.UpdateRegisteredNickname(nickname);
                                if (!result) {
                                  return result.error();
                                }
@@ -241,8 +243,8 @@ std::vector<ToolDescriptor> MessagingToolProvider::ListTools() {
 }
 
 void RegisterMessagingTools(ToolRegistry& registry, ConversationsFacade& messaging,
-                            std::function<void()> on_registered) {
-  MessagingToolProvider provider(messaging, std::move(on_registered));
+                            ProviderRegistrations& registrations, std::function<void()> on_registered) {
+  MessagingToolProvider provider(messaging, registrations, std::move(on_registered));
   registry.RegisterProvider(provider);
 }
 
