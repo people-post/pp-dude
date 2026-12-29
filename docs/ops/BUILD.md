@@ -109,7 +109,8 @@ release needs a new pp-cpp-media.
 ports to media's devices. They are this tree's, and pp-cpp-comms' owner reviews every change to them. Their tests run
 in every build here at the pins. Against other commits of pp-cpp-comms and pp-cpp-realtime they run by hand: the
 [joins workflow](../../.github/workflows/joins.yml) builds them against a named ref and commit of each, as a release of
-either that changes the ports between calls and the chat asks for (DG014 4).
+either that changes the ports between calls and the chat asks for (DG014 4). Nightly, the same workflow builds main
+against both libraries' main, when any of the three moved, and keeps an issue open while that fails.
 
 **pp-node** ([people-post/pp-node](https://github.com/people-post/pp-node), CR027, CR028) is pinned the same way
 (`cmake/PpNode.cmake`). The app links one library of it, `pp_node_hosting`, added here from the pin with pp-node's
