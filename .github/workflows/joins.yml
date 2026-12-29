@@ -70,6 +70,13 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" != schedule ]; then
+            # Each input becomes one output line: one with a line break in it would add another.
+            for value in "$COMMS_REF" "$COMMS_COMMIT" "$REALTIME_REF" "$REALTIME_COMMIT" "$REPEAT"; do
+              if [[ "$value" == *$'\n'* || "$value" == *$'\r'* ]]; then
+                echo "::error::an input holds a line break"
+                exit 1
+              fi
+            done
             {
               echo "run=true"
               echo "comms_ref=$COMMS_REF"
@@ -120,6 +127,8 @@ jobs:
     if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
+    outputs:
+      tests: ${{ steps.run.outcome }}
     env:
       COMMS_REF: ${{ needs.plan.outputs.comms_ref }}
       COMMS_COMMIT: ${{ needs.plan.outputs.comms_commit }}
@@ -193,10 +202,11 @@ jobs:
             echo "- run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           } >> "$GITHUB_STEP_SUMMARY"
 
-  # The nightly's result on main, as the build nightly's (build.yml nightly-report): an open issue while it fails.
+  # The nightly's result on main, as the build nightly's (build.yml nightly-report): an open issue while it fails, also
+  # when the plan could not read a library's main.
   report:
     needs: [plan, joins]
-    if: always() && github.event_name == 'schedule' && needs.plan.outputs.run == 'true'
+    if: always() && github.event_name == 'schedule' && (needs.plan.result == 'failure' || needs.plan.outputs.run == 'true')
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -205,7 +215,9 @@ jobs:
       - name: Open, update or close the issue
         env:
           GH_TOKEN: ${{ github.token }}
+          PLAN: ${{ needs.plan.result }}
           RESULT: ${{ needs.joins.result }}
+          TESTS: ${{ needs.joins.outputs.tests }}
           COMMS_COMMIT: ${{ needs.plan.outputs.comms_commit }}
           REALTIME_COMMIT: ${{ needs.plan.outputs.realtime_commit }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -220,7 +232,16 @@ jobs:
             fi
             exit 0
           fi
-          body="The joins fail against the libraries' main ($trees): $RUN_URL"
+          if [ "$PLAN" != success ]; then
+            body="The nightly joins run could not plan (a library's main could not be read): $RUN_URL"
+          elif [ "$TESTS" = failure ]; then
+            body="The joins' tests fail against the libraries' main ($trees): $RUN_URL"
+          elif [ "$TESTS" = cancelled ]; then
+            body="The nightly joins run stopped while its tests ran, by its time limit or by hand ($trees): $RUN_URL"
+          else
+            # Configure or build failed before any test ran: often a library's pins ahead of this tree's.
+            body="The joins did not build against the libraries' main ($trees; a library's pins may be ahead of this tree's): $RUN_URL"
+          fi
           if [ -n "$open" ]; then
             gh issue comment "$open" -R "$GITHUB_REPOSITORY" --body "$body"
           else
