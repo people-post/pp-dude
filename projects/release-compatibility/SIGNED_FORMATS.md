@@ -313,7 +313,8 @@ counted as misbehaviour.
 From pp-cpp-mesh v16.5.0 a reader also takes **version 3**: v2's form with one rule changed, `multiaddrs` may be empty
 when the relays entry names at least one relay (mesh DHT.md § 8.5; pp-specs v1.18.0 `dht_record_vectors.json`). The
 signed bytes carry the record's own version. A writer writes v2 whenever it has an address and publishes no v3 record
-yet; a v3 record gives relays only. A reader before v16.5.0 skips v3 as *update needed*. This app writes no DHT record.
+yet; a v3 record gives relays only. A record labelled 3 that carries addresses is refused as *update needed* (pp-specs
+case `version_3_with_addresses`). A reader before v16.5.0 skips v3 as *update needed*. This app writes no DHT record.
 
 ## 3. The relay operator set and certificate
 
