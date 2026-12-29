@@ -146,7 +146,7 @@ Release 1's version of each is its **floor and its only accepted version**.
 | Peer-announce tip | `schema_version` 1 → **2** | `v=1` line → **2** | publisher device | `PeerAnnounceCodec.cpp:122-150, 203-205` |
 | Relay certificate | new: blob byte **1** | **1** | operator set | none ([§ 3](#3-the-relay-operator-set-and-certificate)) |
 | Operator-set change | new: blob byte **1** | **1** | previous operator set | none |
-| DHT record | `version` 1, never read → **2**, read first | `sign_version=1` line → **2** | node device | mesh `DhtRecordCodec.cpp:32-50, 58, 76, 96, 141` |
+| DHT record | `version` 1, never read → **2**, read first; **3** for a record with no address (read, not written) | `sign_version=1` line → **2** (**3** for a record with no address) | node device | mesh `DhtRecordCodec.cpp:32-50, 58, 76, 96, 141`; mesh DHT.md § 8.5 |
 
 All relay command domains move to one sign version, **4** (**Q4**): today's table of three
 (`currentSignVersion`, relay `parse.ts:54-58`) becomes one constant.
@@ -297,7 +297,7 @@ tip:    "pp-browser:peer-announce-tip" 00 ‖ u8 2 ‖ LenUtf8 peer_id ‖ LenUt
 - Every tip field is always signed (empty string or empty list when absent): "signed when present" broke older
   verifiers on any new field (INVENTORY § 2.4). New fields go into the extension area.
 
-### 2.10 DHT record (v2): in scope
+### 2.10 DHT record (v2, v3): in scope
 
 In scope (**Q15**): pp-node 10.0.0 and the apps ship together at release 1 (the last lockstep), and V3 and X1–X2 already
 name it. The encoding is pp-cpp-mesh's and keeps its u32 lengths:
@@ -309,6 +309,11 @@ name it. The encoding is pp-cpp-mesh's and keeps its u32 lengths:
 JSON `version: 2`, read before verifying (V3); `ext_b64`; typed `signature_b64` and `public_key_b64`; the unsigned
 `signature_alg` field goes (`DhtRecordCodec.cpp:76, 96, 141`). A newer record is skipped as *update needed* and not
 counted as misbehaviour.
+
+From pp-cpp-mesh v16.5.0 a reader also takes **version 3**: v2's form with one rule changed, `multiaddrs` may be empty
+when the relays entry names at least one relay (mesh DHT.md § 8.5; pp-specs v1.18.0 `dht_record_vectors.json`). The
+signed bytes carry the record's own version. A writer writes v2 whenever it has an address and publishes no v3 record
+yet; a v3 record gives relays only. A reader before v16.5.0 skips v3 as *update needed*. This app writes no DHT record.
 
 ## 3. The relay operator set and certificate
 
