@@ -1,6 +1,7 @@
 # This repository's modules on their own, without the app (docs/architecture/SRC_LAYOUT.md § Modules leaving later;
 # projects/capability-repos CR023 step 4): a configure of chosen modules and what is below them (pp-cpp-core's
-# capabilities and pp-cpp-comms' modules from their pins, CR027, CR030), with the pin list's libraries
+# capabilities, pp-cpp-comms' and pp-cpp-realtime's modules from their pins, CR027, CR030, pp-specs DG014), with the pin
+# list's libraries
 # (cmake/PpPins.cmake) and third_party/. The app's own configure does not read this file: it adds each module from
 # src/CMakeLists.txt. The variable and the labels keep pp-cpp-core's names (PP_CAPABILITIES, capability:<name>,
 # pp_capability_<name>_tests: its cmake/PpCapabilitiesRoot.cmake and test helper).
@@ -36,7 +37,8 @@ set(PP_APP_ROOT "${_pp_root}") # the assets, relay certificates and commit the p
 set(PP_CAPABILITIES_DEFAULT "broadcast;social")
 include(PpPins)
 include(PpCore) # pp-cpp-core: base, product, people, payment, net and cmake/PpCapabilitiesRoot.cmake
-include(PpCppComms) # pp-cpp-comms: the comms modules (pp_comms_add_modules)
+include(PpCppComms) # pp-cpp-comms: the records' modules (pp_comms_add_modules)
+include(PpCppRealtime) # pp-cpp-realtime: live and calls (pp_realtime_add_modules)
 include(PpBrowserCapabilities)
 include(PpCapabilitiesRoot)
 # The namespace pbr bridge (compat/common/PbrCompat.h), as src/CMakeLists.txt gives it to the full build.
@@ -46,6 +48,8 @@ foreach(_pp_cap IN LISTS PP_CAPABILITY_ORDER_EXTRA)
   if(_pp_cap IN_LIST PP_CAPABILITIES_BUILT)
     if(_pp_cap IN_LIST PP_COMMS_MODULES) # pp-cpp-comms' (CR030)
       pp_comms_add_modules(${_pp_cap})
+    elseif(_pp_cap IN_LIST PP_REALTIME_MODULES) # pp-cpp-realtime's (DG014)
+      pp_realtime_add_modules(${_pp_cap})
     else()
       add_subdirectory(${PP_CAPABILITIES_DIR}/${_pp_cap} ${CMAKE_BINARY_DIR}/modules/${_pp_cap})
     endif()

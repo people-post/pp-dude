@@ -2,13 +2,13 @@
 
 <!-- Split from pp-cpp-comms' docs/architecture/CALLS.md (capability-repos CR025: the app's UI is the app's), 2026-12-09; its history is pp-dude's docs/architecture/CALLS.md before 2026-12-06, then pp-cpp-comms'. -->
 
-What the app does with a call: the ring on screen, the call screen (`CallPresenter` decides, `CallController` renders), the failed page, the desktop's card and the phone's chip, and the phone's own call screens (Android's call notification, CallKit). The call itself — the calls' sessions and their workflow, the media paths, keys and liveness, the stack the app drives through `CallUiBackend` — is pp-cpp-comms' calls and live modules: [pp-cpp-comms docs/architecture/CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md).
+What the app does with a call: the ring on screen, the call screen (`CallPresenter` decides, `CallController` renders), the failed page, the desktop's card and the phone's chip, and the phone's own call screens (Android's call notification, CallKit). The call itself — the calls' sessions and their workflow, the media paths, keys and liveness, the stack the app drives through `CallUiBackend` — is pp-cpp-realtime's calls and live modules: [pp-cpp-realtime docs/architecture/CALLS.md](https://github.com/people-post/pp-cpp-realtime/blob/main/docs/architecture/CALLS.md).
 
-Decisions about what the user sees are [projects/call-screen](../../projects/call-screen/DECISIONS.md) (V018, V031, V059, V064, then `CU…`); the call's own are pp-cpp-comms' [p2p-av-calls](https://github.com/people-post/pp-cpp-comms/blob/main/projects/p2p-av-calls/DECISIONS.md) (the V-series).
+Decisions about what the user sees are [projects/call-screen](../../projects/call-screen/DECISIONS.md) (V018, V031, V059, V064, then `CU…`); the call's own are pp-cpp-realtime's [p2p-av-calls](https://github.com/people-post/pp-cpp-realtime/blob/main/projects/p2p-av-calls/DECISIONS.md) (the V-series).
 
 ## The ring on screen
 
-The ring is the calls': a `LiveCall` in Ringing ([pp-cpp-comms CALLS.md § Ringing handling](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md#ringing-handling)). What the screen does with it:
+The ring is the calls': a `LiveCall` in Ringing ([pp-cpp-realtime CALLS.md § Ringing handling](https://github.com/people-post/pp-cpp-realtime/blob/main/docs/architecture/CALLS.md#ringing-handling)). What the screen does with it:
 
 | Rule | Why |
 |------|-----|
@@ -32,7 +32,7 @@ Each phone's page is its own. When the peer ends a 1:1 call this device was in t
 
 **The connection story (phones).** `CallConnectStory` tells how the call got through in plain words, from what the screen already knows. A 1:1 call lists five steps (#172) — calling, answered, matching the most secure line, setting up the encrypted channel, connected — or four on a device that answered (from "You answered"); a group call three. Each step stays on screen at least 450 ms and the finished list 1.5 s; then one line under the name says how it connected and how long it took (4 s, then it fades), and the signal bar follows the quality (changes held 500 ms). A pill says "a closer way" when a relayed call moves direct, and "slower" at most every 30 s. The sheet behind the signal bar lists the story's moments ("how this call got through"). `CallStoryLines` gives the steps' keys and the one on screen.
 
-**The reconnect capsule.** A running call that loses its line stays on its page (no way back to the connecting page): the timer greys and keeps running, and a capsule above the buttons says "Reconnecting…", then "They may be offline" after 20 s (`CallReconnectCapsule::kOfflineAfterMs`), or "Restored" for 2 s when the line is back. The capsule only words it: the call itself is dropped by the stack when its 30 s reconnect window runs out ("Call dropped", [above](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md#call-media-paths-11--call-path-resilience)).
+**The reconnect capsule.** A running call that loses its line stays on its page (no way back to the connecting page): the timer greys and keeps running, and a capsule above the buttons says "Reconnecting…", then "They may be offline" after 20 s (`CallReconnectCapsule::kOfflineAfterMs`), or "Restored" for 2 s when the line is back. The capsule only words it: the call itself is dropped by the stack when its 30 s reconnect window runs out ("Call dropped", [above](https://github.com/people-post/pp-cpp-realtime/blob/main/docs/architecture/CALLS.md#call-media-paths-11--call-path-resilience)).
 
 **The desktop's card and picture (#930).** On the wide layout there is no bar, chip or full-window layer by default: the call is a fixed-height card in the current main pane's call slot, or, in the call's own chat with video, its picture (two thirds of the chat column) in the card's place (pp-dude `docs/ui/WINDOW_SHELL.md`). `CallInProgressState::thread_id` (from `CallScreen::thread_id`) says which chat; the card's status line and sentence are `CallCardLine`'s decision (the current connection step before connect, "Connected · 02:14" / "Video call · 02:14" and how it got through, the reason on hold / reconnecting with the avatar dimmed; never a path or relay word — the desktop's old " · Via media relay" suffix on the status line is gone), so `ApplyConnectStory` runs on both layouts. Frames are copied and uploaded only while the picture is on screen (`ShellCallChromePorts::call_picture_on_screen`).
 
@@ -73,7 +73,7 @@ The relay sends a call as a Time Sensitive alert (`type: call_wake`, `wake_hint`
 
 ## Classes (UI and presenter)
 
-The UI thread's call classes, measured with the rest of the call's in pp-cpp-comms' [CALLS.md § Every class a call touches](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md#every-class-a-call-touches-as-built) (2026-12-04).
+The UI thread's call classes, measured with the rest of the call's in pp-cpp-realtime's [CALLS.md § Every class a call touches](https://github.com/people-post/pp-cpp-realtime/blob/main/docs/architecture/CALLS.md#every-class-a-call-touches-as-built) (2026-12-04).
 
 | Class | Lines | Job | Per peer |
 |-------|------:|-----|----------|

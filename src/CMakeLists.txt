@@ -13,9 +13,13 @@ add_subdirectory(platform)
 add_subdirectory(i18n)
 add_subdirectory(config)
 # Capabilities moved out of src/ (projects/capability-repos CR022), in the capability order: people and net from
-# pp-cpp-core (cmake/PpCore.cmake); the comms modules from pp-cpp-comms (cmake/PpCppComms.cmake, CR030); social and
-# broadcast this tree's; node (folder hosting) from pp-node since pp-cpp-core v3.0.0 (CR031).
+# pp-cpp-core (cmake/PpCore.cmake); the records' modules from pp-cpp-comms (cmake/PpCppComms.cmake, CR030); live and
+# calls from pp-cpp-realtime (cmake/PpCppRealtime.cmake); the joins between them, social and broadcast this tree's
+# (pp-specs DG014); node (folder hosting) from pp-node since pp-cpp-core v3.0.0 (CR031).
 pp_comms_add_modules(${PP_COMMS_MODULES})
+pp_realtime_add_modules(${PP_REALTIME_MODULES})
+add_subdirectory(${CMAKE_SOURCE_DIR}/modules/calls_binding ${CMAKE_BINARY_DIR}/modules/calls_binding)
+add_subdirectory(${CMAKE_SOURCE_DIR}/modules/voice_binding ${CMAKE_BINARY_DIR}/modules/voice_binding)
 add_subdirectory(${CMAKE_SOURCE_DIR}/modules/social ${CMAKE_BINARY_DIR}/modules/social)
 add_subdirectory(${CMAKE_SOURCE_DIR}/modules/broadcast ${CMAKE_BINARY_DIR}/modules/broadcast)
 # pp-node's hosting library (include/node/hosting/, src/hosting/; pp_node_hosting): what a node hosts for the mesh, the

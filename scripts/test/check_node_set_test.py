@@ -124,6 +124,13 @@ class NodeSetTest(unittest.TestCase):
         self.assertEqual(failures, [])
         self.assertIn("pp-cpp-comms v0.74.1's own list differs from this set: pp-cpp-core v8.2.0 (here: v9.0.0)", notes)
 
+    def test_a_realtime_list_that_differs_is_said_not_refused(self):
+        lists = {"pp-node": NODE_LIST, "pp-cpp-realtime": {"pp-cpp-core": "v8.2.0", "pp-cpp-mesh": "v16.3.1"}}
+        failures, notes = judge(ours(pp_cpp_realtime="v1.0.0"), lists=lists)
+        self.assertEqual(failures, [])
+        self.assertIn("pp-cpp-realtime v1.0.0's own list differs from this set: pp-cpp-core v8.2.0 (here: v9.0.0)",
+                      notes)
+
     def test_a_backport_branch_for_a_release_branch_is_a_release_branch(self):
         for branch in ("release/app-1.2", "--release", "backport/pr-1180-to-release-app-1.2",
                        "backport/pr-7-to-release-node-5.1"):

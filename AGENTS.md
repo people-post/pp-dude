@@ -24,8 +24,11 @@ adds it with its options.
   directory, relays; `mesh::` in app code): [MESH.md](docs/architecture/MESH.md),
   [NETWORKING.md](docs/architecture/NETWORKING.md).
 - **pp-cpp-core**: base, product, people, payment and net, with curl.
-- **pp-cpp-comms**: the comms modules, messaging to calls; it adds **pp-cpp-media** (the devices, codecs and media
-  engine; Opus from pp-cpp-third-party).
+- **pp-cpp-comms**: the records' modules, content to messaging and net_binding.
+- **pp-cpp-realtime**: live and calls; it adds **pp-cpp-media** (the devices, codecs and media engine; Opus from
+  pp-cpp-third-party). The joins between calls and the records, and between voice messages and media's devices, are
+  this tree's [`modules/calls_binding`](modules/calls_binding/) and [`modules/voice_binding`](modules/voice_binding/)
+  (pp-specs DG014).
 - **pp-node**: its library `pp_node_hosting` for the node role; the `pp-node-standalone` target builds pp-node from its
   own root, on this tree's set.
 - **pp-cpp-ui** (the UI engine: [RMLUI_UPSTREAM.md](docs/architecture/RMLUI_UPSTREAM.md)) and **pp-cpp-sdl** (SDL3,
@@ -143,7 +146,7 @@ Platforms, the node, Android and iOS: [BUILD.md](docs/ops/BUILD.md). Tests: [TES
 | Messaging | pp-cpp-comms' messaging and delivery modules, [P2P_MESSAGING.md](docs/architecture/P2P_MESSAGING.md), [WIRE_SCHEMAS.md](docs/contracts/WIRE_SCHEMAS.md) |
 | Chat storage | `src/storage/SqliteThreadStore.*`, [projects/chat-storage-and-memory/](projects/chat-storage-and-memory/) |
 | Mesh, Amp, channels | [MESH.md](docs/architecture/MESH.md), [NETWORKING.md](docs/architecture/NETWORKING.md), [L4_PROTOCOL_KINDS.md](docs/contracts/L4_PROTOCOL_KINDS.md); the stack: [pp-cpp-amp's docs](https://github.com/people-post/pp-cpp-amp/blob/main/README.md#docs) |
-| Calls | [CALLS.md](docs/architecture/CALLS.md) (the app's screens), pp-cpp-comms' [CALLS.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/architecture/CALLS.md) (the call itself) |
+| Calls | [CALLS.md](docs/architecture/CALLS.md) (the app's screens), pp-cpp-realtime's [CALLS.md](https://github.com/people-post/pp-cpp-realtime/blob/main/docs/architecture/CALLS.md) (the call itself) |
 | Live broadcast viewer | `capabilities/broadcast/` |
 | Relay endpoints, blobs | [SERVICE_ENDPOINTS.md](docs/contracts/SERVICE_ENDPOINTS.md) |
 | Message and at-rest encryption, PIN | [MESSAGE_ENCRYPTION.md](https://github.com/people-post/pp-cpp-comms/blob/main/docs/contracts/MESSAGE_ENCRYPTION.md), [AT_REST_ENCRYPTION.md](docs/contracts/AT_REST_ENCRYPTION.md), `src/present/PinGateController.*` |

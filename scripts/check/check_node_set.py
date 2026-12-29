@@ -37,6 +37,8 @@ PINS = ROOT / "cmake" / "PpPins.cmake"
 RECORDS = ROOT / "cmake" / "PpNodeProofs.txt"
 NODE = "pp-node"
 COMMS = "pp-cpp-comms"
+# The libraries whose pins follow ours (pp-specs DG012 4, DG014 8).
+FOLLOWERS = (COMMS, "pp-cpp-realtime")
 # The one proof whose line names no steps: before pp-node #165 every line had none; since, every line names its steps'
 # branch and commit. It ran main's steps (33a0ef27). No later line may leave them out.
 BEFORE_STEPS = {"https://github.com/people-post/pp-node/actions/runs/51809887829"}
@@ -144,12 +146,14 @@ def judge(ours: dict[str, str], lists: dict[str, dict[str, str]], records: list[
                              "versions; not compared")
             elif version(used) < version(asked):
                 failures.append(f"{repo} {used} is older than {library} {ours[library]} asks for ({asked})")
-    # DG012 4: pp-cpp-comms' pins stay equal to ours. A lag is said here, not refused: its own release moves them.
-    comms = lists.get(COMMS, {})
-    lag = [f"{repo} {comms[repo]} (here: {tag})"
-           for repo, tag in sorted(ours.items()) if repo in comms and comms[repo] != tag]
-    if lag:
-        notes.append(f"pp-cpp-comms {ours.get(COMMS)}'s own list differs from this set: {', '.join(lag)}")
+    # DG012 4 (and DG014 8): pp-cpp-comms' and pp-cpp-realtime's pins stay equal to ours. A lag is said here, not
+    # refused: their own releases move them.
+    for library in FOLLOWERS:
+        theirs = lists.get(library, {})
+        lag = [f"{repo} {theirs[repo]} (here: {tag})"
+               for repo, tag in sorted(ours.items()) if repo in theirs and theirs[repo] != tag]
+        if lag:
+            notes.append(f"{library} {ours.get(library)}'s own list differs from this set: {', '.join(lag)}")
     node_list = lists.get(NODE, {})
     ahead = {repo: (node_list[repo], tag) for repo, tag in ours.items() if repo in node_list and tag != node_list[repo]}
     if not ahead:

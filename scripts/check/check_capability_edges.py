@@ -108,6 +108,10 @@ GROUPS: dict[str, list[str]] = {
     # Chat on top of delivery (CR008, CR020): the stores, inbox, groups, attachments, history, the hub; voice messages.
     "messaging": ["messaging"],
     "calls": ["calls"],
+    # The joins (pp-specs DG014): calls' ports bound to the records, messaging's voice ports bound to media's devices.
+    # This tree's modules, each knowing the two sides it joins.
+    "calls_binding": ["calls_binding"],
+    "voice_binding": ["voice_binding"],
     "broadcast": ["broadcast"],
     # What a node hosts for the mesh: pp-node's (node/hosting, pp_node_hosting) since pp-cpp-core v3.0.0 (CR031).
     "node": ["domain/node", "node/hosting"],
@@ -142,6 +146,11 @@ ALLOWED: dict[str, set[str]] = {
     "messaging": {"base", "people", "payment", "net", "content", "delivery", "pricing", "conversation", "account", "media"},
     # Realtime rides delivery, not chat (CR020): call history reaches the conversation's thread ports (CR029 move 3).
     "calls": {"base", "people", "payment", "net", "content", "delivery", "pricing", "conversation", "media", "live"},
+    # The joins reach both sides they join, and what those sides build on (DG014).
+    "calls_binding": {"base", "people", "payment", "net", "content", "delivery", "pricing", "conversation", "media",
+                      "live", "calls"},
+    "voice_binding": {"base", "people", "payment", "net", "content", "delivery", "pricing", "conversation", "account",
+                      "media", "messaging"},
     # Broadcast shares the live session with calls, not calls itself (CR029 move 4). Payment: core's net builds on its
     # codec (pp-cpp-core v7.6.0), so a build of broadcast alone needs it. Its protocol rides the peer RPC, below
     # messaging (pp-cpp-comms v0.53.0).
