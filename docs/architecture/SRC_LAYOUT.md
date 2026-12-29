@@ -155,7 +155,7 @@ to the records, and messaging's voice ports bound to media's devices. They bind 
 (DG001), so the include check (`scripts/check/check_module_interface.py`) lets them include what the libraries name for
 composition. pp-cpp-comms' owner reviews every change to them. Their tests (labels `capability:calls_binding`,
 `capability:voice_binding`) run in every build here; `.github/workflows/joins.yml` runs them by hand against named
-commits of pp-cpp-comms and pp-cpp-realtime.
+commits of pp-cpp-comms and pp-cpp-realtime, and nightly against both libraries' main.
 
 ## Modules leaving later
 

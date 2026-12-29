@@ -7,6 +7,12 @@ name: joins
 # one that changes the ports between calls and the chat, what is answered through them, or how a group's copy catches
 # up. The summary names the three trees and the result, for that release's pull request. Every build of this tree runs
 # the same tests at its pins (build.yml, the nightly included). Linux only.
+#
+# Nightly, the same run builds this tree's main against both libraries' main, so a change merged there that breaks the
+# joins is seen the next morning, before any release of it. It runs only when one of the three moved since the last
+# nightly that passed. A nightly that fails opens an issue (or adds to the open one), and one that passes closes it. A
+# library's main that needs newer pins than this tree's fails it too: this tree then moves its pins before it takes
+# that release.
 
 on:
   workflow_dispatch:
@@ -26,6 +32,8 @@ on:
       repeat:
         description: 'Runs of each test (a timing failure in one is a failure)'
         default: '1'
+  schedule:
+    - cron: '29 8 * * *' # 08:29 UTC: after the lab nightly (07:17), before the build nightly (09:41)
 
 permissions:
   contents: read
@@ -35,15 +43,89 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # What to build: a start by hand names it; the nightly takes both libraries' main at their tips, and builds only when
+  # this tree's main or either tip moved since the last nightly that passed (its key, an artifact of that run).
+  plan:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.plan.outputs.run }}
+      comms_ref: ${{ steps.plan.outputs.comms_ref }}
+      comms_commit: ${{ steps.plan.outputs.comms_commit }}
+      realtime_ref: ${{ steps.plan.outputs.realtime_ref }}
+      realtime_commit: ${{ steps.plan.outputs.realtime_commit }}
+      repeat: ${{ steps.plan.outputs.repeat }}
+    steps:
+      - name: The trees to build
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMMS_REF: ${{ inputs.comms_ref }}
+          COMMS_COMMIT: ${{ inputs.comms_commit }}
+          REALTIME_REF: ${{ inputs.realtime_ref }}
+          REALTIME_COMMIT: ${{ inputs.realtime_commit }}
+          REPEAT: ${{ inputs.repeat }}
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_EVENT_NAME" != schedule ]; then
+            {
+              echo "run=true"
+              echo "comms_ref=$COMMS_REF"
+              echo "comms_commit=$COMMS_COMMIT"
+              echo "realtime_ref=$REALTIME_REF"
+              echo "realtime_commit=$REALTIME_COMMIT"
+              echo "repeat=$REPEAT"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tip() { git ls-remote "https://github.com/people-post/$1.git" refs/heads/main | cut -f1; }
+          comms=$(tip pp-cpp-comms)
+          realtime=$(tip pp-cpp-realtime)
+          [ -n "$comms" ] && [ -n "$realtime" ] || { echo "::error::could not read a library's main"; exit 1; }
+          key="$GITHUB_SHA $comms $realtime"
+          mkdir -p key && echo "$key" > key/joins-key.txt
+          last=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/joins.yml/runs?event=schedule&branch=main&status=success&per_page=1" \
+            --jq '.workflow_runs[0].id // ""')
+          previous=""
+          if [ -n "$last" ] && gh run download "$last" -R "$GITHUB_REPOSITORY" -n joins-key -D previous 2>/dev/null; then
+            previous=$(cat previous/joins-key.txt)
+          fi
+          run=true
+          if [ "$previous" = "$key" ]; then
+            echo "::notice::nothing moved since the last nightly that passed: this tree ${GITHUB_SHA::9}, pp-cpp-comms ${comms::9}, pp-cpp-realtime ${realtime::9}"
+            run=false
+          fi
+          {
+            echo "run=$run"
+            echo "comms_ref=main"
+            echo "comms_commit=$comms"
+            echo "realtime_ref=main"
+            echo "realtime_commit=$realtime"
+            echo "repeat=1"
+          } >> "$GITHUB_OUTPUT"
+
+      # The key goes with every nightly, built or not, so the next one compares against the last that passed.
+      - name: Keep the key
+        if: github.event_name == 'schedule'
+        uses: actions/upload-artifact@v7
+        with:
+          name: joins-key
+          path: key/joins-key.txt
+          retention-days: 30
+
   joins:
+    needs: plan
+    if: needs.plan.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      COMMS_REF: ${{ inputs.comms_ref }}
-      COMMS_COMMIT: ${{ inputs.comms_commit }}
-      REALTIME_REF: ${{ inputs.realtime_ref }}
-      REALTIME_COMMIT: ${{ inputs.realtime_commit }}
-      REPEAT: ${{ inputs.repeat }}
+      COMMS_REF: ${{ needs.plan.outputs.comms_ref }}
+      COMMS_COMMIT: ${{ needs.plan.outputs.comms_commit }}
+      REALTIME_REF: ${{ needs.plan.outputs.realtime_ref }}
+      REALTIME_COMMIT: ${{ needs.plan.outputs.realtime_commit }}
+      REPEAT: ${{ needs.plan.outputs.repeat }}
     steps:
       # Nothing after the checkout needs the token, and the run builds refs that may be an outside pull request's.
       - uses: actions/checkout@v7
@@ -110,3 +192,37 @@ jobs:
             echo "- result: ${{ steps.run.outcome }}; $(grep -E 'tests passed|tests failed' ctest.log 2>/dev/null || echo 'no tests ran')"
             echo "- run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # The nightly's result on main, as the build nightly's (build.yml nightly-report): an open issue while it fails.
+  report:
+    needs: [plan, joins]
+    if: always() && github.event_name == 'schedule' && needs.plan.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.joins.result }}
+          COMMS_COMMIT: ${{ needs.plan.outputs.comms_commit }}
+          REALTIME_COMMIT: ${{ needs.plan.outputs.realtime_commit }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Nightly joins run fails against the libraries' main"
+          open=$(gh issue list -R "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" \
+            --json number,title --jq ".[] | select(.title == \"$title\") | .number" | head -1)
+          trees="this tree ${GITHUB_SHA::9}, pp-cpp-comms main ${COMMS_COMMIT::9}, pp-cpp-realtime main ${REALTIME_COMMIT::9}"
+          if [ "$RESULT" = success ]; then
+            if [ -n "$open" ]; then
+              gh issue close "$open" -R "$GITHUB_REPOSITORY" --comment "Passes again ($trees): $RUN_URL"
+            fi
+            exit 0
+          fi
+          body="The joins fail against the libraries' main ($trees): $RUN_URL"
+          if [ -n "$open" ]; then
+            gh issue comment "$open" -R "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
