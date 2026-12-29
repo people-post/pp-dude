@@ -871,6 +871,7 @@ Application::~Application() {
   PeoplePickerController::ClearInstance();
   ContactsController::ClearInstance();
   Shutdown();
+  nodes_.reset(); // takes its watch off the relays, which go with product_
   messaging_facade_.reset();
   messaging_parts_ = {};
   messaging_ = nullptr;

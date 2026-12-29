@@ -6,6 +6,7 @@ set(_pp_platform_core_sources
   SavedFileCopy.cpp
   ICredentialStore.cpp
   EnvCredentialStore.cpp
+  os/OsBrokenPipe_Posix.cpp
   os/OsProcess_Posix.cpp
   os/OsLocaleTags.cpp
   os/KeychainStatus.cpp
@@ -109,6 +110,7 @@ endif()
 
 if(PP_DESKTOP_OS STREQUAL "WIN32")
   list(APPEND _pp_platform_core_sources
+    os/OsBrokenPipe_Win32.cpp
     os/OsProcess_Win32.cpp
     os/OsLocale_Win32.cpp
     os/OsDeviceName_Win32.cpp
