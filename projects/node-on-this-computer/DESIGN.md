@@ -224,7 +224,7 @@ planned: pp-node registers invited people only.
 - pp-cpp-mesh and pp-node: which org services a join and a group call touch with no internet.
 - pp-cpp-realtime: the design of step 5's candidates (NC017).
 - The room with no internet: in pp-cpp-realtime's lab it works when each member's device has a link to the node, and
-  the proposed calls design (step 5) also lets a device dial a node on its own list without one; so the node needs no
-  local-network announcement of its own. Whether a person in the room whose device has neither is left out of the call
-  while the others stay is still being read. If an announcement turns out to be needed after all, it is new pp-node
-  code and goes to Hongwei first.
+  the calls design (step 5) also lets a device dial a node on its own list without one; so the node needs no
+  local-network announcement of its own. A guest whose device has neither is refused alone, with a reason shown, when
+  no relay everyone can reach answers (NC017). How long a call in the room waits on listed relays before the node's
+  turn is to be measured.

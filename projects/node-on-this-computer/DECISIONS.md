@@ -233,6 +233,14 @@ promise no more than that. "Prefer my node everywhere" may be a later setting. A
 dialed (a public address, or the same confirmed local network) and its quote is asked first, as for every hop, so a
 node that takes no new sessions is passed over.
 
+**What people will notice** (from pp-cpp-realtime's design, read): "first in the room" means first only where the
+call's owner knows everyone is on one confirmed network. Often it doesn't, even in a room; then the node has its turn
+after the listed relays, and with no internet those don't answer: how long the pick waits on them first is to be
+measured early in the build. A guest whose device has neither a link to the node nor its own record of it can't use a
+node that has only private addresses (a device never dials into its local network on a call's say-so): the call moves
+to a relay everyone can reach if there is one; with none, that guest alone is refused, with a reason the screen shows,
+and the others stay.
+
 **Trusted relays only:** a node the person owns counts as trusted; a node they joined, when its owner is a Friendly
 contact and that ownership is proved to the app, not merely stated by the node. The setting governs the relay this
 device chooses: the calls the person starts, and a call they take over when its starter leaves. A call they join uses
