@@ -73,11 +73,12 @@ pp-node's binaries are built for Windows as for the others; the app's part is th
 release candidates only mandate final release to take node official release.").
 
 The app's package carries `pp-node-plus` from a pp-node release: a release candidate in the app's normal builds, a
-pp-node final release in an app final release, which waits for it. The node people run is therefore always a pp-node
-release, under pp-node's release gates. Updating the app updates the node, stopped and started again at a quiet
+pp-node final release in an app final release, which waits for it. The binary is pp-node's release artifact, built on
+pp-node's own pins, so the node people run is always a pp-node release under pp-node's release gates; the app's set
+and its DG012 proof cover only the hosting library it links, pinned at the lib-v the carried release names. The app
+and its node meet only on the wire: an app works beside the node release it carries and the one before it. Updating the app updates the node, stopped and started again at a quiet
 moment. The app-run mode writes out every setting for strangers rather than inheriting a default. A node whose store
-is newer than the app's binary refuses to start, and My node says to update the app. How the app's lib-v pin of
-pp-node's hosting library lines up with the release it carries is pp-node's to design.
+is newer than the app's binary refuses to start, and My node says to update the app.
 
 **Why:** one thing to update for people who would not update a node; the node they run is one pp-node released and
 stands behind, while the app's day-to-day builds need not wait for a final node release.

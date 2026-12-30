@@ -42,11 +42,20 @@ default, so a later pp-node release that flips a default changes nothing here un
 **The node in the app's package comes from a pp-node release** (NC007, Hongwei 2026-12-30). The app's normal builds
 carry `pp-node-plus` from a pp-node release candidate; an app final release carries a pp-node final release. So:
 
-- the node people run is always a pp-node release, with every gate pp-node keeps for its releases (store format moves,
-  what the node starts doing for strangers at an upgrade, DHT help and its default among them);
-- an app final release waits for the pp-node final release it carries, and the app's release notes name it;
-- the pp-node hosting library the app links and the release it carries come from one line of pp-node (how the lib-v
-  pin and the release line up is pp-node's to design, § 8), and the DG012 proof record covers the pair.
+- **The binary is pp-node's release artifact**, built on pp-node's own pins (DG012: the node as a product), not on the
+  app's set. The app's set and its DG012 proof cover only the hosting library the app links.
+- **The gates are pp-node's.** Every gate pp-node keeps for its releases is named at that pp-node release, as today:
+  store format moves, what the node starts doing for strangers at an upgrade (DHT help and its default among them),
+  and the Amp version a node release must carry.
+- **An app final release carries a pp-node final release** and waits for it; the app's release notes name it.
+- **The library and the binary line up.** Each pp-node release names the lib-v its source equals; the app pins that
+  lib-v of the hosting library beside the binary it carries, and the app's build refuses a mismatch (pp-node's
+  design, § 8).
+- **The app and its node meet only on the wire** (the claim, operator calls, Amp), so they may be on different lower
+  pins, and the wire floor holds between them: an app works beside the node release it carries and beside the one
+  before it, since an update replaces the app first and the node at a quiet moment.
+- **pp-node's releases carry what the app packages**: an artifact per system (Windows among them), and release
+  candidates as real tags.
 
 **The app's role on its own computer** (NC003): while the node runs, the app is a Client, and the node does what the
 app's Node role did (circuit relay, media relay where it is reachable, the directory row, DHT help as the app's
@@ -289,6 +298,14 @@ candidates only mandate final release to take node official release."
 | Start before anyone logs on | Off | On (asks for admin once) |
 
 The metered setting is followed while the app runs; with the app closed the node keeps the last state it was told.
+
+How a change takes effect (pp-node):
+- **On battery** is read by the node itself, and **metered** is told by the app while it runs.
+- **Extending a group** is a signed owner call that moves its members' registrations at once. It can't wait, since an
+  extension made minutes before the end must land first.
+- **Space for members** and **how long a group's data is kept** go into the node's config, applied by a restart at a
+  quiet moment, as an update is.
+- **What a backup holds** is chosen at backup time, and **starting before log-on** is the app's own start-up entry.
 
 What stays fixed: invited people only; a group's end per group; what the node does for strangers (written out by the
 app, § 2).
