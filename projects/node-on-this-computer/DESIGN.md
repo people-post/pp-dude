@@ -192,9 +192,11 @@ start, plainly, and My node says "This node was updated by a newer version of th
   waits for them for the grace; after the grace the node deletes that member's data in every service (mailbox, files,
   relay records, the registration). A registration's own end can't do this: a member's renewal, or a new registration
   without an invite, gives another 90 days whatever the invite's end.
-  - **Where the schedule lives** (pp-node's lean: the first): the node keeps "these accounts end at T" from a signed
-    owner call over Amp, a new relay operation and so a pp-specs contract, which works from the owner's phone too; or
-    the app sets it over the node's loopback control route, with no contract but only from this computer. Other groups and home members on the same node
+  - **Where the schedule lives:** the node keeps "these accounts end at T" from a signed owner call over Amp, the
+    owner's revoke with a time. A revoke changes who is a member, so it is the owner's signed act, not a local edit,
+    and the same call works from the owner's phone and for a home node. It is a pp-specs contract (§ 8). The schedule
+    survives a restart and a sleep: a revoke whose time passed while the computer slept is carried out at wake, before
+    the node serves anyone. Extending is a new signed call that replaces the time. Other groups and home members on the same node
   go on. An hour before, members see "The group's node stops at 18:00"; the owner can extend it, or turn the group's
   members into home members instead.
 - **A node that only ever served this group** also ends as a node: the owner's end notice (node-screens nd3) at the
@@ -263,10 +265,10 @@ scheduled task, the firewall rule, the package) is the same shape as on the othe
 |---|---|---|
 | pp-node | `pp-node-plus` binaries for Windows (x64 first; arm64 after), with the stop verb and ACL checks | NC006, § 4 |
 | pp-node | a documented preset for a node an app runs; the claim code written to a file; pause, resume and stop on the loopback control route | NC004, § 2, § 4 |
-| pp-node | admission open to anyone, as a setting beside invite-only: listed, per-person limits, turning it off takes no one new | NC008 |
+| pp-node | admission open to anyone, as a setting beside invite-only, each value of § 9's table stated in the preset; per-person limits for registrations without an invite; when closed, a renewal without an invite refused | NC008 |
 | pp-node | keep-awake held by the node; power source read by the node; metered as told | NC005 |
 | pp-node | ends, graces and notices in seconds; a group's end as a scheduled revoke of its members, moved by extending; after the grace, the member's data deleted in every service; a node-wide end that stops and says "Ended" | NC009 |
-| pp-specs | if the schedule is a signed owner call (pp-node's lean), the new relay operation | NC009 |
+| pp-specs | the owner's revoke with a time (drafted by pp-node): kept across restarts and sleep, carried out at wake before serving; extending as a new signed call that replaces the time; what members are told and when | NC009 |
 | pp-node | a versioned backup format (keys always, data optional), sealed with a passphrase; proposed: a restore that is a move (a generation, a newer certificate, a signed "moved") | § 6 |
 | pp-node | proposed: the node's folder per user and never synced, the kept PIN outside it (DPAPI on Windows) | § 3 |
 | pp-node | a planned absence told (a hint) | NC010 |
@@ -306,7 +308,7 @@ candidates only mandate final release to take node official release."
 | How long a group's node runs | Chosen at the start: 3 hours, today, 3 days, a week | Extend at any time, as often as wanted |
 | A node backup | Keys only | Keys and members' data, chosen each time |
 | Start before anyone logs on | Off | On (asks for admin once) |
-| Who can join | Invited people only | Invited people only · Anyone who finds it |
+| Who can join (keep running at home only) | Invited people only | Invited people only · Anyone who finds it |
 
 The metered setting is followed while the app runs; with the app closed the node keeps the last state it was told.
 
@@ -318,16 +320,31 @@ How a change takes effect (pp-node):
   a restart at a quiet moment, as an update is (who can join: pp-node to confirm).
 - **What a backup holds** is chosen at backup time, and **starting before log-on** is the app's own start-up entry.
 
-**Letting in people you don't know.** Turning it on says once, before it takes effect: "People you don't know can keep
-messages and files on this computer, up to the space you set. Their content is encrypted: you can't see it, and you
-can remove anyone." Then:
-- the node is listed, so people can find it, and takes registrations without an invite, under the terms on the price
-  page (free by default);
-- the space for members, and the read limits pp-node sets, hold per person as for invited members, so no one stranger
-  can fill the disk;
-- turning it off again takes no one new; people already in stay until the owner removes them.
-It applies to the node as a whole. A group's node is joined by the group's link, which is its invite, so for a group
-it changes nothing unless the owner turns it on.
+**Letting in people you don't know** is for **Keep running at home** only. A group's node, which ends in hours or
+days, takes no registrations without the group's link, and the setting isn't shown for it.
+
+Turning it on says once, before it takes effect, what the owner gives up:
+
+> Anyone will be able to find this computer's network address. People you don't know will connect to it and keep
+> messages and files on its disk, up to the space you set. Their content is encrypted: you can't see it. You can
+> remove anyone, and turn this off at any time.
+
+What opening turns on, each as its own stated value in the node's config (never "listed and what follows"):
+
+| | Invited people only | Anyone who finds it |
+|---|---|---|
+| The node's directory row | not listed | listed |
+| Registrations without an invite | refused | taken, free, within the node's free pool |
+| The node's record in the DHT | not published | published |
+| Walking the DHT for others | off | off |
+| The circuit relay and media relay for strangers | the mesh's volunteer rules | the same, unchanged |
+
+The space for members and the read limits hold per person as for invited members, so no one stranger can fill the
+disk. Charging strangers is not in the first version: the page says "Free" and nothing else, and paid hosting is a
+later step that comes back to Hongwei (it would need the owner's payment settings first, as charging friends does).
+
+Turning it off: the directory row and the DHT record go at once, no one new registers without an invite, and people
+already in stay until their registration ends; a renewal without an invite is then refused (pp-node, § 8).
 
 What stays fixed: a group's end per group; what the node does for strangers on the network (relaying, DHT help:
 written out by the app, § 2).

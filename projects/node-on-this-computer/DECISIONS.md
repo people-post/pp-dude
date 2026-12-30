@@ -88,8 +88,11 @@ stands behind, while the app's day-to-day builds need not wait for a final node 
 **Status:** Accepted (Hongwei, 2026-12-30: "I agree with the defaults"; and "I'd like to put invite people only or allow strangers also something user can change in settings, with default to invite people only."). Who can join and the
 space for members are the owner's to change (NC011).
 
-A node on this computer registers invited people only, unless its owner lets in people they don't know (DESIGN § 9:
-listed, under the price page's terms, the same per-person limits). Disk quota: 20 GB or a tenth of the free disk, whichever is
+A node on this computer registers invited people only, unless its owner lets in people they don't know: a home node
+only, said once with what it costs (the computer's address public, strangers' data on its disk, strangers connecting),
+each thing it turns on stated in the config (DESIGN § 9), free within the free pool, the same per-person limits.
+Turning it off unlists the node at once and takes no one new; those in stay until their registration ends. Charging
+strangers is a later step that returns to Hongwei. Disk quota: 20 GB or a tenth of the free disk, whichever is
 smaller, as the store's `quota_bytes` with a `disk_reserve_bytes`; the store's read limits as pp-node's preset sets
 them. The circuit and media relay for others follow the mesh's volunteer rules.
 
@@ -103,7 +106,9 @@ hours by default and the owner's to change (NC011).
 
 A group's end is a revoke of the group's members, scheduled at the end time (pp-node's proposal): a revoked account
 takes nothing new and collects what waits for it for the grace, and after it the node deletes that member's data in
-every service. Extending a group moves the schedule. A registration's own end can't serve: a member's renewal or a new
+every service. The schedule is the owner's revoke with a time, a signed call over Amp (a pp-specs contract): it
+survives a restart and a sleep, is carried out at wake before the node serves anyone, and extending is a new signed
+call that replaces the time. A registration's own end can't serve: a member's renewal or a new
 registration gives another 90 days whatever the invite's end, and no owner call moves a member's end. Other groups and home members on the node go on. A node that
 only ever served one group also ends as a node: the owner's end notice at the same time, and after the last grace it
 stops and says "Ended". The owner can extend a group, or turn its members into home members.
