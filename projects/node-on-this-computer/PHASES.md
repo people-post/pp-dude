@@ -2,15 +2,17 @@
 
 Ordering only; status in [CURRENT_STATE.md](CURRENT_STATE.md).
 
-- [ ] **nc0 The design read.** pp-node (the binary's mode, Windows), pp-cpp-mesh (the room with no seed), then
-  Hongwei for NC001, NC003–NC005, NC007–NC010 and DESIGN § 9.
-- [ ] **nc1 pp-node.** Windows binaries; the mode for a node an app runs on its own computer (claim secret in a file,
-  loopback admin, settings per use, keeping awake, pausing); a lib-v and a release carrying the binaries.
-- [ ] **nc2 Keep running at home (pp-dude), on Linux, macOS and Windows.** The package carries the binary; Add a node…
-  → On this computer; start with the session (and at boot, optional); the app's role steps aside; My node's status
-  over loopback; updates at a quiet moment; Stop and remove.
-- [ ] **nc3 For a group, for a while.** The end in hours (pp-node, then the app); the group's link and QR; the end
-  notice, the grace, the deletion; Keep running instead.
-- [ ] **nc4 Away and back** (pp-node, pp-cpp-comms, then the app): members' apps see the node away and use another way.
-- [ ] **nc5 A new computer.** The node backup and restore (pp-node, then the app).
+- [ ] **nc0 The design read.** pp-node (read 2026-12-29, folded in), pp-cpp-mesh (the room with no helper, the
+  loopback dial), then Hongwei for the Proposed entries and DESIGN § 9.
+- [ ] **nc1 pp-node** (its project node-on-a-computer): Windows binaries with the stop verb and ACL checks; the preset
+  and the claim code in a file; pause, resume and stop on the control route; keep-awake and the power source; what the
+  node's version means when the app builds it.
+- [ ] **nc2 Keep running at home (pp-dude), on Linux, macOS and Windows.** The package carries the binary (signed and
+  notarized on macOS); Add a node… → On this computer; the PIN, token and ports; start with the session (and at boot,
+  optional); the firewall rule; the app's role steps aside; My node's status; updates at a quiet moment; the refusal
+  after a rollback; Stop and remove.
+- [ ] **nc3 For a group, for a while.** Ends, graces and notices in seconds, and deletion in every service at a grace's
+  end (pp-node, then the app); the group's link and QR; the group's end notice; a one-group node's own end.
+- [ ] **nc4 Away and back:** pp-node tells a planned absence; pp-cpp-comms and pp-cpp-realtime act on it; then the app.
+- [ ] **nc5 A new computer.** The node backup and restore (pp-node's format, then the app).
 - Later: the room with no internet, once pp-cpp-mesh says how (DESIGN § 5).

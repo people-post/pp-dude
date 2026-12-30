@@ -1,7 +1,8 @@
 # Node on this computer — design
 
-Draft, 2026-12-29. Decisions in [DECISIONS.md](DECISIONS.md); everything here is Proposed unless an entry there says
-otherwise.
+Draft, 2026-12-29; first read by pp-node folded in the same day. Decisions in [DECISIONS.md](DECISIONS.md);
+everything here is Proposed unless an entry there says otherwise. pp-node designs its side in a project of its own
+(node-on-a-computer); this file says what the app needs and does.
 
 ## 1. Who it is for
 
@@ -20,9 +21,8 @@ Both run on a computer that stays on: a desktop, or a laptop on power. Linux, ma
 
 ## 2. What runs
 
-The app runs **`pp-node-plus` as a process of its own** beside itself (NC001): the same binary pp-node releases, built
-from the pp-node tag the app pins, shipped inside the app's package (NC007). The app starts it, claims it, reads it and
-stops it; the node runs whether or not the app's window is open.
+The app runs **`pp-node-plus` as a process of its own** beside itself (NC001), shipped inside the app's package
+(NC007). The app starts it, claims it, reads it and stops it; the node runs whether or not the app's window is open.
 
 Why a process and not the plus services inside the app:
 
@@ -33,28 +33,58 @@ Why a process and not the plus services inside the app:
 - **The layers stay as agreed.** The app links pp-node's hosting library only (pp-specs mesh-node-boundary MB008); a
   service's tier is pp-node's build decision. Linking plus would pin its store, relay and ledger reader into the app.
 
-One node per computer (NC003): while the app's node runs, the app's own mesh role is **Client** on that computer, and
-the node does what the app's Node role did (circuit relay, media relay, the directory row, DHT help as pp-node sets
-it). The app reaches its own node over loopback first.
+**Most of the node's setup is settings pp-node already has.** The app writes the node's config from a preset pp-node
+documents for this use: the relay role on with invite-only admission, no first-run page, not listed, the store's
+`quota_bytes`, `disk_reserve_bytes` and read limits. The values are the app's choice (§ 6). Every setting that decides
+what the node does for strangers (DHT help, helpers, the circuit and media relay) is written out, never left to a
+default, so a later pp-node release that flips a default changes nothing here until the app chooses to.
+
+**An app release is a node release** (NC007). The node people run arrives in the app's package, built on the app's set
+of pins, not through pp-node's product releases. So:
+
+- the DG012 proof record for the app's set is what covers the node's own suite on that set;
+- every gate kept for a node product release applies to an app release that carries the node: a store format move,
+  and anything the node starts doing for strangers at an upgrade (DHT help and its default among them).
+
+**The app's role on its own computer** (NC003): while the node runs, the app is a Client, and the node does what the
+app's Node role did (circuit relay, media relay where it is reachable, the directory row, DHT help as the app's
+settings for it say). It stays a Client while the node is paused or asleep: the owner chose to pause what this
+computer serves, and the app doesn't serve it in the node's place. The app reaches its own node over Amp on the loopback
+address; that address stays out of the node's rows and records (pp-cpp-mesh, § 8).
+
+**Each OS user runs their own.** Per-user, with no admin rights, means each user of a computer can start a node. The
+app picks free ports for its node (status and Amp) the first time and keeps them, so a second user's node simply gets
+other ports; neither sees the other's files. Members on the local network reach each node on its own port.
 
 ## 3. Starting it
 
 **Me → Nodes → Add a node… → On this computer.** One page, two choices:
 
-- **For a group, for a while** — how long: 3 hours, today, 3 days, a week (the longest), and a name for the group's
-  node. **Start.**
+- **For a group, for a while** — how long: 3 hours, today, 3 days, a week (the longest), and a name for the group.
+  **Start.**
 - **Keep running at home** — **Start**, then the price page node-screens already has (free for friends by default).
 
-Behind **Start**, with no code to copy (NC004):
+Behind **Start**, with nothing to copy or scan (NC004):
 
-1. The app writes the node's profile folder in its own data folder (`node/` beside the person's profiles), with
-   settings for this use (§ 5, § 6), and starts the binary with a one-time claim secret handed over in a file only this
-   user can read.
-2. It claims the node at once over loopback with pp-specs CLAIM.md's `claim`, as the owner's app does for a home node
-   today (HN005): the person is its owner.
-3. It registers the node to start with the user's session (§ 4) and opens **My node**.
+1. The app makes the node's folder in its own per-user data folder (`node/` beside the person's profiles), writes its
+   config (§ 2) and makes its PIN, kept in a file the node reads (`PP_NODE_PIN_FILE`), so the node's vault opens on
+   every restart unattended (HN004). The status token (`PP_NODE_STATUS_TOKEN`) is made and kept the same way: loopback
+   is open to other users of the computer, so the token is required.
+2. It starts the binary. The node writes its claim code (the same text its QR code holds) into a file in that folder.
+3. The app reads the claim code from the file, as it would from a scan, and claims the node over Amp with pp-specs
+   CLAIM.md's `claim_request` / `claim`: the person is its owner. The claim secret is the node's, in its memory, for
+   30 minutes, as for any home node.
+4. It registers the node to start with the user's session (§ 4) and opens **My node**.
 
-The node's identity is its own keys in its own folder, never the person's device keys.
+"Only this user can read" is the file's mode on Linux and macOS, and its ACL on Windows (the per-user LocalAppData
+folder gives owner-only rights). Whether the kept PIN and the node's keys stay in such a file or move into the
+system's credential store, per system, is pp-node's to answer. The node's identity is its own keys in its own folder,
+never the person's device keys.
+
+**Loopback is transport, not trust.** Being on the same computer grants nothing. The claim secret is single-use: it
+dies with the first claim or a restart (CLAIM.md). After the claim, every operator call the app makes is signed by the
+owner's key, as from any other computer. The status token only guards the read-only status route against other local
+users.
 
 ## 4. Keeping it running
 
@@ -62,82 +92,147 @@ The node's identity is its own keys in its own folder, never the person's device
 |---|---|---|---|
 | Starts with the user's session | a `systemd --user` unit | a LaunchAgent | a scheduled task at log-on |
 | Starts at boot, before log-on (optional, asks for admin once) | `loginctl enable-linger` | a LaunchDaemon | a scheduled task at start-up |
-| Keeps the computer awake while it serves, on power | a logind inhibitor | a power assertion | a power request |
+| Keeps the computer awake while it serves, on power (held by the node itself) | a logind inhibitor | a power assertion | a power request |
 | App quits, updates or crashes | node goes on | node goes on | node goes on |
 
 Per-user first: no admin rights to start, nothing installed for other users. Starting at boot is one switch on My node,
 for an always-on desktop that nobody logs on to.
 
-**Laptops.** Keeping awake holds while on power. On battery the node does what the owner chose: **Keep serving** or
-**Pause on battery** (default). A closed lid still sleeps on most laptops whatever the node asks; My node says so
-plainly ("Closing the lid puts it to sleep: members can't reach it then") rather than promising otherwise. A metered
-connection (where the system says so) pauses the big transfers (files, media relay) and keeps the mailbox.
+**What the system asks** is the app's to handle, and the person is told before it happens. The node's binary is
+signed and notarized with the app, inside the app's bundle on macOS. The first time the node listens, Windows
+Firewall and the macOS firewall (where it is on) ask whether it may take connections, and macOS asks for Local Network
+access. Before **Start** shows that question, the page says: "Your computer will ask whether the node may accept
+connections. Allow it, or people on your network can't reach it." If it was refused, My node says so and how to
+change it. On Windows the installer may add the rule instead (admin once).
 
-**When it is away** (asleep, paused, off): members' apps see it as offline and use another way they have (their other
-relays; a direct link; holding the message to send later). Members learn it is away from the node's own status, not by
-guessing (NC010).
+**Laptops.** The node holds the keep-awake itself, so it holds with the app closed, while on power. On battery the
+node does what the owner chose: **Keep serving** or **Pause on battery** (default); the node reads the power source
+itself. A closed lid still sleeps on most laptops whatever the node asks; My node says so plainly ("Closing the lid
+puts it to sleep: members can't reach it then") rather than promising otherwise. A metered connection pauses the big
+transfers (files, media relay) and keeps the mailbox; the app tells the node while it runs, and with the app closed
+the node keeps the last state it was told (DESIGN § 9).
 
-**Updates.** The node's binary updates with the app (NC007). The new app replaces the binary and restarts the node at a
-quiet moment: no call relayed through it, nothing mid-upload, or within 10 minutes at most. The node's store moves to
-a new format by pp-node's own rules; the app never edits the node's files.
+**When it is away** (NC010). Silence is the base case: a lid closes and nothing is sent. Members' apps do the right
+thing on plain silence, as for any relay (their other relays, a direct link, holding the message to send later),
+finding it by a failed dial (today a coded failure after about 14 s). A planned absence (a pause, a stop, a sleep the
+system gives notice of) may also be told, which only makes members' apps turn sooner: a hint, never something they
+rely on. If that hint goes into an offer or a status other apps read, it is a contract change and goes through
+pp-specs.
+
+**Coming back** matters as much. After a sleep, members' reach records may hold the node down for minutes (5 minutes,
+doubling). A node back from sleep must be found again by its members within a stated time; it reaches out on wake
+(pp-cpp-mesh, § 8).
+
+**Updates.** The node's binary updates with the app (NC007). The new app stops the node at a quiet moment (no call
+relayed through it, nothing mid-upload, or within 10 minutes at most), replaces the binary, and starts it again. It
+stops it with a stop verb on the node's loopback control route, on every system: Windows has no SIGTERM, and a
+running binary can't be replaced there. The node's store moves to a new format by pp-node's rules; the app never
+edits the node's files. An app rolled back to an older version meets a store in a newer format: the node refuses to
+start, plainly, and My node says "This node was updated by a newer version of the app. Update the app to run it."
 
 ## 5. For a group, for a while
 
 - **Joining.** My node shows the group's link as text and a QR code, and **Invite a contact…** sends the chat card
   (node-screens ND004). People in the room scan; people elsewhere get the card. Joining is free (no price for this use).
-- **The room.** Members on the same network reach the node directly on its local addresses, without the internet or
-  any of the org's services, for messages, files and group calls (it is the group's media relay). Whether today's mesh
-  does this with no seed reachable is for pp-cpp-mesh to answer (§ 8).
-- **The end.** The end time is the node's end date (node-screens nd3, with hours as well as days). An hour before,
-  members see "The group's node stops at 18:00"; the owner can extend it. At the end the node stops taking new
-  messages, keeps what members have not fetched for a grace of 24 hours, then deletes the members' data and stops
-  (NC009). The owner can turn it into **Keep running at home** instead of ending it.
-- **Several at once.** One node per computer: a second group's node is the same node with a second group's invites,
-  each invite with its own end.
+- **The room.** Members on the same network reach the node directly on its local addresses, for messages, files and
+  group calls, where the firewall lets them (§ 4). Doing it with no internet and no helper reachable is for pp-cpp-mesh
+  to answer (§ 8). The node is the group's media relay where members reach it directly; a node that is only reachable
+  through a relay offers none (HN007), so a laptop behind a home router serves members outside the room without one.
+  The invite link already carries the node's addresses, and a free join needs no payment check; which org services a
+  join and a group call still touch today (seeds, the directory, anything else) is the question for pp-cpp-mesh and
+  pp-node, and the answer may be "none" or a short list.
+- **The end is the group's, not the node's** (NC009). Each member's registration ends at the group's end time (its
+  `expires_at`), followed by the grace pp-node keeps per account; after the grace the node deletes that member's data
+  in every service (mailbox, files, relay records, the registration). Other groups and home members on the same node
+  go on. An hour before, members see "The group's node stops at 18:00"; the owner can extend it, or turn the group's
+  members into home members instead.
+- **A node that only ever served this group** also ends as a node: the owner's end notice (node-screens nd3) at the
+  same time, and when the last grace is over it stops and says "Ended". **Stop and remove** does the same at once.
+- **Hours.** Today's ends, graces and end notices are counted in days; this use needs hours, so pp-node counts them in
+  seconds (§ 8).
+
+**What members are told about their data.** Members can't check what a node on someone else's computer keeps, and
+nothing can force it. The owner's screens may say "the node deletes members' data at the end". Members' screens say
+"set to delete at the end", never "deleted" as a promise.
+
+**What the node's owner can see**, said once on the owner's and the members' screens alike: who is in the group and
+since when; members' network addresses when they connect directly; how much each member stores and sends. Not the
+content: messages and files stay end-to-end encrypted. The screens claim no more privacy than that.
 
 ## 6. Keep running at home
 
 - **Members** are invited over time as node-screens has it today: price for friends, invites, paid time, end date.
-- **Status** is node-screens' status call (ND003), read over loopback, worded for people: "Running", "Friends can reach
-  it", "Friends outside your home can't reach it — here's why", "Disk nearly full", "Paused on battery".
-- **Limits** by default (NC008): invited people only (no strangers registering), a disk quota of 20 GB or a tenth of the
-  free disk, whichever is smaller, bandwidth limits as pp-node sets them for a home node. The circuit and media relay
-  for others follow the mesh's volunteer rules as today.
-- **A new computer.** **Save a node backup…** writes the node's keys and data into one file sealed with a passphrase;
-  **Add a node… → On this computer → From a backup** brings it back on the new one, same identity, so members notice
-  nothing. Without its keys the node is a new node and every member would have to join again, so the app asks for a
-  backup once there are members, and again after big changes.
-- **Removing it.** **Stop and remove** tells members (as an end date does), waits out the grace and removes the
-  start-up entry and the folder. Uninstalling the app does the same, or asks first where the system lets it.
+- **Status** is node-screens' status call (ND003), worded for people: "Running", "Friends can reach it", "Friends
+  outside your home can't reach it — here's why", "Disk nearly full", "Paused on battery".
+- **Limits** by default (NC008): invited people only (no strangers registering); a disk quota of 20 GB or a tenth of
+  the free disk, whichever is smaller, as the store's `quota_bytes` with a `disk_reserve_bytes` kept free; the store's
+  read limits per day as pp-node's preset has them. The circuit and media relay for others follow the mesh's volunteer
+  rules as today.
+- **A new computer.** **Save a node backup…** writes a file in pp-node's backup format, sealed with a passphrase of its
+  own (not the PIN); the app only moves the file. The keys (identity, the relay's signing seed, the certificate,
+  members' registrations: small) are always in it; members' data (mail and files: up to gigabytes) is a choice.
+  **Add a node… → On this computer → From a backup** brings it back on the new computer, same identity, so members
+  notice nothing (without the data, mail and files not yet fetched are lost). The app asks for a key backup once there
+  are members.
+- **A restore is a move.** Two nodes with one identity is a fault for every member, so the old one must end or refuse
+  to run. Where the old node is reachable, the restore asks it, by an owner-signed call, to stop as moved before the
+  new one starts. Where it is offline, a restore can't reach it: the old copy must find on its next start that its
+  identity has moved and refuse to run. How it finds that (a move counter in the backup, records its members hold, or
+  both) is pp-node's to design (§ 8). Until it is, the app says "Stop the node on the old computer first" and asks
+  for a yes.
+- **Removing it.** **Stop and remove** tells members (as an end date does), waits out the grace, deletes the members'
+  data, and removes the start-up entry and the folder. Uninstalling the app does the same, or asks first where the
+  system lets it.
 
 ## 7. Windows
 
 Hongwei, 2026-12-29: Windows with the others; the code should be close (NC006). Where pp-node stands:
 
 - Its capabilities (relay, mailbox, store, the hosting library) already build and test on Windows in its CI.
-- Its binaries do not: `PP_NODE_BUILD_APPS` is refused on Windows. The binaries' own code has POSIX parts (the kept
-  PIN, reset, the profile lock, file sync in the store's blob files) that need a Windows path.
+- Its binaries do not: `PP_NODE_BUILD_APPS` is refused on Windows. Their own code needs a Windows path for the kept
+  PIN, reset, the profile lock, file sync in the store's blob files, the stop (no signals there: the loopback stop
+  verb, § 4), and the checks that a secret file is the user's alone (ACLs, not modes: today's mode checks do nothing
+  on Windows).
 
 So the Windows work is pp-node's binaries and a few files under them, not a second design. The app's part (the
-scheduled task, the power request, the package) is the same shape as on the others.
+scheduled task, the firewall rule, the package) is the same shape as on the others.
 
 ## 8. What other repos give
 
 | Repo | What | For |
 |---|---|---|
-| pp-node | `pp-node-plus` binaries for Windows (x64 first; arm64 after) | NC006 |
-| pp-node | a mode for a node an app runs on its own computer: the claim secret handed in a file, loopback admin, settings for each use (§ 5, § 6), keeping awake on power, pausing on battery or a metered connection | NC001, NC004, NC005 |
-| pp-node | an end in hours; at the end, a grace, then the members' data deleted | NC009 |
-| pp-node | a backup and restore of a node (keys + data, sealed) | § 6 |
-| pp-node, pp-cpp-comms | the node's away and back seen by members' apps (in its status or its offer) | NC010 |
-| pp-cpp-mesh | members on the same network reach the node with no seed and no internet | § 5 |
-| pp-specs | the end in hours and the away state, if they change a contract | NC009, NC010 |
+| pp-node | `pp-node-plus` binaries for Windows (x64 first; arm64 after), with the stop verb and ACL checks | NC006, § 4 |
+| pp-node | a documented preset for a node an app runs; the claim code written to a file; pause, resume and stop on the loopback control route | NC004, § 2, § 4 |
+| pp-node | keep-awake held by the node; power source read by the node; metered as told | NC005 |
+| pp-node | ends, graces and notices in seconds; at a registration's end and grace, the member's data deleted in every service; a node-wide end that stops and says "Ended" | NC009 |
+| pp-node | a versioned backup format (keys always, data optional), sealed with a passphrase; a restore that is a move (the old node stops as moved, or refuses on its next start) | § 6 |
+| pp-node | where the kept PIN and keys live on each system (a user-only file or the credential store) | § 3 |
+| pp-node | a planned absence told (a hint) | NC010 |
+| pp-node | what the node's version means when the app builds it (version floors, the update notice saying "update the app") | NC007 |
+| pp-cpp-comms, pp-cpp-realtime | members' apps turn sooner when a node says it is away; plain silence handled as today | NC010 |
+| pp-cpp-mesh | a node back from sleep found again by its members within a stated time | § 4 |
+| pp-cpp-mesh, pp-node | which org services a join and a group call touch today; the room with no internet and no helper | § 5 |
+| pp-cpp-mesh | the app's Amp dial to its own node on loopback, kept out of rows and records | § 2 |
+| pp-specs | the end in seconds and the away state, if they change a contract | NC009, NC010 |
+| pp-dude | the start-up entries, the firewall rule, signing and notarizing, Local Network access, uninstall | § 3, § 4 |
 
-Each named here is the owning repo's to design; this project says what the app needs, not how.
+Each named here is the owning repo's to design; this project says what the app needs.
 
 ## 9. Open questions (for Hongwei)
 
-1. The group's end: delete members' data after 24 hours, or keep it longer?
-2. The longest **for a while**: a week, or more?
-3. Strangers: does a node on this computer ever take people who are not invited, or paid hosting? (Today's draft: no.)
-4. On battery: pause by default, or keep serving by default?
+**Only Hongwei can judge:**
+
+1. Strangers and paid hosting: does a node on this computer ever take people who are not invited, or charge
+   strangers? Draft: no, invited people only (NC008).
+2. The node's version: does each app release that carries the node also become a pp-node product release, or does the
+   app build the node from the pp-node tag it pins, with pp-node designing what that version means? Draft: the app
+   builds it from its pin; the app release is the node release (§ 2).
+
+**Defaults he may change:**
+
+3. A group's data: deleted after a grace of 24 hours from the group's end.
+4. The longest **for a while**: a week.
+5. On battery: pause.
+6. A group's end per group (its members' registrations end; other groups go on), not per node.
+7. The node backup: keys always; members' data a choice.
+8. Metered connections followed while the app runs; with the app closed the node keeps the last state it was told.
