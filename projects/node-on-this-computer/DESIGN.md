@@ -90,9 +90,22 @@ Behind **Start**, with nothing to copy or scan (NC004):
 4. It registers the node to start with the user's session (§ 4) and opens **My node**.
 
 "Only this user can read" is the file's mode on Linux and macOS, and its ACL on Windows (the per-user LocalAppData
-folder gives owner-only rights). Whether the kept PIN and the node's keys stay in such a file or move into the
-system's credential store, per system, is pp-node's to answer. The node's identity is its own keys in its own folder,
-never the person's device keys.
+folder gives owner-only rights). The node's identity is its own keys in its own folder, never the person's device
+keys.
+
+**Where they live** (pp-node's proposal):
+- **The node's folder** (identity, vault, relay seeds, data) is per user and never synced:
+  - Linux: `$XDG_DATA_HOME/<app>/node/` (folder 0700, files 0600);
+  - macOS: `~/Library/Application Support/<app>/node/`, the same modes;
+  - Windows: `%LOCALAPPDATA%\<app>\node\`, never Roaming, which would copy the keys to another machine. The node sets
+    a protected DACL (the user and SYSTEM only) and checks it at start, as the modes are checked elsewhere.
+- **The kept PIN** lives outside that folder, so a copy of the folder alone doesn't open the vault (HN004), with the
+  status token beside it:
+  - Linux: `$XDG_STATE_HOME/<app>/node-pin` (0600);
+  - macOS: a separate 0600 file first, a Keychain item later;
+  - Windows: a file sealed for the user with DPAPI, useless under another user or on another machine.
+- **The system's own backups** (Time Machine, a home-folder backup) copy the node's folder. A computer restored from
+  one holds a second copy of the identity; the move rule of § 6 handles it as an old copy coming back.
 
 **Loopback is transport, not trust.** Being on the same computer grants nothing. The claim secret is single-use: it
 dies with the first claim or a restart (CLAIM.md). After the claim, every operator call the app makes is signed by the
@@ -197,11 +210,18 @@ content: messages, files and what is said stay end-to-end encrypted. The screens
   notice nothing (without the data, mail and files not yet fetched are lost). The app asks for a key backup once there
   are members.
 - **A restore is a move.** Two nodes with one identity is a fault for every member, so the old one must end or refuse
-  to run. Where the old node is reachable, the restore asks it, by an owner-signed call, to stop as moved before the
-  new one starts. Where it is offline, a restore can't reach it: the old copy must find on its next start that its
-  identity has moved and refuse to run. How it finds that (a move counter in the backup, records its members hold, or
-  both) is pp-node's to design (§ 8). Until it is, the app says "Stop the node on the old computer first" and asks
-  for a yes.
+  to run. A restore can't stop an old copy that is offline, so the move is recorded, and enforced when the two meet
+  (pp-node's proposal):
+  - A backup carries the node's generation. The restored node starts at the next one, and the owner's app (its
+    operator) certifies it again with a newer certificate.
+  - When the owner's app reaches the old copy, it sends a "moved" signed by the operator key. The old copy stops as
+    moved, refuses to start again, and keeps its files until the owner removes them.
+  - An old copy that comes back unseen meets members and relays that follow the newest certificate for the node. It
+    learns of the newer one from the first answer that names it, and stops as moved. Until then, at worst it holds mail
+    no member fetches.
+  - The restore page says it once: "Your old computer's node stops when it's next online. Don't run both."
+  - If the certificate's freshness or the "moved" statement changes a relay contract (CLAIM.md, the certificate), it
+    goes through pp-specs.
 - **Removing it.** **Stop and remove** tells members (as an end date does), waits out the grace, deletes the members'
   data, and removes the start-up entry and the folder. Uninstalling the app does the same, or asks first where the
   system lets it.
@@ -227,8 +247,8 @@ scheduled task, the firewall rule, the package) is the same shape as on the othe
 | pp-node | a documented preset for a node an app runs; the claim code written to a file; pause, resume and stop on the loopback control route | NC004, § 2, § 4 |
 | pp-node | keep-awake held by the node; power source read by the node; metered as told | NC005 |
 | pp-node | ends, graces and notices in seconds; at a registration's end and grace, the member's data deleted in every service; a node-wide end that stops and says "Ended" | NC009 |
-| pp-node | a versioned backup format (keys always, data optional), sealed with a passphrase; a restore that is a move (the old node stops as moved, or refuses on its next start) | § 6 |
-| pp-node | where the kept PIN and keys live on each system (a user-only file or the credential store) | § 3 |
+| pp-node | a versioned backup format (keys always, data optional), sealed with a passphrase; proposed: a restore that is a move (a generation, a newer certificate, a signed "moved") | § 6 |
+| pp-node | proposed: the node's folder per user and never synced, the kept PIN outside it (DPAPI on Windows) | § 3 |
 | pp-node | a planned absence told (a hint) | NC010 |
 | pp-node | what the node's version means when the app builds it (version floors, the update notice saying "update the app") | NC007 |
 | pp-cpp-comms, pp-cpp-realtime | members' apps turn sooner when a node says it is away; plain silence handled as today | NC010 |
