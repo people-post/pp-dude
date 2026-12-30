@@ -1794,6 +1794,8 @@
     "chat.emoji_sheet": "Emoji",
     "chat.react": "React",
     "chat.shared_badge": "Shared",
+    "chat.fold.more": "Show more",
+    "chat.fold.less": "Show less",
     "chat.only_you_badge": "Only you",
     "chat.psk_rotate_notice": "They're using only this device for new messages.",
     "chat.psk_rotate_self.lock": "New messages stay on this device.",
