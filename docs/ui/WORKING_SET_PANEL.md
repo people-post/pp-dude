@@ -187,22 +187,7 @@ std::map<std::string, std::vector<TranscriptChatAction>> actions_by_entry_;
 ```
 
     Populated at parse time via `FinishAssistantReply` → `ApplyFromParse`,
-    and**persisted **on the assistant `ThreadMessage` as `working_set_json` (`WorkingSetCandidatesToJson`).On thread open, `RestoreWorkingSetsFromActiveThread` reloads
-                                                                                                                                   maps
-                                                                                                                                   from
-                                                                                                                                   stored
-                                                                                                                                   messages
-                                                                                                                                   so
-                                                                                                                                   per
-                                                                                                                                   -
-                                                                                                                                   reply
-                                                                                                                                   chips
-                                                                                                                                   keep
-                                                                                                                                   working
-                                                                                                                                   after
-                                                                                                                                   leaving
-                                                                                                                                       and returning
-                                                                                                                                           .
+    and**persisted **on the assistant `ThreadMessage` as `working_set_json` (`WorkingSetCandidatesToJson`). A chip of a reply not in the maps (after leaving and returning to the chat) reads that one message back on the tap (`WorkingSetController`'s entry loader; an answer's button: `AgentTurnController::SendChatAction`). Opening a chat reads none of them.
 
                                                                                                                                    ## #5. Sticky
                                                                                                                                    task
@@ -228,8 +213,7 @@ std::map<std::string, std::vector<TranscriptChatAction>> actions_by_entry_;
             | Form submitted([`SubmitForm`](../../ src / gui / chat / ChatController.cpp)) |
             **Close **working set(task complete) |
             | Row action completed(`send_chat_action` with start_conversation etc.) | Close
-        or collapse to chat status line | | New chat / thread switch | **Clear **in - memory maps,
-    then * * restore * *candidates from each message’s `working_set_json` (chips stay clickable) | |
+        or collapse to chat status line | | New chat / thread switch | **Clear **in - memory maps; a chip's tap reads its message's `working_set_json` back then (chips stay clickable) | |
         Legacy chip without `working_set_json` | Bubble shows muted **Results no longer available **(non - clickable) |
         | Open missing artifact | Panel shows unavailable copy;
 user can search again | | User dismisses panel(Escape / toggle) | Close visually;

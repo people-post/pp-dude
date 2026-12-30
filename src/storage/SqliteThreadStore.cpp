@@ -26,6 +26,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -2212,6 +2213,29 @@ Roe<std::vector<ThreadMessage>> SqliteThreadStore::GetMessagesBySeqRange(const s
   return messages;
 }
 
+Roe<std::vector<ThreadMessage>> SqliteThreadStore::PendingRelayVisibleMessages(const std::string& thread_id) const {
+  auto thread_db = db_.OpenThreadDb(thread_id);
+  if (!thread_db) {
+    return thread_db.error();
+  }
+  sqlite3_stmt* stmt = nullptr;
+  const std::string sql = std::string("SELECT ") + kSqliteThreadMessageSelectColumns +
+                          " FROM messages WHERE delivery = ? AND relay_visible = 1 ORDER BY display_order ASC;";
+  if (sqlite3_prepare_v2(*thread_db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+    return Error("Failed to prepare pending message lookup");
+  }
+  sqlite3_bind_text(stmt, 1, MessageDeliveryToString(MessageDelivery::Pending).c_str(), -1, SQLITE_TRANSIENT);
+  std::vector<ThreadMessage> out;
+  while (sqlite3_step(stmt) == SQLITE_ROW) {
+    if (auto message = ReadMessageRow(thread_id, stmt)) { // a row that cannot be read is left out, as in a page
+      message->thread_id = thread_id;
+      out.push_back(std::move(*message));
+    }
+  }
+  sqlite3_finalize(stmt);
+  return out;
+}
+
 Roe<void> SqliteThreadStore::ReconcileOutbox() {
   if (auto init = db_.EnsureInitialized(); !init) {
     return init.error();
@@ -2220,21 +2244,21 @@ Roe<void> SqliteThreadStore::ReconcileOutbox() {
   if (!pending_rows) {
     return pending_rows.error();
   }
+  // Each outbox row by its message alone, and each chat's pending messages by their delivery state: at a start, no
+  // chat's history is read whole, however long it is.
+  std::set<std::string> in_outbox;
   for (const auto& [message_id, thread_id] : *pending_rows) {
-    auto messages = GetMessagesPage(thread_id, std::nullopt, 10000);
-    bool found = false;
-    MessageDelivery delivery = MessageDelivery::Pending;
-    if (messages) {
-      for (const ThreadMessage& message : *messages) {
-        if (message.id == message_id) {
-          found = true;
-          delivery = message.delivery;
-          break;
-        }
-      }
+    auto message = GetMessage(thread_id, message_id);
+    if (!message) {
+      in_outbox.insert(message_id); // not read now: the row stays, for the send or the next start
+      continue;
     }
-    if (!found || delivery == MessageDelivery::Relayed || delivery == MessageDelivery::Failed) {
+    const bool settled = !*message || (*message)->delivery == MessageDelivery::Relayed ||
+                         (*message)->delivery == MessageDelivery::Failed;
+    if (settled) {
       (void)RemoveOutboxRow(message_id);
+    } else {
+      in_outbox.insert(message_id);
     }
   }
 
@@ -2246,32 +2270,22 @@ Roe<void> SqliteThreadStore::ReconcileOutbox() {
     if (thread.kind != ThreadKind::Direct && thread.kind != ThreadKind::Group) {
       continue; // a group's pending row too: one queued again by a resend (B236) is resumed after a start
     }
-    auto messages = GetMessagesPage(thread.id, std::nullopt, 10000);
-    if (!messages) {
+    auto pending = PendingRelayVisibleMessages(thread.id);
+    if (!pending) {
       continue;
     }
-    for (const ThreadMessage& message : *messages) {
-      if (message.delivery != MessageDelivery::Pending || !message.relay_visible) {
+    for (const ThreadMessage& message : *pending) {
+      if (in_outbox.count(message.id) != 0) {
         continue;
       }
-      bool in_outbox = false;
-      if (pending_rows) {
-        for (const auto& row : *pending_rows) {
-          if (row.first == message.id) {
-            in_outbox = true;
-            break;
-          }
-        }
-      }
-      if (!in_outbox) {
-        if (auto outbox = UpsertOutboxRow(message.id, thread.id); !outbox) {
-          return outbox.error();
-        }
+      if (auto outbox = UpsertOutboxRow(message.id, thread.id); !outbox) {
+        return outbox.error();
       }
     }
   }
   return {};
 }
+
 Roe<std::vector<std::pair<std::string, std::string>>> SqliteThreadStore::ListPendingOutbox() const {
   if (auto init = db_.EnsureInitialized(); !init) {
     return init.error();

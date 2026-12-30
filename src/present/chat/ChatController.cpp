@@ -953,9 +953,10 @@ void ChatController::FinalizeThreadDisplay() {
   open_probe_.armed = true;
   ++chat_exit_turn_; // back in a chat: a pending "left the chat" reading is void
   chat_showing_ = true;
+  // The panels are forgotten; a tap on one, or on an answer's button, reads its message back then (the entry loader,
+  // AgentTurnController::SendChatAction): opening a chat reads none of them.
   working_set_.ClearAll();
   RefreshFromMessaging();
-  RestoreWorkingSetsFromActiveThread();
   // Always land on latest when opening/showing a thread (incl. re-open same id).
   scroller_.RequestScrollToLatest();
 }
@@ -2533,30 +2534,6 @@ void ChatController::ConfirmAndOpenUrl(const std::string& url) {
         (void)PlatformOpenUrl(url);
       },
       ViewText("chat.open_link_open"));
-}
-
-void ChatController::RestoreWorkingSetsFromActiveThread() {
-  if (!messaging_ready_ || !facade_) {
-    return;
-  }
-  const std::string thread_id = ActiveThreadId();
-  if (thread_id.empty()) {
-    return;
-  }
-  auto messages = facade_->GetMessagesPage(thread_id, std::nullopt, 10000);
-  if (!messages) {
-    return;
-  }
-  for (const ThreadMessage& message : *messages) {
-    if (!message.working_set_json || message.working_set_json->empty()) {
-      continue;
-    }
-    auto candidates = WorkingSetCandidatesFromJson(*message.working_set_json);
-    if (candidates.empty()) {
-      continue;
-    }
-    (void)working_set_.RestoreEntry(message.id, candidates, message.chat_actions);
-  }
 }
 
 void ChatController::HandleLocalActionIn(const std::string& thread_id, const std::string& message,
