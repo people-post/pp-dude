@@ -50,7 +50,7 @@ handing it over by hand would only add a step for the people this is meant to sp
 
 ## NC005 — It keeps the computer awake on power, and pauses on battery by default
 
-**Status:** Proposed (2026-12-29).
+**Status:** Accepted (Hongwei, 2026-12-30: "I agree with the defaults"); the battery choice is the owner's (NC011).
 
 While it serves and the computer is on power, the node itself asks the system not to sleep, so it holds with the app
 closed. On battery it pauses unless the owner chose **Keep serving**. It says plainly that a closed lid still sleeps
@@ -67,22 +67,25 @@ pp-node's binaries are built for Windows as for the others; the app's part is th
 
 **Why:** many people's always-on computer runs Windows, and pp-node's capabilities already build and test there.
 
-## NC007 — An app release is a node release
+## NC007 — The app carries a pp-node release: a candidate in normal builds, a final release in a final one
 
-**Status:** Proposed (2026-12-29). Whether it is also a pp-node product release is Hongwei's (DESIGN § 9 question 2).
+**Status:** Accepted (Hongwei, 2026-12-30: "For release dependency, I think we can do normal builds based on pp-nodes
+release candidates only mandate final release to take node official release.").
 
-The app's package carries `pp-node-plus`, built on the app's set; updating the app updates the node, stopped and
-started again at a quiet moment. The DG012 proof record for the app's set covers the node's suite, and every gate of a
-node product release applies to such an app release (store format moves; what the node starts doing for strangers at
-upgrade). The app-run mode writes out every setting for strangers rather than inheriting a default. A node whose store
-is newer than the app's binary refuses to start, and My node says to update the app.
+The app's package carries `pp-node-plus` from a pp-node release: a release candidate in the app's normal builds, a
+pp-node final release in an app final release, which waits for it. The node people run is therefore always a pp-node
+release, under pp-node's release gates. Updating the app updates the node, stopped and started again at a quiet
+moment. The app-run mode writes out every setting for strangers rather than inheriting a default. A node whose store
+is newer than the app's binary refuses to start, and My node says to update the app. How the app's lib-v pin of
+pp-node's hosting library lines up with the release it carries is pp-node's to design.
 
-**Why:** one thing to update for people who would not update a node; the app and the node it starts always speak the
-same versions.
+**Why:** one thing to update for people who would not update a node; the node they run is one pp-node released and
+stands behind, while the app's day-to-day builds need not wait for a final node release.
 
 ## NC008 — Invited people only, with limits
 
-**Status:** Proposed (2026-12-29).
+**Status:** Accepted (Hongwei, 2026-12-30: "I agree with the defaults"); the space for members is the owner's to
+change (NC011).
 
 A node on this computer registers invited people only. Disk quota: 20 GB or a tenth of the free disk, whichever is
 smaller, as the store's `quota_bytes` with a `disk_reserve_bytes`; the store's read limits as pp-node's preset sets
@@ -93,7 +96,8 @@ decision.
 
 ## NC009 — A group ends with its members' registrations, set to delete their data
 
-**Status:** Proposed (2026-12-29); amended by pp-node's read. The grace is an open question.
+**Status:** Accepted (Hongwei, 2026-12-30: "I agree with the defaults"); amended by pp-node's read. The grace is 24
+hours by default and the owner's to change (NC011).
 
 A group's end is the end of its members' registrations (`expires_at`), then pp-node's per-account grace; after it the
 node deletes each such member's data in every service. Other groups and home members on the node go on. A node that
@@ -119,3 +123,16 @@ apps read, it is a contract change through pp-specs. A node back from sleep must
 
 **Why:** a computer at home sleeps and restarts; a member's message must not wait on a node that is known to be away,
 and no node can announce an absence it didn't see coming.
+
+## NC011 — The owner can change the key defaults
+
+**Status:** Accepted (Hongwei, 2026-12-30: "I'd like to some of them, especially key knobs for user so they can still
+have chance to change").
+
+My node → **Settings** lets the owner change, each from its default: on battery, on a metered connection, the space for
+members, how long a group's data is kept after it ends, extending a group's node, what a backup holds, and starting
+before anyone logs on (DESIGN § 9). Invited people only, a group's end per group and what the node does for strangers
+are not settings.
+
+**Why:** the defaults suit most people, but the computer, its battery, its disk and its connection are the owner's;
+they should be able to decide without a new release.

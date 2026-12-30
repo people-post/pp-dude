@@ -8,3 +8,7 @@ node release, members told "set to delete" and what the owner can see, silence a
 sleep, loopback as transport only, a restore as a move, and defaults for § 9. Nothing built. 2026-12-30: pp-cpp-mesh answered
 the loopback dial and members on a LAN with no helper (folded into § 2 and § 5). Next: its answers on the return from
 sleep and the org services a join touches, then Hongwei on DESIGN § 9.
+
+2026-12-30: Hongwei agreed the defaults and asked that the key ones be the owner's to change (NC011, DESIGN § 9), and
+decided the release dependency: normal builds carry a pp-node release candidate, a final release a pp-node final
+release (NC007). pp-node proposed where the keys live and how a restore moves (§ 3, § 6).

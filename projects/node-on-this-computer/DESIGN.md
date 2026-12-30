@@ -39,12 +39,14 @@ documents for this use: the relay role on with invite-only admission, no first-r
 what the node does for strangers (DHT help, helpers, the circuit and media relay) is written out, never left to a
 default, so a later pp-node release that flips a default changes nothing here until the app chooses to.
 
-**An app release is a node release** (NC007). The node people run arrives in the app's package, built on the app's set
-of pins, not through pp-node's product releases. So:
+**The node in the app's package comes from a pp-node release** (NC007, Hongwei 2026-12-30). The app's normal builds
+carry `pp-node-plus` from a pp-node release candidate; an app final release carries a pp-node final release. So:
 
-- the DG012 proof record for the app's set is what covers the node's own suite on that set;
-- every gate kept for a node product release applies to an app release that carries the node: a store format move,
-  and anything the node starts doing for strangers at an upgrade (DHT help and its default among them).
+- the node people run is always a pp-node release, with every gate pp-node keeps for its releases (store format moves,
+  what the node starts doing for strangers at an upgrade, DHT help and its default among them);
+- an app final release waits for the pp-node final release it carries, and the app's release notes name it;
+- the pp-node hosting library the app links and the release it carries come from one line of pp-node (how the lib-v
+  pin and the release line up is pp-node's to design, § 8), and the DG012 proof record covers the pair.
 
 **The app's role on its own computer** (NC003): while the node runs, the app is a Client, and the node does what the
 app's Node role did (circuit relay, media relay where it is reachable, the directory row, DHT help as the app's
@@ -136,7 +138,7 @@ node does what the owner chose: **Keep serving** or **Pause on battery** (defaul
 itself. A closed lid still sleeps on most laptops whatever the node asks; My node says so plainly ("Closing the lid
 puts it to sleep: members can't reach it then") rather than promising otherwise. A metered connection pauses the big
 transfers (files, media relay) and keeps the mailbox; the app tells the node while it runs, and with the app closed
-the node keeps the last state it was told (DESIGN § 9).
+the node keeps the last state it was told (§ 9).
 
 **When it is away** (NC010). Silence is the base case: a lid closes and nothing is sent. Members' apps do the right
 thing on plain silence, as for any relay (their other relays, a direct link, holding the message to send later),
@@ -250,7 +252,7 @@ scheduled task, the firewall rule, the package) is the same shape as on the othe
 | pp-node | a versioned backup format (keys always, data optional), sealed with a passphrase; proposed: a restore that is a move (a generation, a newer certificate, a signed "moved") | § 6 |
 | pp-node | proposed: the node's folder per user and never synced, the kept PIN outside it (DPAPI on Windows) | § 3 |
 | pp-node | a planned absence told (a hint) | NC010 |
-| pp-node | what the node's version means when the app builds it (version floors, the update notice saying "update the app") | NC007 |
+| pp-node | release candidates the app's normal builds can carry, a final release for an app final release; how the lib-v pin and the release line up; the update notice saying "update the app" | NC007 |
 | pp-cpp-comms, pp-cpp-realtime | members' apps turn sooner when a node says it is away; plain silence handled as today | NC010 |
 | pp-cpp-mesh | a node back from sleep found again by its members within a stated time | § 4 |
 | pp-cpp-mesh, pp-node | which org services a join and a group call touch today | § 5 |
@@ -261,21 +263,32 @@ scheduled task, the firewall rule, the package) is the same shape as on the othe
 
 Each named here is the owning repo's to design; this project says what the app needs.
 
-## 9. Open questions (for Hongwei)
+## 9. Decided, and what the owner can change
 
-**Only Hongwei can judge:**
+Hongwei, 2026-12-30: "I agree with the defaults, but I'd like to some of them, especially key knobs for user so they
+can still have chance to change. For release dependency, I think we can do normal builds based on pp-nodes release
+candidates only mandate final release to take node official release."
 
-1. Strangers and paid hosting: does a node on this computer ever take people who are not invited, or charge
-   strangers? Draft: no, invited people only (NC008).
-2. The node's version: does each app release that carries the node also become a pp-node product release, or does the
-   app build the node from the pp-node tag it pins, with pp-node designing what that version means? Draft: the app
-   builds it from its pin; the app release is the node release (§ 2).
+**Decided:**
 
-**Defaults he may change:**
+1. Strangers and paid hosting: none; a node on this computer registers invited people only (NC008).
+2. The node's version: normal builds carry a pp-node release candidate; an app final release carries a pp-node final
+   release (NC007, § 2).
+3. A group's end is per group (its members' registrations end; other groups go on), not per node (NC009).
 
-3. A group's data: deleted after a grace of 24 hours from the group's end.
-4. The longest **for a while**: a week.
-5. On battery: pause.
-6. A group's end per group (its members' registrations end; other groups go on), not per node.
-7. The node backup: keys always; members' data a choice.
-8. Metered connections followed while the app runs; with the app closed the node keeps the last state it was told.
+**Defaults the owner can change** (NC011), on My node → **Settings**, each with its default:
+
+| Setting | Default | Choices |
+|---|---|---|
+| On battery | Pause | Pause · Keep serving |
+| On a metered connection | Pause files and calls, keep messages | Pause files and calls · Keep everything going |
+| Space for members | 20 GB or a tenth of the free disk, whichever is smaller | 5 GB up to half the free disk |
+| A group's data after it ends | Kept 24 hours, then deleted | 1 hour · 24 hours · 3 days · 7 days |
+| How long a group's node runs | Chosen at the start: 3 hours, today, 3 days, a week | Extend at any time, as often as wanted |
+| A node backup | Keys only | Keys and members' data, chosen each time |
+| Start before anyone logs on | Off | On (asks for admin once) |
+
+The metered setting is followed while the app runs; with the app closed the node keeps the last state it was told.
+
+What stays fixed: invited people only; a group's end per group; what the node does for strangers (written out by the
+app, § 2).
