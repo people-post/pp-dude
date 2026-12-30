@@ -78,7 +78,10 @@ config. Two layers:
 | Public files (`node.store.anyone_by`) | nobody | nobody | nobody |
 | Grace after a member stops (`node.relay.grace_days`) | 30 days | 0 or 1 day | 30 days |
 
-**Calls through the node** (M5): the media relay serves the devices of the owner and the members whose registrations
+**Group calls through the node** (M5, NC017): the media relay carries group calls only; a call between two people goes
+direct or over a circuit relay, and the Friends presets have the circuit relay off, so two members' call doesn't go
+through their node. Members' group calls find the node because their apps hand calls the nodes they own or are
+registered at (§ 10, step 5). The media relay serves the devices of the owner and the members whose registrations
 hold, from mesh's existing media relay admission, kept current by pp-node as registrations change (within about a
 minute, or at once if pp-node pushes it; the screens follow what is built). With strangers `never`, it still serves
 the people in a call it already carries. The screens say **"for members and the people in their calls"**, never
@@ -130,8 +133,9 @@ My node, **Help the network**):
 - **The room.** Members on one network reach the node directly where the firewall lets them. The mesh doesn't find it
   by itself: a member's app registers the invite link's addresses as unproven (pp-cpp-mesh v16.13.0: a failed dial at
   unproven addresses doesn't hold the node down), or finds it by the mesh's local-network announcement, which the apps
-  start. A private address on the member's own /24 is dialed first, also with no helper reachable. Which org services a
-  join and a group call still touch with no internet is open (§ 12).
+  start. A private address on the member's own /24 is dialed first, also with no helper reachable. A group call among
+  members takes the node as its relay (NC017), so the room has one with no internet. Which org services a join and a
+  group call still touch with no internet is open (§ 12).
 - **The end.** The owner ends the group from the app: **End the group** removes its members (the owner's revoke), with
   their mail and files deleted at once or kept for the grace the owner chose (0, 1, 3 or 7 days) for members to
   collect. The app offers it at the time the owner set and reminds them; in this version it doesn't happen by itself
@@ -186,18 +190,24 @@ the child at a quiet moment (no call relayed through it, nothing mid-upload):
 1. **pp-cpp-mesh**, a minor: the client DHT and directory setup on mesh's own types. The asker's fields of the DHT
    default-on plan (lookup mode, helpers, helper order, the secret) land in this setup too; their values stay that
    plan's.
-2. **pp-cpp-mesh**, two small changes the app's node needs (step 5): one test for loopback and private addresses, then
+2. **pp-cpp-mesh**, two small changes the app's node needs (step 6): one test for loopback and private addresses, then
    an at-once dial for a loopback endpoint this device's own app registered.
 3. **pp-dude**: the client path onto step 1, the Node role still on pp-node, behaviour unchanged, with tests pinning it.
 4. **pp-node**: M1 Windows binaries (with the ACL checks), M2 the end with the parent, M3 the claim code on the output,
    M4 the preset files and their labs, M5 `mesh.media_relay_strangers`; the release candidate rule.
-5. **pp-dude**: the child-process node, the presets, the screens, the settings; the Node role, the include and the pin
+5. **pp-cpp-realtime and pp-dude**, in the same app release as step 6: a group call learns, as relay candidates of
+   their own kind, the nodes the person owns or is registered at; the app feeds them from its own registrations, and
+   the ranking, the limits and their order against listed relays stay realtime's (NC017). pp-cpp-realtime's owner
+   designs it, and it is read as a lookup and ranking rule before it leaves draft.
+6. **pp-dude**: the child-process node, the presets, the screens, the settings; the Node role, the include and the pin
    removed; the DG012 proof replaced by the CI job. **pp-specs**: the MB008 row ("the app links nothing of pp-node")
    and DG012's amendment, in the same batch.
 
 **Upgrading a desktop that runs the Node role today:** it stops serving at the upgrade; its directory row and records
 run out by themselves; the new node has its own identity, never the device's. The app says once: "This computer was
-helping the network. Turn it on here." The setting is not carried over.
+helping the network. Turn it on here." The setting is not carried over. With the Node role goes the one case where a
+desktop carried its owner's group calls (with a public address, or on one confirmed local network); step 5's
+candidates take its place for the person's own node.
 
 ## 11. Later
 
@@ -211,3 +221,4 @@ planned: pp-node registers invited people only.
 
 - pp-cpp-mesh: how soon members find the node again after it starts or wakes.
 - pp-cpp-mesh and pp-node: which org services a join and a group call touch with no internet.
+- pp-cpp-realtime: the design of step 5's candidates (NC017).

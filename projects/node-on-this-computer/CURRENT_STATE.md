@@ -15,4 +15,6 @@ followed:
 The candidate rule: no public prerelease or packages, and a candidate's tag still builds its images (Hongwei). The
 design is rewritten to these. Nothing built. Open:
 pp-cpp-mesh on the return from sleep; pp-cpp-mesh and pp-node on the org services a join touches with no internet.
-Next: nc1 (pp-cpp-mesh's client setup).
+Then the review found that a group call never picks a node it isn't told of: Hongwei added NC017 (group calls through
+the nodes the person owns or is registered at, designed by pp-cpp-realtime's owner, in the same app release as the
+node). Next: nc1 (pp-cpp-mesh's client setup).

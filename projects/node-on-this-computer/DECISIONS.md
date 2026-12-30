@@ -215,3 +215,18 @@ in place of the DG012 proof.
 
 **Why:** pp-node's release workflow stays Linux-only, the node people run is built from a pp-node release, and a
 candidate stays a test build.
+
+## NC017 — Group calls go through the nodes the person owns or is registered at
+
+**Status:** Accepted (Hongwei, 2026-12-30: "Yes, add it"). The design is pp-cpp-realtime's owner's.
+
+A group call learns, as relay candidates of their own kind (not as directory rows), the nodes the person owns or is
+registered at. The app feeds them from its own registrations, never from what a peer says; the ranking, the limits and
+the order against listed relays stay pp-cpp-realtime's. It is in the same app release as the node on this computer.
+
+The other people in the call didn't choose that node: what they see of it is said on their screens, and that the
+node sees who is in the call and for how long, as § 5 of DESIGN says for the owner.
+
+**Why:** a group call picks its relay from the seeds, the directory, the DHT and contacts that offer one. A node on
+someone's computer is in none of those, so without this M5 carries nothing, a room with no internet has no group call,
+and desktops that carried their owner's group calls in the Node role lose that with nothing in its place.

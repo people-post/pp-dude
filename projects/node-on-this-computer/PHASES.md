@@ -13,6 +13,9 @@ Ordering only; status in [CURRENT_STATE.md](CURRENT_STATE.md).
 - [ ] **nc3 pp-node** (its project node-on-a-computer): M1 Windows binaries with ACL checks, M2 the end with the
   parent, M3 the claim code on the output, M4 the preset files and their labs, M5 media relay for strangers; the
   candidate rule; a release candidate the app can carry.
+- [ ] **nc3b group calls through the person's nodes** (pp-cpp-realtime, then pp-dude; in the same app release as nc4):
+  the nodes the person owns or is registered at as relay candidates of their own kind, fed by the app from its own
+  registrations (NC017).
 - [ ] **nc4 pp-dude, the node on this computer**, on Linux, macOS and Windows: the CI build and signing at the carried
   tag; Add a node… → On this computer; the presets; the PIN, token and ports; the claim; My node's status and
   settings; keeping awake and pausing; the system's prompts; Stop and remove; End the group; the upgrade notice; the
