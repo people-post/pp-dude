@@ -100,8 +100,10 @@ decision.
 **Status:** Accepted (Hongwei, 2026-12-30: "I agree with the defaults"); amended by pp-node's read. The grace is 24
 hours by default and the owner's to change (NC011).
 
-A group's end is the end of its members' registrations (`expires_at`), then pp-node's per-account grace; after it the
-node deletes each such member's data in every service. Other groups and home members on the node go on. A node that
+A group's end is a revoke of the group's members, scheduled at the end time (pp-node's proposal): a revoked account
+takes nothing new and collects what waits for it for the grace, and after it the node deletes that member's data in
+every service. Extending a group moves the schedule. A registration's own end can't serve: a member's renewal or a new
+registration gives another 90 days whatever the invite's end, and no owner call moves a member's end. Other groups and home members on the node go on. A node that
 only ever served one group also ends as a node: the owner's end notice at the same time, and after the last grace it
 stops and says "Ended". The owner can extend a group, or turn its members into home members.
 

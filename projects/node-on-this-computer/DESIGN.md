@@ -186,9 +186,14 @@ start, plainly, and My node says "This node was updated by a newer version of th
   The invite link already carries the node's addresses, and a free join needs no payment check; which org services a
   join and a group call still touch today (seeds, the directory, anything else) is the question for pp-cpp-mesh and
   pp-node, and the answer may be "none" or a short list.
-- **The end is the group's, not the node's** (NC009). Each member's registration ends at the group's end time (its
-  `expires_at`), followed by the grace pp-node keeps per account; after the grace the node deletes that member's data
-  in every service (mailbox, files, relay records, the registration). Other groups and home members on the same node
+- **The end is the group's, not the node's** (NC009). At the group's end time the node revokes the group's members, a
+  revoke scheduled when the group starts (pp-node's proposal). A revoked member takes nothing new and collects what
+  waits for them for the grace; after the grace the node deletes that member's data in every service (mailbox, files,
+  relay records, the registration). A registration's own end can't do this: a member's renewal, or a new registration
+  without an invite, gives another 90 days whatever the invite's end.
+  - **Where the schedule lives** (pp-node's lean: the first): the node keeps "these accounts end at T" from a signed
+    owner call over Amp, a new relay operation and so a pp-specs contract, which works from the owner's phone too; or
+    the app sets it over the node's loopback control route, with no contract but only from this computer. Other groups and home members on the same node
   go on. An hour before, members see "The group's node stops at 18:00"; the owner can extend it, or turn the group's
   members into home members instead.
 - **A node that only ever served this group** also ends as a node: the owner's end notice (node-screens nd3) at the
@@ -257,7 +262,8 @@ scheduled task, the firewall rule, the package) is the same shape as on the othe
 | pp-node | `pp-node-plus` binaries for Windows (x64 first; arm64 after), with the stop verb and ACL checks | NC006, § 4 |
 | pp-node | a documented preset for a node an app runs; the claim code written to a file; pause, resume and stop on the loopback control route | NC004, § 2, § 4 |
 | pp-node | keep-awake held by the node; power source read by the node; metered as told | NC005 |
-| pp-node | ends, graces and notices in seconds; at a registration's end and grace, the member's data deleted in every service; a node-wide end that stops and says "Ended" | NC009 |
+| pp-node | ends, graces and notices in seconds; a group's end as a scheduled revoke of its members, moved by extending; after the grace, the member's data deleted in every service; a node-wide end that stops and says "Ended" | NC009 |
+| pp-specs | if the schedule is a signed owner call (pp-node's lean), the new relay operation | NC009 |
 | pp-node | a versioned backup format (keys always, data optional), sealed with a passphrase; proposed: a restore that is a move (a generation, a newer certificate, a signed "moved") | § 6 |
 | pp-node | proposed: the node's folder per user and never synced, the kept PIN outside it (DPAPI on Windows) | § 3 |
 | pp-node | a planned absence told (a hint) | NC010 |
@@ -283,7 +289,7 @@ candidates only mandate final release to take node official release."
 1. Strangers and paid hosting: none; a node on this computer registers invited people only (NC008).
 2. The node's version: normal builds carry a pp-node release candidate; an app final release carries a pp-node final
    release (NC007, § 2).
-3. A group's end is per group (its members' registrations end; other groups go on), not per node (NC009).
+3. A group's end is per group (its members are revoked at the end; other groups go on), not per node (NC009).
 
 **Defaults the owner can change** (NC011), on My node → **Settings**, each with its default:
 
@@ -301,7 +307,7 @@ The metered setting is followed while the app runs; with the app closed the node
 
 How a change takes effect (pp-node):
 - **On battery** is read by the node itself, and **metered** is told by the app while it runs.
-- **Extending a group** is a signed owner call that moves its members' registrations at once. It can't wait, since an
+- **Extending a group** moves the scheduled revoke of its members at once, by a signed owner call. It can't wait, since an
   extension made minutes before the end must land first.
 - **Space for members** and **how long a group's data is kept** go into the node's config, applied by a restart at a
   quiet moment, as an update is.
