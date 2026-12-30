@@ -83,17 +83,18 @@ is newer than the app's binary refuses to start, and My node says to update the 
 **Why:** one thing to update for people who would not update a node; the node they run is one pp-node released and
 stands behind, while the app's day-to-day builds need not wait for a final node release.
 
-## NC008 — Invited people only, with limits
+## NC008 — Invited people only by default, with limits
 
-**Status:** Accepted (Hongwei, 2026-12-30: "I agree with the defaults"); the space for members is the owner's to
-change (NC011).
+**Status:** Accepted (Hongwei, 2026-12-30: "I agree with the defaults"; and "I'd like to put invite people only or allow strangers also something user can change in settings, with default to invite people only."). Who can join and the
+space for members are the owner's to change (NC011).
 
-A node on this computer registers invited people only. Disk quota: 20 GB or a tenth of the free disk, whichever is
+A node on this computer registers invited people only, unless its owner lets in people they don't know (DESIGN § 9:
+listed, under the price page's terms, the same per-person limits). Disk quota: 20 GB or a tenth of the free disk, whichever is
 smaller, as the store's `quota_bytes` with a `disk_reserve_bytes`; the store's read limits as pp-node's preset sets
 them. The circuit and media relay for others follow the mesh's volunteer rules.
 
-**Why:** a home computer and a home connection are the person's; strangers and payment can come later by their own
-decision.
+**Why:** a home computer and a home connection are the person's: closed is the safe start, and opening it is theirs
+to choose.
 
 ## NC009 — A group ends with its members' registrations, set to delete their data
 
@@ -133,9 +134,9 @@ and no node can announce an absence it didn't see coming.
 have chance to change").
 
 My node → **Settings** lets the owner change, each from its default: on battery, on a metered connection, the space for
-members, how long a group's data is kept after it ends, extending a group's node, what a backup holds, and starting
-before anyone logs on (DESIGN § 9). Invited people only, a group's end per group and what the node does for strangers
-are not settings.
+members, how long a group's data is kept after it ends, extending a group's node, what a backup holds, starting
+before anyone logs on, and who can join (DESIGN § 9). A group's end per group, and what the node does for strangers on
+the network, are not settings.
 
 **Why:** the defaults suit most people, but the computer, its battery, its disk and its connection are the owner's;
 they should be able to decide without a new release.

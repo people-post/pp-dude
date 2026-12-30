@@ -34,7 +34,8 @@ Why a process and not the plus services inside the app:
   service's tier is pp-node's build decision. Linking plus would pin its store, relay and ledger reader into the app.
 
 **Most of the node's setup is settings pp-node already has.** The app writes the node's config from a preset pp-node
-documents for this use: the relay role on with invite-only admission, no first-run page, not listed, the store's
+documents for this use: the relay role on with invite-only admission (the owner may open it, § 9), no first-run page,
+not listed while invite-only, the store's
 `quota_bytes`, `disk_reserve_bytes` and read limits. The values are the app's choice (§ 6). Every setting that decides
 what the node does for strangers (DHT help, helpers, the circuit and media relay) is written out, never left to a
 default, so a later pp-node release that flips a default changes nothing here until the app chooses to.
@@ -215,7 +216,8 @@ content: messages, files and what is said stay end-to-end encrypted. The screens
 - **Members** are invited over time as node-screens has it today: price for friends, invites, paid time, end date.
 - **Status** is node-screens' status call (ND003), worded for people: "Running", "Friends can reach it", "Friends
   outside your home can't reach it — here's why", "Disk nearly full", "Paused on battery".
-- **Limits** by default (NC008): invited people only (no strangers registering); a disk quota of 20 GB or a tenth of
+- **Limits** by default (NC008): invited people only (no strangers registering; the owner may open it, § 9); a disk
+  quota of 20 GB or a tenth of
   the free disk, whichever is smaller, as the store's `quota_bytes` with a `disk_reserve_bytes` kept free; the store's
   read limits per day as pp-node's preset has them. The circuit and media relay for others follow the mesh's volunteer
   rules as today.
@@ -261,6 +263,7 @@ scheduled task, the firewall rule, the package) is the same shape as on the othe
 |---|---|---|
 | pp-node | `pp-node-plus` binaries for Windows (x64 first; arm64 after), with the stop verb and ACL checks | NC006, § 4 |
 | pp-node | a documented preset for a node an app runs; the claim code written to a file; pause, resume and stop on the loopback control route | NC004, § 2, § 4 |
+| pp-node | admission open to anyone, as a setting beside invite-only: listed, per-person limits, turning it off takes no one new | NC008 |
 | pp-node | keep-awake held by the node; power source read by the node; metered as told | NC005 |
 | pp-node | ends, graces and notices in seconds; a group's end as a scheduled revoke of its members, moved by extending; after the grace, the member's data deleted in every service; a node-wide end that stops and says "Ended" | NC009 |
 | pp-specs | if the schedule is a signed owner call (pp-node's lean), the new relay operation | NC009 |
@@ -286,7 +289,8 @@ candidates only mandate final release to take node official release."
 
 **Decided:**
 
-1. Strangers and paid hosting: none; a node on this computer registers invited people only (NC008).
+1. Who can join: invited people only by default; the owner may also let in people they don't know (NC008, NC011;
+   Hongwei, 2026-12-30: "I'd like to put invite people only or allow strangers also something user can change in settings, with default to invite people only.").
 2. The node's version: normal builds carry a pp-node release candidate; an app final release carries a pp-node final
    release (NC007, § 2).
 3. A group's end is per group (its members are revoked at the end; other groups go on), not per node (NC009).
@@ -302,6 +306,7 @@ candidates only mandate final release to take node official release."
 | How long a group's node runs | Chosen at the start: 3 hours, today, 3 days, a week | Extend at any time, as often as wanted |
 | A node backup | Keys only | Keys and members' data, chosen each time |
 | Start before anyone logs on | Off | On (asks for admin once) |
+| Who can join | Invited people only | Invited people only · Anyone who finds it |
 
 The metered setting is followed while the app runs; with the app closed the node keeps the last state it was told.
 
@@ -309,9 +314,20 @@ How a change takes effect (pp-node):
 - **On battery** is read by the node itself, and **metered** is told by the app while it runs.
 - **Extending a group** moves the scheduled revoke of its members at once, by a signed owner call. It can't wait, since an
   extension made minutes before the end must land first.
-- **Space for members** and **how long a group's data is kept** go into the node's config, applied by a restart at a
-  quiet moment, as an update is.
+- **Space for members**, **how long a group's data is kept** and **who can join** go into the node's config, applied by
+  a restart at a quiet moment, as an update is (who can join: pp-node to confirm).
 - **What a backup holds** is chosen at backup time, and **starting before log-on** is the app's own start-up entry.
 
-What stays fixed: invited people only; a group's end per group; what the node does for strangers (written out by the
-app, § 2).
+**Letting in people you don't know.** Turning it on says once, before it takes effect: "People you don't know can keep
+messages and files on this computer, up to the space you set. Their content is encrypted: you can't see it, and you
+can remove anyone." Then:
+- the node is listed, so people can find it, and takes registrations without an invite, under the terms on the price
+  page (free by default);
+- the space for members, and the read limits pp-node sets, hold per person as for invited members, so no one stranger
+  can fill the disk;
+- turning it off again takes no one new; people already in stay until the owner removes them.
+It applies to the node as a whole. A group's node is joined by the group's link, which is its invite, so for a group
+it changes nothing unless the owner turns it on.
+
+What stays fixed: a group's end per group; what the node does for strangers on the network (relaying, DHT help:
+written out by the app, § 2).
