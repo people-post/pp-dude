@@ -88,4 +88,28 @@ size_t RealignCurrent(const std::vector<ThreadSearchHit>& old_hits, const size_t
   return 0;
 }
 
+std::string QuotedOriginalId(const ReadMessagesBefore& read_before, const int64_t reply_order,
+                             const std::string& quote) {
+  constexpr size_t kPage = 200;
+  int64_t before = reply_order;
+  for (size_t read = 0; read < kQuoteLookBackRows;) {
+    const auto page = read_before(before, std::min(kPage, kQuoteLookBackRows - read));
+    if (!page || page->empty()) {
+      return {};
+    }
+    // Oldest first: the nearest match is the last one of the page.
+    for (auto it = page->rbegin(); it != page->rend(); ++it) {
+      if (it->content_type == ChatContentType::Annotation || IsHiddenNewsMessage(*it)) {
+        continue; // a news read's hidden rows are never drawn: no quote lands there
+      }
+      if (PlainTextOf(*it).rfind(quote, 0) == 0) {
+        return it->id;
+      }
+    }
+    read += page->size();
+    before = page->front().display_order;
+  }
+  return {};
+}
+
 } // namespace pp::dude::present

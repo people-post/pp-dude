@@ -1094,10 +1094,7 @@ Roe<void> ChatPresenter::ToggleReaction(const std::string& message_id, const std
   if (thread_id.empty() || message_id.empty() || key.empty()) {
     return Error("No message to react to");
   }
-  bool mine_active = false;
-  if (auto page = facade_->GetMessagesPage(thread_id, std::nullopt, 500)) {
-    mine_active = MyReactionActive(*page, message_id, key);
-  }
+  const bool mine_active = MyReactionOn(message_id, emoji);
   auto sent = mine_active ? facade_->ClearReaction(thread_id, message_id, key)
                           : facade_->SendReaction(thread_id, message_id, key);
   if (!sent) {
@@ -1159,8 +1156,13 @@ bool ChatPresenter::MyReactionOn(const std::string& message_id, const std::strin
   if (thread_id.empty() || message_id.empty() || key.empty()) {
     return false;
   }
-  auto page = facade_->GetMessagesPage(thread_id, std::nullopt, 500);
-  return page && MyReactionActive(*page, message_id, key);
+  // The message's own annotations, however old it is: not a window of the newest rows.
+  auto* store = facade_->ThreadStore();
+  if (!store) {
+    return false;
+  }
+  auto annotations = store->GetAnnotationsForTarget(thread_id, message_id);
+  return annotations && MyReactionActive(*annotations, message_id, key);
 }
 
 Roe<void> ChatPresenter::DeleteForMe(const std::string& message_id) {

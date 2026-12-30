@@ -4,6 +4,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -48,5 +50,18 @@ std::vector<ThreadSearchHit> FindHits(const std::vector<ThreadSearchEntry>& inde
  */
 size_t RealignCurrent(const std::vector<ThreadSearchHit>& old_hits, size_t old_current,
                       const std::vector<ThreadSearchHit>& new_hits);
+
+/** The rows of a chat before `before_display_order`, oldest first, at most `limit` (the store's page). */
+using ReadMessagesBefore = std::function<Roe<std::vector<ThreadMessage>>(int64_t before_display_order, size_t limit)>;
+
+/** How far back from a reply its quoted original is looked for (QuotedOriginalId). */
+inline constexpr size_t kQuoteLookBackRows = 2000;
+
+/**
+ * The message a reply quotes: the nearest message before `reply_order` whose text (PlainTextOf) starts with `quote`,
+ * leaving out reactions and the other annotations and a news read's hidden rows. Read back a page at a time, at most
+ * kQuoteLookBackRows rows; empty when none is found there.
+ */
+std::string QuotedOriginalId(const ReadMessagesBefore& read_before, int64_t reply_order, const std::string& quote);
 
 } // namespace pp::dude::present
