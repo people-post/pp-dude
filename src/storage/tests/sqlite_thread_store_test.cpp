@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <gtest/gtest.h>
 #include <memory>
+#include <set>
 #include <sqlite3.h>
 #include "storage/types/Names.h"
 
@@ -170,6 +171,66 @@ TEST(SqliteThreadStoreTest, AnOldMessagesAnnotationsAreFoundPastTheNewestRows) {
     auto none = store.GetAnnotationsForTarget(thread.id, "later-3");
     ASSERT_TRUE(none);
     EXPECT_TRUE(none->empty());
+  }
+  std::filesystem::remove_all(data_dir);
+}
+
+// At a start, ReconcileOutbox reads each outbox record's message by its id and each people chat's pending messages by
+// their delivery state: a record whose message went out or is gone goes; a pending message with no record gets one;
+// one the relay never sees, or in an AI chat, gets none.
+TEST(SqliteThreadStoreTest, TheStartsOutboxReconcileReadsByIdAndByState) {
+  const std::filesystem::path data_dir =
+      std::filesystem::temp_directory_path() / "pp_browser_sqlite_thread_store_reconcile_test";
+  std::filesystem::remove_all(data_dir);
+  {
+    SqliteThreadStore store(data_dir.string());
+    AssertStoreUnlocked(store);
+    for (const auto& [id, kind] : {std::pair{"t", ThreadKind::Direct}, std::pair{"ai", ThreadKind::Ai}}) {
+      Thread thread;
+      thread.id = id;
+      thread.kind = kind;
+      thread.updated_at = 1;
+      ASSERT_TRUE(store.UpsertThread(thread));
+    }
+    int64_t at = 10;
+    const auto add = [&store, &at](const std::string& thread_id, const std::string& id, const bool relay_visible) {
+      ThreadMessage message;
+      message.id = id;
+      message.thread_id = thread_id;
+      message.sender_contact_id = kLocalSelfContactId;
+      message.text = "words of " + id;
+      message.timestamp = ++at;
+      message.delivery = MessageDelivery::Pending;
+      message.relay_visible = relay_visible;
+      ASSERT_TRUE(store.AppendMessage(message));
+    };
+    add("t", "settled", true);
+    add("t", "kept", true);
+    add("t", "waiting", true);
+    add("t", "local", false);
+    add("ai", "question", true);
+    ASSERT_TRUE(store.UpdateMessageDelivery("t", "settled", MessageDelivery::Relayed, MessageTransport::Relay, false));
+    // What an interrupted run can leave: records for a message that went out and for one that is gone, and pending
+    // messages without their records (one in a people chat, one in the AI chat).
+    sqlite3* db = nullptr;
+    ASSERT_EQ(sqlite3_open(store.ProfileDbPath().c_str(), &db), SQLITE_OK);
+    ASSERT_EQ(sqlite3_exec(db,
+                           "INSERT OR REPLACE INTO outbox (message_id, thread_id, delivery, updated_at) VALUES "
+                           "('settled', 't', 'pending', 1), ('missing', 't', 'pending', 2);"
+                           "DELETE FROM outbox WHERE message_id IN ('waiting', 'question');",
+                           nullptr, nullptr, nullptr),
+              SQLITE_OK);
+    sqlite3_close(db);
+
+    ASSERT_TRUE(store.ReconcileOutbox());
+    auto outbox = store.ListPendingOutbox();
+    ASSERT_TRUE(outbox);
+    std::set<std::string> ids;
+    for (const auto& [message_id, thread_id] : *outbox) {
+      ids.insert(message_id);
+      EXPECT_EQ(thread_id, "t") << message_id;
+    }
+    EXPECT_EQ(ids, (std::set<std::string>{"kept", "waiting"}));
   }
   std::filesystem::remove_all(data_dir);
 }

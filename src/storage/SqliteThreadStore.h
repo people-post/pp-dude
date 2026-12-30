@@ -104,6 +104,8 @@ public:
 private:
   Roe<ThreadMessage> AppendMessageImpl(const ThreadMessage& message, bool upsert);
   Roe<ThreadMessage> ReadMessageRow(const std::string& thread_id, sqlite3_stmt* stmt) const;
+  /** The chat's messages still to go out (delivery Pending, relay-visible), oldest first: ReconcileOutbox. */
+  Roe<std::vector<ThreadMessage>> PendingRelayVisibleMessages(const std::string& thread_id) const;
   Roe<ByteVector> EncryptMessageContent(const std::string& thread_id, const ThreadMessage& message) const;
   Roe<std::optional<ByteVector>> EncryptPreviewBlob(const std::string& thread_id, const std::string& preview) const;
   Roe<std::string> DecryptPreviewBlob(const std::string& thread_id, const void* blob, int blob_size) const;

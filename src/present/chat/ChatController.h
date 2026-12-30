@@ -612,7 +612,6 @@ private:
   void OpenTrustedUrl(const std::string& url);
   /** Whether message `entry_id` of `thread_id` was written by the AI assistant (false when it cannot be read). */
   bool MessageFromAssistant(const std::string& thread_id, const std::string& entry_id);
-  void RestoreWorkingSetsFromActiveThread();
   void SyncShellSessions() override;
   void UpdateThreadChrome();
   /** The hover bar's reactions follow the recently used emoji (the same row the message menu opens with). */
