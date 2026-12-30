@@ -12,6 +12,7 @@
 #include "mesh/types/RelayScope.h"
 
 #include <atomic>
+#include <chrono>
 #include <condition_variable>
 #include <filesystem>
 #include <gtest/gtest.h>
@@ -105,6 +106,74 @@ TEST_F(ProductMeshTest, ANodeServesWhatItsCapabilitiesSay) {
   config.capabilities.circuit_relay = false;
   mesh_.ApplyServing(config);
   EXPECT_FALSE(mesh->Serving().circuit_relay) << "the capability turned off: no new circuits";
+}
+
+// A desktop in the node role carries group calls from its start: the media relay its capabilities name is served
+// (pp-specs DG015 7: until the node runs beside the app, the node role is what carries its owner's group call).
+TEST_F(ProductMeshTest, ADesktopInTheNodeRoleServesTheMediaRelayFromItsStart) {
+  const auto start = [this](const bool node) {
+    ProductMesh::StartRequest request;
+    request.mesh.mesh_enabled = true;
+    request.mesh.amp_udp_port = 0;
+    request.mesh.node_enabled = node;
+    request.mesh.capabilities.media_relay = true;
+    request.identity = identity_.get();
+    auto started = mesh_.Start(std::move(request));
+    EXPECT_TRUE(started) << (started ? "" : started.error().message);
+    return started ? *started : nullptr;
+  };
+  mesh::MeshHost* node = start(true);
+  ASSERT_NE(node, nullptr);
+  EXPECT_TRUE(node->Serving().media_relay) << "the node role serves the media relay it names";
+  mesh_.Stop();
+  mesh_.Release();
+
+  mesh::MeshHost* desktop = start(false);
+  ASSERT_NE(desktop, nullptr);
+  EXPECT_FALSE(desktop->Serving().media_relay) << "a client serves none, whatever its capabilities say";
+}
+
+// A client's DHT and directory are the mesh's client setup: it asks, and serves neither. A node's stay pp-node's
+// hosting, and serve what its capabilities say (pp-specs DG015 7, step 2).
+TEST_F(ProductMeshTest, AClientsQueriesServeNoDhtNorDirectoryAndANodesServeThem) {
+  const auto configure = [this](const bool node) {
+    ProductMesh::QueryInputs inputs;
+    inputs.mesh.node_enabled = node;
+    inputs.mesh.capabilities.dht = true;
+    inputs.identity = identity_.get();
+    mesh_.ConfigureQueries(inputs);
+  };
+  // The hosting changes on the mesh's lane: wait up to 2 s for what a node serves, give a client 0.5 s.
+  const auto serving_within = [](mesh::MeshHost* mesh, const auto& served, const int tries) {
+    for (int i = 0; i < tries; ++i) {
+      if (served(mesh->Serving())) {
+        return true;
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    return false;
+  };
+  const auto dht_and_directory = [](const mesh::MeshServing& s) { return s.dht && s.directory; };
+  const auto dht_or_directory = [](const mesh::MeshServing& s) { return s.dht || s.directory; };
+
+  mesh::MeshHost* desktop = Start(false);
+  ASSERT_NE(desktop, nullptr);
+  configure(false);
+  EXPECT_FALSE(serving_within(desktop, dht_or_directory, 25))
+      << "a client takes no part in the DHT, serves no directory";
+  mesh_.Stop();
+  mesh_.Release();
+
+  ProductMesh::StartRequest request;
+  request.mesh.mesh_enabled = true;
+  request.mesh.amp_udp_port = 0;
+  request.mesh.node_enabled = true;
+  request.mesh.capabilities.dht = true;
+  request.identity = identity_.get();
+  auto started = mesh_.Start(std::move(request));
+  ASSERT_TRUE(started) << started.error().message;
+  configure(true);
+  EXPECT_TRUE(serving_within(*started, dht_and_directory, 100)) << "a node with the DHT serves it and the directory";
 }
 
 // The mesh's role (CR031 step 8) sets its link table and Amp's budgets: a phone's on a phone, a desktop's otherwise;

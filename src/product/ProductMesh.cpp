@@ -13,6 +13,7 @@
 #include "core/types/ProtocolIds.h"
 #include "mesh/reach/relays/CircuitHopList.h"
 #include "mesh/discovery/AmpDirectoryProtocol.h"
+#include "mesh/host/MeshClientSetup.h"
 #include "mesh/host/MeshPorts.h"
 #include "common/runtime/AppRuntime.h"
 
@@ -151,9 +152,13 @@ Roe<mesh::MeshHost*> ProductMesh::Start(StartRequest request) {
   if (auto pub = request.identity->GetDeviceMlDsaPublicKey()) {
     mesh_cfg.host.device_ml_dsa_public_key = *pub;
   }
-  // What the node role serves (`services`) and the operator's limits (`mesh.limits`, the overrides of the role's preset):
-  // the limits on every role's path, the services only on a node's.
-  ::pp::node::ApplyNodeHosting(mesh_cfg, request.mesh, node);
+  // The operator's limits (`mesh.limits`, the overrides of the role's preset) on every role's path. A client reads them
+  // alone; the node role's services, capacity and video levels are pp-node's hosting (pp-specs DG015 1).
+  if (node) {
+    ::pp::node::ApplyNodeHosting(mesh_cfg, request.mesh, /*node_role=*/true);
+  } else {
+    mesh_cfg.limits = request.mesh.limits;
+  }
   // The role sets the link table and Amp's budgets (pp-cpp-mesh's presets) and which servers the mesh builds.
   mesh_cfg.role = MeshRoleServing(mesh_cfg.services, request.mobile);
   // Skip the blocking UPnP / seed probe when the app is already quitting.
@@ -386,16 +391,23 @@ void ProductMesh::ConfigureQueries(const QueryInputs& inputs) {
 
 void ProductMesh::ConfigureDht(const QueryInputs& inputs, const bool node_role) {
   // The DHT's liveness is the reach record's (pp-cpp-mesh docs/DHT.md D5); its query peers are the mesh's.
-  ::pp::node::ConfigureNodeAmpDht(*mesh_, *inputs.identity, inputs.mesh, node_role, {}, inputs.reach_held_down);
+  if (!node_role) {
+    // A client looks peers up and takes no part (pp-cpp-mesh's client setup, pp-specs DG015 1).
+    mesh::ConfigureDhtClient(*mesh_, {.reach_held_down = inputs.reach_held_down, .tunables = inputs.mesh.dht});
+    return;
+  }
+  ::pp::node::ConfigureNodeAmpDht(*mesh_, *inputs.identity, inputs.mesh, /*node_role=*/true, {},
+                                  inputs.reach_held_down);
 }
 
 void ProductMesh::ConfigureDirectory(const QueryInputs& inputs, const bool node_role) {
   // A refresh asks a couple of providers that are up or answered lately — not every one, and not
   // one the mesh found gone (pp-cpp-mesh docs/PEER_REACH.md, § 5).
-  ::pp::node::ConfigureNodeAmpDirectory(*mesh_, node_role, {}, inputs.choose_directory_peers);
   if (!node_role) {
+    mesh::ConfigureDirectoryClient(*mesh_, {.choose_query_peers = inputs.choose_directory_peers});
     return;
   }
+  ::pp::node::ConfigureNodeAmpDirectory(*mesh_, /*node_role=*/true, {}, inputs.choose_directory_peers);
   MeshConfig mesh_cfg = inputs.mesh;
   NormalizeMeshConfig(mesh_cfg, ActiveBackend());
   // A node tells its peers what it runs (N032); a client keeps its version to itself.
@@ -435,8 +447,10 @@ void ProductMesh::Release() {
 mesh::MeshRole ProductMesh::StartRole(const MeshConfig& mesh, const bool mobile) {
   MeshConfig normalized = mesh;
   NormalizeMeshConfig(normalized, ActiveBackend());
-  mesh::MeshHostConfig host_cfg;
-  ::pp::node::ApplyNodeHosting(host_cfg, mesh, ResolveMeshRole(normalized) == MeshRole::Node); // as Start does
+  mesh::MeshHostConfig host_cfg; // a client serves nothing
+  if (ResolveMeshRole(normalized) == MeshRole::Node) {
+    ::pp::node::ApplyNodeHosting(host_cfg, mesh, /*node_role=*/true); // as Start does
+  }
   return MeshRoleServing(host_cfg.services, mobile);
 }
 
