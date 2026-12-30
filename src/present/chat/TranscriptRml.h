@@ -19,15 +19,33 @@ namespace pp::dude::present {
 using ViaNodeLabel = std::function<std::string(const ThreadMessage& message)>;
 
 /**
+ * Long texts fold behind Show more (view/chat/TextFold.h): `on` in the chat view of a chat with people, where
+ * toggle_fold is bound (an AI thread's answers and the rows read for the AI stay whole); `expanded` names the messages
+ * shown whole (MessageFolds). Off: every text is drawn whole.
+ */
+struct TextFolding {
+  bool on = false;
+  std::function<bool(const std::string& message_id)> expanded;
+};
+
+/**
  * A transcript's rows as the chat view binds them: each entry mapped to its plain row (view/chat/TranscriptMarkup.h),
  * which the view draws as its bubble / card / system line, with its asked question, reaction chips and badges. `facts` names senders, words control
  * lines and says what an attachment card can show. `mentions`: a group's roster, against which the
  * messages' mention / `@everyone` spans are highlighted (G015); none (a direct chat): they show as plain text.
  * `via_node`: a message a node relay carried says so before its time, after the route icon (unset: none says it).
+ * `folding`: whether a long text folds, and which are shown whole.
  */
 std::vector<MessageDisplayRow> RenderTranscript(const std::vector<TranscriptRow>& entries, const TranscriptFacts& facts,
                                                 const std::optional<MentionRoster>& mentions = std::nullopt,
-                                                const ViaNodeLabel& via_node = {});
+                                                const ViaNodeLabel& via_node = {}, const TextFolding& folding = {});
+
+/**
+ * The text bubble `message` is drawn as (its reply's own words, with the links and the mentions `mentions` allows), as
+ * RenderTranscript builds it; none when the message is drawn as something else (a card, a system line, prebuilt RML).
+ */
+std::optional<TranscriptTextBubble> TextBubbleFor(const ThreadMessage& message,
+                                                  const std::optional<MentionRoster>& mentions);
 
 /**
  * A message's time as a bubble or the meta line shows it, with "Edited" before it when the message was edited

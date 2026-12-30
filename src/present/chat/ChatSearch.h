@@ -78,6 +78,8 @@ public:
   /** Messages of the searched chat were added or removed: rebuild the index (at most every 2 s, one at a time). */
   void OnMessagesChanged();
 
+  /** The query the rows are marked with (FoldForSearch; empty while closed). */
+  const std::string& FoldedQuery() const { return folded_query_; }
   /** The rows drawn now: the hits tinted, the query marked in their text (while open). */
   void MarkRows(std::vector<MessageDisplayRow>& rows) const;
   /** The element to focus after the next layout ("search-input" / "draft-input"), and that it was moved. */

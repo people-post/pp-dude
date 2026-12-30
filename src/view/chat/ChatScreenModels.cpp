@@ -147,6 +147,7 @@ bool RegisterChatModel(ui::Context* context, ChatScreenState& state, ChatActions
         Bind(ctor, "remove_image", a.remove_image);
         Bind(ctor, "cancel_quote_reply", a.cancel_quote_reply);
         Bind<std::string>(ctor, "jump_to_quote", a.jump_to_quote);
+        Bind<std::string>(ctor, "toggle_fold", a.toggle_fold);
         Bind<std::string, int>(ctor, "open_message_link", a.open_message_link);
         Bind(ctor, "draft_changed", a.draft_changed);
         Bind<std::string, int>(ctor, "open_mention", a.open_mention);

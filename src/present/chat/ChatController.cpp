@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cmath>
@@ -1525,6 +1526,7 @@ void ChatController::OnProfileDataReset() {
   forward_flow_->Stop(); // a forward stops, its picker closes, before the presenter forgets the profile
   card_flow_->Stop();    // and the contact-card picker and send
   presenter_.ResetForNewProfile();
+  folds_.Clear();
   drafts_ = ThreadDrafts{}; // unsent text of the old profile must not reach the new one
   quotes_.clear();
   mentions_.Reset();
@@ -2113,9 +2115,12 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
       only_you.insert(entry.message.id);
     }
   }
+  // Long texts fold in the chat view of a chat with people (toggle_fold is bound there); an AI thread's answers, and
+  // the rows read for the AI, stay whole.
+  const TextFolding folding = folds_.Folding(remember_drawn && thread && *thread && LongTextsFold((*thread)->kind));
   std::vector<MessageDisplayRow> rows =
       sends_.RenderRows(std::move(transcript), facts, presenter_.MentionRosterOf(thread_id), thread_id,
-                        !newest_inclusive.has_value(), presenter_.ViaNodeLabels());
+                        !newest_inclusive.has_value(), presenter_.ViaNodeLabels(), folding);
   agent_.DecorateAiImageRows(rows, thread_id);
   news_.MarkReadItems(rows, thread_id, news_texts);
   for (MessageDisplayRow& row : rows) {
@@ -3201,12 +3206,66 @@ void ChatController::JumpToQuotedMessage(const std::string& reply_message_id) {
     }
     break;
   }
+  if (!target_id.empty()) {
+    // The quoted words may run into the original's folded part: it is shown whole where it lands.
+    RevealFolded(target_id, [this](const ThreadMessage& message, const std::optional<MentionRoster>& mentions) {
+      return folds_.RevealJumpTarget(message, mentions);
+    });
+  }
   // The original is looked for among the newest 500 messages (above). The scroller then loads its place when it is
   // outside the rows on screen, keeps it in view while images above it settle, and tints it for a moment; a
   // DOM-only lookup said "not found" for an original outside the rows on screen.
   if (target_id.empty() || scroller_.JumpToMessage(target_id) != ChatTranscriptScroller::JumpResult::Jumped) {
     ShowToast(ViewText("chat.quote.not_found"));
   }
+}
+
+bool ChatController::FoldsLongTexts(const std::string& thread_id) const {
+  if (!facade_ || thread_id.empty()) {
+    return false;
+  }
+  const auto thread = facade_->GetThread(thread_id);
+  return thread && *thread && LongTextsFold((*thread)->kind);
+}
+
+void ChatController::ToggleFold(const std::string& message_id) {
+  if (!messaging_ready_ || !facade_ || message_id.empty() || !FoldsLongTexts(ActiveThreadId())) {
+    return;
+  }
+  const bool opened = folds_.Toggle(message_id);
+  // Show more keeps the bubble's top where it is; Show less also brings it into view when it was folded from below.
+  scroller_.KeepRowInPlace(message_id, /*top_in_view=*/!opened);
+  SyncDisplayFromThread(); // as an edit: the rows are built again, and only this row's markup changes
+  DirtyChatTurns();
+}
+
+void ChatController::RevealFolded(
+    const std::string& message_id,
+    const std::function<bool(const ThreadMessage&, const std::optional<MentionRoster>&)>& reveal) {
+  const std::string thread_id = ActiveThreadId();
+  if (!messaging_ready_ || !facade_ || message_id.empty() || !FoldsLongTexts(thread_id)) {
+    return;
+  }
+  const auto message = facade_->GetMessage(thread_id, message_id);
+  if (!message || !*message || !reveal(**message, presenter_.MentionRosterOf(thread_id))) {
+    return;
+  }
+  // Drawn now: drawn again, open. Not drawn: the jump draws the window around it, already open.
+  const bool drawn = std::any_of(chat_.messages.begin(), chat_.messages.end(),
+                                 [&](const MessageDisplayRow& row) { return message_id == row.message_id.c_str(); });
+  if (drawn) {
+    SyncDisplayFromThread();
+    DirtyChatTurns();
+  }
+}
+
+ChatTranscriptScroller::JumpResult ChatController::SearchJumpTo(const std::string& message_id) {
+  // The hit's match lies in a folded part: the message is shown whole, so the match is drawn and marked.
+  const std::string query = search_.FoldedQuery();
+  RevealFolded(message_id, [this, &query](const ThreadMessage& message, const std::optional<MentionRoster>& mentions) {
+    return folds_.RevealSearchHit(message, mentions, query);
+  });
+  return scroller_.JumpToMessage(message_id);
 }
 
 void ChatController::OpenMessageLink(const std::string& message_id, const int link_index) {
@@ -4181,6 +4240,12 @@ ChatActions ChatController::MakeChatActions() {
     }
     JumpToQuotedMessage(reply_id);
   };
+  a.toggle_fold = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    ToggleFold(message_id);
+  };
   a.open_message_link = [this](const std::string& message_id, int link) {
     if (IsPendingUploadRowId(message_id)) {
       return;
@@ -4987,6 +5052,7 @@ void ChatController::Shutdown() {
   pending_reply_.reset();
   agent_.Reset();
   chat_links_.clear();
+  folds_.Clear();
   context_ = nullptr;
   widgets_.ClearAll();
   chat_ = {};

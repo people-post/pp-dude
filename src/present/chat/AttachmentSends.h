@@ -155,8 +155,10 @@ public:
   /** The transcript with the bubbles of `thread_id` after it (PendingUploadRows::Render). */
   std::vector<MessageDisplayRow> RenderRows(std::vector<TranscriptRow> entries, TranscriptFacts facts,
                                             const std::optional<MentionRoster>& mentions, const std::string& thread_id,
-                                            bool at_tip, const ViaNodeLabel& via_node = {}) {
-    return pending_uploads_.Render(std::move(entries), std::move(facts), mentions, thread_id, at_tip, via_node);
+                                            bool at_tip, const ViaNodeLabel& via_node = {},
+                                            const TextFolding& folding = {}) {
+    return pending_uploads_.Render(std::move(entries), std::move(facts), mentions, thread_id, at_tip, via_node,
+                                   folding);
   }
   /** The vault locked: the bubbles' plaintext thumbnails go (`root`: the page, where the drawn ones are dropped). */
   void DropThumbnailsOnLock(ui::Element* root);

@@ -82,6 +82,7 @@ pp_browser_add_feature_library(pp_dude_present
     chat/GroupLeaveSheet.cpp
     chat/HomeFeed.cpp
     chat/SessionRowDisplay.cpp
+    chat/MessageFolds.cpp
     chat/MessagingReadyTasks.cpp
     chat/MessagingUpkeep.cpp
     chat/NewsReaderSheet.cpp

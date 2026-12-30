@@ -62,11 +62,13 @@ public:
    * An uploading item whose sent message is already among `entries` is not drawn: the send stores its message (and the
    * transcript is redrawn for it) a moment before its callback takes the item off the queue, and the two must never be
    * drawn together. Items are sent one at a time, so the Nth uploading item matches the Nth own attachment message
-   * stored since it was added; a failed item (kept for Retry) matches none. `via_node`: as RenderTranscript's.
+   * stored since it was added; a failed item (kept for Retry) matches none. `via_node`, `folding`: as
+   * RenderTranscript's.
    */
   std::vector<MessageDisplayRow> Render(std::vector<TranscriptRow> entries, TranscriptFacts facts,
                                         const std::optional<MentionRoster>& mentions, const std::string& thread_id,
-                                        bool at_tip, const ViaNodeLabel& via_node = {});
+                                        bool at_tip, const ViaNodeLabel& via_node = {},
+                                        const TextFolding& folding = {});
   /** The rows Render last drew, in order (none when no item was drawn there). */
   const std::vector<MessageDisplayRow>& Rows() const { return rows_; }
   /** The first of them (tests). */

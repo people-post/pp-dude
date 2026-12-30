@@ -552,7 +552,7 @@ TranscriptTextBubble TextBubbleOf(const ThreadMessage& message, const std::optio
 // `mentions_me`: set when the text mentions this account (the row is then tinted).
 TranscriptBody MessageBody(const TranscriptRow& entry, const TranscriptFacts& facts,
                            const std::optional<CallSummaryRow>& call_row, const std::optional<MentionRoster>& mentions,
-                           const TimeMarks& marks, bool& mentions_me) {
+                           const TimeMarks& marks, const TextFolding& folding, bool& mentions_me) {
   const ThreadMessage& message = entry.message;
   if (message.content_rml) {
     std::string rml = *message.content_rml;
@@ -580,8 +580,12 @@ TranscriptBody MessageBody(const TranscriptRow& entry, const TranscriptFacts& fa
     case ChatContentType::Unsupported:
       return TranscriptUnsupported{};
     default:
-      return TextBubbleOf(message, mentions, marks, mentions_me);
+      break;
   }
+  TranscriptTextBubble bubble = TextBubbleOf(message, mentions, marks, mentions_me);
+  bubble.folds = folding.on;
+  bubble.expanded = folding.on && folding.expanded && folding.expanded(message.id);
+  return bubble;
 }
 
 std::vector<TranscriptReactionChip> ChipsOf(const std::vector<TranscriptReaction>& reactions) {
@@ -648,6 +652,19 @@ PendingUploadCard CardOf(const PendingUpload& upload) {
 }
 
 } // namespace
+
+std::optional<TranscriptTextBubble> TextBubbleFor(const ThreadMessage& message,
+                                                  const std::optional<MentionRoster>& mentions) {
+  TranscriptRow entry;
+  entry.message = message;
+  bool mentions_me = false;
+  TranscriptBody body =
+      MessageBody(entry, TranscriptFacts{}, std::nullopt, mentions, TimeMarks{}, TextFolding{}, mentions_me);
+  if (auto* bubble = std::get_if<TranscriptTextBubble>(&body)) {
+    return std::move(*bubble);
+  }
+  return std::nullopt;
+}
 
 std::string EditedTimeLabel(const ThreadMessage& message, const std::string& time_label) {
   if (message.content_type != ChatContentType::Text || !EditMarkOf(message)) {
@@ -749,7 +766,7 @@ std::string PendingUploadRml(const PendingUpload& upload) {
 std::vector<MessageDisplayRow> RenderTranscript(const std::vector<TranscriptRow>& entries,
                                                 const TranscriptFacts& facts_in,
                                                 const std::optional<MentionRoster>& mentions,
-                                                const ViaNodeLabel& via_node) {
+                                                const ViaNodeLabel& via_node, const TextFolding& folding) {
   // A name is looked up (cards, contacts: SQLite) once per account in this build, however many lines name it.
   TranscriptFacts facts = facts_in;
   if (facts_in.member_name) {
@@ -816,7 +833,8 @@ std::vector<MessageDisplayRow> RenderTranscript(const std::vector<TranscriptRow>
     if (via_node && !entry.control) {
       time_marks.via_node = via_node(message);
     }
-    std::string content = TranscriptBodyRml(MessageBody(entry, facts, call_row, mentions, time_marks, mentions_me));
+    std::string content =
+        TranscriptBodyRml(MessageBody(entry, facts, call_row, mentions, time_marks, folding, mentions_me));
     if (content.empty()) {
       continue;
     }
