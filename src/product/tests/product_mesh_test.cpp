@@ -159,7 +159,8 @@ TEST_F(ProductMeshTest, AClientsQueriesServeNoDhtNorDirectoryAndANodesServeThem)
   mesh::MeshHost* desktop = Start(false);
   ASSERT_NE(desktop, nullptr);
   configure(false);
-  EXPECT_FALSE(serving_within(desktop, dht_or_directory, 25)) << "a client takes no part in the DHT, serves no directory";
+  EXPECT_FALSE(serving_within(desktop, dht_or_directory, 25))
+      << "a client takes no part in the DHT, serves no directory";
   mesh_.Stop();
   mesh_.Release();
 
