@@ -4,7 +4,8 @@ Ids `NC…`. Status per entry; a later entry amends or supersedes an earlier one
 
 ## NC001 — The app runs pp-node-plus as a process of its own
 
-**Status:** Proposed (2026-12-29). pp-node agrees with the shape.
+**Status:** Proposed (2026-12-29). pp-node agrees with the shape. **Superseded by NC012 and NC013** (2026-12-30): a child
+process that lives with the app, and the app links nothing of pp-node.
 
 On this computer the node is the `pp-node-plus` binary, started and stopped by the app, running whether or not the
 app's window is open. The app links no plus service.
@@ -27,7 +28,7 @@ page.
 
 ## NC003 — One node per OS user
 
-**Status:** Proposed (2026-12-29).
+**Status:** Proposed (2026-12-29); stands, except that the app's Node role goes (NC013, NC014).
 
 While the app's node runs, the app's own mesh role for that user is Client; the node does what the app's Node role
 did, and stays one while the node is paused or asleep. A second group is the same node with other invites. Each OS user on a computer can run their own node, so the
@@ -38,7 +39,8 @@ per-user, with no admin rights, is what lets people start one at all.
 
 ## NC004 — The app claims the node it starts
 
-**Status:** Proposed (2026-12-29); the way amended by pp-node's read.
+**Status:** Proposed (2026-12-29); the way amended by pp-node's read, then by round 1 (2026-12-30): the child prints
+the claim code on a machine-readable line of its output (M3), not in a file.
 
 The node the app starts writes its claim code (the text its QR code holds) to a file only this user can read; the app
 reads it as it would a scan and claims over Amp with CLAIM.md's `claim_request` / `claim`. The person owns it from the
@@ -51,6 +53,7 @@ handing it over by hand would only add a step for the people this is meant to sp
 ## NC005 — It keeps the computer awake on power, and pauses on battery by default
 
 **Status:** Accepted (Hongwei, 2026-12-30: "I agree with the defaults"); the battery choice is the owner's (NC011).
+Amended by NC012: the app, not the node, holds the request not to sleep, while the app is open.
 
 While it serves and the computer is on power, the node itself asks the system not to sleep, so it holds with the app
 closed. On battery it pauses unless the owner chose **Keep serving**. It says plainly that a closed lid still sleeps
@@ -83,10 +86,16 @@ is newer than the app's binary refuses to start, and My node says to update the 
 **Why:** one thing to update for people who would not update a node; the node they run is one pp-node released and
 stands behind, while the app's day-to-day builds need not wait for a final node release.
 
+**Amended by NC013 and NC016** (2026-12-30): the app links nothing, so there is no hosting library, lib-v pin or
+DG012 proof; the app's CI builds the binary from source at the carried tag. The strangers line is gone (NC008).
+
 ## NC008 — Invited people only by default, with limits
 
 **Status:** Accepted (Hongwei, 2026-12-30: "I agree with the defaults"; and "I'd like to put invite people only or allow strangers also something user can change in settings, with default to invite people only."). Who can join and the
-space for members are the owner's to change (NC011).
+space for members are the owner's to change (NC011). **Amended** (Hongwei, 2026-12-30: "I'm not intended to make new
+features in pp-node unless we have to"; by "strangers" he meant existing services with free tiers, like DHT): no
+open registration; who can join is not a setting. Helping strangers is the **Help the network** preset (NC014,
+NC015).
 
 A node on this computer registers invited people only, unless its owner lets in people they don't know: a home node
 only, said once with what it costs (the computer's address public, strangers' data on its disk, strangers connecting),
@@ -102,7 +111,8 @@ to choose.
 ## NC009 — A group ends with its members' registrations, set to delete their data
 
 **Status:** Accepted (Hongwei, 2026-12-30: "I agree with the defaults"); amended by pp-node's read. The grace is 24
-hours by default and the owner's to change (NC011).
+hours by default and the owner's to change (NC011). **Amended** (2026-12-30, the trims): in the first version the
+owner ends a group from the app (the revoke, at once or with a grace); the scheduled revoke is later (DESIGN § 11).
 
 A group's end is a revoke of the group's members, scheduled at the end time (pp-node's proposal): a revoked account
 takes nothing new and collects what waits for it for the grace, and after it the node deletes that member's data in
@@ -123,7 +133,8 @@ take another's data with it; and the app promises members no more than it can ke
 
 ## NC010 — Silence is the base case; a planned absence is a hint
 
-**Status:** Proposed (2026-12-29); worded by pp-node's read. Needs pp-node, then pp-cpp-comms and pp-cpp-realtime.
+**Status:** Proposed (2026-12-29); worded by pp-node's read. The planned-absence hint is later (2026-12-30, the trims);
+silence as the base case stands.
 
 Members' apps do the right thing on plain silence, as for any relay; a node that crashed, lost power or slept says
 nothing, and a failed dial finds it, as today. Before a planned pause, stop, or a sleep the system gives notice of,
@@ -136,7 +147,8 @@ and no node can announce an absence it didn't see coming.
 ## NC011 — The owner can change the key defaults
 
 **Status:** Accepted (Hongwei, 2026-12-30: "I'd like to some of them, especially key knobs for user so they can still
-have chance to change").
+have chance to change"). **Amended** (2026-12-30): the list is DESIGN § 8; backup, starting before anyone logs on,
+extending a group's node and who can join are gone with the trims.
 
 My node → **Settings** lets the owner change, each from its default: on battery, on a metered connection, the space for
 members, how long a group's data is kept after it ends, extending a group's node, what a backup holds, starting
@@ -145,3 +157,61 @@ the network, are not settings.
 
 **Why:** the defaults suit most people, but the computer, its battery, its disk and its connection are the owner's;
 they should be able to decide without a new release.
+
+## NC012 — The node is the app's child process and lives with the app
+
+**Status:** Accepted (Hongwei, 2026-12-30: "Separate process and drop the dependency; person turns helping on").
+
+The app starts `pp-node-plus` when it opens; it ends when the app quits, when the app's pipe closes (M2), the same on
+Linux, macOS and Windows. Serving with the app closed is later. Running the node inside the app's process was weighed
+and not chosen (DESIGN § 2).
+
+**Why:** the person who would not run a node can leave the app open, and the app's page is the monitor; a separate
+process keeps other people's requests out of the process with the person's keys, and keeps a fault in one from ending
+the other.
+
+## NC013 — The app links nothing of pp-node
+
+**Status:** Accepted (Hongwei, 2026-12-30, as NC012).
+
+The app's Node role goes. The client setup it takes from pp-node's hosting library today (DHT and directory) moves into
+pp-cpp-mesh; the app sets the mesh's `limits` itself. pp-dude drops the pp-node include, pin and DG012 proof, and
+pp-node stops cutting `lib-v*` tags.
+
+**Why:** the app used five calls of pp-node's, and two were client setup that belongs to the mesh; one fewer code
+dependency, and the app meets the node only on the wire.
+
+## NC014 — Helping the network is the person's choice
+
+**Status:** Accepted (Hongwei, 2026-12-30, as NC012).
+
+Today a desktop app in the Node role relays and lists itself unasked. From the release that carries the node, it
+doesn't; the person turns on **Help the network**. The upgrade says once: "This computer was helping the network.
+Turn it on here." The setting isn't carried over.
+
+**Why:** the computer and the connection are the person's.
+
+## NC015 — Three presets and five pp-node items
+
+**Status:** Accepted (Hongwei, 2026-12-30: "I agree with all three"; M5: "Yes, add it").
+
+Presets, pp-node's, each with a lab: **Friends**, **Friends, for a while**, **Help the network** (DESIGN § 3). New
+pp-node code: M1 Windows binaries with ACL checks; M2 the end with the parent's pipe; M3 the claim code on the output;
+M4 the preset files and their labs; M5 `mesh.media_relay_strangers` (`never` | `always`, `always` when unset), the
+members' devices always served. Later: the scheduled revoke, graces in hours, staying findable on the direct rung, the
+backup and the move, live settings, the node outliving the app.
+
+**Why:** only what the first version needs is new code in pp-node; everything else is existing settings.
+
+## NC016 — The app's CI builds the node from source at a pp-node release tag
+
+**Status:** Accepted (Hongwei, 2026-12-30), the candidate rule included.
+
+The app's CI builds `pp-node-plus` at the carried pp-node tag, standalone on pp-node's pins, per platform, and signs
+it. The labs build the node and its tools from the same tag. A pp-node release candidate isn't offered to people
+(Hongwei: "RCs publish nothing"): no public prerelease page or packages. A candidate's tag still builds its images,
+as today (Hongwei chose this over making the image a separate step). A CI job runs the carried release through the app's calls
+in place of the DG012 proof.
+
+**Why:** pp-node's release workflow stays Linux-only, the node people run is built from a pp-node release, and a
+candidate stays a test build.

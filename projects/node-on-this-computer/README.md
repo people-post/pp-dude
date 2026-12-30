@@ -1,10 +1,10 @@
 # node-on-this-computer
 
-A person turns the computer the app runs on into their node: `pp-node-plus`, run by the app beside itself, owned by
-them from the first minute, with no second install and no shell. Two uses, one node:
+A person turns the computer the app runs on into their node: `pp-node-plus`, run by the app as its child while the
+app is open, owned by them from the first minute, with no second install and no shell. Two uses, one node:
 
 - **For a group, for a while** — a group that needs a working network for hours or days sets one up in a few taps and
-  it ends by itself.
+  the owner ends it from the app.
 - **Keep running at home** — a person who would not run a separate node keeps one on an always-on computer, for
   months.
 
