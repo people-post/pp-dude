@@ -95,6 +95,13 @@ public:
   };
   static JumpWindow WindowForJump(int64_t order, std::optional<int64_t> loaded_min, std::optional<int64_t> loaded_max);
   /**
+   * Row `message_id` is about to change height under the person's hand (Show more / Show less on a long message, drawn
+   * by the next display sync): its top stays where it is on screen, and the view does not follow the bottom meanwhile.
+   * `top_in_view` (Show less): when its top would then be above the view (it was folded from far down a long message),
+   * the view moves up to it. Nothing when the row is not laid out.
+   */
+  void KeepRowInPlace(const std::string& message_id, bool top_in_view);
+  /**
    * The chat page was left (back to the list, another tab). Left on the newest messages, the same chat opened again
    * starts from its first screen (the next display sync draws it as for a chat switched to); left reading older
    * messages, it comes back where it was.
@@ -221,6 +228,10 @@ private:
   /** The page's anchor: the window's second row (its first when alone) before the page, and its content offset then. */
   std::string pending_anchor_id_;
   float pending_anchor_offset_ = 0.f;
+  /** What the anchor is for: a page of older rows, or a row opened or folded (KeepRowInPlace; Folded keeps its top in
+   *  view). */
+  enum class AnchorFor { Page, Opened, Folded };
+  AnchorFor pending_anchor_for_ = AnchorFor::Page;
   /** Where the person is reading (not pinned to the bottom), kept every frame so a remount can put it back. */
   std::optional<float> reading_scroll_top_;
   /** A remount's target offset, set each frame until the new rows are laid out and reach it. */

@@ -90,6 +90,7 @@ void ChatTranscriptScroller::Reset() {
   pending_scroll_height_before_.reset();
   pending_scroll_top_before_.reset();
   pending_anchor_id_.clear();
+  pending_anchor_for_ = AnchorFor::Page;
   reading_scroll_top_.reset();
   restore_scroll_top_.reset();
   last_messages_scroll_height_ = 0.f;
@@ -198,6 +199,9 @@ void ChatTranscriptScroller::ApplyPolicy() {
     if (const std::optional<float> offset = viewport_.RowContentOffset(*el, pending_anchor_id_);
         offset && *offset >= 0.f) {
       target = *pending_scroll_top_before_ + (*offset - pending_anchor_offset_);
+      if (pending_anchor_for_ == AnchorFor::Folded && *offset < target) {
+        target = *offset; // folded from below its top: the view goes up to the bubble, never below a short one
+      }
     }
     suppress_scroll_handler_ = true;
     el->SetScrollTop(target);
@@ -205,8 +209,10 @@ void ChatTranscriptScroller::ApplyPolicy() {
     pending_scroll_height_before_.reset();
     pending_scroll_top_before_.reset();
     pending_anchor_id_.clear();
+    const bool page = pending_anchor_for_ == AnchorFor::Page;
+    pending_anchor_for_ = AnchorFor::Page;
     last_messages_scroll_height_ = el->GetScrollHeight();
-    if (page_reading_ && !page_reading_->fill && !page_reading_->frames_before_fix) {
+    if (page && page_reading_ && !page_reading_->fill && !page_reading_->frames_before_fix) {
       // A frame drawn between the page and this fix showed the rows at the old offset: the jump the person sees.
       page_reading_->frames_before_fix = UiFrameStats::DrawnFrames() > page_frames_at_load_ ? 1 : 0;
     }
@@ -386,6 +392,7 @@ bool ChatTranscriptScroller::LoadOlderLocalHistory(const bool fill) {
     // showed nothing the rows are unchanged, so a second page in the same gesture records the same row and offset.
     const MessageDisplayRow& anchor = view_.messages.size() >= 2 ? view_.messages[1] : view_.messages.front();
     const std::string anchor_id(anchor.message_id.c_str());
+    pending_anchor_for_ = AnchorFor::Page;
     if (const std::optional<float> offset = viewport_.RowContentOffset(*el, anchor_id); offset && *offset >= 0.f) {
       pending_anchor_id_ = anchor_id;
       pending_anchor_offset_ = *offset;
@@ -626,6 +633,29 @@ void ChatTranscriptScroller::OnShellRemounted() {
     last_client_height_ = 0.f;       // the first reading of the new element is not a viewport resize
   }
   ApplyPolicy();
+}
+
+void ChatTranscriptScroller::KeepRowInPlace(const std::string& message_id, const bool top_in_view) {
+  const std::optional<TranscriptScrollBox> el = viewport_.Box();
+  if (!el || !el->IsVisible() || el->GetClientHeight() <= 0.f) {
+    return;
+  }
+  const std::optional<float> offset = viewport_.RowContentOffset(*el, message_id);
+  if (!offset || *offset < 0.f) {
+    return;
+  }
+  // The person acts on this row: a scroll to the bottom, a jump or a remount's offset still settling gives way to it.
+  pending_scroll_to_bottom_ = false;
+  pending_jump_id_.clear();
+  restore_scroll_top_.reset();
+  // Unpinned, so the display sync and the next layout do not follow the bottom; ApplyPolicy pins again when the view
+  // ends on the bottom after the fix (a message folded at the end).
+  pinned_to_bottom_ = false;
+  pending_scroll_height_before_ = el->GetScrollHeight();
+  pending_scroll_top_before_ = el->GetScrollTop();
+  pending_anchor_id_ = message_id;
+  pending_anchor_offset_ = *offset;
+  pending_anchor_for_ = top_in_view ? AnchorFor::Folded : AnchorFor::Opened;
 }
 
 void ChatTranscriptScroller::OnChatLeft() {

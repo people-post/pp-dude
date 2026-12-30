@@ -81,6 +81,8 @@ struct ChatActions {
   std::function<void()> remove_image;
   std::function<void()> cancel_quote_reply;
   std::function<void(const std::string& reply_id)> jump_to_quote;
+  /** Show more / Show less under a long text message (view/chat/TextFold.h). */
+  std::function<void(const std::string& message_id)> toggle_fold;
   std::function<void(const std::string& message_id, int link)> open_message_link;
   std::function<void()> draft_changed;
   std::function<void(const std::string& message_id, int run)> open_mention;

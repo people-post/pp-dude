@@ -21,6 +21,7 @@
 #include "present/chat/AskAiThreads.h"
 #include "present/chat/ChatListCards.h"
 #include "present/chat/ChatSearch.h"
+#include "present/chat/MessageFolds.h"
 #include "present/chat/NewsReaderSheet.h"
 #include "present/chat/HomeFeed.h"
 #include "present/chat/SessionRowDisplay.h"
@@ -565,6 +566,16 @@ private:
   void SyncEditingState();
   /** A tap on the quote of reply `reply_message_id`: scrolls to the message it quotes, if it is on screen. */
   void JumpToQuotedMessage(const std::string& reply_message_id);
+  /** Long texts fold in `thread_id`: a chat with people (1:1 or group), not an AI thread. */
+  bool FoldsLongTexts(const std::string& thread_id) const;
+  /** Show more / Show less on message `message_id` of the open chat: the row is drawn again, its top kept in place. */
+  void ToggleFold(const std::string& message_id);
+  /**
+   * The open chat's message `message_id` is to be shown whole (`reveal` says whether it opens: a search hit or a quote's
+   * jump lands in its folded part); its row, when drawn now, is drawn again before the jump scrolls to it.
+   */
+  void RevealFolded(const std::string& message_id,
+                    const std::function<bool(const ThreadMessage&, const std::optional<MentionRoster>&)>& reveal);
   /** A tap on link `link_index` of a plain-text message: confirms the host, then opens it. */
   void OpenMessageLink(const std::string& message_id, int link_index);
   void SyncDisplayFromThread() override;
@@ -704,9 +715,7 @@ private:
     InstallRowDecorator();
     scroller_.Redecorate();
   }
-  ChatTranscriptScroller::JumpResult SearchJumpTo(const std::string& message_id) override {
-    return scroller_.JumpToMessage(message_id);
-  }
+  ChatTranscriptScroller::JumpResult SearchJumpTo(const std::string& message_id) override;
   // AskAiThreadsHost
   SendMark AskAiSendMarkOf(const ThreadMessage& message, int64_t now_ms,
                            std::optional<int64_t>& next_change) const override {
@@ -977,6 +986,8 @@ private:
   void ScheduleChatWindowMetric(std::chrono::milliseconds delay, bool exited);
   bool mesh_ready_ = false;
   ChatTranscriptScroller scroller_;
+  /** The long texts shown whole this session (Show more, a search hit, a quote's jump). */
+  MessageFolds folds_;
   WorkingSetController working_set_;
   ChatThreadChrome chrome_;
   ChatWidgetHost widgets_;
