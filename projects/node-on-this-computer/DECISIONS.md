@@ -224,8 +224,22 @@ A group call learns, as relay candidates of their own kind (not as directory row
 registered at. The app feeds them from its own registrations, never from what a peer says; the ranking, the limits and
 the order against listed relays stay pp-cpp-realtime's. It is in the same app release as the node on this computer.
 
-The other people in the call didn't choose that node: what they see of it is said on their screens, and that the
-node sees who is in the call and for how long, as § 5 of DESIGN says for the owner.
+**The order** (Hongwei, 2026-12-30: "First in the room only"): the person's node comes first when the call is on one
+confirmed local network, as a desktop's own node does today; otherwise after the listed relays and before contacts'
+devices; owned before joined. A relay sends each person's stream to every other one, so a home line would pay about
+3.4 Mbit/s of upload for four people outside the house and about 16 for eight. With internet and people in different
+places, a listed relay carries most calls; the node carries the room, and a call no listed relay answers. The screens
+promise no more than that. "Prefer my node everywhere" may be a later setting. A node is taken only where it can be
+dialed (a public address, or the same confirmed local network) and its quote is asked first, as for every hop, so a
+node that takes no new sessions is passed over.
+
+**Trusted relays only:** a node the person owns counts as trusted; a node they joined, when its owner is a Friendly
+contact. The setting governs the calls the person starts: a call they join uses the relay its owner chose, and the
+setting's text says so (Hongwei, 2026-12-30: "Say it in the setting").
+
+**The others in the call** didn't choose that node, as they don't choose any call's relay today: the call's details
+say it goes "through a relay chosen by" the call's owner, and that a relay sees who is in the call and for how long,
+never the content.
 
 **Why:** a group call picks its relay from the seeds, the directory, the DHT and contacts that offer one. A node on
 someone's computer is in none of those, so without this M5 carries nothing, a room with no internet has no group call,

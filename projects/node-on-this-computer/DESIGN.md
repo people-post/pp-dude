@@ -80,8 +80,9 @@ config. Two layers:
 
 **Group calls through the node** (M5, NC017): the media relay carries group calls only; a call between two people goes
 direct or over a circuit relay, and the Friends presets have the circuit relay off, so two members' call doesn't go
-through their node. Members' group calls find the node because their apps hand calls the nodes they own or are
-registered at (§ 10, step 5). The media relay serves the devices of the owner and the members whose registrations
+through their node. Members' group calls can find the node because their apps hand calls the nodes they own or are
+registered at (§ 10, step 5); where it ranks among relays is NC017's, so the screens promise no more than that order
+gives. The media relay serves the devices of the owner and the members whose registrations
 hold, from mesh's existing media relay admission, kept current by pp-node as registrations change (within about a
 minute, or at once if pp-node pushes it; the screens follow what is built). With strangers `never`, it still serves
 the people in a call it already carries. The screens say **"for members and the people in their calls"**, never
