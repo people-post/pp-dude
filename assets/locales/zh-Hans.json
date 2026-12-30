@@ -1753,6 +1753,8 @@
     "chat.emoji_sheet": "表情",
     "chat.react": "回应",
     "chat.shared_badge": "已分享",
+    "chat.fold.more": "展开",
+    "chat.fold.less": "收起",
     "chat.only_you_badge": "仅自己可见",
     "chat.psk_rotate_notice": "对方只用这台设备接收新消息。",
     "chat.psk_rotate_self.lock": "新消息只保留在这台设备上。",

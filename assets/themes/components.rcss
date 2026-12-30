@@ -655,6 +655,20 @@ select selectbox option {
   word-break: break-word;
 }
 
+/* "Show more" / "Show less" under a long message's folded text (view/chat/TextFold.h): underlined like the bubble's
+   links, in their colour (colors.rcss.tmpl), as tall as a touch row. A button, so the keyboard reaches it and Enter or
+   Space presses it. */
+.bubble-fold {
+  display: block;
+  margin: 2dp 0 0 0;
+  padding: 6dp 0;
+  border-width: 0;
+  background-color: transparent;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .assistant-message {
   display: block;
 }

@@ -491,6 +491,19 @@ select selectbox option:hover {
   color: {{x-link-out-pressed}};
 }
 
+/* "Show more" / "Show less" in a bubble: the colour of the bubble's links. */
+.bubble-fold {
+  color: {{link}};
+}
+
+.bubble-user .bubble-fold {
+  color: {{label-on-accent}};
+}
+
+.bubble-user .bubble-fold:hover, .bubble-user .bubble-fold:active {
+  color: {{x-link-out-pressed}};
+}
+
 .chat-mention {
   color: {{mention}};
   background-color: {{accent-tint}};

@@ -11,8 +11,9 @@
 // `attachment` (the same file as a chat's attachment opens: read first, with "Open in another app" and what an
 // attachment's page says), `settings_section ID` (a Settings section, e.g. profile, with placeholder values) and
 // `group_info` (a group's page with a few members), `new_group` (a new group's pick, two of three people ticked) and
-// `new_group_name` (the page naming it), and `chat_ai_mode LEVEL [DRAFT]` (a chat in its AI mode: me, answer, all, or
-// off). Another page is one more branch of Scene below.
+// `new_group_name` (the page naming it), `chat_ai_mode LEVEL [DRAFT]` (a chat in its AI mode: me, answer, all, or
+// off), and `chat_fold` (a chat whose long messages fold behind Show more). Another page is one more branch of Scene
+// below.
 //
 // `--layout split` draws the page in a split's detail column beside a 64dp rail (a tablet), as a list's pick for a
 // Settings section and pushed with its back for the others; the default is the phone's window under its stack bar.
@@ -309,6 +310,42 @@ void FillAiModeChat(view::ChatScreenState& chat, const std::string& level, const
   };
 }
 
+/**
+ * `chat_fold`: a chat with Ada where a long message folds (Show more) and one of ours is shown whole (Show less), as a
+ * chat with people draws them (TranscriptTextBubble::folds).
+ */
+void FillFoldChat(view::ChatScreenState& chat) {
+  FillAiModeChat(chat, "off", "");
+  auto long_bubble = [](const std::string& id, const bool ours, const std::string& text, const bool expanded) {
+    view::TranscriptTextBubble bubble;
+    bubble.message_id = bubble.id_arg = id;
+    bubble.ours = ours;
+    bubble.text = text;
+    bubble.clock = "18:40";
+    bubble.folds = true;
+    bubble.expanded = expanded;
+    return view::TranscriptBodyRml(bubble);
+  };
+  const std::string notes =
+      "Here is the plan for Saturday, so nobody has to scroll back for it.\n\n"
+      "We meet at the Eagle Falls trailhead at 7:30. Parking fills up early, so please share rides if you can; "
+      "I can take three people from the station.\n\n"
+      "The trail: Rubicon from Eagle Falls to D. L. Bliss, about 8 km one way with 300 m of climb. We walk at the "
+      "pace of the slowest, with a long stop at the lighthouse and lunch at Emerald Point.\n\n"
+      "Bring: water (two litres), lunch, a warm layer, sun cream, and shoes you have walked in before. The path is "
+      "rocky near the lake.\n\n"
+      "If it rains we move to Sunday; I will write here by Friday 18:00 either way.";
+  const std::string list =
+      "Packing list:\n1. Water\n2. Lunch\n3. Warm layer\n4. Sun cream\n5. Hat\n6. First aid kit\n7. Map\n"
+      "8. Phone and power bank\n9. Cash for parking\n10. Swimsuit\n11. Towel\n12. Snacks\n13. Camera";
+  chat.messages = {
+      ChatRow("m1", "message-row-peer", TextBubble("m1", false, "Still on for the hike on Saturday?"), false, true),
+      ChatRow("m2", "message-row-user", long_bubble("m2", true, notes, false), true, true),
+      ChatRow("m3", "message-row-peer", long_bubble("m3", false, list, false), false, true),
+      ChatRow("m4", "message-row-user", long_bubble("m4", true, list, true), true, true),
+  };
+}
+
 /** A group with a few members, for `group_info`. */
 class ShotGroupHost : public present::GroupInfoPageHost {
 public:
@@ -457,8 +494,13 @@ std::string StartScene(ui::Context* context, const Options& options, Scene& scen
     present::PeoplePickerControllerTestAccess::Confirm(*scene.picker);
     return present::PeoplePickerController::kNamePageKey;
   }
-  if (args[0] == "chat_ai_mode" && (args.size() == 2 || args.size() == 3)) {
-    FillAiModeChat(scene.chat, args[1], args.size() == 3 ? args[2] : "");
+  if ((args[0] == "chat_ai_mode" && (args.size() == 2 || args.size() == 3)) ||
+      (args[0] == "chat_fold" && args.size() == 1)) {
+    if (args[0] == "chat_fold") {
+      FillFoldChat(scene.chat);
+    } else {
+      FillAiModeChat(scene.chat, args[1], args.size() == 3 ? args[2] : "");
+    }
     if (!view::DataModelHost::Instance().Register(context, "chat", [&scene](ui::DataModelConstructor& ctor) {
           view::BindChatScreenState(ctor, scene.chat);
         })) {
@@ -498,7 +540,8 @@ int main(int argc, char** argv) {
     std::cerr
         << "usage: pp_dude_page_shot [--width-dp N] [--height-dp N] [--ratio N] [--theme light|dark] "
            "[--language en|zh-Hans] [--layout stacked|split] [--scroll-to SELECTOR] document|attachment FILE | "
-           "settings_section ID | group_info | new_group | new_group_name | chat_ai_mode me|answer|all|off [DRAFT]\n";
+           "settings_section ID | group_info | new_group | new_group_name | chat_ai_mode me|answer|all|off [DRAFT] | "
+           "chat_fold\n";
     return 2;
   }
   SourceAssets assets;
