@@ -116,7 +116,8 @@ TEST(MessageFoldsTest, ASearchHitPastTheCutOpensTheMessageAndItsMatchIsMarked) {
   EXPECT_TRUE(folds.Expanded("m1"));
   TranscriptRow row;
   row.message = message;
-  std::vector<MessageDisplayRow> rows = RenderTranscript({row}, TranscriptFacts{}, std::nullopt, {}, folds.Folding(true));
+  std::vector<MessageDisplayRow> rows =
+      RenderTranscript({row}, TranscriptFacts{}, std::nullopt, {}, folds.Folding(true));
   ASSERT_EQ(rows.size(), 1u);
   view::MarkSearchRows(rows, {"m1"}, "m1", query);
   const std::string rml = rows[0].content_rml.c_str();

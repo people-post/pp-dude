@@ -309,8 +309,9 @@ TEST(ChatFoldWiringTest, TheChatControllerFoldsTogglesAndRevealsWhereItMust) {
   EXPECT_TRUE(Has(rows, "presenter_.ViaNodeLabels(), folding)")) << rows;
   // The button: a pending upload's row is not a message.
   const std::string actions = ControllerFunction("ChatActions ChatController::MakeChatActions(");
-  EXPECT_TRUE(Has(actions, "a.toggle_fold = [this](const std::string& message_id) {\n    if "
-                           "(IsPendingUploadRowId(message_id)) {\n      return;\n    }\n    ToggleFold(message_id);"))
+  EXPECT_TRUE(Has(actions,
+                  "a.toggle_fold = [this](const std::string& message_id) {\n    if "
+                  "(IsPendingUploadRowId(message_id)) {\n      return;\n    }\n    ToggleFold(message_id);"))
       << actions;
   const std::string toggle = ControllerFunction("void ChatController::ToggleFold(");
   EXPECT_LT(toggle.find("scroller_.KeepRowInPlace(message_id"), toggle.find("SyncDisplayFromThread();")) << toggle;
