@@ -102,7 +102,8 @@ stops and says "Ended". The owner can extend a group, or turn its members into h
 
 Members' screens say "set to delete at the end", never a promise: they can't check what a node on someone else's
 computer keeps. Owners' and members' screens say once what the owner can see (who is in the group and since when,
-addresses on direct links, sizes; not content).
+addresses on direct links, when each is online and sends, sizes, who is on a call through it and how long; not
+content).
 
 **Why:** a temporary network should not leave other people's data on someone's laptop, and one group's end must not
 take another's data with it; and the app promises members no more than it can keep.

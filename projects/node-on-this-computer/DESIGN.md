@@ -177,8 +177,9 @@ nothing can force it. The owner's screens may say "the node deletes members' dat
 "set to delete at the end", never "deleted" as a promise.
 
 **What the node's owner can see**, said once on the owner's and the members' screens alike: who is in the group and
-since when; members' network addresses when they connect directly; how much each member stores and sends. Not the
-content: messages and files stay end-to-end encrypted. The screens claim no more privacy than that.
+since when; members' network addresses when they connect directly; when each member is online and sends; how much
+each member stores and sends; and where a group call goes through the node, who is on it and for how long. Not the
+content: messages, files and what is said stay end-to-end encrypted. The screens claim no more privacy than that.
 
 ## 6. Keep running at home
 
