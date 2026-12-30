@@ -41,7 +41,8 @@ without anyone asking. From the release that carries the node it doesn't: helpin
 **One node per OS user.** The app keeps its own mesh role as Client, and picks free ports for the node (status and Amp)
 the first time and keeps them, so another user of the computer gets other ports.
 
-**The app reaches its own node** over Amp on loopback (pp-cpp-mesh):
+**The app reaches its own node** over Amp on loopback, with the pp-cpp-mesh change of § 10 (not mesh's behaviour
+today):
 - it registers the node's address as an endpoint of the node's key (`MeshHost::RegisterEndpoint`) and dials that key
   directly; mesh dials loopback only when this device's own app registered it, and drops loopback named by anyone else;
 - the node listens on all addresses, never puts loopback in what it advertises and learns no address from the app's
@@ -78,8 +79,8 @@ config. Two layers:
 | Grace after a member stops (`node.relay.grace_days`) | 30 days | 0 or 1 day | 30 days |
 
 **Calls through the node** (M5): the media relay serves the devices of the owner and the members whose registrations
-hold, from mesh's existing media relay admission, refreshed every minute: a new member's calls are carried within
-about a minute of joining, and a removed member's stop within about a minute. With strangers `never`, it still serves
+hold, from mesh's existing media relay admission, kept current by pp-node as registrations change (within about a
+minute, or at once if pp-node pushes it; the screens follow what is built). With strangers `never`, it still serves
 the people in a call it already carries. The screens say **"for members and the people in their calls"**, never
 "members only", and promise nothing about a device dropped from a member's card before that member's registration
 ends. A relay reached only through a public node takes no new sessions (HN007). `mesh.media_relay_strangers` is
@@ -182,11 +183,15 @@ the child at a quiet moment (no call relayed through it, nothing mid-upload):
 
 ## 10. The order of work
 
-1. **pp-cpp-mesh**, a minor: the client DHT and directory setup on mesh's own types.
-2. **pp-dude**: the client path onto it, the Node role still on pp-node, behaviour unchanged, with tests pinning it.
-3. **pp-node**: M1 Windows binaries (with the ACL checks), M2 the end with the parent, M3 the claim code on the output,
+1. **pp-cpp-mesh**, a minor: the client DHT and directory setup on mesh's own types. The asker's fields of the DHT
+   default-on plan (lookup mode, helpers, helper order, the secret) land in this setup too; their values stay that
+   plan's.
+2. **pp-cpp-mesh**, two small changes the app's node needs (step 5): one test for loopback and private addresses, then
+   an at-once dial for a loopback endpoint this device's own app registered.
+3. **pp-dude**: the client path onto step 1, the Node role still on pp-node, behaviour unchanged, with tests pinning it.
+4. **pp-node**: M1 Windows binaries (with the ACL checks), M2 the end with the parent, M3 the claim code on the output,
    M4 the preset files and their labs, M5 `mesh.media_relay_strangers`; the release candidate rule.
-4. **pp-dude**: the child-process node, the presets, the screens, the settings; the Node role, the include and the pin
+5. **pp-dude**: the child-process node, the presets, the screens, the settings; the Node role, the include and the pin
    removed; the DG012 proof replaced by the CI job. **pp-specs**: the MB008 row ("the app links nothing of pp-node")
    and DG012's amendment, in the same batch.
 

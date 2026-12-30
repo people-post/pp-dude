@@ -5,7 +5,10 @@ Ordering only; status in [CURRENT_STATE.md](CURRENT_STATE.md).
 - [ ] **nc0 The design read.** pp-node (2026-12-29), pp-cpp-mesh (the loopback dial and the room, 2026-12-30), Hongwei
   (rounds 1 and 2, 2026-12-30: NC012–NC016). Open: the return from sleep and the org services a join touches
   (pp-cpp-mesh, pp-node).
-- [ ] **nc1 pp-cpp-mesh**, a minor: the client DHT and directory setup on mesh's own types.
+- [ ] **nc1 pp-cpp-mesh**, a minor: the client DHT and directory setup on mesh's own types, where the DHT default-on
+  plan's asker fields (lookup mode, helpers, helper order, the secret) land too; their values stay that plan's.
+- [ ] **nc1b pp-cpp-mesh, loopback** (needed by nc4): one test for loopback and private addresses, then an at-once dial
+  for a loopback endpoint this device's own app registered.
 - [ ] **nc2 pp-dude**: the client path onto nc1, the Node role still on pp-node, behaviour unchanged.
 - [ ] **nc3 pp-node** (its project node-on-a-computer): M1 Windows binaries with ACL checks, M2 the end with the
   parent, M3 the claim code on the output, M4 the preset files and their labs, M5 media relay for strangers; the
