@@ -49,8 +49,21 @@ of pins, not through pp-node's product releases. So:
 **The app's role on its own computer** (NC003): while the node runs, the app is a Client, and the node does what the
 app's Node role did (circuit relay, media relay where it is reachable, the directory row, DHT help as the app's
 settings for it say). It stays a Client while the node is paused or asleep: the owner chose to pause what this
-computer serves, and the app doesn't serve it in the node's place. The app reaches its own node over Amp on the loopback
-address; that address stays out of the node's rows and records (pp-cpp-mesh, § 8).
+computer serves, and the app doesn't serve it in the node's place.
+
+**The app reaches its own node** over Amp on the loopback address. Per pp-cpp-mesh:
+- **How the app dials:** it registers the node's full address as an endpoint of the node's key
+  (`MeshHost::RegisterEndpoint`, proved: the app started that node) and dials or opens on that key. It doesn't go
+  through the mesh's reach, which treats loopback as a non-public address and waits for a seed first. That stays so
+  until pp-cpp-mesh changes the rule. A loopback address given as a seed or a directory row is dropped.
+- **Admission:** the node admits the app from loopback like any client; such a link is not taken as evidence of reach.
+- **Keeping loopback out of what the node publishes:**
+  - the node listens on all addresses (`0.0.0.0` or `::`), never on `127.0.0.1` alone;
+  - loopback is never in its advertised or DHT listen addresses, which go out unchecked;
+  - the node learns no address of its own from the app's link;
+  - the invite link and the share page carry the node's local-network and public addresses only, never loopback. The
+    mesh dials a loopback address only when this device's own app registered it, and drops loopback named by anyone
+    else (an invite, a card, a DHT record, a peer).
 
 **Each OS user runs their own.** Per-user, with no admin rights, means each user of a computer can start a node. The
 app picks free ports for its node (status and Amp) the first time and keeps them, so a second user's node simply gets
@@ -135,8 +148,16 @@ start, plainly, and My node says "This node was updated by a newer version of th
 - **Joining.** My node shows the group's link as text and a QR code, and **Invite a contact…** sends the chat card
   (node-screens ND004). People in the room scan; people elsewhere get the card. Joining is free (no price for this use).
 - **The room.** Members on the same network reach the node directly on its local addresses, for messages, files and
-  group calls, where the firewall lets them (§ 4). Doing it with no internet and no helper reachable is for pp-cpp-mesh
-  to answer (§ 8). The node is the group's media relay where members reach it directly; a node that is only reachable
+  group calls, where the firewall lets them (§ 4).
+  - **Finding the node:** the mesh does no discovery of its own, so members' apps supply the node's local address.
+    They take it from the invite link, or from the mesh's local-network announcement (`LanMdnsDiscovery`), which the
+    node's app and members' apps start. A node that also has a public address keeps its local ones out of its
+    published row and record, so the directory never gives them.
+  - **Unproven addresses:** a member's app registers the addresses an invite link carries as unproven (another
+    device's word). Since pp-cpp-mesh v16.13.0, a failed dial at unproven addresses counts for nothing in the reach
+    record, so a stale invite address can't hold the node down. A completed dial proves the address.
+  - **With no helper reachable:** a private address on the member's own /24 is dialed first. Off it, the seed park
+    fails at once and the direct dial goes ahead (pp-cpp-mesh). The node is the group's media relay where members reach it directly; a node that is only reachable
   through a relay offers none (HN007), so a laptop behind a home router serves members outside the room without one.
   The invite link already carries the node's addresses, and a free join needs no payment check; which org services a
   join and a group call still touch today (seeds, the directory, anything else) is the question for pp-cpp-mesh and
@@ -211,8 +232,9 @@ scheduled task, the firewall rule, the package) is the same shape as on the othe
 | pp-node | what the node's version means when the app builds it (version floors, the update notice saying "update the app") | NC007 |
 | pp-cpp-comms, pp-cpp-realtime | members' apps turn sooner when a node says it is away; plain silence handled as today | NC010 |
 | pp-cpp-mesh | a node back from sleep found again by its members within a stated time | § 4 |
-| pp-cpp-mesh, pp-node | which org services a join and a group call touch today; the room with no internet and no helper | § 5 |
-| pp-cpp-mesh | the app's Amp dial to its own node on loopback, kept out of rows and records | § 2 |
+| pp-cpp-mesh, pp-node | which org services a join and a group call touch today | § 5 |
+| pp-cpp-mesh | answered 2026-12-30: the loopback dial (register and dial, not reach), admission, what keeps loopback unpublished; members on a LAN with no helper (the app supplies the address; unproven invite addresses, v16.13.0) | § 2, § 5 |
+| pp-cpp-mesh | agreed: loopback is dialed only when this device's own app registered it, dropped when anyone else names it; proposed: all of 127/8 and IPv4-mapped loopback filtered as loopback | § 2 |
 | pp-specs | the end in seconds and the away state, if they change a contract | NC009, NC010 |
 | pp-dude | the start-up entries, the firewall rule, signing and notarizing, Local Network access, uninstall | § 3, § 4 |
 

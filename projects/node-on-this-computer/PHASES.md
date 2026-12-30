@@ -2,8 +2,9 @@
 
 Ordering only; status in [CURRENT_STATE.md](CURRENT_STATE.md).
 
-- [ ] **nc0 The design read.** pp-node (read 2026-12-29, folded in), pp-cpp-mesh (the room with no helper, the
-  loopback dial), then Hongwei for the Proposed entries and DESIGN § 9.
+- [ ] **nc0 The design read.** pp-node (read 2026-12-29, folded in), pp-cpp-mesh (the loopback dial and the room answered
+  2026-12-30; the return from sleep and the org services a join touches still open), then Hongwei for the Proposed
+  entries and DESIGN § 9.
 - [ ] **nc1 pp-node** (its project node-on-a-computer): Windows binaries with the stop verb and ACL checks; the preset
   and the claim code in a file; pause, resume and stop on the control route; keep-awake and the power source; what the
   node's version means when the app builds it.
