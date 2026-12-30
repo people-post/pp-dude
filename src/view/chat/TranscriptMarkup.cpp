@@ -8,6 +8,8 @@
 
 #include "view/chat/EmojiOnlyScale.h"
 
+#include "view/chat/TextFold.h"
+
 #include <algorithm>
 
 #include <cctype>
@@ -679,14 +681,34 @@ std::string TextBubbleRml(const TranscriptTextBubble& bubble) {
     badges = "<div class=\"chat-message-meta\"><span class=\"chat-shared-badge muted\">" +
              ViewText("chat.shared_badge") + "</span></div>";
   }
+  // A long text folds: its start (with the links and mentions that end before the cut, their indexes kept), "…", and a
+  // button that shows it whole; shown whole, the button folds it again.
+  const std::optional<size_t> cut =
+      bubble.folds && !bubble.id_arg.empty() ? TextFoldCut(bubble.text, bubble.marks) : std::nullopt;
+  std::string words;
+  if (cut && !bubble.expanded) {
+    std::vector<TranscriptTextMark> kept;
+    for (const TranscriptTextMark& mark : bubble.marks) {
+      if (mark.end <= *cut) {
+        kept.push_back(mark);
+      }
+    }
+    words = LinkedTextRml(bubble.text.substr(0, *cut), bubble.id_arg, kept) + "\xE2\x80\xA6"; // …
+  } else {
+    words = LinkedTextRml(bubble.text, bubble.id_arg, bubble.marks);
+  }
   // A reply that quotes a message: the quote as a block on top (no "> " markers shown), the reply under it.
   std::string text_rml;
   if (bubble.quote) {
     text_rml = "<div class=\"chat-quote chat-quote--jump\" data-event-click=\"jump_to_quote('" + bubble.id_arg +
                "')\"><p class=\"chat-quote-text\">" + EscapeRml(OneLine(*bubble.quote)) + "</p></div>" + paragraph +
-               LinkedTextRml(bubble.text, bubble.id_arg, bubble.marks) + "</p>";
+               words + "</p>";
   } else {
-    text_rml = paragraph + LinkedTextRml(bubble.text, bubble.id_arg, bubble.marks) + "</p>";
+    text_rml = paragraph + words + "</p>";
+  }
+  if (cut) {
+    text_rml += "<button class=\"bubble-fold\" type=\"button\" data-event-click=\"toggle_fold('" + bubble.id_arg +
+                "')\">" + ViewText(bubble.expanded ? "chat.fold.less" : "chat.fold.more") + "</button>";
   }
   // The time sits at the bottom right inside the bubble (phones; hidden on the desktop, which has the meta line). An
   // edited message says so before it, in the same size and colour.

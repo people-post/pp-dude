@@ -336,6 +336,13 @@ struct TranscriptTextBubble {
   std::string clock;
   TranscriptTime time;
   std::vector<std::string> action_labels;
+  /**
+   * A long text folds (TextFoldCut): its start, "…" and "Show more", which calls toggle_fold('<id_arg>'). Set where that
+   * action is bound and the list is one people write to; an AI thread's own answers stay whole. No id_arg: drawn whole.
+   */
+  bool folds = false;
+  /** A folded text shown whole, "Show less" under it. */
+  bool expanded = false;
 };
 
 using TranscriptBody =
