@@ -598,14 +598,23 @@ TEST_F(ChatWideLayoutTest, TheHoverBarOffersExactlyTheMessageMenusItems) {
   EXPECT_NE(menus.find("\"forward_message\"", for_request), std::string::npos);
   EXPECT_NE(menus.find("\"react_more\"", for_request), std::string::npos);
   EXPECT_NE(menus.find("QuickReactions(host_.RecentEmojis())", for_request), std::string::npos);
-  // Edit: the menu offers it on host_.CanEditMessage (and not while editing); the bar's pencil asks the same of the controller.
+  // Edit: the menu offers it on host_.CanEditMessage (and not while editing); the bar's pencil asks the same rule
+  // (messaging's CanEditMessage) of the message its row is drawn from, with no store read per row.
   EXPECT_NE(menus.find("host_.CanEditMessage(message_id)", for_request), std::string::npos);
   const std::string controller = ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/chat/ChatController.cpp");
   const size_t can_edit_at = controller.find("facts.can_edit =");
   ASSERT_NE(can_edit_at, std::string::npos);
   const std::string can_edit_body = controller.substr(can_edit_at, 220);
   EXPECT_NE(can_edit_body.find("!chat_.editing_message"), std::string::npos);
-  EXPECT_NE(can_edit_body.find("CanEditMessage(message_id)"), std::string::npos);
+  EXPECT_NE(can_edit_body.find("editable.count(message_id)"), std::string::npos);
+  EXPECT_NE(controller.find("messaging_ready_ && thread_row && ::pp::messaging::CanEditMessage(entry.message, "
+                            "thread_row->kind, now_ms)",
+                            can_edit_at),
+            std::string::npos);
+  EXPECT_NE(ReadAll(std::string(PP_SOURCE_DIR) + "/src/present/ChatPresenter.cpp")
+                .find("pp::dude::present::CanEditMessage(**found, thread->kind, util::NowUnixMs())"),
+            std::string::npos)
+      << "the menu's rule is the same function";
   EXPECT_NE(controller.find("kBarEmojiCount = 5"), std::string::npos) << "five reactions";
 }
 

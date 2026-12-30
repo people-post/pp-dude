@@ -4,6 +4,7 @@
 #include "storage/SqliteThreadSchema.h"
 #include "storage/SqliteThreadStore.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <gtest/gtest.h>
 #include <memory>
@@ -112,6 +113,63 @@ TEST(SqliteThreadStoreTest, GetMessageFindsOneMessageByIdInItsThreadOnly) {
     auto unknown = store.GetMessage("thread-a", "no-such-id");
     ASSERT_TRUE(unknown);
     EXPECT_FALSE(unknown->has_value());
+  }
+  std::filesystem::remove_all(data_dir);
+}
+
+// A reaction tap decides from the message's own annotations (ChatPresenter::MyReactionOn): found by its target however
+// many messages came after it, without the other rows.
+TEST(SqliteThreadStoreTest, AnOldMessagesAnnotationsAreFoundPastTheNewestRows) {
+  const std::filesystem::path data_dir =
+      std::filesystem::temp_directory_path() / "pp_browser_sqlite_thread_store_old_annotations_test";
+  std::filesystem::remove_all(data_dir);
+  {
+    SqliteThreadStore store(data_dir.string());
+    AssertStoreUnlocked(store);
+    Thread thread;
+    thread.id = "thread-people";
+    thread.kind = ThreadKind::Direct;
+    thread.updated_at = 1;
+    ASSERT_TRUE(store.UpsertThread(thread));
+    const auto append = [&store, &thread](ThreadMessage message) {
+      message.thread_id = thread.id;
+      ASSERT_TRUE(store.AppendMessage(message));
+    };
+    ThreadMessage old;
+    old.id = "old";
+    old.sender_contact_id = "account:bob";
+    old.text = "the first words";
+    old.timestamp = 10;
+    append(old);
+    ThreadMessage reaction;
+    reaction.id = "reaction-1";
+    reaction.sender_contact_id = kLocalSelfContactId;
+    reaction.content_type = ChatContentType::Annotation;
+    reaction.target_message_id = "old";
+    reaction.text = "\xF0\x9F\x91\x8D";
+    reaction.timestamp = 11;
+    append(reaction);
+    for (int i = 0; i < 600; ++i) {
+      ThreadMessage later;
+      later.id = "later-" + std::to_string(i);
+      later.sender_contact_id = "account:bob";
+      later.text = "later " + std::to_string(i);
+      later.timestamp = 100 + i;
+      append(later);
+    }
+    auto newest = store.GetMessagesPage(thread.id, std::nullopt, 500);
+    ASSERT_TRUE(newest);
+    EXPECT_TRUE(std::none_of(newest->begin(), newest->end(), [](const ThreadMessage& message) {
+      return message.id == "reaction-1";
+    })) << "the reaction is older than the newest 500 rows";
+    auto annotations = store.GetAnnotationsForTarget(thread.id, "old");
+    ASSERT_TRUE(annotations);
+    ASSERT_EQ(annotations->size(), 1u);
+    EXPECT_EQ(annotations->front().id, "reaction-1");
+    EXPECT_EQ(annotations->front().text, "\xF0\x9F\x91\x8D");
+    auto none = store.GetAnnotationsForTarget(thread.id, "later-3");
+    ASSERT_TRUE(none);
+    EXPECT_TRUE(none->empty());
   }
   std::filesystem::remove_all(data_dir);
 }

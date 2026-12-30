@@ -305,7 +305,7 @@ TEST(ChatFoldWiringTest, TheChatControllerFoldsTogglesAndRevealsWhereItMust) {
   // Folded only in the chat view of a chat with people.
   const std::string rows = ControllerFunction("std::vector<MessageDisplayRow> ChatController::BuildMessageRows(");
   EXPECT_TRUE(Has(rows, "folds_.Folding(remember_drawn && ")) << rows;
-  EXPECT_TRUE(Has(rows, "LongTextsFold((*thread)->kind)")) << rows;
+  EXPECT_TRUE(Has(rows, "LongTextsFold(thread_row->kind)")) << rows;
   EXPECT_TRUE(Has(rows, "presenter_.ViaNodeLabels(), folding)")) << rows;
   // The button: a pending upload's row is not a message.
   const std::string actions = ControllerFunction("ChatActions ChatController::MakeChatActions(");

@@ -102,6 +102,7 @@
 #include "view/chat/PasteTrigger.h"
 #include "calls_binding/CallMessages.h"
 #include "messaging/DeleteForEveryone.h"
+#include "messaging/EditMessage.h"
 #include "messaging/MentionAlert.h"
 #include "messaging/AttachmentCache.h"
 #include "messaging/PlainTextLinks.h"
@@ -2034,20 +2035,25 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
     return {};
   }
   const auto build_started = std::chrono::steady_clock::now();
+  const int64_t now_ms = util::NowUnixMs();
+  const auto thread = facade_->GetThread(thread_id);
+  const Thread* const thread_row = thread && *thread ? &**thread : nullptr;
+  // What each row's hover bar and Edit decide with, from the messages the transcript holds below: no store read per row.
+  std::set<std::string> editable;
+  std::set<std::string> with_words;
   TranscriptFacts facts = facade_->TranscriptFactsFor();
   facts.voice_supported = VoicePlaybackSupported();
   facts.thread_is_group = chat_.thread_is_group;
   // The menu offers Edit when the message can be edited and no edit is going on (ChatMenus::ForRequest).
-  facts.can_edit = [this](const std::string& message_id) {
-    return !chat_.editing_message && CanEditMessage(message_id);
+  facts.can_edit = [this, &editable](const std::string& message_id) {
+    return !chat_.editing_message && editable.count(message_id) > 0;
   };
   // The hover bar offers what the menu does (MessageMenuSlots.h): the reaction row only in a conversation that takes
   // reactions, Reply only for a message with words (and not while one is being edited).
-  facts.bar_offer = [this, thread_id](const std::string& message_id) {
+  facts.bar_offer = [this, &with_words, takes_reactions = thread_row && ThreadTakesReactions(thread_row->kind)](
+                        const std::string& message_id) {
     TranscriptFacts::MessageBarOffer offer;
-    auto thread = facade_->GetThread(thread_id);
-    const bool takes_reactions = thread && *thread && ThreadTakesReactions((*thread)->kind);
-    const MessageMenuSlots slots = DecideMessageMenuSlots(takes_reactions, !MessagePlainText(message_id).empty(),
+    const MessageMenuSlots slots = DecideMessageMenuSlots(takes_reactions, with_words.count(message_id) > 0,
                                                           /*can_edit_now=*/false, chat_.editing_message);
     offer.react = slots.react;
     offer.reply = slots.reply;
@@ -2077,7 +2083,6 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
       return view;
     };
   }
-  const int64_t now_ms = util::NowUnixMs();
   std::optional<int64_t> next_mark_change;
   std::vector<std::string> red_ids;
   const std::optional<std::vector<int64_t>> group_others = presenter_.GroupOthersJoinedAt(thread_id);
@@ -2104,9 +2109,15 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
   std::map<std::string, std::string> news_texts;
   // The AI's answers only this device has, in a chat with people: "Only you" above them.
   std::set<std::string> only_you;
-  const auto thread = facade_->GetThread(thread_id);
-  const bool thread_is_ai = thread && *thread && (*thread)->kind == ThreadKind::Ai;
+  const bool thread_is_ai = thread_row && thread_row->kind == ThreadKind::Ai;
   for (const TranscriptRow& entry : transcript) {
+    // The menu's own rules (CanEditMessage, MessagePlainText), on the stored message the row is drawn from.
+    if (messaging_ready_ && thread_row && ::pp::messaging::CanEditMessage(entry.message, thread_row->kind, now_ms)) {
+      editable.insert(entry.message.id);
+    }
+    if (!PlainTextOf(entry.message).empty()) {
+      with_words.insert(entry.message.id);
+    }
     if (entry.message.content_rml && entry.message.content_rml->find(kNewsLinkClass) != std::string::npos) {
       news_texts.emplace(entry.message.id, entry.message.text);
     }
@@ -2117,7 +2128,7 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
   }
   // Long texts fold in the chat view of a chat with people (toggle_fold is bound there); an AI thread's answers, and
   // the rows read for the AI, stay whole.
-  const TextFolding folding = folds_.Folding(remember_drawn && thread && *thread && LongTextsFold((*thread)->kind));
+  const TextFolding folding = folds_.Folding(remember_drawn && thread_row && LongTextsFold(thread_row->kind));
   std::vector<MessageDisplayRow> rows =
       sends_.RenderRows(std::move(transcript), facts, presenter_.MentionRosterOf(thread_id), thread_id,
                         !newest_inclusive.has_value(), presenter_.ViaNodeLabels(), folding);
@@ -3014,16 +3025,8 @@ std::string ChatController::MessagePlainText(const std::string& message_id) cons
   if (!facade_ || message_id.empty()) {
     return {};
   }
-  const auto page = facade_->GetMessagesPage(ActiveThreadId(), std::nullopt, 500);
-  if (!page) {
-    return {};
-  }
-  for (const ThreadMessage& message : *page) {
-    if (message.id == message_id) {
-      return PlainTextOf(message);
-    }
-  }
-  return {};
+  const auto message = facade_->GetMessage(ActiveThreadId(), message_id);
+  return message && *message ? PlainTextOf(**message) : std::string();
 }
 
 void ChatController::StartQuoteReply(const std::string& text, const std::string& draft_prefix) {
@@ -3172,49 +3175,34 @@ void ChatController::JumpToQuotedMessage(const std::string& reply_message_id) {
   if (!facade_ || !page_.HasDocument()) {
     return;
   }
-  auto page = facade_->GetMessagesPage(ActiveThreadId(), std::nullopt, 500);
-  if (!page) {
+  const std::string thread_id = ActiveThreadId();
+  const auto reply = facade_->GetMessage(thread_id, reply_message_id);
+  if (!reply || !*reply) {
     return;
   }
-  // The quote travels as text, so the original is found by its text: the nearest earlier message that
-  // starts with the quoted words.
-  std::string target_id;
-  for (size_t i = 0; i < page->size(); ++i) {
-    if ((*page)[i].id != reply_message_id) {
-      continue;
-    }
-    const auto parts = SplitQuoteReply((*page)[i].text);
-    if (!parts) {
-      return;
-    }
-    std::string needle = parts->quote;
-    if (needle.size() >= 3 && needle.compare(needle.size() - 3, 3, "\xE2\x80\xA6") == 0) {
-      needle.erase(needle.size() - 3); // the ellipsis of a cut quote
-    }
-    const int64_t reply_order = (*page)[i].display_order;
-    int64_t best_order = -1;
-    for (const ThreadMessage& candidate : *page) {
-      if (candidate.id == reply_message_id || candidate.display_order >= reply_order ||
-          candidate.display_order <= best_order || candidate.content_type == ChatContentType::Annotation ||
-          IsHiddenNewsMessage(candidate)) { // a news read's hidden rows are never drawn: no quote lands there
-        continue;
-      }
-      if (PlainTextOf(candidate).rfind(needle, 0) == 0) {
-        best_order = candidate.display_order;
-        target_id = candidate.id;
-      }
-    }
-    break;
+  const auto parts = SplitQuoteReply((*reply)->text);
+  if (!parts) {
+    return;
   }
+  // The quote travels as text, so the original is found by its text: the nearest earlier message that starts with the
+  // quoted words, read back from the reply a page at a time (QuotedOriginalId).
+  std::string needle = parts->quote;
+  if (needle.size() >= 3 && needle.compare(needle.size() - 3, 3, "\xE2\x80\xA6") == 0) {
+    needle.erase(needle.size() - 3); // the ellipsis of a cut quote
+  }
+  const std::string target_id = QuotedOriginalId(
+      [this, &thread_id](const int64_t before, const size_t limit) {
+        return facade_->GetMessagesPage(thread_id, before, static_cast<int>(limit));
+      },
+      (*reply)->display_order, needle);
   if (!target_id.empty()) {
     // The quoted words may run into the original's folded part: it is shown whole where it lands.
     RevealFolded(target_id, [this](const ThreadMessage& message, const std::optional<MentionRoster>& mentions) {
       return folds_.RevealJumpTarget(message, mentions);
     });
   }
-  // The original is looked for among the newest 500 messages (above). The scroller then loads its place when it is
-  // outside the rows on screen, keeps it in view while images above it settle, and tints it for a moment; a
-  // DOM-only lookup said "not found" for an original outside the rows on screen.
+  // The scroller loads the original's place when it is outside the rows on screen, keeps it in view while images above
+  // it settle, and tints it for a moment.
   if (target_id.empty() || scroller_.JumpToMessage(target_id) != ChatTranscriptScroller::JumpResult::Jumped) {
     ShowToast(ViewText("chat.quote.not_found"));
   }
@@ -3272,20 +3260,14 @@ void ChatController::OpenMessageLink(const std::string& message_id, const int li
   if (!facade_ || link_index < 0) {
     return;
   }
-  auto page = facade_->GetMessagesPage(ActiveThreadId(), std::nullopt, 500);
-  if (!page) {
+  const auto message = facade_->GetMessage(ActiveThreadId(), message_id);
+  if (!message || !*message) {
     return;
   }
-  for (const ThreadMessage& message : *page) {
-    if (message.id != message_id) {
-      continue;
-    }
-    // The same scan the bubble was rendered from; the URL comes from the stored text, never the markup.
-    const std::vector<PlainTextLink> links = FindPlainTextLinks(message.text);
-    if (static_cast<size_t>(link_index) < links.size()) {
-      ConfirmAndOpenUrl(links[static_cast<size_t>(link_index)].url); // https only, host confirmed first
-    }
-    return;
+  // The same scan the bubble was rendered from; the URL comes from the stored text, never the markup.
+  const std::vector<PlainTextLink> links = FindPlainTextLinks((*message)->text);
+  if (static_cast<size_t>(link_index) < links.size()) {
+    ConfirmAndOpenUrl(links[static_cast<size_t>(link_index)].url); // https only, host confirmed first
   }
 }
 
