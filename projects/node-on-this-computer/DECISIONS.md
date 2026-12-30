@@ -234,8 +234,9 @@ dialed (a public address, or the same confirmed local network) and its quote is 
 node that takes no new sessions is passed over.
 
 **Trusted relays only:** a node the person owns counts as trusted; a node they joined, when its owner is a Friendly
-contact. The setting governs the calls the person starts: a call they join uses the relay its owner chose, and the
-setting's text says so (Hongwei, 2026-12-30: "Say it in the setting").
+contact and that ownership is proved to the app, not merely stated by the node. The setting governs the relay this
+device chooses: the calls the person starts, and a call they take over when its starter leaves. A call they join uses
+the relay its owner chose, and the setting's text says so (Hongwei, 2026-12-30: "Say it in the setting").
 
 **The others in the call** didn't choose that node, as they don't choose any call's relay today: the call's details
 say it goes "through a relay chosen by" the call's owner, and that a relay sees who is in the call and for how long,
