@@ -1809,6 +1809,8 @@
     "chat.card.is_me": "This is your own contact card",
     "chat.card.invalid": "This contact card isn't valid",
     "chat.file.card_file": "Card file",
+    "chat.card.key_card": "Key card",
+    "chat.card.more_keys": "+{count} more",
     "chat.card.contact_card": "Contact card",
     "chat.annotation.unlinked": "(original message not found)",
     "chat.date.today": "Today",
