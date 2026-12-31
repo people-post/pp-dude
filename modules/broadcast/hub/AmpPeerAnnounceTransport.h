@@ -20,7 +20,7 @@ namespace pp::broadcast {
 
 /**
  * `/pp/rpc/peer-announce/1.0.0` tip push/ack on a node's port (Spine B 1:1; pp-cpp-comms' `PeerPort`, CR031 step 9):
- * serves the pushes followers' publishers send, and pushes ours (the mesh's full reach). Domain codecs/feed stay
+ * serves the pushes followers' publishers send, and pushes ours (each follower reached as `BroadcastPeerReach` says). Domain codecs/feed stay
  * Amp-free.
  */
 class AmpPeerAnnounceTransport {
@@ -33,10 +33,11 @@ public:
 
   /**
    * On `port` (the peer-announce protocol's, made with `PortPolicy`; null: serves nothing and every push fails until
-   * Attach). Pushes are ingested on `post_worker` (none: inline on the io lane).
+   * Attach), each follower pushed to reached as `reach` says. Pushes are ingested on `post_worker` (none: inline on the
+   * io lane).
    */
-  AmpPeerAnnounceTransport(std::shared_ptr<pp::peer_rpc::PeerPort> port, PeerAnnounceFeed& feed,
-                           WorkerPost post_worker = {}, ResolvePublisherKey resolve_key = {});
+  AmpPeerAnnounceTransport(std::shared_ptr<pp::peer_rpc::PeerPort> port, BroadcastPeerReach reach,
+                           PeerAnnounceFeed& feed, WorkerPost post_worker = {}, ResolvePublisherKey resolve_key = {});
   ~AmpPeerAnnounceTransport();
 
   AmpPeerAnnounceTransport(const AmpPeerAnnounceTransport&) = delete;

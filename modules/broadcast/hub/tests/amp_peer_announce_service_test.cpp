@@ -60,11 +60,11 @@ protected:
     a_svc_ = std::make_unique<AmpPeerAnnounceTransport>(
         broadcast_test::AmpPort(*harness_->runtime_a, kRpcPeerAnnounceProtocolId,
                                 AmpPeerAnnounceTransport::PortPolicy()),
-        feed_a_, AmpPeerAnnounceTransport::WorkerPost{}, resolve);
+        BroadcastPeerReach::Everyone(), feed_a_, AmpPeerAnnounceTransport::WorkerPost{}, resolve);
     b_svc_ = std::make_unique<AmpPeerAnnounceTransport>(
         broadcast_test::AmpPort(*harness_->runtime_b, kRpcPeerAnnounceProtocolId,
                                 AmpPeerAnnounceTransport::PortPolicy()),
-        feed_b_, AmpPeerAnnounceTransport::WorkerPost{}, resolve);
+        BroadcastPeerReach::Everyone(), feed_b_, AmpPeerAnnounceTransport::WorkerPost{}, resolve);
     a_svc_->Start();
     b_svc_->Start();
   }

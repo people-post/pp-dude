@@ -34,11 +34,31 @@ pp::amp::ChannelPolicy BroadcastRpcOpenPolicy();
 pp::amp::ChannelPolicy BroadcastRpcInboundPolicy();
 
 /**
- * `peer_id` is linked, or has an address to dial — what a broadcast request opens to (the port's full reach then
- * dials, punches or takes a relay circuit). The guest's link-state reads, which answer as the io lane last published
- * (ProductMesh turns publishing on), never waiting for its turn (#816). False for a null port.
+ * How a broadcast request reaches a peer, by the address-disclosure audience (pp-cpp-comms' rule for a person's
+ * device). Inside it (`allows_direct`): fully, as comms' PeerReach::Full (dial, punch, relay circuit). Outside it: over a
+ * link that is up; with none, `reach_device` first makes one through a relay (a circuit, never a dial or a punch), and
+ * the request goes over that. Empty `allows_direct`: every peer is outside.
  */
-bool PortCanReach(const std::shared_ptr<pp::peer_rpc::PeerPort>& port, const std::string& peer_id);
+struct BroadcastPeerReach {
+  /** Every peer inside: for a host with no address-disclosure audience (tests, probes). */
+  static BroadcastPeerReach Everyone();
+
+  std::function<bool(const std::string& peer_id)> allows_direct;
+  /** `done(reached)` once, on any thread. None: a peer outside the audience with no link up is not asked. */
+  std::function<void(const std::string& peer_id, std::function<void(bool reached)> done)> reach_device;
+};
+
+/** The reach a broadcast request to `peer_id` states: Full inside the audience, ExistingLinkOnly outside it. */
+pp::peer_rpc::PeerReach BroadcastReachOf(const BroadcastPeerReach& reach, const std::string& peer_id);
+
+/**
+ * `peer_id` can be asked: linked, or inside the audience with an address to dial (the port's full reach then dials,
+ * punches or takes a relay circuit), or outside it with `reach_device` to make a relayed link. The guest's link-state
+ * reads, which answer as the io lane last published (ProductMesh turns publishing on), never waiting for its turn
+ * (#816). False for a null port.
+ */
+bool PortCanReach(const std::shared_ptr<pp::peer_rpc::PeerPort>& port, const BroadcastPeerReach& reach,
+                  const std::string& peer_id);
 
 /** What a round trip says when it fails, each with the user's text. */
 struct PortRoundTripErrors {
@@ -50,13 +70,14 @@ struct PortRoundTripErrors {
 };
 
 /**
- * Ask `peer_id` on `port` (comms' AskPeer, full reach, once `PortCanReach`) with `request`, and hand back the first frame
- * the peer answers with, or `errors`' text for why there is none; `done` once, within `timeout`: on the io lane (or at
- * once on the caller for a request that never left: no port, a peer the port cannot reach).
+ * Ask `peer_id` on `port` (comms' AskPeer, reached as `reach` says, once `PortCanReach`) with `request`, and hand back
+ * the first frame the peer answers with, or `errors`' text for why there is none; `done` once, within `timeout` of the
+ * ask (a relayed link `reach_device` makes comes first): on the io lane (or at once on the caller for a request that
+ * never left: no port, a peer the port cannot reach; or where `reach_device` answers that it could not reach it).
  */
-void PortRoundTrip(const std::shared_ptr<pp::peer_rpc::PeerPort>& port, const std::string& peer_id,
-                   std::vector<uint8_t> request, std::chrono::milliseconds timeout, const PortRoundTripErrors& errors,
-                   std::function<void(Roe<std::vector<uint8_t>>)> done);
+void PortRoundTrip(const std::shared_ptr<pp::peer_rpc::PeerPort>& port, const BroadcastPeerReach& reach,
+                   const std::string& peer_id, std::vector<uint8_t> request, std::chrono::milliseconds timeout,
+                   const PortRoundTripErrors& errors, std::function<void(Roe<std::vector<uint8_t>>)> done);
 
 /** The reply to `request` from `remote_peer_id` (the link's authenticated PeerId); none: the channel just closes. */
 using BroadcastRpcAnswer =

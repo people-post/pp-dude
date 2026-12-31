@@ -30,6 +30,8 @@ struct BroadcastMeshDeps {
    * `MeshPeerPorts`), lent for ForMesh.
    */
   pp::peer_rpc::PeerPorts* ports = nullptr;
+  /** How a publisher or hop the broadcast RPC asks is reached (the address-disclosure audience's word). */
+  BroadcastPeerReach reach;
   /** This node's PeerId. */
   std::string local_peer_id;
   /** Lent by the product hub's MeshMediaRelay (built on MeshConnectivity); the hub must be destroyed before they are rewired (L015). */

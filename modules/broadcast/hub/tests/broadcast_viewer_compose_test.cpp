@@ -103,7 +103,8 @@ protected:
                                                                 PostAfter(*h_->runtime_a));
 
     rpc_ = std::make_unique<AmpBroadcastRpcClient>(
-        broadcast_test::AmpPort(*h_->runtime_a, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy()));
+        broadcast_test::AmpPort(*h_->runtime_a, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy()),
+        BroadcastPeerReach::Everyone());
     engine_ = std::make_unique<MediaEngine>(devices_);
     engine_->SetVideoCodecFactoryForTest([]() { return MakeUnavailableVideoCodec("test"); });
     workflow_ = std::make_unique<BroadcastViewerWorkflow>(ViewerPorts());

@@ -13,6 +13,7 @@ namespace pp::broadcast {
 
 struct AmpBroadcastRpcClient::State {
   std::shared_ptr<pp::peer_rpc::PeerPort> port;
+  BroadcastPeerReach reach;
   std::atomic<bool> stopped{false};
 };
 
@@ -51,7 +52,7 @@ void RoundTripAsync(const std::shared_ptr<State>& state, const std::string& peer
     return;
   }
   std::vector<uint8_t> body(request_json->begin(), request_json->end());
-  PortRoundTrip(state->port, peer_key, std::move(body), timeout, RoundTripErrors(),
+  PortRoundTrip(state->port, state->reach, peer_key, std::move(body), timeout, RoundTripErrors(),
                 [state, expect_label, on_done = std::move(on_done)](Roe<std::vector<uint8_t>> frame) {
                   if (state->stopped.load(std::memory_order_acquire)) {
                     on_done(Error("amp broadcast client stopped"));
@@ -76,9 +77,10 @@ void RoundTripAsync(const std::shared_ptr<State>& state, const std::string& peer
 
 } // namespace
 
-AmpBroadcastRpcClient::AmpBroadcastRpcClient(std::shared_ptr<pp::peer_rpc::PeerPort> port)
+AmpBroadcastRpcClient::AmpBroadcastRpcClient(std::shared_ptr<pp::peer_rpc::PeerPort> port, BroadcastPeerReach reach)
     : state_(std::make_shared<State>()) {
   state_->port = std::move(port);
+  state_->reach = std::move(reach);
 }
 
 AmpBroadcastRpcClient::~AmpBroadcastRpcClient() {

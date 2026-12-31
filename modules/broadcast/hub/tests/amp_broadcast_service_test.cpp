@@ -54,7 +54,8 @@ protected:
         broadcast_test::AmpPort(*harness_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastTransport::PortPolicy()));
     // B asks (viewer / relay candidate); A serves (publisher / hop).
     b_client_ = std::make_unique<AmpBroadcastRpcClient>(
-        broadcast_test::AmpPort(*harness_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy()));
+        broadcast_test::AmpPort(*harness_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy()),
+        BroadcastPeerReach::Everyone());
 
     auto resolve = [this](const std::string& peer_id) -> std::optional<ByteVector> {
       if (peer_id == "publisher-a") {
@@ -154,6 +155,56 @@ TEST_F(AmpBroadcastTransportTest, RequestTicketRoundTripMintsSignedTicket) {
 
   auto verified = VerifyBroadcastJoinTicket(*resp->ticket, pk_a_, 1'900'000'000'000, "viewer-1");
   ASSERT_TRUE(verified) << verified.error().message;
+}
+
+// A peer outside the address-disclosure audience is asked over a link that is up, and never dialled: with nothing to
+// make a link, the request never leaves although B holds A's address; with a reach, the link it makes comes first (a
+// relay circuit in the product; here the harness's own link), then the request goes over it; once linked, no reach.
+TEST_F(AmpBroadcastTransportTest, APeerOutsideTheAudienceIsAskedOnlyOverALinkThatIsUp) {
+  BroadcastTicketRequest req;
+  req.program_id = "show-1";
+  req.join_handle = "live:show-1";
+  req.viewer_peer_id = "viewer-1";
+  const auto port = [this]() {
+    return broadcast_test::AmpPort(*harness_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy());
+  };
+
+  AmpBroadcastRpcClient link_only(port(), BroadcastPeerReach{});
+  auto refused =
+      Answer<BroadcastTicketResponse>([&](auto done) { link_only.RequestTicketAsync(A(), req, std::move(done)); });
+  ASSERT_FALSE(refused) << "no link and no reach: the request does not leave";
+  harness_->PumpBoth();
+  EXPECT_FALSE(harness_->runtime_b->IsConnected(A())) << "nothing dialled the peer";
+
+  int reaches = 0;
+  BroadcastPeerReach outside;
+  outside.allows_direct = [](const std::string& /*peer_id*/) { return false; };
+  outside.reach_device = [this, &reaches](const std::string& peer_id, std::function<void(bool reached)> done) {
+    ++reaches;
+    EXPECT_EQ(peer_id, A());
+    EXPECT_FALSE(harness_->runtime_b->IsConnected(peer_id)) << "the reach comes before any open";
+    harness_->runtime_b->EnsureAssociation(
+        peer_id, [done = std::move(done)](const pp::amp::LinkRoe& linked) { done(static_cast<bool>(linked)); });
+  };
+  AmpBroadcastRpcClient relayed(port(), outside);
+  auto ticket =
+      Answer<BroadcastTicketResponse>([&](auto done) { relayed.RequestTicketAsync(A(), req, std::move(done)); });
+  ASSERT_TRUE(ticket) << ticket.error().message;
+  EXPECT_TRUE(ticket->ok) << ticket->error;
+  EXPECT_EQ(reaches, 1);
+
+  auto again =
+      Answer<BroadcastTicketResponse>([&](auto done) { relayed.RequestTicketAsync(A(), req, std::move(done)); });
+  ASSERT_TRUE(again) << again.error().message;
+  EXPECT_TRUE(again->ok) << again->error;
+  EXPECT_EQ(reaches, 1) << "a peer linked now is asked over the link";
+
+  BroadcastPeerReach unreached = outside;
+  unreached.reach_device = [](const std::string& /*peer_id*/, std::function<void(bool reached)> done) { done(false); };
+  AmpBroadcastRpcClient failed(port(), unreached);
+  auto nobody = Answer<BroadcastTicketResponse>(
+      [&](auto done) { failed.RequestTicketAsync(harness_->peer_id_a + "-elsewhere", req, std::move(done)); });
+  EXPECT_FALSE(nobody) << "a reach that fails sends nothing";
 }
 
 TEST_F(AmpBroadcastTransportTest, RequestViewerAttachAdmitsWithValidTicket) {

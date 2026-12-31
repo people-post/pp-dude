@@ -17,8 +17,8 @@ namespace pp::broadcast {
 /**
  * Client side of `/pp/rpc/broadcast/1.0.0` (media-client-layers l4c): a viewer asks the
  * publisher for a ticket and a hop for admission; a relay asks its parent for a slot. One request,
- * one response, on a fresh channel of a node's port (pp-cpp-comms' `PeerPort`, opened with the full reach;
- * CR031 step 9). The serving side (publisher tickets, hop admission) is `AmpBroadcastTransport`.
+ * one response, on a fresh channel of a node's port (pp-cpp-comms' `PeerPort`, reached as `BroadcastPeerReach`
+ * says; CR031 step 9). The serving side (publisher tickets, hop admission) is `AmpBroadcastTransport`.
  *
  * Async completions run on the mesh IO thread (or inline for early failures). Stop() makes every
  * later completion report "stopped"; completions never touch the client object itself.
@@ -33,8 +33,9 @@ public:
    */
   static constexpr std::chrono::milliseconds kAdmissionTimeout{1500};
 
-  /** On `port` (the broadcast RPC's, opened with `OpenPolicy`); null: every request fails. */
-  explicit AmpBroadcastRpcClient(std::shared_ptr<pp::peer_rpc::PeerPort> port);
+  /** On `port` (the broadcast RPC's, opened with `OpenPolicy`), each peer reached as `reach` says; null: every
+   * request fails. */
+  AmpBroadcastRpcClient(std::shared_ptr<pp::peer_rpc::PeerPort> port, BroadcastPeerReach reach);
   ~AmpBroadcastRpcClient();
   AmpBroadcastRpcClient(const AmpBroadcastRpcClient&) = delete;
   AmpBroadcastRpcClient& operator=(const AmpBroadcastRpcClient&) = delete;
