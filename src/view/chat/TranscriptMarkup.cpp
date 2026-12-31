@@ -17,6 +17,7 @@
 #include <cmath>
 
 #include <sstream>
+#include <string_view>
 
 #include <utility>
 
@@ -361,13 +362,43 @@ std::string VideoBodyRml(const bool poster_frame, const std::string& poster_path
   return html + footer + "</div>";
 }
 
-/** The file type tile's face: the name's extension in capitals (at most 4 letters), else the generic file icon. */
+/** A pp card file (`.ppcard`, any case): a contact's card, or a key's from a wallet. */
+bool IsCardFileName(const std::string& name) {
+  static constexpr std::string_view kExtension = ".ppcard";
+  if (name.size() <= kExtension.size()) {
+    return false;
+  }
+  const std::string_view tail = std::string_view(name).substr(name.size() - kExtension.size());
+  for (size_t i = 0; i < kExtension.size(); ++i) {
+    if (std::tolower(static_cast<unsigned char>(tail[i])) != kExtension[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * The file type tile's face: a card file's card, else the name's extension in capitals (at most 4 letters), else the
+ * generic file icon.
+ */
 std::string FileTileFaceRml(const std::string& name) {
+  if (IsCardFileName(name)) {
+    return "<svg class=\"chat-file-tile-icon\" src=\"../icons/v2/card-file.svg\" width=\"30\" height=\"30\"></svg>";
+  }
   const std::string label = FileTypeTileLabel(name);
   if (label.empty()) {
     return "<svg class=\"chat-file-tile-icon\" src=\"../icons/v2/file.svg\" width=\"30\" height=\"30\"></svg>";
   }
   return "<span class=\"chat-file-tile-label\">" + EscapeRml(label) + "</span>";
+}
+
+/** The line under a file's name: its size, after "Card file" for a card file (the name alone does not say it). */
+std::string FileSizeLine(const std::string& name, const std::string& size_text) {
+  if (!IsCardFileName(name)) {
+    return size_text;
+  }
+  const std::string kind = ViewText("chat.file.card_file");
+  return size_text.empty() ? kind : kind + " · " + size_text;
 }
 
 /**
@@ -381,7 +412,8 @@ std::string FileCardRml(const std::string& name, const std::string& size_text, c
   return "<div class=\"chat-card chat-attachment-card chat-file-card\"><div class=\"chat-file-row\"" + row_attrs +
          "><div class=\"chat-file-tile\">" + FileTileFaceRml(name) + tile_inner +
          "</div><div class=\"chat-file-text\"><p class=\"chat-file-name\">" + EscapeRml(name) +
-         "</p><p class=\"chat-file-size\">" + EscapeRml(size_text) + "</p></div></div>" + after + "</div>";
+         "</p><p class=\"chat-file-size\">" + EscapeRml(FileSizeLine(name, size_text)) + "</p></div></div>" + after +
+         "</div>";
 }
 
 /** The route icon and clock of an attachment bubble without their wrapper (a video's pill carries them after the size). */
@@ -622,8 +654,8 @@ std::string FileAttachmentRml(const TranscriptFileCard& card) {
 std::string WaitingCardRml(const TranscriptWaitingCard& card) {
   std::string html = "<div class=\"chat-card chat-attachment-card\">";
   html += "<h3 class=\"heading-3\">" + EscapeRml(card.label) + "</h3>";
-  if (!card.size_text.empty()) {
-    html += "<p class=\"text muted\">" + EscapeRml(card.size_text) + "</p>";
+  if (const std::string size_line = FileSizeLine(card.label, card.size_text); !size_line.empty()) {
+    html += "<p class=\"text muted\">" + EscapeRml(size_line) + "</p>";
   }
   if (card.too_large) {
     html += "<p class=\"text muted\">" + ViewText("chat.attachment.too_large_receive") + "</p>";

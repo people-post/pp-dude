@@ -10,6 +10,7 @@
 #include "i18n/LocalizationService.h"
 #include "delivery/ChatPayloadCodec.h"
 #include "messaging/AttachmentCache.h"
+#include "view/ViewSystem.h"
 
 #include <ui/core/Core.h>
 #include <ui/dom/Context.h>
@@ -389,6 +390,37 @@ TEST(TranscriptPendingFileTest, TheTypeTileShowsTheExtensionInCapitalsUpToFourLe
   EXPECT_NE(generic.find("../icons/v2/file.svg"), std::string::npos);
   EXPECT_NE(PendingFileRml(FileItem(PendingUploadState::Uploading, "a.zip", "")).find(">ZIP</span>"),
             std::string::npos);
+}
+
+// A card file says what it is: the name alone ("alice.ppcard") does not, and a 6-letter extension has no type label.
+TEST(TranscriptPendingFileTest, ACardFileShowsTheCardTileAndSaysCardFile) {
+  const std::string word = pp::dude::view::ViewText("chat.file.card_file");
+  ASSERT_FALSE(word.empty());
+  for (const char* name : {"alice.ppcard", "Alice.PPCard"}) {
+    const std::string rml = PendingFileRml(FileItem(PendingUploadState::Uploading, name, "1.2 KB"));
+    EXPECT_NE(rml.find("../icons/v2/card-file.svg"), std::string::npos) << name;
+    EXPECT_EQ(rml.find("../icons/v2/file.svg"), std::string::npos) << name;
+    EXPECT_NE(rml.find(">" + word + " · 1.2 KB</p>"), std::string::npos) << rml;
+  }
+  // Sent or received, the same tile and line; not yet here, the line under the name.
+  TranscriptFileCard sent;
+  sent.message_id = "m1";
+  sent.label = "kim.ppcard";
+  sent.size_text = "900 B";
+  const std::string sent_rml = TranscriptBodyRml(TranscriptBody{sent});
+  EXPECT_NE(sent_rml.find("../icons/v2/card-file.svg"), std::string::npos) << sent_rml;
+  EXPECT_NE(sent_rml.find(">" + word + " · 900 B</p>"), std::string::npos) << sent_rml;
+  TranscriptWaitingCard waiting;
+  waiting.message_id = "m2";
+  waiting.label = "kim.ppcard";
+  const std::string waiting_rml = TranscriptBodyRml(TranscriptBody{waiting});
+  EXPECT_NE(waiting_rml.find(">" + word + "</p>"), std::string::npos) << waiting_rml;
+  // Other files keep their line as it was; "ppcard" alone, or inside a longer extension, is not a card file.
+  for (const char* name : {"r.pdf", "ppcard", ".ppcard", "a.ppcards", "a.ppcard.zip"}) {
+    const std::string rml = PendingFileRml(FileItem(PendingUploadState::Uploading, name, "1 MB"));
+    EXPECT_EQ(rml.find("card-file.svg"), std::string::npos) << name;
+    EXPECT_NE(rml.find(">1 MB</p>"), std::string::npos) << name;
+  }
 }
 
 TEST(TranscriptPendingFileTest, TheNameIsEscapedAndTheSizeWaitsWithAnEllipsis) {
