@@ -389,12 +389,14 @@ std::optional<TranscriptCardFile> AttachmentOpener::CardFileFaceOf(const std::st
   if (const auto found = card_views_.find(message_id); found != card_views_.end()) {
     return found->second ? CardFileFace(*found->second, person) : std::nullopt;
   }
-  if (!host_.MessagingIsReady() || !host_.Facade() || message_id.empty() || !card_reads_.insert(message_id).second) {
+  const bool readable = host_.Facade() != nullptr || static_cast<bool>(card_read_for_test_);
+  if (!host_.MessagingIsReady() || !readable || message_id.empty() || !card_reads_.insert(message_id).second) {
     return std::nullopt;
   }
   const std::string thread_id = host_.ActiveThreadId();
-  AppRuntime::PostWorkerNormal([this, thread_id, message_id, epoch = card_reads_epoch_]() {
-    const std::optional<std::string> text = ReadCardFileText(thread_id, message_id);
+  AppRuntime::PostWorkerNormal([this, thread_id, message_id, epoch = card_reads_epoch_, read = card_read_for_test_]() {
+    const std::optional<std::string> text =
+        read ? read(thread_id, message_id) : ReadCardFileText(thread_id, message_id);
     std::optional<CardView> view =
         text && !text->empty() ? ReadCardFileView(*text, pp::util::NowUnixMs()) : std::nullopt;
     AppRuntime::PostUI([this, thread_id, message_id, epoch, view = std::move(view)]() mutable {
@@ -403,7 +405,8 @@ std::optional<TranscriptCardFile> AttachmentOpener::CardFileFaceOf(const std::st
       }
       card_reads_.erase(message_id);
       card_views_[message_id] = std::move(view);
-      if (thread_id == host_.ActiveThreadId()) {
+      // One redraw for the reads a drawing started: when the last of them ends (many card files, one sync).
+      if (card_reads_.empty() && thread_id == host_.ActiveThreadId()) {
         host_.SyncDisplayFromThread();
       }
     });

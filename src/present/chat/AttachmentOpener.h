@@ -117,10 +117,15 @@ public:
   void OpenCardFile(const std::string& message_id);
   /**
    * The open chat's downloaded card file `message_id`, drawn as what it holds (CardFileFace with `person`, in today's words): its
-   * stored copy is read once on a worker, then the chat is drawn again. None while it is read, or when it does not read
-   * or names no one and no key (the file card stays). The reads are kept until another chat or the lock.
+   * stored copy is read once on a worker, and the chat is drawn again once, after the last read under way ends (a window
+   * of many card files is one redraw). None while it is read, or when it does not read or names no one and no key (the
+   * file card stays). The reads are kept until another chat or the lock.
    */
   std::optional<TranscriptCardFile> CardFileFaceOf(const std::string& message_id, const CardFilePerson& person = {});
+  /** Tests: a card file's stored text, read in place of messaging's copy (on the worker CardFileFaceOf reads on). */
+  using CardFileRead =
+      std::function<std::optional<std::string>(const std::string& thread_id, const std::string& message_id)>;
+  void SetCardFileReadForTest(CardFileRead read) { card_read_for_test_ = std::move(read); }
   /**
    * A read file's "Open in another app" (IR002): the system viewer, as Open; the first time, a question says what it
    * means (the other app gets a copy it can keep).
@@ -175,6 +180,7 @@ private:
   std::unordered_map<std::string, std::optional<CardView>> card_views_;
   std::unordered_set<std::string> card_reads_;
   uint64_t card_reads_epoch_ = 0;
+  CardFileRead card_read_for_test_;
   /** Desktop "Save as" (one at a time): its own state, apart from opening_message_ids_ (neither stops the other). */
   std::unique_ptr<AttachmentSaveFlow> save_flow_;
   /** Phones' "Share…" of a received attachment (the system share sheet); nothing is deleted after it. */
