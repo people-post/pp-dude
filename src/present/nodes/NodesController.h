@@ -62,6 +62,11 @@ public:
   void SetEnd();
   /** Remove… (asks first). */
   void Remove();
+  /**
+   * The answer to "Is this your own node?" on a node of ours kept before it was asked: yes, it is theirs; no, it is
+   * removed (asks first).
+   */
+  void OwnerAnswer(bool mine);
   /** A waiting invite: Join, or Not now (asks first). */
   void Answer(bool join);
   void Pay();

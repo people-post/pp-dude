@@ -515,6 +515,7 @@ std::optional<view::NodePageShown> NodePageFor(const NodesFacts& facts, const st
     shown.can_share = page.can_share_link;
     shown.can_end = facts.editable;
     shown.can_remove = facts.editable;
+    shown.ask_owner = facts.editable && !relay->owner_confirmed; // asked until answered (only a yes is kept)
     return shown;
   }
   shown.role = view::NodeRole::Friend;

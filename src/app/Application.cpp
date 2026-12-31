@@ -569,7 +569,11 @@ std::function<Roe<std::string>(const std::string&)> NodeClaimCommand(Conversatio
     return operator_keys.ForNode(account_id, peer_id, std::move(*seed)); // it wipes the seed
   };
   ports.transport = [&node_relays](const NodeClaimCode& code) { return node_relays.ClaimTransport(code); };
-  ports.add_node_relay = [&node_relays](const std::string& link) { return node_relays.Add(link); };
+  // The claim runs after the person said the node is theirs (the add page asks first): the add carries that word.
+  ports.add_node_relay = [&node_relays](const std::string& link) {
+    return node_relays.Add(link, pp::delivery::OwnerWord::Mine);
+  };
+  ports.confirm_owner = [&node_relays](const RelayId& relay_id) { return node_relays.ConfirmOwner(relay_id); };
   ports.listed = [&node_relays](const NodeRelayLink& link) {
     const std::vector<NodeRelayStatus> listed = node_relays.Status();
     return std::any_of(listed.begin(), listed.end(), [&link](const NodeRelayStatus& relay) {

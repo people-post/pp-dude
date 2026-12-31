@@ -10,7 +10,9 @@
 #include "delivery/hub/RelayAccess.h"
 #include "core/people/PeerDisplayLabel.h"
 #include "core/directory/DirectoryWords.h"
+#include "core/net/RelayLink.h"
 
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -26,6 +28,7 @@ using pp::dude::present::PendingRelayInviteFacts;
 using pp::core::FormatContactTitle;
 using pp::core::RelayId;
 using pp::delivery::NodeRelayAccess;
+using pp::delivery::OwnerWord;
 using pp::delivery::RelayAccess;
 using pp::dude::product::MessagingParts;
 using pp::messaging::RelayOwnerPay;
@@ -152,7 +155,24 @@ NodesCommands NodesCommandsFor(ConversationsFacade& facade, const MessagingParts
   };
   NodesCommands commands;
   commands.facts = [&facade, &relays]() { return ReadNodesFacts(facade, relays); };
-  commands.add_link = [&node_relays](const std::string& text) { return node_relays.Add(text); };
+  commands.add_link = [&node_relays](const std::string& text, const bool mine) {
+    return node_relays.Add(text, mine ? OwnerWord::Mine : OwnerWord::NotGiven);
+  };
+  commands.own_listed = [&node_relays](const std::string& text) -> std::optional<bool> {
+    const auto link = FindRelayLink(text);
+    if (!link) {
+      return std::nullopt;
+    }
+    for (const NodeRelayStatus& status : node_relays.Status()) {
+      if (status.relay_id == link->relay_id && status.peer_id == link->peer_id && status.ours) {
+        return status.owner_confirmed;
+      }
+    }
+    return std::nullopt;
+  };
+  commands.confirm_owner = [&node_relays, with_relay](const std::string& key) {
+    return with_relay(key, [&](const RelayId& id) { return node_relays.ConfirmOwner(id); });
+  };
   commands.claim = std::move(claim);
   commands.remove = [&node_relays, with_relay](const std::string& key) {
     return with_relay(key, [&](const RelayId& id) { return node_relays.Remove(id); });
@@ -224,6 +244,7 @@ std::unique_ptr<pp::dude::view::NodeModels> NodeModelsFor(std::function<pp::dude
           .share = on([](NodesController& c) { c.Share(); }),
           .set_end = on([](NodesController& c) { c.SetEnd(); }),
           .remove = on([](NodesController& c) { c.Remove(); }),
+          .owner_answer = on([](NodesController& c, const bool mine) { c.OwnerAnswer(mine); }),
           .answer = on([](NodesController& c, const bool join) { c.Answer(join); }),
           .pay = on([](NodesController& c) { c.Pay(); }),
           .leave = on([](NodesController& c) { c.Leave(); }),
@@ -231,6 +252,7 @@ std::unique_ptr<pp::dude::view::NodeModels> NodeModelsFor(std::function<pp::dude
       .add = NodeAddModel({
           .submit = on([](NodesController& c, const std::string& draft) { c.add().Submit(draft); }),
           .scan = on([](NodesController& c) { c.add().Scan(); }),
+          .mine = on([](NodesController& c, const bool mine) { c.add().Mine(mine); }),
           .price = on([](NodesController& c) { c.add().Price(); }),
           .invite = on([](NodesController& c) { c.add().Invite(); }),
       }),

@@ -23,9 +23,23 @@ namespace pp::dude::present {
 struct NodesCommands {
   /** The node relays, the invites waiting for the person and this device's part (an error: messaging is not up). */
   std::function<Roe<NodesFacts>()> facts;
-  /** Adds the node a `pp-relay-v1:` link in `text` names (ours, or one we hold its owner's invite to). */
-  std::function<Roe<void>(const std::string& text)> add_link;
-  /** Claims the new node whose claim code is in `text` and adds it as ours (NodeClaimFlow); the link it added. */
+  /**
+   * Adds the node a `pp-relay-v1:` link in `text` names (ours, or one we hold its owner's invite to). `mine`: the person
+   * said it is theirs; without it a node whose certificate names this account is refused with
+   * `relay_owner_word_needed` and nothing is written (ask, then add again with it).
+   */
+  std::function<Roe<void>(const std::string& text, bool mine)> add_link;
+  /**
+   * The very node a link in `text` names (its relay id and PeerId) is listed as ours: whether the person said it is
+   * theirs. None: not listed as ours (or no link). Reads the list file.
+   */
+  std::function<std::optional<bool>(const std::string& text)> own_listed;
+  /** The person said our node `key`, kept before this was asked, is theirs. */
+  std::function<Roe<void>(const std::string& key)> confirm_owner;
+  /**
+   * Claims the new node whose claim code is in `text` and adds it as ours (NodeClaimFlow); the link it added. Called
+   * only after the person said the node is theirs: the claim itself makes it ours on the node.
+   */
   std::function<Roe<std::string>(const std::string& text)> claim;
   std::function<Roe<void>(const std::string& key)> remove;
   /** Ends every invite of ours to `account_id`, on all our nodes (`delete_mail`: their waiting mail goes too). */

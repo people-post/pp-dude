@@ -22,7 +22,10 @@ std::string Who(const std::string& name, const std::string& account_id) {
 
 NodeRelayFacts NodeRelayFactsFor(const NodeRelayStatus& status, const std::vector<IssuedInvite>& issued,
                                  const std::function<std::string(const std::string& account_id)>& name_of) {
-  NodeRelayFacts facts{.relay_id = status.relay_id, .ours = status.ours, .registration = status.registration};
+  NodeRelayFacts facts{.relay_id = status.relay_id,
+                       .ours = status.ours,
+                       .owner_confirmed = status.ours && status.owner_confirmed,
+                       .registration = status.registration};
   if (!status.ours && !status.owner.empty()) {
     facts.owner_name = Who(name_of ? name_of(status.owner) : std::string(), status.owner);
     facts.owner_account_id = status.owner;

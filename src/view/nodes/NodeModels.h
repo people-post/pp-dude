@@ -52,6 +52,8 @@ struct NodePageActions {
   std::function<void()> share;
   std::function<void()> set_end;
   std::function<void()> remove;
+  /** `ask_owner`: the node is the person's own (true), or it is not (false: removed, after a confirm). */
+  std::function<void(bool mine)> owner_answer;
   // A friend's.
   /** The waiting invite: Join (true) or Not now (false). */
   std::function<void(bool join)> answer;
@@ -62,7 +64,7 @@ struct NodePageActions {
 /**
  * A node page (`node_page`): `node_page` (NodePageShown), `node_page_busy`; events `node_message(account)`,
  * `node_remove_person(account)`, `node_invite()`, `node_change_price()`, `node_share()`, `node_set_end()`,
- * `node_remove()`, `node_join()`, `node_not_now()`, `node_pay()`, `node_leave()`. Nothing runs while busy. What a
+ * `node_remove()`, `node_owner_yes()`, `node_owner_no()`, `node_join()`, `node_not_now()`, `node_pay()`, `node_leave()`. Nothing runs while busy. What a
  * linked device may do is in the `can_*` flags (Pay and Message stay; ND005); `read_only` only adds its note.
  */
 class NodePageModel {
@@ -90,6 +92,8 @@ struct NodeAddActions {
   /** Add with what the field holds (a node link or a claim code). */
   std::function<void(const std::string& draft)> submit;
   std::function<void()> scan;
+  /** AskOwner: "Yes, it's mine" (true) or "No, don't add it" (false). */
+  std::function<void(bool mine)> mine;
   /** Done on a node of ours: on to its price, or to the first invite. */
   std::function<void()> price;
   std::function<void()> invite;
@@ -97,7 +101,8 @@ struct NodeAddActions {
 
 /**
  * Add a node… (`node_add`): `node_add` (NodeAddShown; `node_add.draft` is the field's text, two way); events
- * `node_add_submit()`, `node_add_scan()`, `node_add_price()`, `node_add_invite()`.
+ * `node_add_submit()`, `node_add_scan()`, `node_add_mine()`, `node_add_not_mine()`, `node_add_price()`,
+ * `node_add_invite()`.
  */
 class NodeAddModel {
 public:

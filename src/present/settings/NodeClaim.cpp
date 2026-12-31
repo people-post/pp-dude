@@ -222,15 +222,21 @@ Roe<std::string> NodeClaimFlow::Claim(const std::string& text) {
 }
 
 Roe<std::string> NodeClaimFlow::AddClaimed(const NodeRelayLink& link) {
-  // 5. Ours now: added as a pasted link is, which lists it in the card's owned_relays and registers as its owner. This
-  // node in the list already (a claim code read again after it was added): done as well. Another node listed under
-  // the same relay id is the add's refusal, said as it is.
+  // 5. Ours now: added as a pasted link is, with the person's word, which lists it in the card's owned_relays and
+  // registers as its owner. This node in the list already (a claim code read again after it was added): the word goes
+  // to it, and it is done. Another node listed under the same relay id is the add's refusal, said as it is.
   const auto text_link = EncodeRelayLink(link);
   if (!text_link) {
     return Error(kNodeInvalid);
   }
   if (auto added = ports_.add_node_relay(*text_link); !added) {
     if (added.error().message == kAlreadyListed && ports_.listed && ports_.listed(link)) {
+      if (!ports_.confirm_owner) {
+        return Error(kUnavailable);
+      }
+      if (auto confirmed = ports_.confirm_owner(link.relay_id); !confirmed) {
+        return confirmed.error();
+      }
       return *text_link;
     }
     return added.error(); // the claim code again finds the claim took, and adds it

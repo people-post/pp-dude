@@ -28,6 +28,11 @@ struct NodeRelayFacts {
   RelayId relay_id;
   /** Ours: its certificate names this account. Else whose it is (`owner_name`, empty: the owner's id short). */
   bool ours = false;
+  /**
+   * Ours, and the person said it is theirs (NodeRelayStatus::owner_confirmed). Ours without it: kept before this was
+   * asked; its page asks until the person answers, and calls do not trust it as theirs meanwhile.
+   */
+  bool owner_confirmed = false;
   std::string owner_name;
   /** A friend's relay: the owner's Account ID (Message on its page); empty for ours. */
   std::string owner_account_id;

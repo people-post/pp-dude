@@ -202,6 +202,7 @@ void NodesController::ShowPage() {
   shown->can_price = shown->can_price && commands_.set_offer && commands_.offers;
   shown->can_end = shown->can_end && commands_.set_end && commands_.offers && view_.end;
   shown->can_remove = shown->can_remove && commands_.remove;
+  shown->ask_owner = shown->ask_owner && commands_.confirm_owner && commands_.remove && app_.confirm;
   shown->can_leave = shown->can_leave && commands_.remove;
   shown->can_pay = shown->can_pay && commands_.pay;
   shown->can_answer = shown->can_answer && commands_.accept && commands_.decline;
@@ -430,6 +431,27 @@ void NodesController::Remove() {
                           Tr("settings.node_relays.removed"));
                  }
                });
+}
+
+void NodesController::OwnerAnswer(const bool mine) {
+  const NodeRelayFacts* relay = RelayOf(facts_, page_key_);
+  if (!relay || !relay->ours || relay->owner_confirmed || !facts_.editable || !commands_.confirm_owner ||
+      !commands_.remove || !app_.confirm) {
+    return;
+  }
+  if (mine) {
+    Change([confirm = commands_.confirm_owner, key = page_key_]() { return confirm(key); },
+           Tr("nodes.owner_ask.confirmed"));
+    return;
+  }
+  // "No": a node whose certificate names this account is no one else's here; it goes, after its own confirm.
+  app_.confirm(
+      Tr("nodes.owner_ask.remove_title"), Tr("nodes.owner_ask.remove_message", {{"relay", TitleOf(page_key_)}}),
+      Tr("nodes.owner_ask.remove_ok"), [this, key = page_key_](const bool ok) {
+        if (ok) {
+          Change([remove = commands_.remove, key]() { return remove(key); }, Tr("settings.node_relays.removed"));
+        }
+      });
 }
 
 void NodesController::Leave() {

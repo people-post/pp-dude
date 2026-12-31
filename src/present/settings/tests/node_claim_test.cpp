@@ -203,6 +203,8 @@ struct App {
   std::map<std::string, OperatorKey> keys;
   std::vector<std::string> added;
   std::optional<Error> add_refuses;
+  /** The relays the person's word went to as listed already (ConfirmOwner). */
+  std::vector<RelayId> confirmed;
 
   /** The node `link` names is in `added` (its relay id and PeerId). */
   bool Listed(const NodeRelayLink& link) const {
@@ -239,6 +241,10 @@ struct App {
                             return {};
                           },
                           .listed = [this](const NodeRelayLink& link) { return Listed(link); },
+                          .confirm_owner = [this](const RelayId& relay_id) -> Roe<void> {
+                            confirmed.push_back(relay_id);
+                            return {};
+                          },
                           .now_ms = []() { return kNowMs; }};
   }
 };
@@ -417,8 +423,9 @@ TEST(NodeClaimTest, ALostAnswerIsFoundAgainAndTheNodeAdded) {
   }
 }
 
-// The claim code read again once the node is ours and listed (the claim done, the page not yet updated): done again,
-// not an error, and the list unchanged.
+// The claim code read again once the node is ours and listed (the claim done, the page not yet updated, or a node kept
+// before the person was asked): done again, not an error, the list unchanged, and the person's word goes to the node
+// listed (the add leaves a listed relay as it is).
 TEST(NodeClaimTest, AClaimCodeReadAgainAfterTheNodeWasAddedIsDone) {
   App app;
   app.node = std::make_shared<FakeNode>(0x61);
@@ -430,6 +437,7 @@ TEST(NodeClaimTest, AClaimCodeReadAgainAfterTheNodeWasAddedIsDone) {
   EXPECT_EQ(FindRelayLink(*again)->relay_id, FindRelayLink(*first)->relay_id);
   EXPECT_EQ(app.added.size(), 1u);
   EXPECT_EQ(app.node->claims.size(), 1u);
+  EXPECT_EQ(app.confirmed, std::vector<RelayId>{FindRelayLink(*first)->relay_id}) << "the yes is kept";
 }
 
 // The add refusing a second node as listed already (a list that keys node relays by relay id alone, and one operator
@@ -458,6 +466,7 @@ TEST(NodeClaimTest, AnotherNodeListedUnderTheSameRelayIdIsNotTakenForThisOne) {
   ASSERT_FALSE(static_cast<bool>(second));
   EXPECT_EQ(second.error().message, "relay_already_listed");
   EXPECT_EQ(app.added.size(), 1u);
+  EXPECT_TRUE(app.confirmed.empty()) << "the word goes to no other node";
 }
 
 // An unclaimed node that refuses its request card (no identity either): its answer did not check out, to try again.
