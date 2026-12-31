@@ -24,6 +24,7 @@
 #include "present/document/DocumentPages.h"
 #include "config/SessionStore.h"
 #include "core/directory/DirectoryWords.h"
+#include "present/CardFileNote.h"
 #include "present/chat/ChatAiMode.h"
 #include "present/chat/GroupInfoPage.h"
 #include "present/contacts/PeoplePickerController.h"
@@ -364,19 +365,27 @@ void FillFilesChat(view::ChatScreenState& chat) {
   waiting.message_id = "m5";
   waiting.label = "Grace.ppcard";
   waiting.size_text = "1.1 KB";
-  view::TranscriptCardFile account;
+  // The two read card files as the presenter draws them (CardFileFace), from what a card's read gives.
+  auto entry = [](const std::string& type, const std::string& fingerprint, const std::string& role) {
+    pp::core::CardEntryView e;
+    e.type = type;
+    e.status = pp::core::CardEntryStatus::Verified;
+    e.fingerprint = fingerprint;
+    e.role = role;
+    e.account_id = type == "messaging" ? "ada-account" : "";
+    return e;
+  };
+  pp::core::CardView ada{.name = "Ada", .entries = {entry("messaging", "9f8e-7d6c-5b4a-3928", "")}};
+  ada.verified_name = "Ada";
+  view::TranscriptCardFile account = present::CardFileFace(ada).value();
   account.message_id = "m2";
-  account.kind = view::TranscriptCardFile::Kind::Account;
-  account.title = "Ada";
-  account.letter = "A";
-  account.tone = 3;
   account.time.clock = "18:40";
-  view::TranscriptCardFile keys;
+  const pp::core::CardView robin{
+      .name = "Robin",
+      .entries = {entry("ledger-key", "1a2b-3c4d-5e6f-7a8b", "owner"),
+                  entry("ledger-key", "2b3c-4d5e-6f7a-8b9c", "fee"), entry("relay-host", "3c4d-5e6f-7a8b-9c0d", "")}};
+  view::TranscriptCardFile keys = present::CardFileFace(robin).value();
   keys.message_id = "m3";
-  keys.title = "Robin";
-  keys.fingerprint = "1a2b-3c4d-5e6f-7a8b";
-  keys.role = "Owner";
-  keys.more_keys = 2;
   keys.time.clock = "18:41";
   chat.messages = {
       ChatRow("m1", "message-row-peer", file("m1", "Trail map.pdf", "2.4 MB"), false, true),
