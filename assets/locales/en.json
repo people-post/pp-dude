@@ -659,7 +659,7 @@
     "settings.node_relays.error.link_unreadable": "That isn't a node relay link. Paste the whole link, starting with pp-relay-v1:.",
     "settings.node_relays.error.upgrade": "This relay needs a newer version of the app.",
     "settings.node_relays.error.not_ours": "This relay belongs to someone else. Ask its owner to invite you.",
-    "settings.node_relays.error.owner_word_needed": "This node names you as its owner. Add it with its link in Add a node…, and say whether it's yours.",
+    "settings.node_relays.error.owner_word_needed": "This node names you as its owner. If you set it up yourself, add it with its link in Add a node…",
     "settings.node_relays.error.no_invite": "That invite is no longer here.",
     "settings.node_relays.error.invite_ended": "That invite has ended. Ask its owner for a new one.",
     "settings.node_relays.error.not_a_contact": "You can only invite your contacts.",
