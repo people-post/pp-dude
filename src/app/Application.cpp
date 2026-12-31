@@ -1927,6 +1927,12 @@ SettingsToolPorts Application::WireSettings(ui::Context* context) {
     relay_watchers_ = std::make_shared<RelayChangeWatchers>();
   }
   WireMyRelaysCommands(settings_commands, *messaging_parts_.relays, relay_watchers_);
+  // The nodes this person owns or is registered at follow the node relays (calls may use them, V071).
+  WatchRelayChanges(*messaging_parts_.relays, relay_watchers_, "own_nodes")([this]() {
+    if (product_) {
+      product_->MeshPart().OnOurRelaysChanged();
+    }
+  });
   node_claim_ = NodeClaimCommand(facade, messaging_parts_, *operator_keys_);
   settings_commands.scan_relay_link = [this](std::function<void(std::string)> done) {
     qr_scan_->Open(std::move(done)); // the in-app scan (SCANNING.md); the page reads the text as a pasted link

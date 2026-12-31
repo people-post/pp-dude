@@ -7,6 +7,7 @@
 #include "product/AccountsChangedTurn.h"
 #include "product/MeshConnectivityWiring.h"
 #include "product/MeshStartGate.h"
+#include "product/OwnNodes.h"
 #include "product/ProductMesh.h"
 #include "product/SessionParticipant.h"
 #include "mesh/dht/DhtTypes.h"
@@ -14,6 +15,7 @@
 
 #include <atomic>
 #include <functional>
+#include <mutex>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -116,6 +118,14 @@ public:
   /** Who may learn our address, published from the profile's contacts and our devices (any thread). */
   void PublishAddressDisclosure();
   /**
+   * The nodes this person owns or is registered at, read again from the session's node relays: when messaging is
+   * ready (where it is readied: after a PIN unlock, the IO thread), and on UI when they or a kept card change. Who may
+   * learn our address is published again when the nodes vouched for changed (our own word).
+   */
+  void RefreshOwnNodes();
+  /** The node relays' list or a registration there changed (any thread): RefreshOwnNodes on UI. */
+  void OnOurRelaysChanged();
+  /**
    * The device's network changed (any thread: the OS monitor's, a test's): the mesh re-validates, then the
    * participants hear it with the mesh's view (none for the baseline).
    */
@@ -130,6 +140,8 @@ public:
   MeshConnectivityWiringInputs MeshInputs();
   /** Warm the way to `identity` before a call: its directory entry, its link, a DHT lookup on a Node. */
   void PrefetchPeerReachability(const std::string& identity);
+  /** The nodes this person owns or is registered at (RefreshOwnNodes): read from memory on any thread. */
+  const OwnNodes& PersonNodes() const { return own_nodes_; }
 
   // --- The decisions, as they stand now -----------------------------------------------------------------------
   /** A phone keeps a link-scope listen (and relays media for its contacts) while a participant wants it: a call. */
@@ -185,6 +197,12 @@ private:
    * contacts' endpoints. UI thread (and the unlock's).
    */
   std::unordered_set<std::string> lan_mdns_contact_peer_ids_;
+  OwnNodes own_nodes_;
+  /** Held over RefreshOwnNodes' read and set of own_nodes_ (it runs on two threads). */
+  std::mutex refresh_own_nodes_mu_;
+  /** The person's nodes the last publish vouched for (it may run on any thread). */
+  std::mutex published_own_nodes_mu_;
+  std::unordered_set<std::string> published_own_nodes_;
 };
 
 } // namespace pp::dude::product

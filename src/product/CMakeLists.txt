@@ -18,6 +18,7 @@ pp_browser_add_feature_library(pp_dude_product
     MessagingParts.cpp
     MessagingPeoplePickerPorts.cpp
     MessagingTools.cpp
+    OwnNodes.cpp
     HubSettingsProjection.cpp
     ProductMesh.cpp
     ProductOwners.cpp

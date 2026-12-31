@@ -764,9 +764,9 @@ std::vector<ToolDescriptor> SettingsToolProvider::ListTools() {
           "set_mesh_capabilities",
           "Update mesh capability flags: circuit_relay, media_relay, dht, prefer_contacts_for_routing; "
           "direct_connections — who may connect directly and so learn this device's IP: everyone, contacts, friendly, "
-          "or nobody (always relay); trusted_relays_only — only org servers and Friendly contacts' nodes relay; and "
-          "reachable_without_relay — desktop: stay reachable by contacts with no relay (the mesh seeds see when it is "
-          "online).",
+          "or nobody (always relay); trusted_relays_only — only org servers, this person's own nodes and Friendly "
+          "contacts' nodes relay; and reachable_without_relay — desktop: stay reachable by contacts with no relay (the "
+          "mesh seeds see when it is online).",
           MustSchema(
               R"json({"type":"object","properties":{"circuit_relay":{"type":"boolean"},"media_relay":{"type":"boolean"},"dht":{"type":"boolean"},"prefer_contacts_for_routing":{"type":"boolean"},"direct_connections":{"type":"string","enum":["everyone","contacts","friendly","nobody"]},"trusted_relays_only":{"type":"boolean"},"reachable_without_relay":{"type":"boolean"}},"required":[]})json")},
       Meta("network", "write", true), [ports](const Object& arguments) -> Roe<std::string> {
