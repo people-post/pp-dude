@@ -2,6 +2,7 @@
 // row of the transcript, and a stack whose sessions are gone has nothing bound.
 #include "calls/CallControlCodec.h"
 #include "calls/CallSummaryLogic.h"
+#include "calls/testing/FakeCallMessages.h"
 #include "calls/testing/call_stack_compose_support.h"
 #include "calls_binding/CallControlFamily.h"
 #include "calls_binding/CallDelivery.h"
@@ -77,7 +78,8 @@ protected:
     if (!family) {
       return Error("no family");
     }
-    auto applied = family->apply(message, SystemControlContext{.sender_identity = sender});
+    auto applied = family->apply(
+        message, SystemControlContext{.sender_identity = sender, .sender_device = calls::DeviceOf(sender).PeerId()});
     AppRuntime::RunUIAndOwnerTasks();
     return applied;
   }

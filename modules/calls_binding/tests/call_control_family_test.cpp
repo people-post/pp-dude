@@ -95,6 +95,7 @@ TEST_F(CallInboundPortTest, EachTypeReachesCallsAsItCame) {
     EXPECT_EQ(got.control.type, row.type);
     EXPECT_EQ(got.control.detail_json, row.bytes);
     EXPECT_EQ(got.control.from, "account:signed") << "who the envelope is from, not who the message says";
+    EXPECT_EQ(got.from_device.PeerId(), "12D3KooWDevice") << "the device the envelope came from";
     EXPECT_EQ(got.id, "id-1");
     EXPECT_EQ(got.sent_at_ms, 1'700'000'000'001);
     EXPECT_EQ(got.relay_created_at_ms, 1'700'000'000'002);

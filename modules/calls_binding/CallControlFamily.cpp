@@ -40,6 +40,7 @@ delivery::SystemControlFamily MakeCallControlFamily(calls::CallInbound calls) {
                                                     .detail_json = std::move(*detail),
                                                     .words = message.text,
                                                     .from = context.sender_identity},
+                                        .from_device = calls::CallSenderDevice(context.sender_device),
                                         .id = message.id,
                                         .sent_at_ms = message.timestamp,
                                         .relay_created_at_ms = context.relay_created_at_ms,

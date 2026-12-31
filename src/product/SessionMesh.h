@@ -163,6 +163,8 @@ private:
   void PublishAddressDisclosure(const MeshConfig& mesh);
   /** The account cards kept for our contacts' accounts, read through the session at each call (any thread). */
   KeptCardDevices KeptCards() const;
+  /** Of an account's kept card's devices, those that proved they are its (PeerCardRecord::proven_devices; any thread). */
+  KeptCardDevices ProvenCardDevices() const;
   /** A kept card changed for `account_id` (a worker): gathered, then judged on UI (PublishForKeptCards). */
   void OnKeptCardChanged(const std::string& account_id);
   /** UI: the accounts gathered since the last turn; published again if one is a contact's or ours. */

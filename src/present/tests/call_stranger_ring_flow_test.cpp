@@ -5,6 +5,7 @@
 // Media runs with its devices skipped (SetSkipDeviceOpenForTest): no microphone or camera is opened.
 #include "present/CallPresenter.h"
 
+#include "calls/testing/FakeCallMessages.h"
 #include "calls/testing/call_stack_compose_support.h"
 #include "calls/hub/CallUiBackend.h"
 #include "calls/CallControlCodec.h"
@@ -51,8 +52,10 @@ protected:
     ASSERT_NE(side_.stack->Engine(), nullptr) << "never a real microphone or camera: the kit skips the devices";
     ui_ = side_.ui.get();
     local_identity_ = side_.local_identity;
-    side_.dial->connected["account:peer"] = true;
-    side_.dial->endpoints["account:peer"] = "/ip4/127.0.0.1/udp/47100/adp/2/p2p/12D3KooWPeer";
+    // Calls dial the device a control came from (its PeerId), never the account.
+    const std::string peer_device = calls::DeviceOf("account:peer").PeerId();
+    side_.dial->connected[peer_device] = true;
+    side_.dial->endpoints[peer_device] = "/ip4/127.0.0.1/udp/47100/adp/2/p2p/" + peer_device;
 
     presenter_ = std::make_unique<CallPresenter>();
     CallFunctionalPorts ports;
