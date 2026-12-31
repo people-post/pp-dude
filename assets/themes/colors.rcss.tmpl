@@ -6,6 +6,7 @@
 body {
   color: {{label}};
   background-color: {{bg}};
+  caret-color: {{accent}};
 }
 
 /* The same as the body it covers: nothing changes until a bar slides under it. */
@@ -39,7 +40,13 @@ svg {
 }
 
 selection {
-  background-color: {{accent-tint}};
+  background-color: {{x-selection}};
+}
+
+/* A field draws its selected text in the inverse colour unless this says otherwise; keep it as typed, as iOS does. */
+input selection,
+textarea selection {
+  color: {{label}};
 }
 
 .bubble-user selection {
@@ -47,11 +54,11 @@ selection {
 }
 
 .bubble-assistant selection {
-  background-color: {{accent-tint}};
+  background-color: {{x-selection}};
 }
 
 .prompt-composer-input selection {
-  background-color: {{accent-tint}};
+  background-color: {{x-selection}};
 }
 
 .shell-dialog-prompt {
@@ -86,7 +93,7 @@ selection {
 }
 
 .chat-form-field selection {
-  background-color: {{accent-tint}};
+  background-color: {{x-selection}};
 }
 
 .text {
@@ -3050,6 +3057,21 @@ input.checkbox:checked {
   background-color: {{fill-2}};
 }
 
+/* A text field's menu, like iOS's edit menu: a raised card with no border, a faint edge and a soft shadow, so it stands
+   off a bubble of its own colour; a hairline between its words, the pressed one shaded. */
+.context-menu-layer--bar .context-menu-panel {
+  background-color: {{x-edit-menu}};
+  box-shadow: 0 0 0 0.5dp {{separator}}, 0 8dp 28dp {{shadow}};
+}
+
+.context-menu-layer--bar .context-menu-item + .context-menu-item {
+  border-left-color: {{separator}};
+}
+
+.context-menu-layer--bar .context-menu-item:active {
+  background-color: {{fill}};
+}
+
 .context-menu-item--danger {
   color: {{danger}};
 }
@@ -3125,6 +3147,11 @@ input.checkbox:checked {
 }
 
 .shell-chat-overlay .message-row-user .chat-voice-card .route-icon {
+  image-color: {{label-on-accent}};
+}
+
+/* A file's type icon on our bubble: white like its words. */
+.shell-chat-overlay .message-row-user .chat-file-tile-icon {
   image-color: {{label-on-accent}};
 }
 
@@ -4815,7 +4842,8 @@ input.checkbox:checked {
 /* @end */
 
 .shell-body--rail .context-menu-layer--bar #context-menu-panel {
-  box-shadow: 0 4dp 16dp {{shadow}};
+  background-color: {{x-edit-menu}};
+  box-shadow: 0 0 0 0.5dp {{separator}}, 0 8dp 28dp {{shadow}};
 }
 
 .shell-body--rail #context-menu-panel .context-menu-item--danger {
@@ -4843,6 +4871,16 @@ input.checkbox:checked {
 
 .shell-body--rail #context-menu-panel .context-menu-item:hover .context-menu-item-check {
   color: {{label-on-accent}};
+}
+
+/* A text field's menu shades the word under the pointer, as on a phone; no blue row. */
+.shell-body--rail .context-menu-layer--bar #context-menu-panel .context-menu-item:hover {
+  background-color: {{fill-2}};
+  color: {{label}};
+}
+
+.shell-body--rail .context-menu-layer--bar #context-menu-panel .context-menu-item:active {
+  background-color: {{fill}};
 }
 
 /* Base look. Placed last so that, at equal specificity, these win over the phone-and-desktop rules above. */
@@ -5349,6 +5387,11 @@ input.checkbox:checked {
 }
 
 .shell-body--rail .message-row-user .chat-voice-card .route-icon {
+  image-color: {{label-on-accent}};
+}
+
+/* A file's type icon on our bubble: white like its words. */
+.shell-body--rail .message-row-user .chat-file-tile-icon {
   image-color: {{label-on-accent}};
 }
 

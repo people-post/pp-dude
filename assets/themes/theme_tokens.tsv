@@ -15,6 +15,8 @@ link	#007aff	#0a84ff	§2.2 = accent
 x-link-out-pressed	#ffffffb3	#ffffffb3	extra: a link / @mention in our own (blue) bubble while pressed or hovered (white 70%)
 accent	#007aff	#0a84ff	§2.3
 accent-tint	#007aff1f	#0a84ff2e	§2.3
+x-selection	#007aff33	#0a84ff4d	extra: selected text, in a field and in a message (accent 20% / 30%, as light as iOS's own)
+x-edit-menu	#ffffff	#3a3a3c	extra: a text field's menu card (dark: two steps above the page, so it stands off a bubble)
 x-composer-focus	#007aff99	#0a84ff99	extra: the message field's border while typing (accent 60%)
 secure	#30b0c7	#40c8e0	§2.3
 secure-tint	#30b0c71f	#40c8e02e	§2.3

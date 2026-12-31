@@ -3,6 +3,7 @@
 body {
   color: #000000;
   background-color: #ffffff;
+  caret-color: #007aff;
 }
 
 /* The same as the body it covers: nothing changes until a bar slides under it. */
@@ -36,7 +37,13 @@ svg {
 }
 
 selection {
-  background-color: #007aff1f;
+  background-color: #007aff33;
+}
+
+/* A field draws its selected text in the inverse colour unless this says otherwise; keep it as typed, as iOS does. */
+input selection,
+textarea selection {
+  color: #000000;
 }
 
 .bubble-user selection {
@@ -44,11 +51,11 @@ selection {
 }
 
 .bubble-assistant selection {
-  background-color: #007aff1f;
+  background-color: #007aff33;
 }
 
 .prompt-composer-input selection {
-  background-color: #007aff1f;
+  background-color: #007aff33;
 }
 
 .shell-dialog-prompt {
@@ -83,7 +90,7 @@ selection {
 }
 
 .chat-form-field selection {
-  background-color: #007aff1f;
+  background-color: #007aff33;
 }
 
 .text {
@@ -2985,6 +2992,21 @@ input.checkbox:checked {
   background-color: #7878801f;
 }
 
+/* A text field's menu, like iOS's edit menu: a raised card with no border, a faint edge and a soft shadow, so it stands
+   off a bubble of its own colour; a hairline between its words, the pressed one shaded. */
+.context-menu-layer--bar .context-menu-panel {
+  background-color: #ffffff;
+  box-shadow: 0 0 0 0.5dp #3c3c434a, 0 8dp 28dp #00000026;
+}
+
+.context-menu-layer--bar .context-menu-item + .context-menu-item {
+  border-left-color: #3c3c434a;
+}
+
+.context-menu-layer--bar .context-menu-item:active {
+  background-color: #78788033;
+}
+
 .context-menu-item--danger {
   color: #ff3b30;
 }
@@ -4730,7 +4752,8 @@ input.checkbox:checked {
 /* Dark: raised a step above the page (the page is black / bg-card), like the phone's page sheets. */
 
 .shell-body--rail .context-menu-layer--bar #context-menu-panel {
-  box-shadow: 0 4dp 16dp #00000026;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 0.5dp #3c3c434a, 0 8dp 28dp #00000026;
 }
 
 .shell-body--rail #context-menu-panel .context-menu-item--danger {
@@ -4758,6 +4781,16 @@ input.checkbox:checked {
 
 .shell-body--rail #context-menu-panel .context-menu-item:hover .context-menu-item-check {
   color: #ffffff;
+}
+
+/* A text field's menu shades the word under the pointer, as on a phone; no blue row. */
+.shell-body--rail .context-menu-layer--bar #context-menu-panel .context-menu-item:hover {
+  background-color: #7878801f;
+  color: #000000;
+}
+
+.shell-body--rail .context-menu-layer--bar #context-menu-panel .context-menu-item:active {
+  background-color: #78788033;
 }
 
 /* Base look. Placed last so that, at equal specificity, these win over the phone-and-desktop rules above. */

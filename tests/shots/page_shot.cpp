@@ -4,7 +4,7 @@
 // scripts/dev/page_shot.sh runs it on a virtual display and saves the window as a PNG; it is never run by ctest.
 //
 //   pp_dude_page_shot [--width-dp N] [--height-dp N] [--ratio N] [--theme light|dark] [--language en|zh-Hans]
-//                     [--layout stacked|split] [--scroll-to SELECTOR] PAGE ARGS...
+//                     [--layout stacked|split] [--scroll-to SELECTOR] [--select SELECTOR FROM TO [--menu]] PAGE ARGS...
 //
 // The window ("pp-page-shot") is drawn a few frames, then "ready" is printed and it stays drawn until stdin closes.
 // Pages: `document` (DocumentPages, as the app opens its own file: Text, Markdown, HTML or PDF by its name), and
@@ -18,6 +18,8 @@
 //
 // `--layout split` draws the page in a split's detail column beside a 64dp rail (a tablet), as a list's pick for a
 // Settings section and pushed with its back for the others; the default is the phone's window under its stack bar.
+// `--select SELECTOR FROM TO` focuses that text area and selects characters FROM to TO (equal: a caret there);
+// `--menu` then opens its text menu as a long press on it does.
 #include "i18n/LocalizationService.h"
 #include "platform/IAssetLocator.h"
 #include "platform/ui/RmlUi_Backend.h"
@@ -33,6 +35,7 @@
 #include "present/settings/SettingsController.h"
 #include "present/settings/SettingsHost.h"
 #include "present/shell/DeferredStartup.h"
+#include "view/ContextMenuHost.h"
 #include "view/ViewCatalog.h"
 #include "view/ViewSystem.h"
 #include "view/chat/AssistantBubble.h"
@@ -47,6 +50,7 @@
 #include <ui/dom/Context.h>
 #include <ui/dom/Element.h>
 #include <ui/dom/ElementDocument.h>
+#include <ui/widgets/ElementFormControlTextArea.h>
 
 #include <atomic>
 #include <cstdio>
@@ -100,6 +104,10 @@ struct Options {
   std::string theme = "light";
   std::string language = "en";
   std::string scroll_to;
+  std::string select_in;
+  int select_from = 0;
+  int select_to = 0;
+  bool menu = false;
   bool split = false;
   std::vector<std::string> scene;
 };
@@ -126,6 +134,12 @@ bool ParseOptions(const int argc, char** argv, Options& out) {
       out.split = layout == "split";
     } else if (arg == "--scroll-to" && has_value) {
       out.scroll_to = argv[++k];
+    } else if (arg == "--select" && k + 3 < argc) {
+      out.select_in = argv[++k];
+      out.select_from = std::atoi(argv[++k]);
+      out.select_to = std::atoi(argv[++k]);
+    } else if (arg == "--menu") {
+      out.menu = true;
     } else {
       out.scene.push_back(arg);
     }
@@ -629,7 +643,9 @@ int main(int argc, char** argv) {
   if (!ParseOptions(argc, argv, options)) {
     std::cerr
         << "usage: pp_dude_page_shot [--width-dp N] [--height-dp N] [--ratio N] [--theme light|dark] "
-           "[--language en|zh-Hans] [--layout stacked|split] [--scroll-to SELECTOR] document|attachment FILE | "
+           "[--language en|zh-Hans] [--layout stacked|split] [--scroll-to SELECTOR] [--select SELECTOR FROM TO "
+           "[--menu]] "
+           "document|attachment FILE | "
            "settings_section ID | group_info | new_group | new_group_name | chat_ai_mode me|answer|all|off [DRAFT] | "
            "chat_fold | chat_files | node_add_ask | node_page_ask\n";
     return 2;
@@ -687,6 +703,24 @@ int main(int argc, char** argv) {
       };
       for (int frame = 0; frame < 4; ++frame) {
         draw();
+      }
+      if (!options.select_in.empty()) {
+        if (auto* area = dynamic_cast<ui::ElementFormControlTextArea*>(document->QuerySelector(options.select_in))) {
+          area->Focus();
+          area->SetSelectionRange(options.select_from, options.select_to);
+          if (options.menu) {
+            for (int frame = 0; frame < 2; ++frame) {
+              draw();
+            }
+            view::ContextMenuHost& menu = view::ContextMenuHost::Instance();
+            menu.Install(context);
+            menu.SetCompactLayout(!options.split);
+            const ui::Vector2f centre = area->GetAbsoluteOffset(ui::BoxArea::Border) + area->GetBox().GetSize() * 0.5f;
+            menu.ShowAt({ui::Vector2i(int(centre.x), int(centre.y)), area, context, true});
+          }
+        } else {
+          std::cerr << "no text area matches " << options.select_in << "\n";
+        }
       }
       if (!options.scroll_to.empty()) {
         if (ui::Element* target = document->QuerySelector(options.scroll_to)) {

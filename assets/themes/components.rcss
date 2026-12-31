@@ -12544,21 +12544,44 @@ input.checkbox {
   box-sizing: border-box;
 }
 
-/* Touch text menu of an input field: one horizontal row, placed by ContextMenuHost::LayoutBar. */
+/* A text field's menu, on every platform: one row placed by ContextMenuHost::LayoutBar, shaped like iOS's edit menu.
+   A rounded card with no border and a soft shadow; the words side by side, a hairline between them, the one under the
+   finger or pointer shaded to the card's edge. */
 .context-menu-layer--bar .context-menu-panel {
   display: flex;
   flex-direction: row;
   min-width: 0;
+  padding: 0;
+  border-width: 0;
+  border-radius: 10dp;
 }
 
 .context-menu-layer--bar .context-menu-item {
   width: auto;
-  min-height: 36dp;
-  padding: 6dp 12dp;
+  min-height: 38dp;
+  padding: 0 14dp;
+  border-radius: 0;
+}
+
+.context-menu-layer--bar .context-menu-item + .context-menu-item {
+  border-left-width: 0.5dp;
+}
+
+.context-menu-layer--bar .context-menu-item:first-child {
+  border-radius: 10dp 0 0 10dp;
+}
+
+.context-menu-layer--bar .context-menu-item:last-child {
+  border-radius: 0 10dp 10dp 0;
+}
+
+.context-menu-layer--bar .context-menu-item:first-child:last-child {
+  border-radius: 10dp;
 }
 
 .context-menu-layer--bar .context-menu-item-label {
   flex: 0 0 auto;
+  font-size: 15dp;
   white-space: nowrap;
 }
 
