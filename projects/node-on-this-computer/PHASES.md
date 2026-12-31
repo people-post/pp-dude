@@ -16,7 +16,9 @@ Ordering only; status in [CURRENT_STATE.md](CURRENT_STATE.md).
 - [ ] **nc3b group calls through the person's nodes** (pp-cpp-realtime, then pp-dude; in the same app release as nc4):
   the nodes the person owns or is registered at as relay candidates of their own kind, fed by the app from its own
   registrations (NC017). Built in pp-cpp-realtime (v1.10.0, V071); the app's feed (`LiveMeshNetwork::Deps::list_own_nodes`
-  from its node relays, `OwnNodes`) built; the node on this computer joins it with nc4.
+  from its node relays, `OwnNodes`) built; the node on this computer joins it with nc4. Only the main device keeps the
+  node relays, so the person's nodes carry the calls they start from the device that added the node; their other
+  devices come with a later step.
 - [ ] **nc4 pp-dude, the node on this computer**, on Linux, macOS and Windows: the CI build and signing at the carried
   tag; Add a node… → On this computer; the presets; the PIN, token and ports; the claim; My node's status and
   settings; keeping awake and pausing; the system's prompts; Stop and remove; End the group; the upgrade notice; the
