@@ -40,8 +40,8 @@ KeptCardDevices CardListing(std::vector<std::string> devices) {
 // The kept account card is the account's word on its devices: a device its newest card dropped is not told our
 // address, though the row still lists it; its other devices still are, and the account id too.
 TEST(AddressDisclosurePolicyTest, AKeptCardsDevicesAreTheContactsDevices) {
-  const auto policy = AddressDisclosurePolicyFor(mesh::DirectAudience::Contacts, {Carol()}, {},
-                                                 CardListing({kPhone, kLaptop}));
+  const auto policy =
+      AddressDisclosurePolicyFor(mesh::DirectAudience::Contacts, {Carol()}, {}, CardListing({kPhone, kLaptop}));
   EXPECT_TRUE(policy.contacts.contains(kPhone));
   EXPECT_TRUE(policy.contacts.contains(kLaptop)) << "a device the card lists and the row does not yet";
   EXPECT_FALSE(policy.contacts.contains(kOldTablet)) << "a device the newest card dropped";
@@ -65,8 +65,7 @@ TEST(AddressDisclosurePolicyTest, WithNoAccountCardTheRowsDevicesStand) {
   peer_only.remote.ids = {{ContactIdKind::PeerId, "12D3KooWPeerOnly", true}};
   peer_only.remote.multiaddrs = {"/ip4/10.0.0.5/udp/4001/adp/2/p2p/12D3KooWPeerOnlyOther"};
   pp::core::SyncContactMirrors(peer_only);
-  const auto ids = AddressDisclosurePolicyFor(mesh::DirectAudience::Contacts, {peer_only}, {},
-                                              CardListing({kPhone}));
+  const auto ids = AddressDisclosurePolicyFor(mesh::DirectAudience::Contacts, {peer_only}, {}, CardListing({kPhone}));
   EXPECT_TRUE(ids.contacts.contains("12D3KooWPeerOnly"));
   EXPECT_TRUE(ids.contacts.contains("12D3KooWPeerOnlyOther"));
   EXPECT_FALSE(ids.contacts.contains(kPhone)) << "another account's card";

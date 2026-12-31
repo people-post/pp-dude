@@ -48,6 +48,45 @@ void SessionMesh::OnProfileOpening(const MeshConfig& mesh) {
   PublishAddressDisclosure(mesh); // who may learn our address too: it reads the address book
 }
 
+void SessionMesh::OnMessagingInitialized() {
+  Hub().SetOnKeptCardChanged([this](const std::string& account_id) { OnKeptCardChanged(account_id); });
+  PublishAddressDisclosure(); // the cards kept before the listener was set
+  mesh_.PushHopPolicySoon();  // a contact's kept devices are contacts there too
+}
+
+void SessionMesh::OnKeptCardChanged(const std::string& account_id) {
+  if (kept_cards_changed_.Note(account_id)) { // else the posted turn takes this one too
+    AppRuntime::PostUI([this]() { PublishForKeptCards(); });
+  }
+}
+
+void SessionMesh::PublishForKeptCards() {
+  const std::unordered_set<std::string> changed = kept_cards_changed_.Take();
+  if (Hub().ShutdownRequested()) {
+    return;
+  }
+  // Only a contact's account or ours decides who may learn our address: a stranger's card changes nothing.
+  ProfileData* profile = session_.Profile();
+  bool ours = false;
+  if (profile != nullptr && profile->identity) {
+    if (auto identity = profile->identity->Get(); identity && changed.contains(identity->account_id)) {
+      ours = true;
+    }
+  }
+  if (!ours && profile != nullptr && profile->contacts) {
+    if (auto listed = profile->contacts->List()) {
+      ours = std::any_of(listed->begin(), listed->end(), [&changed](const Contact& contact) {
+        const std::optional<std::string> account = ContactAccountId(contact);
+        return account && changed.contains(*account);
+      });
+    }
+  }
+  if (ours) {
+    PublishAddressDisclosure();
+    mesh_.PushHopPolicySoon();
+  }
+}
+
 void SessionMesh::OnStoresOpened() {
   SessionRuntimes& runtimes = session_.Runtimes();
   ProfileData* profile = session_.Profile();
@@ -387,6 +426,7 @@ void SessionMesh::PublishAddressDisclosure(const MeshConfig& mesh) {
     }
   }
   mesh_.PublishAddressDisclosure(AddressDisclosurePolicyFor(audience, book, own_devices, KeptCards()));
+  session_.Calls().Stack().OnAddressDisclosureChanged(); // a call under way judges its path again
 }
 
 KeptCardDevices SessionMesh::KeptCards() const {

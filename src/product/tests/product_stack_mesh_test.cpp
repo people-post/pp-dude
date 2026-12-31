@@ -1,4 +1,6 @@
 #include "product/ProductStack.h"
+#include "core/net/AccountKeyResolver.h"
+#include "core/people/tests/TestAccount.h"
 
 #include "common/Diag.h"
 #include "common/Utilities.h"
@@ -254,6 +256,46 @@ TEST_F(ProductStackMeshTest, WhoMayLearnOurAddressFollowsTheContactsAndTheRole) 
   node.direct_connections = mesh::DirectAudience::Nobody;
   stack_->Hub().Apply(node);
   EXPECT_FALSE(Allows("QmFriend")) << "the setting narrowed it";
+}
+
+// A contact's kept account card is its device list for who may learn our address: kept, its devices may; a newer card
+// that drops one takes that one out and leaves the others. A stranger's card publishes nothing.
+TEST_F(ProductStackMeshTest, AContactsKeptCardDecidesItsDevicesAndAStrangersCardChangesNothing) {
+  OpenUnlocked();
+  const core::test::TestAccount carol = core::test::TestAccount::Make();
+  const core::test::TestDevice laptop = core::test::TestDevice::Make();
+  Contact row;
+  row.local.display_name = "carol";
+  row.remote.ids = {{core::ContactIdKind::Account, carol.account_id, true}};
+  SyncContactMirrors(row);
+  ASSERT_TRUE(stack_->Profile()->contacts->Upsert(row));
+  ASSERT_TRUE(RunUntil([&] { return Allows(carol.account_id); }));
+  EXPECT_FALSE(Allows(carol.device.peer_id)) << "no card kept, and the row lists no device";
+
+  AccountKeyResolver& keys = *stack_->Runtimes().account_keys;
+  const auto card = [&carol](std::vector<core::AccountCardDevice> devices, const int64_t issued_at) {
+    core::AccountCard unsigned_card{
+        .keys = carol.Card(), .nickname = "carol", .devices = std::move(devices), .issued_at = issued_at};
+    return core::SignAccountCard(unsigned_card, [&carol](const ByteVector& bytes) { return carol.Sign(bytes); })
+        .value();
+  };
+  ASSERT_TRUE(keys.AddAccountCard(card({carol.device.Entry(), laptop.Entry()}, 2), util::NowUnixMs(), "envelope"));
+  ASSERT_TRUE(RunUntil([&] { return Allows(carol.device.peer_id) && Allows(laptop.peer_id); }))
+      << "the kept card's devices";
+
+  ASSERT_TRUE(keys.AddAccountCard(card({carol.device.Entry()}, 3), util::NowUnixMs(), "envelope"));
+  ASSERT_TRUE(RunUntil([&] { return !Allows(laptop.peer_id); })) << "a device the newest card dropped";
+  EXPECT_TRUE(Allows(carol.device.peer_id)) << "its other device still may";
+
+  ASSERT_TRUE(AppRuntime::DrainWorkersThenUI());
+  AppRuntime::RunUITasks();
+  const uint64_t before = stack_->Mesh().AddressDisclosurePublishes();
+  const core::test::TestAccount stranger = core::test::TestAccount::Make();
+  ASSERT_TRUE(keys.AddAccountCard(stranger.DeviceCard(2), util::NowUnixMs(), "envelope"));
+  ASSERT_TRUE(AppRuntime::DrainWorkersThenUI());
+  AppRuntime::RunUITasks();
+  EXPECT_EQ(stack_->Mesh().AddressDisclosurePublishes(), before) << "a stranger's card publishes nothing";
+  EXPECT_FALSE(Allows(stranger.device.peer_id));
 }
 
 TEST_F(ProductStackMeshTest, APhoneIsNeverReachableByRole) {

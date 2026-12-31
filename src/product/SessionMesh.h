@@ -4,6 +4,7 @@
 #include "core/product/MeshConfig.h"
 #include "common/Module.h"
 #include "core/types/NetworkChange.h"
+#include "product/AccountsChangedTurn.h"
 #include "product/MeshConnectivityWiring.h"
 #include "product/MeshStartGate.h"
 #include "product/ProductMesh.h"
@@ -64,6 +65,11 @@ public:
    * published, and who may learn our address from it.
    */
   void OnProfileOpening(const MeshConfig& mesh);
+  /**
+   * Messaging initialized on the profile (UI): a kept card that changes for a contact's account or ours publishes who
+   * may learn our address again (gathered: once per UI turn); the cards kept before are read once now.
+   */
+  void OnMessagingInitialized();
   /** Messaging's stores are open and the participants opened theirs (UI): the directory's mesh nodes start. */
   void OnStoresOpened();
   /** A messaging stack was built (its thread): the mesh objects read it (before the participants hear). */
@@ -143,6 +149,10 @@ private:
   void PublishAddressDisclosure(const MeshConfig& mesh);
   /** The account cards kept for our contacts' accounts, read through the session at each call (any thread). */
   KeptCardDevices KeptCards() const;
+  /** A kept card changed for `account_id` (a worker): gathered, then judged on UI (PublishForKeptCards). */
+  void OnKeptCardChanged(const std::string& account_id);
+  /** UI: the accounts gathered since the last turn; published again if one is a contact's or ours. */
+  void PublishForKeptCards();
   void SyncStayReachable();
   void SyncLanMdnsAdvertisement();
   void OnLanMdnsPeerDiscovered(const mesh::LanMdnsDiscoveredPeer& peer);
@@ -164,6 +174,8 @@ private:
   /** A restart (RestartMesh) is queued and has not started the mesh yet. */
   std::atomic<bool> restart_scheduled_{false};
   MeshStartGate mesh_gate_;
+  /** The accounts whose kept card changed, taken by one UI turn. */
+  AccountsChangedTurn kept_cards_changed_;
   /**
    * The PeerIds of our contacts (and those mesh reach noted) whose LAN announcements we take: refilled with the
    * contacts' endpoints. UI thread (and the unlock's).

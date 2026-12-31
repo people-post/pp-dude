@@ -162,6 +162,8 @@ public:
   /** Who may learn our address: read by the mesh, delivery and calls on any thread (outlives them all). */
   const mesh::AddressDisclosureGate& AddressDisclosure() const override { return address_disclosure_; }
   void PublishAddressDisclosure(mesh::AddressDisclosurePolicy policy);
+  /** How many times who may learn our address was published (any thread). */
+  uint64_t AddressDisclosurePublishes() const { return address_disclosure_publishes_.load(std::memory_order_acquire); }
   /** The relays' admission (ComputeMeshAdmission): when the contacts, the role or the setting change. */
   void ApplyAdmission(const std::unordered_set<std::string>& contact_peer_ids, bool prefer_contacts, bool node,
                       bool mobile_ephemeral);
@@ -327,6 +329,7 @@ private:
 
   /** Who may learn our address; read by the mesh, delivery and call paths on any thread (declared first: goes last). */
   mesh::AddressDisclosureGate address_disclosure_;
+  std::atomic<uint64_t> address_disclosure_publishes_{0};
   /** The config as published (EffectiveMeshConfig): the call stack and the hop policy read it on their threads. */
   mutable std::mutex config_mu_;
   std::shared_ptr<const MeshConfig> config_snapshot_ = std::make_shared<const MeshConfig>(); // config_mu_
