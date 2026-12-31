@@ -101,7 +101,9 @@ std::optional<TranscriptCardFile> CardFileFace(const CardView& view, const CardF
     if (entry.type == "messaging" && shown(entry)) {
       TranscriptCardFile face;
       face.kind = TranscriptCardFile::Kind::Account;
-      face.title = view.verified_name.value_or(view.name);
+      // Name, photo and account all come from the entry drawn: its own account card's nickname, else the card's.
+      const bool nicknamed = entry.verified_nickname && !entry.verified_nickname->empty();
+      face.title = nicknamed ? *entry.verified_nickname : view.name;
       if (face.title.empty()) {
         face.title = ViewText("chat.file.card_file");
       }

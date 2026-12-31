@@ -143,17 +143,17 @@ CardEntryView Entry(const std::string& type, const CardEntryStatus status, const
   return entry;
 }
 
-// A card that names someone to message draws as that person: the verified name first, else the card's.
+// A card that names someone to message draws as that person: its account card's nickname first, else the card's.
 TEST_F(CardFileNoteTest, AnAccountsCardIsDrawnAsThePerson) {
   CardView view{.name = "Ana (work)", .entries = {Entry("messaging", CardEntryStatus::Verified, "1a2b-3c4d")}};
-  view.verified_name = "Ana";
+  view.entries[0].verified_nickname = "Ana";
   std::optional<TranscriptCardFile> face = CardFileFace(view);
   ASSERT_TRUE(face);
   EXPECT_EQ(face->kind, TranscriptCardFile::Kind::Account);
   EXPECT_EQ(face->title, "Ana");
   EXPECT_FALSE(face->letter.empty());
 
-  view.verified_name.reset();
+  view.entries[0].verified_nickname.reset();
   face = CardFileFace(view);
   ASSERT_TRUE(face);
   EXPECT_EQ(face->title, "Ana (work)");
@@ -162,6 +162,30 @@ TEST_F(CardFileNoteTest, AnAccountsCardIsDrawnAsThePerson) {
   face = CardFileFace(view);
   ASSERT_TRUE(face);
   EXPECT_EQ(face->title, "Card file");
+}
+
+// The face is the first messaging entry's alone, as the tap adds it: its name, photo and colour are never another
+// entry's, however that one checks out.
+TEST_F(CardFileNoteTest, TheFaceIsTheFirstPersonsEntryAlone) {
+  const CardFilePerson person{.stable_id = [](const std::string& account_id) { return "row-seed-" + account_id; },
+                              .photo = [](const std::string& account_id) { return "/photos/" + account_id + ".png"; }};
+  CardEntryView bo = Entry("messaging", CardEntryStatus::Verified, "9f8e-7d6c");
+  bo.verified_nickname = "Bo";
+  CardView view{.name = "Ana", .entries = {Entry("messaging", CardEntryStatus::Hint, "1a2b-3c4d"), bo}};
+  view.verified_name = "Bo"; // the card's first verified nickname, whichever entry has it
+  std::optional<TranscriptCardFile> face = CardFileFace(view, person);
+  ASSERT_TRUE(face);
+  EXPECT_EQ(face->title, "Ana");
+  EXPECT_TRUE(face->photo.empty()) << "the first entry is not checked";
+  EXPECT_EQ(face->tone, MakeAvatarGlyph("Ana", "").tone);
+
+  view.entries[0].status = CardEntryStatus::Verified;
+  view.entries[0].verified_nickname = "";
+  face = CardFileFace(view, person);
+  ASSERT_TRUE(face);
+  EXPECT_EQ(face->title, "Ana") << "its own nickname is empty: the card's name, not another entry's";
+  EXPECT_EQ(face->photo, "/photos/acct-1a2b-3c4d.png");
+  EXPECT_EQ(face->tone, MakeAvatarGlyph("Ana", "row-seed-acct-1a2b-3c4d").tone);
 }
 
 // A checked card takes the person's colour and photo as their contact row has them; an unchecked one borrows neither.
