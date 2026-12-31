@@ -37,18 +37,27 @@ pp::amp::ChannelPolicy BroadcastRpcInboundPolicy();
  * How a broadcast request reaches a peer, by the address-disclosure audience (pp-cpp-comms' rule for a person's
  * device). Inside it (`allows_direct`): fully, as comms' PeerReach::Full (dial, punch, relay circuit). Outside it: over a
  * link that is up; with none, `reach_device` first makes one through a relay (a circuit, never a dial or a punch), and
- * the request goes over that. Empty `allows_direct`: every peer is outside.
+ * the request goes over that. Empty `allows_direct`: every peer is outside. A media-relay hop is no person's device: it
+ * is reached as a service (`Hop`).
  */
 struct BroadcastPeerReach {
   /** Every peer inside: for a host with no address-disclosure audience (tests, probes). */
   static BroadcastPeerReach Everyone();
+  /**
+   * A media-relay hop a program names (admission, a parent's slot): a service, reached fully whoever the audience
+   * holds (comms' PeerReach::Service), as attaching to it for the media reaches it.
+   */
+  static BroadcastPeerReach Hop();
+
+  /** Reached as a service (Hop): the audience is not asked. */
+  bool service = false;
 
   std::function<bool(const std::string& peer_id)> allows_direct;
   /** `done(reached)` once, on any thread. None: a peer outside the audience with no link up is not asked. */
   std::function<void(const std::string& peer_id, std::function<void(bool reached)> done)> reach_device;
 };
 
-/** The reach a broadcast request to `peer_id` states: Full inside the audience, ExistingLinkOnly outside it. */
+/** The reach a broadcast request to `peer_id` states: Service for a hop; Full inside the audience, ExistingLinkOnly outside. */
 pp::peer_rpc::PeerReach BroadcastReachOf(const BroadcastPeerReach& reach, const std::string& peer_id);
 
 /**

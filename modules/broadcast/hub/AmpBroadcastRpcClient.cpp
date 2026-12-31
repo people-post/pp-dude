@@ -37,8 +37,9 @@ PortRoundTripErrors RoundTripErrors() {
 
 /** One request to `peer_key`, its one response decoded as `ResponseT` (`expect_label` names it in the error). */
 template <typename ResponseT>
-void RoundTripAsync(const std::shared_ptr<State>& state, const std::string& peer_key, Roe<std::string> request_json,
-                    const char* expect_label, std::function<void(Roe<ResponseT>)> on_done,
+void RoundTripAsync(const std::shared_ptr<State>& state, const BroadcastPeerReach& reach, const std::string& peer_key,
+                    Roe<std::string> request_json, const char* expect_label,
+                    std::function<void(Roe<ResponseT>)> on_done,
                     std::chrono::milliseconds timeout = kRoundTripTimeout) {
   if (!on_done) {
     on_done = [](Roe<ResponseT>) {};
@@ -52,7 +53,7 @@ void RoundTripAsync(const std::shared_ptr<State>& state, const std::string& peer
     return;
   }
   std::vector<uint8_t> body(request_json->begin(), request_json->end());
-  PortRoundTrip(state->port, state->reach, peer_key, std::move(body), timeout, RoundTripErrors(),
+  PortRoundTrip(state->port, reach, peer_key, std::move(body), timeout, RoundTripErrors(),
                 [state, expect_label, on_done = std::move(on_done)](Roe<std::vector<uint8_t>> frame) {
                   if (state->stopped.load(std::memory_order_acquire)) {
                     on_done(Error("amp broadcast client stopped"));
@@ -97,23 +98,25 @@ void AmpBroadcastRpcClient::Stop() {
 
 void AmpBroadcastRpcClient::RequestTicketAsync(const std::string& peer_key, const BroadcastTicketRequest& req,
                                                std::function<void(Roe<BroadcastTicketResponse>)> on_done) {
-  RoundTripAsync<BroadcastTicketResponse>(state_, peer_key, EncodeBroadcastTicketRequest(req), "ticket_response",
-                                          std::move(on_done));
+  RoundTripAsync<BroadcastTicketResponse>(state_, state_->reach, peer_key, EncodeBroadcastTicketRequest(req),
+                                          "ticket_response", std::move(on_done));
 }
 
 void AmpBroadcastRpcClient::RequestViewerAttachAsync(const std::string& peer_key,
                                                      const BroadcastViewerAttachRequest& req,
                                                      std::function<void(Roe<BroadcastViewerAttachResult>)> on_done,
                                                      std::chrono::milliseconds timeout) {
-  RoundTripAsync<BroadcastViewerAttachResult>(state_, peer_key, EncodeBroadcastViewerAttachRequest(req),
-                                              "viewer_attach_result", std::move(on_done), timeout);
+  RoundTripAsync<BroadcastViewerAttachResult>(state_, BroadcastPeerReach::Hop(), peer_key,
+                                              EncodeBroadcastViewerAttachRequest(req), "viewer_attach_result",
+                                              std::move(on_done), timeout);
 }
 
 void AmpBroadcastRpcClient::RequestRelaySlotWinAsync(const std::string& peer_key,
                                                      const BroadcastRelaySlotWinRequest& req,
                                                      std::function<void(Roe<BroadcastRelaySlotWinResult>)> on_done) {
-  RoundTripAsync<BroadcastRelaySlotWinResult>(state_, peer_key, EncodeBroadcastRelaySlotWinRequest(req),
-                                              "relay_slot_win_result", std::move(on_done));
+  RoundTripAsync<BroadcastRelaySlotWinResult>(state_, BroadcastPeerReach::Hop(), peer_key,
+                                              EncodeBroadcastRelaySlotWinRequest(req), "relay_slot_win_result",
+                                              std::move(on_done));
 }
 
 } // namespace pp::broadcast

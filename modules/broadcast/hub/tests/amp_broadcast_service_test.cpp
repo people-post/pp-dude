@@ -207,6 +207,24 @@ TEST_F(AmpBroadcastTransportTest, APeerOutsideTheAudienceIsAskedOnlyOverALinkTha
   EXPECT_FALSE(nobody) << "a reach that fails sends nothing";
 }
 
+// A media-relay hop is no person's device: asked for admission or a slot, it is reached as a service, whoever the
+// audience holds (attaching to it for the media reaches it so too); a publisher outside it is not dialled.
+TEST_F(AmpBroadcastTransportTest, AHopIsAskedAsAServiceWhateverTheAudience) {
+  AmpBroadcastRpcClient nobody_inside(
+      broadcast_test::AmpPort(*harness_->runtime_b, kRpcBroadcastProtocolId, AmpBroadcastRpcClient::OpenPolicy()),
+      BroadcastPeerReach{});
+  BroadcastViewerAttachRequest admission;
+  admission.program_id = "show-1";
+  admission.join_handle = "live:show-1";
+  admission.viewer_peer_id = "viewer-1";
+  admission.ticket_json = "{}";
+  auto asked = Answer<BroadcastViewerAttachResult>(
+      [&](auto done) { nobody_inside.RequestViewerAttachAsync(A(), admission, std::move(done)); });
+  ASSERT_TRUE(asked) << asked.error().message;
+  EXPECT_TRUE(harness_->runtime_b->IsConnected(A())) << "the hop was dialled";
+  EXPECT_NE(asked->action, BroadcastLadderViewerAction::Admit) << "no valid ticket: answered, not admitted";
+}
+
 TEST_F(AmpBroadcastTransportTest, RequestViewerAttachAdmitsWithValidTicket) {
   BroadcastTicketRequest treq;
   treq.program_id = "show-1";

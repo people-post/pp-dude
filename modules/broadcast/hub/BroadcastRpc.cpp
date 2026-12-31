@@ -35,7 +35,16 @@ BroadcastPeerReach BroadcastPeerReach::Everyone() {
   return reach;
 }
 
+BroadcastPeerReach BroadcastPeerReach::Hop() {
+  BroadcastPeerReach reach;
+  reach.service = true;
+  return reach;
+}
+
 pp::peer_rpc::PeerReach BroadcastReachOf(const BroadcastPeerReach& reach, const std::string& peer_id) {
+  if (reach.service) {
+    return pp::peer_rpc::PeerReach::Service;
+  }
   return reach.allows_direct && reach.allows_direct(peer_id) ? pp::peer_rpc::PeerReach::Full
                                                              : pp::peer_rpc::PeerReach::ExistingLinkOnly;
 }
@@ -88,7 +97,8 @@ void PortRoundTrip(const std::shared_ptr<pp::peer_rpc::PeerPort>& port, const Br
                           });
   };
   const std::optional<pp::amp::AmpGuest> guest = port->Guest();
-  if (how == pp::peer_rpc::PeerReach::Full || (guest && pp::peer_rpc::PeerTargets::Linked(*guest, peer_id))) {
+  if (how != pp::peer_rpc::PeerReach::ExistingLinkOnly ||
+      (guest && pp::peer_rpc::PeerTargets::Linked(*guest, peer_id))) {
     ask();
     return;
   }

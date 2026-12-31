@@ -33,8 +33,10 @@ public:
    */
   static constexpr std::chrono::milliseconds kAdmissionTimeout{1500};
 
-  /** On `port` (the broadcast RPC's, opened with `OpenPolicy`), each peer reached as `reach` says; null: every
-   * request fails. */
+  /**
+   * On `port` (the broadcast RPC's, opened with `OpenPolicy`); null: every request fails. A publisher asked for a
+   * ticket is reached as `reach` says; a hop asked for admission or a slot, as a service (BroadcastPeerReach::Hop).
+   */
   AmpBroadcastRpcClient(std::shared_ptr<pp::peer_rpc::PeerPort> port, BroadcastPeerReach reach);
   ~AmpBroadcastRpcClient();
   AmpBroadcastRpcClient(const AmpBroadcastRpcClient&) = delete;
