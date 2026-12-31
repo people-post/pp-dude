@@ -175,7 +175,7 @@
     "settings.help.answer.media_relay": "其他人通话无法直接连通时，由这台电脑转发通话的声音和视频。默认开启。",
     "settings.help.answer.dht": "让这台电脑加入公共的节点目录（DHT），并用它查找还不知道地址的人。默认关闭。DHT 里的其他节点能看到这台电脑在找谁。",
     "settings.help.answer.prefer_contacts": "这台电脑帮人连接时，只帮你的联系人；关掉后也帮其他人。你自己的连接也会先用联系人的节点。默认开启。",
-    "settings.help.answer.trusted_relays": "需要经服务器转接时，只用 PP 的服务器和友好联系人的节点，不用其他志愿节点。中间的服务器能看到双方的网络地址。它适用于你发起的通话：你加入的群组通话经由发起人选定的服务器。默认关闭；开启后连接可能更慢。",
+    "settings.help.answer.trusted_relays": "需要经服务器转接时，只用 PP 的服务器和友好联系人的节点，不用其他志愿节点。中间的服务器能看到双方的网络地址。此设置适用于你发起的通话：你加入的群组通话经由发起人选定的服务器。默认关闭；开启后连接可能更慢。",
     "settings.help.answer.reachable_without_relay": "让这台电脑一直在 PP 的服务器上登记，中转服务器出问题时联系人也能连到它。会用一点流量，这些服务器能看到你何时在线。默认关闭。",
     "settings.help.answer.direct_connections": "选择谁可以直接连接这台设备。直接连接的人能看到你的网络地址（IP）；其他人经服务器转接，可能慢一些。友好联系人是你信任的人。开着「帮助其他人连接」的电脑接受所有人。",
     "settings.help.answer.mcp": "MCP 服务器给助手增加工具。用网址添加服务器，电脑上也可以填一条命令，由 PP 启动；手机只能用网址。和助手对话时，它可以使用这些工具。",
@@ -2352,7 +2352,7 @@
     "call.error.no_active": "当前没有进行中的通话",
     "call.error.hop_unreachable_guest":
         "无法加入此群组通话 — 与其他成员没有可用的共享媒体路径。请在同一网络下重试，或在有电脑加入通话后再试。",
-    "call.error.hop_out_of_reach_here": "无法加入此群组通话 — 通话经由的节点在此处无法连接。请换一个网络再试。",
+    "call.error.hop_out_of_reach_here": "无法加入此群组通话 — 此设备在当前网络下无法连接通话经由的节点。请换一个网络再试。",
     "call.error.hop_unreachable_owner": "无法将 {name} 接入此通话 — 没有可用的共享媒体路径。",
     "call.row.missed": "未接",
     "call.row.no_answer": "无人接听",
