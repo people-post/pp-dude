@@ -49,7 +49,9 @@ store, grace); a warning when an end date is set; **Leave this node**. All of it
 ### Add a node…
 
 Paste or scan, then checked, claimed (ours) or added, then for ours an optional price and **Invite a contact…**. Every
-refusal in words (`MyRelaysFailureText`, the claim's). A scan anywhere that reads a node's text lands here.
+refusal in words (`MyRelaysFailureText`, the claim's). A scan anywhere that reads a node's text lands here. A node
+becomes the person's own only on their word (ND009): **Is this your own node?** with **Yes, it's mine** / **No, don't
+add it**, before a claim code is claimed, and for a link whose node names this account as owner.
 
 ### Pay
 
@@ -169,7 +171,7 @@ into `RelayPaymentModel::State` twice.
 |------|-----------|-------|------------------|
 | Nodes | a Settings section (`nodes`), shown on Me | `NodesModel` | `std::vector<NodeRow> mine, used`; `can_add` |
 | A node | a page pushed over what shows (`push_page`, key `node_page`), from Nodes or a chat | `NodePageModel` | see below |
-| Add a node… | pushed, key `node_add` | `NodeAddModel` | the draft, the stage (`Enter`, `Checking`, `Claiming`, `Done`), the error, `can_scan`; on Done for ours, the price and invite steps |
+| Add a node… | pushed, key `node_add` | `NodeAddModel` | the draft, the stage (`Enter`, `Checking`, `Claiming`, `AskOwner`, `Done`), the error, `can_scan`; on Done for ours, the price and invite steps |
 | Price for friends | pushed, key `node_price` | `NodePriceModel` | today's offer fields, the review and the error (moved from `RelayPaymentModel`), plus `NodeTerms` |
 | Pay | pushed, key `node_pay`, from anywhere: Nodes, a node page, a chat card | `PayPageModel` | `PayRequestView` (below) |
 

@@ -70,6 +70,7 @@ void NodePageModel::Bind(ui::DataModelConstructor& ctor) {
     page.RegisterMember("can_share", &NodePageShown::can_share);
     page.RegisterMember("can_end", &NodePageShown::can_end);
     page.RegisterMember("can_remove", &NodePageShown::can_remove);
+    page.RegisterMember("ask_owner", &NodePageShown::ask_owner);
     page.RegisterMember("owner", &NodePageShown::owner);
     page.RegisterMember("you_line", &NodePageShown::you_line);
     page.RegisterMember("you_tone", &NodePageShown::you_tone);
@@ -90,6 +91,8 @@ void NodePageModel::Bind(ui::DataModelConstructor& ctor) {
   ctor.BindEventCallback("node_share", DataEvent<>([this] { Run([&] { Call(actions_.share); }); }));
   ctor.BindEventCallback("node_set_end", DataEvent<>([this] { Run([&] { Call(actions_.set_end); }); }));
   ctor.BindEventCallback("node_remove", DataEvent<>([this] { Run([&] { Call(actions_.remove); }); }));
+  ctor.BindEventCallback("node_owner_yes", DataEvent<>([this] { Run([&] { Call(actions_.owner_answer, true); }); }));
+  ctor.BindEventCallback("node_owner_no", DataEvent<>([this] { Run([&] { Call(actions_.owner_answer, false); }); }));
   ctor.BindEventCallback("node_join", DataEvent<>([this] { Run([&] { Call(actions_.answer, true); }); }));
   ctor.BindEventCallback("node_not_now", DataEvent<>([this] { Run([&] { Call(actions_.answer, false); }); }));
   ctor.BindEventCallback("node_pay", DataEvent<>([this] { Run([&] { Call(actions_.pay); }); }));
@@ -127,6 +130,16 @@ void NodeAddModel::Bind(ui::DataModelConstructor& ctor) {
   ctor.BindEventCallback("node_add_scan", DataEvent<>([this] {
                            if (shown_.stage == NodeAddStage::Enter && shown_.can_scan) {
                              Call(actions_.scan);
+                           }
+                         }));
+  ctor.BindEventCallback("node_add_mine", DataEvent<>([this] {
+                           if (shown_.stage == NodeAddStage::AskOwner) {
+                             Call(actions_.mine, true);
+                           }
+                         }));
+  ctor.BindEventCallback("node_add_not_mine", DataEvent<>([this] {
+                           if (shown_.stage == NodeAddStage::AskOwner) {
+                             Call(actions_.mine, false);
                            }
                          }));
   ctor.BindEventCallback("node_add_price", DataEvent<>([this] { Call(actions_.price); }));

@@ -32,6 +32,7 @@ NodeRelayFacts Ours(const uint8_t fill) {
   return NodeRelayFacts{
       .relay_id = IdOf(fill),
       .ours = true,
+      .owner_confirmed = true,
       .registration = {.state = RelayRegistrationRecord::State::Registered, .expires_at = "2027-03-01T00:00:00.000Z"},
       .reach = NodeRelayFacts::Reach::Ok,
       .invitees = {{.account_id = "account:bob", .name = "Bob", .expires_at_ms = kMarch1st2027, .joined = true},
@@ -117,7 +118,26 @@ protected:
       pay_calls.push_back(key + "/" + std::to_string(periods));
       return Pending(Priced(500));
     };
-    commands.add_link = [](const std::string&) -> Roe<void> { return {}; };
+    commands.add_link = [this](const std::string& text, const bool mine) -> Roe<void> {
+      std::lock_guard lock(mutex);
+      adds.push_back(text + (mine ? " +mine" : ""));
+      if (add_answer) {
+        return *add_answer;
+      }
+      if (!mine && text == own_link) {
+        return Error("relay_owner_word_needed");
+      }
+      return {};
+    };
+    commands.own_listed = [this](const std::string& text) -> std::optional<bool> {
+      std::lock_guard lock(mutex);
+      return text == own_link ? own_listed : std::nullopt;
+    };
+    commands.confirm_owner = [this](const std::string& key) -> Roe<void> {
+      std::lock_guard lock(mutex);
+      confirmed.push_back(key);
+      return {};
+    };
     commands.claim = [this](const std::string& text) -> Roe<std::string> {
       std::lock_guard lock(mutex);
       claims.push_back(text);
@@ -182,8 +202,15 @@ protected:
   std::mutex mutex;
   NodesFacts facts;
   int reads = 0;
-  std::vector<std::string> removed, revoked, invited, offers_set, pay_calls, claims;
+  std::vector<std::string> removed, revoked, invited, offers_set, pay_calls, claims, adds, confirmed;
   Roe<std::string> claim_answer = Error("node_claim_unreachable");
+  /** A link to a node whose certificate names this account (the add asks for the person's word). */
+  std::string own_link =
+      pp::core::EncodeRelayLink({.peer_id = "12D3KooWOwn", .relay_id = IdOf(0x25), .addrs = {}}).value();
+  /** `own_link`'s node listed as ours: whether the person said it is theirs; none: not listed. */
+  std::optional<bool> own_listed;
+  /** What every add answers, when set. */
+  std::optional<Error> add_answer;
   NodesCommands commands;
   NodesAppPorts app;
   NodesViewPorts view;
@@ -391,6 +418,8 @@ TEST_F(NodesControllerTest, AddingAClaimCodeClaimsThenOffersThePriceAndAnInvite)
   EXPECT_FALSE(std::string(add.error.c_str()).empty()) << "an https relay is My relays', not a node";
 
   nodes_page.add().Submit("pp-node-claim-v1:code");
+  EXPECT_EQ(add.stage, NodeAddStage::AskOwner) << "asked before the claim";
+  nodes_page.add().Mine(true);
   EXPECT_EQ(add.stage, NodeAddStage::Claiming);
   Settle();
   EXPECT_EQ(add.stage, NodeAddStage::Enter);
@@ -404,6 +433,7 @@ TEST_F(NodesControllerTest, AddingAClaimCodeClaimsThenOffersThePriceAndAnInvite)
     facts.relays.push_back(Ours(0x24));
   }
   nodes_page.add().Submit("pp-node-claim-v1:code");
+  nodes_page.add().Mine(true);
   Settle();
   EXPECT_EQ(add.stage, NodeAddStage::Done);
   EXPECT_EQ(add.added.key, IdOf(0x24).ToString());
@@ -419,6 +449,136 @@ TEST_F(NodesControllerTest, AddingAClaimCodeClaimsThenOffersThePriceAndAnInvite)
   nodes_page.price().Sign();
   Settle();
   EXPECT_EQ(offers_set, std::vector<std::string>{IdOf(0x24).ToString() + ":300"});
+}
+
+// A claim code makes the node the person's own on the node itself: they are asked first, and "No" claims nothing.
+TEST_F(NodesControllerTest, AClaimCodeIsAskedAboutBeforeAnythingIsClaimed) {
+  NodesController& nodes_page = Make();
+  nodes_page.Refresh();
+  Settle();
+  nodes_page.OpenAdd();
+  nodes_page.add().Submit("pp-node-claim-v1:code");
+  Settle();
+  EXPECT_EQ(add.stage, NodeAddStage::AskOwner);
+  EXPECT_TRUE(claims.empty()) << "nothing goes to the node before the answer";
+  nodes_page.add().Mine(false);
+  Settle();
+  EXPECT_EQ(add.stage, NodeAddStage::Enter);
+  EXPECT_TRUE(std::string(add.error.c_str()).empty());
+  EXPECT_TRUE(claims.empty()) << "No adds nothing";
+
+  nodes_page.add().Submit("pp-node-claim-v1:code");
+  nodes_page.add().Mine(true);
+  Settle();
+  EXPECT_EQ(claims, std::vector<std::string>{"pp-node-claim-v1:code"});
+}
+
+// A link to a node whose certificate names this account comes back from the add unwritten: asked, "No" adds nothing,
+// and "Yes, it's mine" adds it with the word. A friend's link is added at once and never asked.
+TEST_F(NodesControllerTest, ALinkToTheirOwnNodeIsAskedAndAddedWithTheirWord) {
+  NodesController& nodes_page = Make();
+  nodes_page.Refresh();
+  Settle();
+  nodes_page.OpenAdd();
+  nodes_page.add().Submit(own_link);
+  EXPECT_EQ(add.stage, NodeAddStage::Checking);
+  Settle();
+  EXPECT_EQ(add.stage, NodeAddStage::AskOwner);
+  nodes_page.add().Mine(false);
+  Settle();
+  EXPECT_EQ(add.stage, NodeAddStage::Enter);
+  EXPECT_EQ(adds, std::vector<std::string>{own_link}) << "No: no add with the word";
+
+  nodes_page.add().Submit(own_link);
+  Settle();
+  {
+    std::lock_guard lock(mutex);
+    facts.relays.push_back(Ours(0x25)); // in the list once added
+  }
+  nodes_page.add().Mine(true);
+  Settle();
+  EXPECT_EQ(add.stage, NodeAddStage::Done);
+  EXPECT_EQ(add.added.key, IdOf(0x25).ToString());
+  EXPECT_EQ(adds, (std::vector<std::string>{own_link, own_link, own_link + " +mine"}));
+  EXPECT_TRUE(confirmed.empty());
+
+  const std::string friends =
+      pp::core::EncodeRelayLink({.peer_id = "12D3KooWFriend", .relay_id = IdOf(0x26), .addrs = {}}).value();
+  nodes_page.OpenAdd();
+  nodes_page.add().Submit(friends);
+  Settle();
+  EXPECT_EQ(add.stage, NodeAddStage::Done) << "a friend's node is never asked";
+  EXPECT_EQ(adds.back(), friends);
+}
+
+// A link to a node of ours listed before the person was asked: the add leaves a listed node as it is, so the page asks,
+// and the yes goes to the node listed. One they answered already is "listed already", as before.
+TEST_F(NodesControllerTest, ALinkToAListedNodeNeverAnsweredForIsAskedAndTheYesIsKept) {
+  add_answer = Error("relay_already_listed");
+  own_listed = false;
+  NodesController& nodes_page = Make();
+  nodes_page.Refresh();
+  Settle();
+  nodes_page.OpenAdd();
+  nodes_page.add().Submit(own_link);
+  Settle();
+  EXPECT_EQ(add.stage, NodeAddStage::AskOwner);
+  nodes_page.add().Mine(true);
+  Settle();
+  EXPECT_EQ(add.stage, NodeAddStage::Done);
+  EXPECT_EQ(confirmed, std::vector<std::string>{IdOf(0x25).ToString()});
+
+  own_listed = true;
+  nodes_page.OpenAdd();
+  nodes_page.add().Submit(own_link);
+  Settle();
+  EXPECT_EQ(add.stage, NodeAddStage::Enter);
+  EXPECT_FALSE(std::string(add.error.c_str()).empty()) << "listed already, in words";
+  EXPECT_EQ(confirmed.size(), 1u);
+}
+
+// A node of ours kept before the person was asked: its page asks above the owner's tools until they answer. Yes keeps
+// their word; No removes the node after its own confirm. A linked device does not ask.
+TEST_F(NodesControllerTest, AnEarlierNodesPageAsksUntilAnswered) {
+  facts.relays[0].owner_confirmed = false;
+  NodesController& nodes_page = Make();
+  nodes_page.Refresh();
+  Settle();
+  const std::string key = IdOf(0x21).ToString();
+  nodes_page.Open(key);
+  Settle();
+  EXPECT_TRUE(page.ask_owner);
+  EXPECT_TRUE(page.can_invite) << "the owner's tools stay";
+  nodes_page.OwnerAnswer(true);
+  Settle();
+  EXPECT_EQ(confirmed, std::vector<std::string>{key});
+  EXPECT_TRUE(removed.empty());
+
+  nodes_page.OwnerAnswer(false);
+  Settle();
+  ASSERT_EQ(asked.size(), 1u) << "No asks first";
+  EXPECT_EQ(removed, std::vector<std::string>{key});
+
+  {
+    std::lock_guard lock(mutex);
+    facts.relays[0].owner_confirmed = true;
+  }
+  nodes_page.Refresh();
+  Settle();
+  nodes_page.Open(key);
+  Settle();
+  EXPECT_FALSE(page.ask_owner) << "answered";
+
+  {
+    std::lock_guard lock(mutex);
+    facts.relays[0].owner_confirmed = false;
+    facts.editable = false;
+  }
+  nodes_page.Refresh();
+  Settle();
+  nodes_page.Open(key);
+  Settle();
+  EXPECT_FALSE(page.ask_owner) << "a linked device does not ask";
 }
 
 // A chat card's Join, Not now and Pay… (ND004) name their node by the action's relay_id: the same key as the pages.

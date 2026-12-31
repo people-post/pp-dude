@@ -318,9 +318,10 @@ TEST_F(ProductStackMeshTest, AConfiguredSeedIsNeverBlockedByAContactsNaming) {
   EXPECT_FALSE(gate.IsBlocked("12D3KooWNoSeedHere")) << "Settings()'s configured seed";
 }
 
-// A node the person owns is in calls' list as theirs from the start, as the app opens a profile (opened, then
-// unlocked), and it is this device's own word: a Blocked contact's row that names it never blocks it.
-TEST_F(ProductStackMeshTest, ANodeThePersonOwnsIsTheirsFromTheStartAndNeverBlocked) {
+// A node whose certificate names this account, kept before the person was asked whether it is theirs, is not in
+// calls' list and is no word of this device's. Once they say so (ConfirmOwner, heard as the app hears the node list
+// change), it is theirs, and this device's own word: a Blocked contact's row that names it never blocks it.
+TEST_F(ProductStackMeshTest, ANodeThePersonOwnsIsTheirsOnceTheySaySoAndThenNeverBlocked) {
   OpenUnlocked();
   ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
   auto identity = stack_->Profile()->identity->Get();
@@ -333,7 +334,8 @@ TEST_F(ProductStackMeshTest, ANodeThePersonOwnsIsTheirsFromTheStartAndNeverBlock
   AppRuntime::ReopenAfterTeardown();
   secrets_.Lock();
 
-  // The node relays' file as comms writes it (our_node_relays.json): one node whose certificate names this account.
+  // The node relays' file as comms writes it (our_node_relays.json): one node whose certificate names this account,
+  // without the person's word.
   const std::string node = "12D3KooWOwnHomeNode";
   const std::string relay_id = core::RelayId::FromRaw(std::vector<uint8_t>(core::kRelayIdBytes, 7))->ToString();
   std::ofstream(dir_ / "our_node_relays.json")
@@ -355,10 +357,18 @@ TEST_F(ProductStackMeshTest, ANodeThePersonOwnsIsTheirsFromTheStartAndNeverBlock
   SyncContactMirrors(blocked);
   ASSERT_TRUE(stack_->Profile()->contacts->Upsert(blocked));
   ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
-  EXPECT_EQ(stack_->MeshPart().PersonNodes().List().size(), 1u)
-      << "known once messaging is ready (after the unlock), whether or not a kept card changes later";
   const mesh::AddressDisclosureGate& gate = stack_->Mesh().AddressDisclosure();
   ASSERT_TRUE(RunUntil([&] { return gate.IsBlocked("QmBlockedPhone"); }));
+  EXPECT_TRUE(stack_->MeshPart().PersonNodes().List().empty()) << "not theirs before they say so";
+  EXPECT_TRUE(gate.IsBlocked(node)) << "no word of this device's yet: the Blocked row that is its PeerId holds";
+
+  // The app's watch on the node list (Application: WatchRelayChanges "own_nodes").
+  delivery::RelayAccess& relays = stack_->Runtimes().relays;
+  relays.SetOnOurRelaysChanged([this]() { stack_->MeshPart().OnOurRelaysChanged(); });
+  ASSERT_TRUE(relays.NodeRelays().ConfirmOwner(*core::RelayId::Parse(relay_id)));
+  ASSERT_TRUE(RunUntil([&] { return stack_->MeshPart().PersonNodes().List().size() == 1u; }))
+      << "the yes is heard as a change of the node list";
+  ASSERT_TRUE(RunUntil([&] { return !gate.IsBlocked(node); }));
 
   const std::vector<pp::live::LiveOwnNode> nodes = stack_->MeshPart().PersonNodes().List();
   ASSERT_EQ(nodes.size(), 1u);

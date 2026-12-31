@@ -33,6 +33,8 @@ public:
   void Open(const std::string& text = {});
   /** Adds what the field holds (`text`: as typed). */
   void Submit(const std::string& text);
+  /** The person's answer to "Is this your own node?": yes adds it as theirs; no adds nothing. */
+  void Mine(bool yes);
   /** Scan: a QR code's text goes into the field and is added as a pasted one. */
   void Scan();
   /** Done on a node of ours: its price, or the first invite. */
@@ -42,8 +44,13 @@ public:
   void Listed(const std::string& key, const view::NodeRow& row, bool ours);
 
 private:
+  /** What an add answers: the key of the node added, or why not. */
+  using Added = Roe<std::string>;
+
   bool Shown() const;
   void Show();
+  /** Runs an add (`claim`: a claim code's) of `text` on the worker, and shows how it went. */
+  void Run(std::function<Added()> call, bool claim, const std::string& text);
 
   const NodesCommands& commands_;
   const NodesAppPorts& app_;
@@ -53,6 +60,9 @@ private:
   view::NodeAddShown shown_;
   /** The node added (Done). */
   std::string added_key_;
+  /** AskOwner: what the person is asked about, and whether it is a claim code. */
+  std::string asked_text_;
+  bool asked_claim_ = false;
   NodeWork work_;
 };
 

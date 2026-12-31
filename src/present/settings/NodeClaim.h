@@ -43,13 +43,18 @@ struct NodeClaimPorts {
    * none (the mesh is not up). Unset: this build has no way to reach an unclaimed node (the claim is not offered).
    */
   std::function<std::shared_ptr<IRelayTransport>(const NodeClaimCode& code)> transport;
-  /** Adds the claimed node by its link, as a pasted link is added (AddNodeRelay): ours now, so as its owner. */
+  /**
+   * Adds the claimed node by its link, as a pasted link is added (AddNodeRelay), with the person's word that it is
+   * theirs (the claim runs only after it): ours now, so as its owner.
+   */
   std::function<Roe<void>(const std::string& link)> add_node_relay;
   /**
    * This very node (the link's relay id and PeerId) is in our node relay list already: a claim code read again once
    * the node was added is done. Unset: never.
    */
   std::function<bool(const NodeRelayLink& link)> listed;
+  /** The person's word for our node `relay_id` kept already (a claim code read again): it is theirs. */
+  std::function<Roe<void>(const RelayId& relay_id)> confirm_owner;
   /** Unix ms (empty: the system clock). */
   std::function<int64_t()> now_ms;
 };
@@ -59,7 +64,7 @@ struct NodeClaimPorts {
  * read from My relays' Add field, the node's request card (`claim_request`), the node's own operator key (ON009;
  * made at its first claim), a certificate the operator key signs for the node naming the account as owner (version 2,
  * the Amp binding), `claim` with the code's secret; then the link the node answers with is added as a node relay of
- * ours (AddNodeRelay puts it in the card's `owned_relays` and registers as its owner).
+ * ours with the person's word (AddNodeRelay puts it in the card's `owned_relays` and registers as its owner).
  *
  * A claim whose answer was lost is simply made again: the node says `already_claimed` (to `claim_request` already, as
  * CLAIM.md has a claimed node answer both), and its identity shows whether the claim took, by the owner its certificate
@@ -73,7 +78,10 @@ class NodeClaimFlow {
 public:
   explicit NodeClaimFlow(NodeClaimPorts ports);
 
-  /** Claims the node whose claim code is in `text` and adds it; the link added. */
+  /**
+   * Claims the node whose claim code is in `text` and adds it; the link added. Called only after the person said the
+   * node is theirs (pp-specs CLAIM.md: asked before `claim`); the add carries that word.
+   */
   Roe<std::string> Claim(const std::string& text);
 
 private:

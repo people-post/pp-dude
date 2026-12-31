@@ -22,7 +22,10 @@ std::string Who(const std::string& name, const std::string& account_id) {
 
 NodeRelayFacts NodeRelayFactsFor(const NodeRelayStatus& status, const std::vector<IssuedInvite>& issued,
                                  const std::function<std::string(const std::string& account_id)>& name_of) {
-  NodeRelayFacts facts{.relay_id = status.relay_id, .ours = status.ours, .registration = status.registration};
+  NodeRelayFacts facts{.relay_id = status.relay_id,
+                       .ours = status.ours,
+                       .owner_confirmed = status.ours && status.owner_confirmed,
+                       .registration = status.registration};
   if (!status.ours && !status.owner.empty()) {
     facts.owner_name = Who(name_of ? name_of(status.owner) : std::string(), status.owner);
     facts.owner_account_id = status.owner;
@@ -47,6 +50,8 @@ std::string NodeRelayFailureText(const Error& error) {
       {"relay_list_closed", "settings.node_relays.error.not_ready"},
       {"relay_link_unreadable", "settings.node_relays.error.link_unreadable"},
       {"relay_list_newer_app", "settings.node_relays.error.newer_list"},
+      // A node whose certificate names this account, met other than by Add a node… (a Join on an invite to it).
+      {"relay_owner_word_needed", "settings.node_relays.error.owner_word_needed"},
       {"Messaging is not ready", "settings.node_relays.error.not_ready"},
       {"a node relay names its relay id and PeerId", "settings.node_relays.error.link_unreadable"},
       {"our_node_relays.json is a newer app's: not changed", "settings.node_relays.error.newer_list"},

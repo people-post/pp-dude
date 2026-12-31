@@ -27,6 +27,8 @@ const char* StageWord(const NodeAddStage stage) {
       return "checking";
     case NodeAddStage::Claiming:
       return "claiming";
+    case NodeAddStage::AskOwner:
+      return "ask_owner";
     case NodeAddStage::Done:
       return "done";
   }

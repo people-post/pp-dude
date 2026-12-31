@@ -128,6 +128,11 @@ struct NodePageShown {
   /** Stop the service on a date… (ND007): with the end call. */
   bool can_end = false;
   bool can_remove = false;
+  /**
+   * A node of ours kept before the person was asked whether it is theirs: "Is this your own node?" above the tools,
+   * until they answer (yes: it is; no: removed, after a confirm). Calls do not trust it as theirs meanwhile.
+   */
+  bool ask_owner = false;
 
   // Friend.
   NodePerson owner;
@@ -148,6 +153,11 @@ enum class NodeAddStage {
   Checking,
   /** A claim code: the node claimed, then added. */
   Claiming,
+  /**
+   * "Is this your own node?": a claim code before it is claimed, or a link to a node whose certificate names this
+   * account. Yes adds it as theirs; no adds nothing.
+   */
+  AskOwner,
   /** Added: ours goes on to the price and the first invite. */
   Done,
 };

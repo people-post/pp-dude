@@ -39,6 +39,15 @@ it stops, how many accounts it holds and its storage (`NodeStatusLines`). A node
 until …" on a priced node), "Access removed" for a revoked one, and add who joined by the node's link. A friend's node
 is never asked.
 
+**ND009 built** (2026-12-31) on pp-cpp-comms v0.106.1: **Add a node…** asks **Is this your own node?** before a claim
+code is claimed (nothing reaches the node before the answer) and when the add of a link says the node names this account
+(`relay_owner_word_needed`) or the link's node is listed as ours and was never answered for; the yes goes with the add,
+or to the node listed (`ConfirmOwner`). A node of ours kept before this was asked shows the question above its owner's
+tools on its page (`NodePageShown::ask_owner`) until answered; **No** there removes it after a confirm. Calls'
+`OwnNodes` count a node of ours only once it was answered for, and a friend's node's owner only when owned both ways
+(`NodeRelayAccess::OwnedBothWays`). Only the main device asks: a device that was the main one keeps its list, and a node
+not answered for there counts for nothing until it is added again on the new main device.
+
 Next: nd4's PR. nd5's other side waits on pp-ledger-apps and pp-specs.
 
 Open, carried over from own-node-screens: a restored device lists none of the owner's nodes.

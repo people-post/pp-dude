@@ -104,3 +104,14 @@ without a hub; present includes the view's types, never the other way. Engine ca
 card for the chat cards with the group invite moved onto it, the Pay page's one entry) are the view's, recorded in [DESIGN § 5](DESIGN.md#5-the-seam-nd008), agreed before nd1 is written.
 
 **Why:** the screens will be rearranged again; behaviour that lives in one place under them does not move when they do.
+
+## ND009 — A node is the person's own only after they say so
+
+**Status:** Accepted (Hongwei, 2026-12-31). Needs pp-cpp-comms v0.106.0 (`OwnerWord`, `ConfirmOwner`,
+`owner_confirmed`); pp-specs CLAIM.md and CARD_ENTRIES § owned_relays.
+
+A node whose certificate names this account is the person's own once they said it is: **Add a node…** asks **Is this
+your own node?** before a claim code is claimed, and for a link to such a node; **Yes, it's mine** adds it as theirs,
+**No, don't add it** adds nothing. A node of ours kept before this was asked stays as it is, with its page asking above
+the owner's tools until they answer; there, **No** removes it after a confirm. Until they say yes, calls do not use it
+as their own node, and it vouches for nothing. A friend's node is never asked. Only the main device asks.
