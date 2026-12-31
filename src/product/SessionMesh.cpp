@@ -464,22 +464,18 @@ void SessionMesh::PublishAddressDisclosure(const MeshConfig& mesh) {
 
 void SessionMesh::RefreshOwnNodes() {
   NodeRelayAccess& node_relays = session_.Runtimes().relays.NodeRelays();
-  const OwnedRelaysOf owned_relays_of =
-      [session = &session_](const std::string& account_id) -> std::optional<std::vector<pp::core::RelayId>> {
+  const OwnedBothWaysOf owned_both_ways = [session = &session_, &node_relays](const pp::core::RelayId& relay_id,
+                                                                              const std::string& owner) {
     AccountKeyResolver* account_keys = session->Runtimes().account_keys.get();
-    if (account_keys == nullptr || account_id.empty()) {
-      return std::nullopt;
+    if (account_keys == nullptr || owner.empty()) {
+      return false;
     }
-    auto kept = account_keys->Kept(account_id);
-    if (!kept || !*kept || !(*kept)->newest_card) {
-      return std::nullopt;
-    }
-    auto owned = pp::core::ReadOwnedRelays((*kept)->newest_card->ext);
-    return owned ? std::optional<std::vector<pp::core::RelayId>>(std::move(*owned)) : std::nullopt;
+    auto kept = account_keys->Kept(owner);
+    return kept && *kept && (*kept)->newest_card && node_relays.OwnedBothWays(relay_id, *(*kept)->newest_card);
   };
   // It runs on UI and where messaging is readied: one read-and-set at a time, so an earlier read never sets last.
   std::unique_lock refresh(refresh_own_nodes_mu_);
-  own_nodes_.Set(OwnNodeRecordsFrom(node_relays.Status(), node_relays.CardEntries(), owned_relays_of));
+  own_nodes_.Set(OwnNodeRecordsFrom(node_relays.Status(), node_relays.CardEntries(), owned_both_ways));
   refresh.unlock();
   bool changed = false;
   {

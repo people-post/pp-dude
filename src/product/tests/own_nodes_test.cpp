@@ -28,6 +28,7 @@ std::string Addr(const std::string& host, const std::string& peer_id) {
   return "/ip4/" + host + "/udp/4001/adp/2/p2p/" + peer_id;
 }
 
+/** A node relay's status; one of ours is one the person said is theirs. */
 NodeRelayStatus Node(const uint8_t relay, const std::string& peer_id, const bool ours, const std::string& owner,
                      const RelayRegistrationRecord::State state, const std::string& expires_at = {}) {
   NodeRelayStatus status;
@@ -35,6 +36,7 @@ NodeRelayStatus Node(const uint8_t relay, const std::string& peer_id, const bool
   status.relay_id = Relay(relay);
   status.peer_id = peer_id;
   status.ours = ours;
+  status.owner_confirmed = ours;
   status.owner = owner;
   status.registration.state = state;
   status.registration.expires_at = expires_at;
@@ -92,24 +94,42 @@ TEST(OwnNodesTest, ANodesAddressesAreItsRecordsThatNameIt) {
                                                            Addr("192.168.1.20", "12D3KooWOwnNode")}));
 }
 
-// A friend's node names its owner only when that is proved from both sides: the certificate's owner (the record's)
-// and the owner's kept card listing the relay.
-TEST(OwnNodesTest, AFriendsNodeNamesItsOwnerOnlyWhenTheOwnersCardListsIt) {
+// A node whose certificate names this account counts as the person's own only once they said so. One kept before they
+// were asked counts in neither way: not as owned, and not as a node registered at, though it is registered there as
+// its owner and this account's own card lists it.
+TEST(OwnNodesTest, AnOwnNodeThePersonHasNotAnsweredForCountsInNoWay) {
+  NodeRelayStatus unanswered =
+      Node(2, "12D3KooWUnanswered", true, "account:me", RelayRegistrationRecord::State::Registered);
+  unanswered.owner_confirmed = false;
+  const std::vector<NodeRelayStatus> statuses = {
+      unanswered,
+      Node(3, "12D3KooWConfirmed", true, "account:me", RelayRegistrationRecord::State::Registered),
+  };
+  const OwnedBothWaysOf both_ways = [](const RelayId&, const std::string& owner) { return owner == "account:me"; };
+  const auto records = OwnNodeRecordsFrom(statuses, {}, both_ways);
+  EXPECT_EQ(PeerIds(OwnNodesAt(records, kNow)), (std::vector<std::string>{"12D3KooWConfirmed"}));
+  EXPECT_EQ(VouchedNodesAt(records, kNow), (std::unordered_set<std::string>{"12D3KooWConfirmed"}));
+
+  // The same rows on a device that is no longer the main one: its list is read the same way.
+  unanswered.registration.state = RelayRegistrationRecord::State::Unknown;
+  EXPECT_TRUE(OwnNodesAt(OwnNodeRecordsFrom({unanswered}, {}, both_ways), kNow).empty());
+}
+
+// A friend's node names its owner only when that is proved from both sides: the owner's kept card lists the relay and
+// the certificate kept with the relay names the owner (NodeRelayAccess::OwnedBothWays).
+TEST(OwnNodesTest, AFriendsNodeNamesItsOwnerOnlyWhenOwnedBothWays) {
   const std::vector<NodeRelayStatus> statuses = {
       Node(1, "12D3KooWListed", false, "account:friend", RelayRegistrationRecord::State::Registered),
       Node(2, "12D3KooWNotListed", false, "account:friend", RelayRegistrationRecord::State::Registered),
       Node(3, "12D3KooWNoCard", false, "account:other", RelayRegistrationRecord::State::Registered),
   };
-  const OwnedRelaysOf cards = [](const std::string& account) -> std::optional<std::vector<RelayId>> {
-    if (account == "account:friend") {
-      return std::vector<RelayId>{Relay(1)};
-    }
-    return std::nullopt;
+  const OwnedBothWaysOf both_ways = [](const RelayId& relay_id, const std::string& owner) {
+    return owner == "account:friend" && relay_id == Relay(1);
   };
-  const auto nodes = OwnNodesAt(OwnNodeRecordsFrom(statuses, {}, cards), kNow);
+  const auto nodes = OwnNodesAt(OwnNodeRecordsFrom(statuses, {}, both_ways), kNow);
   ASSERT_EQ(nodes.size(), 3u);
   EXPECT_EQ(nodes[0].owner_account, "account:friend");
-  EXPECT_TRUE(nodes[1].owner_account.empty()) << "its owner's card does not list it";
+  EXPECT_TRUE(nodes[1].owner_account.empty()) << "not owned both ways";
   EXPECT_TRUE(nodes[2].owner_account.empty()) << "no card kept for its owner";
   EXPECT_TRUE(OwnNodesAt(OwnNodeRecordsFrom(statuses, {}, {}), kNow)[0].owner_account.empty()) << "no cards read";
 }

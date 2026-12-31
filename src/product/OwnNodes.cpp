@@ -30,20 +30,11 @@ std::vector<std::string> AddressesOf(const pp::core::RelayId& relay_id, const st
   return out;
 }
 
-/** The owner's kept card lists `relay_id` among its own. */
-bool CardListsRelay(const std::string& owner, const pp::core::RelayId& relay_id, const OwnedRelaysOf& owned_relays_of) {
-  if (owner.empty() || !owned_relays_of) {
-    return false;
-  }
-  const std::optional<std::vector<pp::core::RelayId>> owned = owned_relays_of(owner);
-  return owned && std::find(owned->begin(), owned->end(), relay_id) != owned->end();
-}
-
 } // namespace
 
 std::vector<OwnNodeRecord> OwnNodeRecordsFrom(const std::vector<pp::delivery::NodeRelayStatus>& statuses,
                                               const std::vector<pp::core::AmpRelay>& card_entries,
-                                              const OwnedRelaysOf& owned_relays_of) {
+                                              const OwnedBothWaysOf& owned_both_ways) {
   std::vector<OwnNodeRecord> owned;
   std::vector<OwnNodeRecord> registered;
   for (const pp::delivery::NodeRelayStatus& status : statuses) {
@@ -54,6 +45,9 @@ std::vector<OwnNodeRecord> OwnNodeRecordsFrom(const std::vector<pp::delivery::No
     record.node.peer_id = status.peer_id;
     record.node.multiaddrs = AddressesOf(status.relay_id, status.peer_id, card_entries);
     if (status.ours) {
+      if (!status.owner_confirmed) {
+        continue; // kept before the person was asked: theirs only once they say so, and never as registered at
+      }
       record.node.owned = true;
       owned.push_back(std::move(record));
       continue;
@@ -68,7 +62,7 @@ std::vector<OwnNodeRecord> OwnNodeRecordsFrom(const std::vector<pp::delivery::No
       }
       record.until_ms = *until;
     }
-    if (CardListsRelay(status.owner, status.relay_id, owned_relays_of)) {
+    if (!status.owner.empty() && owned_both_ways && owned_both_ways(status.relay_id, status.owner)) {
       record.node.owner_account = status.owner;
     }
     registered.push_back(std::move(record));
