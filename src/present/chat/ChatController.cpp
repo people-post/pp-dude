@@ -1496,6 +1496,13 @@ bool ChatController::OpenerElsewhereNoteSeen() const {
   return session_store_ && session_store_->Snapshot().profile_prefs.open_elsewhere_note_seen;
 }
 
+void ChatController::OpenerOfferCardFile(const std::string& text, const std::string& save_label,
+                                         std::function<void()> save) {
+  if (contacts_notify_.offer_card_file) {
+    contacts_notify_.offer_card_file(text, save_label, std::move(save));
+  }
+}
+
 void ChatController::OpenerMarkElsewhereNoteSeen() {
   if (!session_store_) {
     return;

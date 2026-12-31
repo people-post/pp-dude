@@ -835,6 +835,7 @@ private:
   bool OpenerPlaysSoundFiles() const override { return voice_playback_->PlaysFiles(); }
   bool OpenerElsewhereNoteSeen() const override;
   void OpenerMarkElsewhereNoteSeen() override;
+  void OpenerOfferCardFile(const std::string& text, const std::string& save_label, std::function<void()> save) override;
   /** The lock, a sign-out, a profile switch: what was read in the app goes (IR008). */
   void DropReadDocuments();
   ChatSurfaceNotifyPorts surface_notify_;

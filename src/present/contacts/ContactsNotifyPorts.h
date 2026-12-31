@@ -68,6 +68,12 @@ struct ContactsNotifyPorts {
    * page. Opening any person's page clears it first, so only the owner's tap from that group shows one.
    */
   std::function<void(GroupAdminCard card)> set_group_admin;
+  /**
+   * A card file tapped in a chat (its text; empty when too large to be a card): the add question for the person it
+   * names, else what it holds, with `save_label`'s button running `save` when set (ContactsController::OfferCardFile).
+   */
+  std::function<void(const std::string& text, const std::string& save_label, std::function<void()> save)>
+      offer_card_file;
   /** Phone Chats "compose": pushes the full-screen New chat page. */
   std::function<void()> open_new_chat;
   /** The Add contact page (scan, my QR code, search by account ID): the empty Chats page's button, the AI "Find someone". */

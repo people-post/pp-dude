@@ -32,6 +32,7 @@ public:
   bool OpenerPlaysSoundFiles() const override { return false; }
   bool OpenerElsewhereNoteSeen() const override { return note_seen; }
   void OpenerMarkElsewhereNoteSeen() override { note_seen = true; }
+  void OpenerOfferCardFile(const std::string&, const std::string&, std::function<void()>) override {}
 
   std::string active = "chat-1";
   bool note_seen = false;

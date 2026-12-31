@@ -14,7 +14,9 @@
 #include "platform/os/OsDownloadMark.h"
 #include "platform/os/OsFolderName.h"
 #include "platform/ui/RmlUi_Backend.h"
+#include "present/CardFileNote.h"
 #include "present/chat/ChatMenus.h"
+#include "present/document/DocumentBytes.h"
 #include "present/picture/ProfilePhoto.h"
 #include "view/UserFeedback.h"
 #include "view/ViewSystem.h"
@@ -280,6 +282,10 @@ void AttachmentOpener::Tap(const std::string& message_id) {
       OpenPicture(message_id);
       return;
     }
+    if (looked && looked->kind == AttachmentExitKind::CardFile && looked->ready) {
+      OpenCardFile(message_id);
+      return;
+    }
     Open(message_id);
     return;
   }
@@ -290,6 +296,9 @@ void AttachmentOpener::Tap(const std::string& message_id) {
       return;
     case AttachmentTap::ViewPicture:
       OpenPicture(message_id);
+      return;
+    case AttachmentTap::OpenCard:
+      OpenCardFile(message_id);
       return;
     case AttachmentTap::Open:
     case AttachmentTap::PlayInApp: // a sound card drawn as a file row: today's path, never a save dialog
@@ -339,6 +348,69 @@ void AttachmentOpener::Read(const std::string& message_id) {
     return;
   }
   (void)read_flow_->Begin(host_.ActiveThreadId(), message_id);
+}
+
+void AttachmentOpener::OpenCardFile(const std::string& message_id) {
+  if (!host_.MessagingIsReady() || !host_.Facade() || message_id.empty()) {
+    return;
+  }
+  if (!opening_message_ids_.insert(message_id).second) {
+    return; // a second tap waits for the first
+  }
+  const std::string thread_id = host_.ActiveThreadId();
+  // The lookup and the decrypt of the stored copy are blocking work: off the UI thread.
+  AppRuntime::PostWorkerNormal([this, thread_id, message_id]() {
+    std::optional<std::string> text = ReadCardFileText(thread_id, message_id);
+    AppRuntime::PostUI([this, thread_id, message_id, text = std::move(text)]() {
+      opening_message_ids_.erase(message_id);
+      if (thread_id != host_.ActiveThreadId()) {
+        return; // another chat now: nothing pops up over it
+      }
+      if (!text) {
+        UserFeedback::Fail(ViewText("chat.attachment.open_failed"));
+        return;
+      }
+      std::string save_label;
+      std::function<void()> save;
+      if (CurrentAttachmentLayout() == AttachmentLayout::Desktop) {
+        save_label = ViewText("chat.menu.save_as");
+        save = [this, message_id]() { SaveAs(message_id); };
+      }
+      host_.OpenerOfferCardFile(*text, save_label, std::move(save));
+    });
+  });
+}
+
+std::optional<std::string> AttachmentOpener::ReadCardFileText(const std::string& thread_id,
+                                                              const std::string& message_id) {
+  ConversationsFacade* facade = host_.Facade();
+  ChatFiles* files = host_.Parts().files;
+  if (!facade || !files) {
+    return std::nullopt;
+  }
+  const auto message = facade->GetMessage(thread_id, message_id);
+  if (!message || !*message) {
+    return std::nullopt;
+  }
+  auto fields = ChatPayloadCodec::DecodeAttachmentJson((*message)->payload_json);
+  if (!fields || fields->content_hash.empty()) {
+    return std::nullopt;
+  }
+  // Never read whole when it is too large to be a card: the note says it does not read.
+  if (fields->byte_length > kMaxCardFileBytes ||
+      files->AttachmentStoredBytes(fields->content_hash) > kMaxCardFileBytes + kReadStoredOverheadSlack) {
+    log().info << "card file: over " << kMaxCardFileBytes << " bytes, not read";
+    return std::string();
+  }
+  auto plaintext = files->StoredAttachmentPlaintext(fields->content_hash);
+  if (!plaintext) {
+    log().warning << "card file: the stored copy does not read";
+    return std::nullopt;
+  }
+  if (plaintext->size() > kMaxCardFileBytes) {
+    return std::string();
+  }
+  return std::string(plaintext->begin(), plaintext->end());
 }
 
 void AttachmentOpener::OpenElsewhere(const DocumentSource& source) {

@@ -1,0 +1,87 @@
+#include "present/CardFileNote.h"
+
+#include "core/people/CardMessaging.h"
+#include "core/people/card/CardView.h"
+#include "view/ViewSystem.h"
+
+#include <string>
+#include <vector>
+#include "present/types/Names.h"
+
+namespace pp::dude::present {
+
+namespace {
+
+/** One shown entry's line, or empty for one that is not shown on its own line (skipped, dropped). */
+std::string EntryLine(const CardEntryView& entry) {
+  if (entry.status == CardEntryStatus::Skipped || entry.status == CardEntryStatus::Dropped) {
+    return {};
+  }
+  if (entry.type == "ledger-key") {
+    return ViewText(entry.status == CardEntryStatus::Unsigned ? "contacts.card_file.ledger_key_unsigned"
+                                                              : "contacts.card_file.ledger_key",
+                    {{"role", ViewText("card.role." + entry.role)}, {"fingerprint", entry.fingerprint}});
+  }
+  if (entry.type == "relay-host") {
+    return ViewText("contacts.card_file.relay_host", {{"fingerprint", entry.fingerprint}});
+  }
+  if (entry.type == "ledger-account") {
+    return ViewText("contacts.card_file.ledger_account",
+                    {{"account", std::to_string(entry.account)}, {"network", entry.network_id}});
+  }
+  if (entry.type == "messaging") {
+    return ViewText("contacts.card_file.messaging", {{"fingerprint", entry.fingerprint}});
+  }
+  return {};
+}
+
+} // namespace
+
+bool LooksLikeCardFile(const std::string_view text) {
+  const size_t first = text.find_first_not_of(" \t\r\n");
+  return first != std::string_view::npos && text[first] == '{';
+}
+
+CardFileNote NoteOfCardFile(const std::string_view text, const int64_t now_ms) {
+  CardFileNote note;
+  const Roe<CardRead> read = ReadCardFileChecked(text, now_ms);
+  if (!read) {
+    note.title = ViewText("contacts.card_file.title");
+    note.body = ViewText("contacts.card_file.unreadable");
+    return note;
+  }
+  const CardView view = ViewOfCard(*read);
+  std::vector<std::string> lines;
+  for (const CardEntryView& entry : view.entries) {
+    if (entry.status == CardEntryStatus::Dropped) {
+      ++note.dropped;
+    } else if (entry.status == CardEntryStatus::Skipped) {
+      ++note.skipped;
+    } else if (std::string line = EntryLine(entry); !line.empty()) {
+      lines.push_back(std::move(line));
+      ++note.shown;
+    } else {
+      ++note.skipped; // a type this app reads but does not word
+    }
+  }
+  note.readable = true;
+  note.title = view.name.empty() ? ViewText("contacts.card_file.title")
+                                 : ViewText("contacts.card_file.keys_title", {{"name", view.name}});
+  for (const std::string& line : lines) {
+    note.body += line + "\n";
+  }
+  if (note.skipped > 0) {
+    note.body += ViewText(note.skipped == 1 ? "contacts.card_file.skipped_one" : "contacts.card_file.skipped",
+                          {{"count", std::to_string(note.skipped)}}) +
+                 "\n";
+  }
+  if (note.dropped > 0) {
+    note.body += ViewText(note.dropped == 1 ? "contacts.card_file.dropped_one" : "contacts.card_file.dropped",
+                          {{"count", std::to_string(note.dropped)}}) +
+                 "\n";
+  }
+  note.body += ViewText("contacts.card_file.keys_note");
+  return note;
+}
+
+} // namespace pp::dude::present

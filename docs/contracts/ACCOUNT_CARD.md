@@ -287,7 +287,11 @@ relay directory, and accepts it only for that `account_id`. Listed devices are h
   is read first when the text holds both: its first `messaging` entry is the locator, the card's `name` its nickname
   (a hint, as a locator's), its `device` hints its devices and its first `relay` hint its `relay`; a `node_relay` hint
   is not kept. A `.ppcard` file is read the same way, and when its account card checks out the nickname shown is that
-  card's. A card with no `messaging` entry names no one to add, and a locator beside it is read instead. Adding asks
+  card's. A card with no `messaging` entry names no one to add, and a locator beside it is read instead. A `.ppcard`
+  file that names no one (a card of keys), opened, dropped or tapped in a chat, gets a note saying what it holds: each
+  ledger key with its role and fingerprint, relay host keys, ledger accounts, and how many entries were left out or not
+  read (`CardFileNote`); one that does not read says so. A card file in a chat is read by the app, never handed to
+  another app by a tap: the same add question or note, with *Save as…* beside the note on a computer. Adding asks
   with the name and the Account ID's fingerprint. The app registers the `pp-card-v1` scheme and the `.ppcard`
   extension beside the locator's scheme. The locator is still read, and no longer written: 1.1.0 reads the card
   (the range rule; this writer ships in the release after it).

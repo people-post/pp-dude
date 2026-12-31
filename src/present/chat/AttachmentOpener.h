@@ -45,6 +45,12 @@ public:
   /** "Open in another app" has said once what it means (a profile preference), and remembering that it has. */
   virtual bool OpenerElsewhereNoteSeen() const = 0;
   virtual void OpenerMarkElsewhereNoteSeen() = 0;
+  /**
+   * A card file's text, read from a message's stored copy (empty: too large to be a card): the add question for the
+   * person it names, else what it holds. `save` (with `save_label`) is offered beside OK when set.
+   */
+  virtual void OpenerOfferCardFile(const std::string& text, const std::string& save_label,
+                                   std::function<void()> save) = 0;
 };
 
 /** What the picture viewer's bar does with the picture it shows (the viewer is the view's). */
@@ -104,6 +110,11 @@ public:
   /** Reads the open chat's message's file on a document page (AttachmentReadFlow; a second tap waits for the first). */
   void Read(const std::string& message_id);
   /**
+   * A card file (`.ppcard`): its stored copy is read on a worker (at most kMaxCardFileBytes) and handed to the host
+   * (OpenerOfferCardFile), with "Save as…" beside it on a computer. A second tap waits for the first.
+   */
+  void OpenCardFile(const std::string& message_id);
+  /**
    * A read file's "Open in another app" (IR002): the system viewer, as Open; the first time, a question says what it
    * means (the other app gets a copy it can keep).
    */
@@ -129,6 +140,11 @@ private:
   std::optional<DrawnAttachment> LookUp(const std::string& message_id);
   /** The picture spinner for `message_id` goes (its read ended, whatever the outcome). */
   void EndPictureSpinner(const std::string& message_id);
+  /**
+   * A card file's text from message `message_id`'s stored copy (worker): empty when too large to be a card; none when
+   * the message or its stored copy does not read.
+   */
+  std::optional<std::string> ReadCardFileText(const std::string& thread_id, const std::string& message_id);
   /** Open, for a message of chat `thread_id` (a read page's chat may not be the open one). */
   void OpenIn(const std::string& thread_id, const std::string& message_id);
 

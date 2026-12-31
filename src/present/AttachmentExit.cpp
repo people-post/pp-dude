@@ -9,7 +9,9 @@
 #include "present/document/DocumentBytes.h"
 
 #include <chrono>
+#include <cctype>
 #include <cstring>
+#include <string_view>
 #include <utility>
 #include "present/types/Names.h"
 
@@ -19,6 +21,20 @@ namespace {
 
 logging::Logger log() {
   return logging::getLogger("attachment");
+}
+
+bool IsCardFileName(const std::string& filename) {
+  constexpr std::string_view kExtension = ".ppcard";
+  if (filename.size() <= kExtension.size()) {
+    return false;
+  }
+  const std::string_view tail = std::string_view(filename).substr(filename.size() - kExtension.size());
+  for (size_t i = 0; i < kExtension.size(); ++i) {
+    if (std::tolower(static_cast<unsigned char>(tail[i])) != kExtension[i]) {
+      return false;
+    }
+  }
+  return true;
 }
 
 } // namespace
@@ -36,6 +52,9 @@ AttachmentExitKind KindOfAttachment(const std::string& mime, const std::string& 
   }
   if (IsAudioFileAttachment(mime, filename)) {
     return AttachmentExitKind::AudioFile;
+  }
+  if (IsCardFileName(filename)) {
+    return AttachmentExitKind::CardFile; // before a document: a card file may be sent as JSON or text
   }
   if (ReadableDocumentFormat(mime, filename)) {
     return AttachmentExitKind::Document;
@@ -88,6 +107,9 @@ AttachmentTap DecideAttachmentTap(const AttachmentLayout layout, const Attachmen
   if (kind == AttachmentExitKind::Picture) {
     return ready ? AttachmentTap::ViewPicture : AttachmentTap::NotReady; // the app's viewer, every platform
   }
+  if (kind == AttachmentExitKind::CardFile) {
+    return ready ? AttachmentTap::OpenCard : AttachmentTap::NotReady; // read by the app, every platform
+  }
   if (layout == AttachmentLayout::Phone) {
     return AttachmentTap::Open;
   }
@@ -102,6 +124,7 @@ AttachmentTap DecideAttachmentTap(const AttachmentLayout layout, const Attachmen
       }
       break;
     case AttachmentExitKind::Document: // read above
+    case AttachmentExitKind::CardFile: // read above
     case AttachmentExitKind::File:
       break;
   }
