@@ -103,6 +103,10 @@ void PortRoundTrip(const std::shared_ptr<pp::peer_rpc::PeerPort>& port, const Br
     return;
   }
   // Outside the audience with no link up: a relayed link first, then the ask over it (never a dial).
+  if (!reach.reach_device) { // the link went down since PortCanReach
+    done(errors.not_reachable);
+    return;
+  }
   reach.reach_device(peer_id, [ask = std::move(ask), errors, done](const bool reached) mutable {
     if (!reached) {
       done(errors.not_reachable);
