@@ -102,10 +102,11 @@ protected:
     };
     BuildStackSide(a_.side, "redial_a", 0xa0, OverItsChats(a_));
     BuildStackSide(b_.side, "redial_b", 0xb0, OverItsChats(b_));
-    a_.side.dial->connected[b_.side.local_identity] = true;
-    a_.side.dial->endpoints[b_.side.local_identity] = "/ip4/127.0.0.1/udp/47101/adp/1.0.0/p2p/12D3KooWB";
-    b_.side.dial->connected[a_.side.local_identity] = true;
-    b_.side.dial->endpoints[a_.side.local_identity] = "/ip4/127.0.0.1/udp/47100/adp/1.0.0/p2p/12D3KooWA";
+    // Calls dial the device a control came from (the PeerId its invite or accept names), never the account.
+    a_.side.dial->connected[b_.side.mesh_peer_id] = true;
+    a_.side.dial->endpoints[b_.side.mesh_peer_id] = "/ip4/127.0.0.1/udp/47101/adp/2/p2p/" + b_.side.mesh_peer_id;
+    b_.side.dial->connected[a_.side.mesh_peer_id] = true;
+    b_.side.dial->endpoints[a_.side.mesh_peer_id] = "/ip4/127.0.0.1/udp/47100/adp/2/p2p/" + a_.side.mesh_peer_id;
     // A dial from one phone lands on the other's inbound handler (as in the dual-stack compose test).
     Wire(a_, b_);
     Wire(b_, a_);

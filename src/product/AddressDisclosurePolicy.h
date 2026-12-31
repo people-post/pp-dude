@@ -65,15 +65,21 @@ PeerWarmTargets PeerWarmTargetsFor(const std::string& identity, const std::optio
 /**
  * Who may learn this device's addresses, as the mesh's policy for `audience`: each saved contact's devices
  * (ContactAudienceDevices) and its other ids (account ids), and a Friendly one's again as Friendly (the tier is the
- * row's, never the card's); a Blocked contact's every known device and id as blocked, but a device another list
- * vouches for (`own_devices`, a contact's that is not Blocked by the same reading, `configured`: the PeerIds this
- * device's own configuration names, its seeds); `own_devices`, our account's other devices, as trusted as a Friendly
- * contact. A card's or a row's naming of a PeerId never overrides this device's own word or another contact's.
+ * row's, never the card's); `own_devices`, our account's other devices, as trusted as a Friendly contact.
+ *
+ * A Blocked contact's ids are blocked, and the devices its block names, on this device's own word or on proof: an
+ * account's devices proven its own (`proven`: those of its kept card's devices that proved they are its), a row tied to
+ * no account the PeerId it is. A device it only names (a card's, a row's endpoint) is neither blocked nor a contact's.
+ * None is blocked that another list vouches for (`own_devices`, a contact's that is not Blocked, `configured`: the
+ * PeerIds this device's own configuration names).
+ *
+ * `friendly` is also the set calls trust as relays with both ends' addresses: what goes in changes relay trust.
  */
 mesh::AddressDisclosurePolicy AddressDisclosurePolicyFor(mesh::DirectAudience audience,
                                                          const std::vector<pp::core::Contact>& contacts,
                                                          const std::vector<std::string>& own_devices = {},
                                                          const KeptCardDevices& kept = {},
-                                                         const std::unordered_set<std::string>& configured = {});
+                                                         const std::unordered_set<std::string>& configured = {},
+                                                         const KeptCardDevices& proven = {});
 
 } // namespace pp::dude::product

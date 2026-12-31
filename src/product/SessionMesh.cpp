@@ -441,7 +441,8 @@ void SessionMesh::PublishAddressDisclosure(const MeshConfig& mesh) {
       configured.insert(std::move(peer_id));
     }
   }
-  mesh_.PublishAddressDisclosure(AddressDisclosurePolicyFor(audience, book, own_devices, KeptCards(), configured));
+  mesh_.PublishAddressDisclosure(
+      AddressDisclosurePolicyFor(audience, book, own_devices, KeptCards(), configured, ProvenCardDevices()));
   session_.Calls().Stack().OnAddressDisclosureChanged(); // a call under way judges its path again
 }
 
@@ -457,6 +458,20 @@ KeptCardDevices SessionMesh::KeptCards() const {
       return std::nullopt; // nothing, or only a key card: the row's devices stand
     }
     return (*kept)->devices;
+  };
+}
+
+KeptCardDevices SessionMesh::ProvenCardDevices() const {
+  return [session = &session_](const std::string& account_id) -> std::optional<std::vector<std::string>> {
+    AccountKeyResolver* account_keys = session->Runtimes().account_keys.get();
+    if (account_keys == nullptr || account_id.empty()) {
+      return std::nullopt;
+    }
+    auto kept = account_keys->Kept(account_id);
+    if (!kept || !*kept) {
+      return std::nullopt;
+    }
+    return (*kept)->proven_devices;
   };
 }
 

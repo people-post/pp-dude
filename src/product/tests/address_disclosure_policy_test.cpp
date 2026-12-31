@@ -71,23 +71,54 @@ TEST(AddressDisclosurePolicyTest, WithNoAccountCardTheRowsDevicesStand) {
   EXPECT_FALSE(ids.contacts.contains(kPhone)) << "another account's card";
 }
 
-// A Blocked contact is never told: every device known for it, the row's and its card's alike; our own devices are as
-// trusted as a Friendly contact.
-TEST(AddressDisclosurePolicyTest, ABlockedContactsEveryKnownDeviceIsBlocked) {
-  const auto policy = AddressDisclosurePolicyFor(mesh::DirectAudience::Contacts, {Carol(TrustLevel::Blocked)},
-                                                 {"12D3KooWOwnOther"}, CardListing({kPhone, kLaptop}));
+// A Blocked contact's block names its ids and the devices proven its account's: a device its card or row only names
+// is neither blocked nor a contact's. Our own devices are as trusted as a Friendly contact.
+TEST(AddressDisclosurePolicyTest, ABlockedAccountsProvenDevicesAreBlockedAndOnlyThose) {
+  const auto policy =
+      AddressDisclosurePolicyFor(mesh::DirectAudience::Contacts, {Carol(TrustLevel::Blocked)}, {"12D3KooWOwnOther"},
+                                 CardListing({kPhone, kLaptop}), {}, CardListing({kPhone}));
+  EXPECT_TRUE(policy.blocked.contains(kPhone)) << "proven its account's";
+  EXPECT_TRUE(policy.blocked.contains(kAccount));
+  for (const char* named : {kLaptop, kOldTablet}) {
+    EXPECT_FALSE(policy.blocked.contains(named)) << named << ": only named";
+  }
   for (const char* device : {kPhone, kLaptop, kOldTablet, kAccount}) {
-    EXPECT_TRUE(policy.blocked.contains(device)) << device;
     EXPECT_FALSE(policy.contacts.contains(device)) << device;
   }
   EXPECT_TRUE(policy.contacts.contains("12D3KooWOwnOther"));
   EXPECT_TRUE(policy.friendly.contains("12D3KooWOwnOther"));
 }
 
-// A card's or a row's naming of a PeerId never overrides this device's own word or another contact's: a Blocked
-// contact's card or row that names our own device, an unblocked contact's (by its kept card, else its row) or a
-// configured seed blocks none of them; a device only it names is blocked.
-TEST(AddressDisclosurePolicyTest, ABlockedContactsNamingNeverOverridesOurWordOrAnotherContacts) {
+// A Blocked row tied to no account blocks the PeerId it is: that is what the person blocked. A PeerId its endpoints
+// name is a statement, and blocks nothing.
+TEST(AddressDisclosurePolicyTest, ABlockedRowWithNoAccountBlocksThePeerIdItIs) {
+  Contact stranger;
+  stranger.id = "c-stranger";
+  stranger.local.trust = TrustLevel::Blocked;
+  stranger.remote.ids = {{ContactIdKind::PeerId, "12D3KooWStranger", true}};
+  stranger.remote.endpoints = {{.peer_id = "12D3KooWNamedByIt"}};
+  pp::core::SyncContactMirrors(stranger);
+  const auto policy = AddressDisclosurePolicyFor(mesh::DirectAudience::Contacts, {stranger});
+  EXPECT_TRUE(policy.blocked.contains("12D3KooWStranger"));
+  EXPECT_FALSE(policy.blocked.contains("12D3KooWNamedByIt"));
+
+  // A row that gains an account is judged as an account's: its devices by proof.
+  Contact with_account = stranger;
+  with_account.remote.ids.front().primary = false;
+  with_account.remote.ids.insert(with_account.remote.ids.begin(), {ContactIdKind::Account, kAccount, true});
+  pp::core::SyncContactMirrors(with_account);
+  EXPECT_FALSE(AddressDisclosurePolicyFor(mesh::DirectAudience::Contacts, {with_account}, {}, {}, {}, {})
+                   .blocked.contains("12D3KooWStranger"))
+      << "not proven its account's";
+  EXPECT_TRUE(AddressDisclosurePolicyFor(mesh::DirectAudience::Contacts, {with_account}, {}, {}, {},
+                                         CardListing({"12D3KooWStranger"}))
+                  .blocked.contains("12D3KooWStranger"))
+      << "proven";
+}
+
+// A device proven a Blocked account's is never blocked when this device's own word or another contact vouches for it:
+// our own device, an unblocked contact's (by its kept card, else its row) or a configured seed.
+TEST(AddressDisclosurePolicyTest, ABlockedAccountsProofNeverOverridesOurWordOrAnotherContacts) {
   const std::string own = "12D3KooWOwnOther";
   const std::string bobs = "12D3KooWBobPhone";
   const std::string seed = "12D3KooWSeed";
@@ -97,41 +128,22 @@ TEST(AddressDisclosurePolicyTest, ABlockedContactsNamingNeverOverridesOurWordOrA
   bob.remote.ids = {{ContactIdKind::Account, "acct-bob", true}};
   bob.remote.endpoints = {{.peer_id = bobs}, {.peer_id = bobs_dropped}};
   pp::core::SyncContactMirrors(bob);
-  const auto cards = [bobs](std::vector<std::string> carols) -> KeptCardDevices {
-    return [carols = std::move(carols), bobs](const std::string& account) -> std::optional<std::vector<std::string>> {
-      if (account == kAccount && !carols.empty()) {
-        return carols;
-      }
-      return account == "acct-bob" ? std::optional<std::vector<std::string>>({bobs}) : std::nullopt;
-    };
+  const KeptCardDevices cards = [bobs](const std::string& account) -> std::optional<std::vector<std::string>> {
+    return account == "acct-bob" ? std::optional<std::vector<std::string>>({bobs}) : std::nullopt;
   };
-
-  Contact by_row = Carol(TrustLevel::Blocked);
-  for (const std::string& named : {own, bobs, seed, bobs_dropped}) {
-    by_row.remote.endpoints.push_back({.peer_id = named});
-  }
-  pp::core::SyncContactMirrors(by_row);
-  const struct {
-    const char* how;
-    Contact carol;
-    KeptCardDevices kept;
-  } namings[] = {
-      {"by its kept card", Carol(TrustLevel::Blocked), cards({kLaptop, own, bobs, seed, bobs_dropped})},
-      {"by its row", by_row, cards({})},
-  };
-  for (const auto& naming : namings) {
-    for (const mesh::DirectAudience audience : {mesh::DirectAudience::Contacts, mesh::DirectAudience::Everyone}) {
-      const auto policy = AddressDisclosurePolicyFor(audience, {naming.carol, bob}, {own}, naming.kept, {seed});
-      for (const std::string& vouched : {own, bobs}) {
-        EXPECT_FALSE(policy.IsBlocked(vouched)) << naming.how << ": " << vouched;
-        EXPECT_TRUE(policy.AllowsDirect(vouched)) << naming.how << ": " << vouched;
-      }
-      EXPECT_FALSE(policy.IsBlocked(seed)) << naming.how;
-      EXPECT_EQ(policy.AllowsDirect(seed), audience == mesh::DirectAudience::Everyone) << naming.how;
-      EXPECT_TRUE(policy.IsBlocked(kPhone)) << naming.how << ": a device only it names";
-      EXPECT_TRUE(policy.IsBlocked(bobs_dropped)) << naming.how << ": Bob's newest card no longer names it";
-      EXPECT_TRUE(policy.IsBlocked(kAccount)) << naming.how;
+  const KeptCardDevices proven = CardListing({kPhone, own, bobs, seed, bobs_dropped});
+  for (const mesh::DirectAudience audience : {mesh::DirectAudience::Contacts, mesh::DirectAudience::Everyone}) {
+    const auto policy =
+        AddressDisclosurePolicyFor(audience, {Carol(TrustLevel::Blocked), bob}, {own}, cards, {seed}, proven);
+    for (const std::string& vouched : {own, bobs}) {
+      EXPECT_FALSE(policy.IsBlocked(vouched)) << vouched;
+      EXPECT_TRUE(policy.AllowsDirect(vouched)) << vouched;
     }
+    EXPECT_FALSE(policy.IsBlocked(seed));
+    EXPECT_EQ(policy.AllowsDirect(seed), audience == mesh::DirectAudience::Everyone);
+    EXPECT_TRUE(policy.IsBlocked(kPhone)) << "proven, and vouched for by no one";
+    EXPECT_TRUE(policy.IsBlocked(bobs_dropped)) << "Bob's newest card no longer names it";
+    EXPECT_TRUE(policy.IsBlocked(kAccount));
   }
 }
 

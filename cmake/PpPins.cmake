@@ -18,10 +18,10 @@ pp_pin(pp-cpp-crypto      TAG v2.5.0)          # both: sodium, ML-KEM / ML-DSA, 
 pp_pin(pp-cpp-mesh-types  TAG v3.0.0)          # both: the mesh's vocabulary (pp-cpp-core's cmake/PpCppMeshTypes.cmake)
 pp_pin(pp-cpp-amp         TAG v9.30.0)         # both: the Amp links (cmake/PpCppAmp.cmake)
 pp_pin(pp-cpp-mesh        TAG v16.29.0)        # both: the mesh host, its services (PpCppMesh)
-pp_pin(pp-cpp-core        TAG v9.3.0)          # both: base, product, people, payment, net (cmake/PpCore.cmake)
+pp_pin(pp-cpp-core        TAG v9.5.0)          # both: base, product, people, payment, net (cmake/PpCore.cmake)
 pp_pin(pp-cpp-media       TAG v1.0.2)          # pp-browser: media, its devices and codecs (added by pp-cpp-realtime)
-pp_pin(pp-cpp-comms       TAG v0.103.0)        # pp-browser: the records, content to net_binding (PpCppComms)
-pp_pin(pp-cpp-realtime    TAG v1.12.0)         # pp-browser: live and calls (cmake/PpCppRealtime.cmake)
+pp_pin(pp-cpp-comms       TAG v0.104.1)        # pp-browser: the records, content to net_binding (PpCppComms)
+pp_pin(pp-cpp-realtime    TAG v2.0.0)          # pp-browser: live and calls (cmake/PpCppRealtime.cmake)
 pp_pin(pp-node            TAG lib-v5.5.0)      # pp-node's library (include/node/, pp::node), pp-node RELEASE.md § Library tags
 pp_pin(pp-cpp-ui          TAG v0.13.3)         # pp-browser (GUI configures): the UI engine
 pp_pin(pp-cpp-sdl         TAG v1.1.3)          # pp-browser (GUI configures): SDL3, SDL3_image (CS022)

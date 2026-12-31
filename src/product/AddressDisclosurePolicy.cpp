@@ -27,6 +27,18 @@ std::vector<std::string> OtherIds(const pp::core::Contact& contact) {
   return out;
 }
 
+/**
+ * The devices a Blocked contact's block names: on this device's own word or on proof, never on a statement. An account's
+ * devices that proved they are its (`proven`, its kept card's); a row tied to no account: the PeerId it is, which is
+ * what the person blocked. Nothing a row's endpoints, addresses or other ids state.
+ */
+std::vector<std::string> BlockedDevicesOf(const pp::core::Contact& contact, const KeptCardDevices& proven) {
+  if (const std::optional<std::string> account = pp::core::ContactAccountId(contact)) {
+    return proven ? proven(*account).value_or(std::vector<std::string>{}) : std::vector<std::string>{};
+  }
+  return {pp::core::PrimaryIdOfKind(contact, pp::core::ContactIdKind::PeerId)};
+}
+
 } // namespace
 
 std::vector<std::string> ContactAudienceDevices(const pp::core::Contact& contact, const KeptCardDevices& kept) {
@@ -99,7 +111,8 @@ mesh::AddressDisclosurePolicy AddressDisclosurePolicyFor(const mesh::DirectAudie
                                                          const std::vector<pp::core::Contact>& contacts,
                                                          const std::vector<std::string>& own_devices,
                                                          const KeptCardDevices& kept,
-                                                         const std::unordered_set<std::string>& configured) {
+                                                         const std::unordered_set<std::string>& configured,
+                                                         const KeptCardDevices& proven) {
   mesh::AddressDisclosurePolicy policy;
   policy.audience = audience;
   // Who another list vouches for: our own devices, a contact's that is not Blocked, our configuration's.
@@ -121,8 +134,8 @@ mesh::AddressDisclosurePolicy AddressDisclosurePolicyFor(const mesh::DirectAudie
   for (const pp::core::Contact& contact : contacts) {
     std::vector<std::string> keys = OtherIds(contact);
     if (contact.trust == pp::core::TrustLevel::Blocked) {
-      // Never told: every device known for it, the row's and its card's alike, but one another list vouches for.
-      for (const std::string& peer_id : KnownContactDevices({contact}, kept)) {
+      // Never told: its ids, and the devices its block names, but one another list vouches for.
+      for (const std::string& peer_id : BlockedDevicesOf(contact, proven)) {
         if (!vouched.contains(peer_id)) {
           keys.push_back(peer_id);
         }
