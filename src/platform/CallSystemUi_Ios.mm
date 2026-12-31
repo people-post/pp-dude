@@ -159,11 +159,15 @@ public:
     if (NSData* icon = CallKitIconData(); icon != nil) {
       config.iconTemplateImageData = icon; // the app's mark on the call screen's button to open the app
     }
-    provider_ = [[CXProvider alloc] initWithConfiguration:config];
+    config_ = config;
+    delegate_ = delegate;
     // Not the main queue: see the class comment.
     callkit_queue_ = dispatch_queue_create("org.peoplepost.callkit", DISPATCH_QUEUE_SERIAL);
-    [provider_ setDelegate:delegate queue:callkit_queue_];
+    provider_ = NewProvider();
   }
+
+  /** Whether `provider` is the one the app reports to now (a replaced one may still call its delegate once). */
+  bool IsCurrent(CXProvider* provider) const { return provider == provider_; }
 
   /** A custom PIN rings by alert (P019): the background has no key there. */
   bool Available() const override { return provider_ != nil && IPushDeviceRegistrar::VoipPushWanted(); }
@@ -326,7 +330,16 @@ public:
 
   // --- CXProviderDelegate ----------------------------------------------------------------------
 
+  /**
+   * The system reset the provider: every call it held has ended on the system's side, and the audio owner hears so
+   * (NoteSystemCall) before anything else. Then the provider is replaced. After the phone's call service restarts, a
+   * provider made before it can stay without a call source of its own there: its reports reach the service but are
+   * not taken as this app's, and the system ends the app at its next VoIP push for "failing to post" the call it did
+   * post. A new provider registers anew. The same delegate and queue serve it, so the audio owner hears the
+   * activations as before.
+   */
   void OnReset() {
+    const size_t calls = calls_.size() + (pending_ != nil ? 1 : 0);
     for (auto& entry : calls_) {
       [entry.second release];
     }
@@ -334,6 +347,9 @@ public:
     answered_.clear();
     ClearPending();
     NoteSystemCall();
+    logging::DiagLine("call.system").Add("what", "provider_reset").Add("calls", static_cast<int64_t>(calls)).Emit();
+    CallKitDiag("provider_reset");
+    ReplaceProvider();
   }
 
   void OnAnswer(CXAnswerCallAction* action) {
@@ -388,6 +404,23 @@ public:
   }
 
 private:
+  /** A provider with the app's configuration, its delegate on CallKit's queue (retained by the caller). */
+  CXProvider* NewProvider() {
+    CXProvider* provider = [[CXProvider alloc] initWithConfiguration:config_];
+    [provider setDelegate:delegate_ queue:callkit_queue_];
+    return provider;
+  }
+
+  /** The new provider first, then the old one goes: it says nothing more to the delegate (IsCurrent guards the rest). */
+  void ReplaceProvider() {
+    CXProvider* old = provider_;
+    provider_ = NewProvider();
+    [old setDelegate:nil queue:nil];
+    [old invalidate];
+    [old release];
+    CallKitDiag("provider_replaced");
+  }
+
   static CXCallUpdate* Update(const std::string& caller_name, const bool video) {
     CXCallUpdate* update = [[[CXCallUpdate alloc] init] autorelease];
     // No identity in the system's call records: a generic handle, the name only on screen.
@@ -491,7 +524,11 @@ private:
                    });
   }
 
+  /** The provider the app reports to; replaced after a reset (OnReset). Main thread. */
   CXProvider* provider_ = nil;
+  /** The provider's configuration and delegate, for a replacement (kept for the process). */
+  CXProviderConfiguration* config_ = nil;
+  id<CXProviderDelegate> delegate_ = nil;
   /** CallKit's delegate queue (serial; kept for the process). */
   dispatch_queue_t callkit_queue_ = nil;
   Callbacks callbacks_;
@@ -532,9 +569,11 @@ IosCallSystemUi& Ui() {
 
 // CallKit's queue (IosCallSystemUi's class comment): each hops to main without waiting; the action is fulfilled there.
 - (void)providerDidReset:(CXProvider*)provider {
-  (void)provider;
   dispatch_async(dispatch_get_main_queue(), ^{
-    pp::dude::platform::Ui().OnReset();
+    // A replaced provider's own reset (it was invalidated) is not the app's: the current one holds the calls.
+    if (pp::dude::platform::Ui().IsCurrent(provider)) {
+      pp::dude::platform::Ui().OnReset();
+    }
   });
 }
 
