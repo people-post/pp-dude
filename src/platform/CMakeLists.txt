@@ -3,6 +3,7 @@
 # is ifstream-only; mobile packaged reads use SDL (linked onto core below).
 set(_pp_platform_core_sources
   PickedFileName.cpp
+  RemoveEachFile.cpp
   SavedFileCopy.cpp
   ICredentialStore.cpp
   EnvCredentialStore.cpp

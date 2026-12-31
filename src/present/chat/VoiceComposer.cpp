@@ -2,6 +2,8 @@
 #include "view/ViewSystem.h"
 
 #include "platform/Haptics.h"
+#include "platform/RemoveEachFile.h"
+#include "common/Logger.h"
 #include "common/runtime/AppRuntime.h"
 #include "messaging/voice/VoiceSupport.h"
 #include "voice_binding/VoiceDevices.h"
@@ -13,6 +15,11 @@
 
 namespace pp::dude::present {
 namespace {
+
+logging::Logger& log() {
+  static logging::Logger logger = logging::getLogger("VoiceComposer");
+  return logger;
+}
 
 /** The last seconds of a recording show a count down. */
 constexpr int64_t kCountdownMs = 10 * 1000;
@@ -92,8 +99,7 @@ void VoiceComposer::Shutdown() {
   recorder_.reset();
   gesture_ = VoiceGesture();
   if (ports_.out_dir) {
-    std::error_code ec;
-    std::filesystem::remove_all(ports_.out_dir(), ec);
+    platform::RemoveEachFileOrLog(ports_.out_dir(), "voice recordings");
   }
 }
 
@@ -220,15 +226,20 @@ void VoiceComposer::StartRecording() {
 
   VoiceRecorderConfig config;
   config.max_seconds = max_seconds_;
-  std::error_code ec;
   // Nothing from an earlier recording is left to be sent by mistake; the recordings still needed stay (a failed one
-  // waiting for Retry, the ones waiting in the send line or being sent: wiping those lost them).
+  // waiting for Retry, the ones waiting in the send line or being sent: wiping those lost them). Each one goes on its
+  // own: one that is refused leaves the others to go.
   const std::filesystem::path root = ports_.out_dir();
   const std::vector<std::string> keep = ports_.keep_files ? ports_.keep_files() : std::vector<std::string>();
-  for (const auto& entry : std::filesystem::directory_iterator(root, ec)) {
-    if (!HoldsAny(entry.path(), keep)) {
-      std::filesystem::remove_all(entry.path(), ec);
+  std::vector<std::filesystem::path> earlier;
+  std::error_code ec;
+  for (std::filesystem::directory_iterator it(root, ec), end; !ec && it != end; it.increment(ec)) {
+    if (!HoldsAny(it->path(), keep)) {
+      earlier.push_back(it->path());
     }
+  }
+  if (const size_t stayed = platform::RemoveEachFile(earlier); stayed > 0) {
+    log().warning << stayed << " file(s) of earlier voice recordings could not be removed";
   }
   // Each recording in a folder of its own: the file is named after its length (the recipient reads it from the name),
   // and two of the same length waiting at once must not be one file.

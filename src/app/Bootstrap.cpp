@@ -12,6 +12,8 @@
 #include "platform/CallKitDiagnostics.h"
 #include "core/product/DeploymentProfile.h"
 #include "platform/OsSecureBlobStore.h"
+#include "platform/RemoveEachFile.h"
+#include "core/base/PathUtf8.h"
 #include "media/AudioSession.h"
 #include "core/product/ProfileManifest.h"
 #include "product/HubSettingsProjection.h"
@@ -45,10 +47,9 @@ Roe<void> RemoveOldFormatProfiles(ProfileRegistry& registry) {
     const std::string dir = registry.ProfileDataDir(id);
     GraceUnlock(OsSecureBlobStore(), dir, id).Forget();
     BiometricUnlock(OsSecureBlobStore(), dir, id).Disable();
-    std::error_code ec;
-    std::filesystem::remove_all(dir, ec);
-    if (ec) {
-      return Error("Failed to remove old-format profile " + dir + ": " + ec.message());
+    // Each file on its own: one that is refused leaves only itself.
+    if (const size_t stayed = pp::dude::platform::RemoveEachFile(PathFromUtf8(dir)); stayed > 0) {
+      return Error("Failed to remove old-format profile " + dir + ": " + std::to_string(stayed) + " file(s) stayed");
     }
     log.warning << "Removed profile " << id << " of the old per-backend layout (a clean start, profile-model P1)";
     if (auto forgotten = registry.ForgetProfile(id); !forgotten) {

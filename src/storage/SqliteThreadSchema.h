@@ -2,6 +2,7 @@
 
 #include "common/Error.h"
 
+#include <cstddef>
 #include <filesystem>
 #include <string>
 
@@ -162,6 +163,13 @@ inline std::string SqliteThreadDir(const std::string& data_dir, const std::strin
 inline std::string SqliteThreadDbFile(const std::string& data_dir, const std::string& thread_id) {
   return (std::filesystem::path(SqliteThreadDir(data_dir, thread_id)) / "thread.db").string();
 }
+
+/**
+ * Removes the whole chat store (`threads/`: profile.db and every chat's folder), each file on its own: a file that is
+ * refused stays alone and the rest goes. How many files stayed (0: all gone). Me → Storage → Reset chats and a
+ * profile.db below its floor both remove it through here; every store on it is closed first.
+ */
+size_t RemoveChatStoreFiles(const std::string& data_dir);
 
 Roe<void> SqliteThreadExecSql(sqlite3* db, const char* sql);
 Roe<void> SqliteThreadApplyUserVersion(sqlite3* db, int version);

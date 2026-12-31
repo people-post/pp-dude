@@ -37,6 +37,7 @@ pp_browser_add_lib_library(pp_dude_storage
     pp_content
     pp_delivery
     pp_core_crypto
+    pp_dude_platform_core
     pp_core_error
     sodium
     SQLite::SQLite3)

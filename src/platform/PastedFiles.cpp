@@ -1,5 +1,6 @@
 #include "platform/PastedFiles.h"
 #include "core/base/PathUtf8.h"
+#include "platform/RemoveEachFile.h"
 
 #include <atomic>
 #include <chrono>
@@ -104,8 +105,8 @@ bool RemovePastedRunDir(const fs::path& root, const fs::path& run_dir) {
   if (ec || status.type() != fs::file_type::directory) {
     return false; // missing, or a link (even one that points at a folder)
   }
-  fs::remove_all(run_dir, ec); // a link inside is removed as itself, never followed
-  return !ec && !fs::exists(fs::symlink_status(run_dir, ec));
+  // Each file on its own (a link inside is removed as itself, never followed): one that is refused leaves the rest to go.
+  return RemoveEachFile(run_dir) == 0;
 }
 
 namespace {
@@ -158,8 +159,7 @@ size_t SweepStalePastedRuns(const fs::path& root, const fs::path& own_run_dir, c
     if (!link && now - NewestWrite(entry, now) <= limit) {
       continue;
     }
-    fs::remove_all(entry, entry_ec);
-    if (!entry_ec) {
+    if (RemoveEachFile(entry) == 0) {
       ++removed;
     }
   }

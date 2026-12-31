@@ -191,11 +191,12 @@ Roe<void> SqliteThreadDb::ResetBelowFloor() const {
   profile_db_ = nullptr;
   log().error << "profile.db is from a version too old to upgrade (below schema " << kSqliteThreadProfileFloorVersion
               << "): the chats were reset";
-  std::error_code ec;
-  std::filesystem::remove_all(SqliteThreadsRoot(data_dir_), ec);
-  if (ec) {
-    return Error("profile.db too old to upgrade, and the chats could not be reset: " + ec.message());
+  // Each file on its own: one that is refused leaves only itself.
+  if (const size_t stayed = RemoveChatStoreFiles(data_dir_); stayed > 0) {
+    return Error("profile.db too old to upgrade, and the chats could not be reset: " + std::to_string(stayed) +
+                 " file(s) stayed");
   }
+  std::error_code ec;
   std::filesystem::create_directories(SqliteThreadsRoot(data_dir_), ec);
   NoteChatStoreReset(data_dir_, "profile.db");
   if (auto created = OpenProfileDbUnguarded(); !created) { // a new, empty file: created at the current schema

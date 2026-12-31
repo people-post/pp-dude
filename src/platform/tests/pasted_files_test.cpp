@@ -2,6 +2,7 @@
 // it are ever deleted. Everything runs on the real file system inside the test's own temp folder.
 #include "core/base/PathUtf8.h"
 #include "platform/PastedFiles.h"
+#include "platform/testing/RefusedFile.h"
 
 #include <gtest/gtest.h>
 
@@ -183,6 +184,25 @@ TEST_F(PastedFilesTest, ACleanExitRemovesThisRunsFolderWithWhatIsLeftInItAndNoth
   EXPECT_FALSE(RemovePastedRunDir(dir_, mine)) << "nothing there any more";
 }
 
+TEST_F(PastedFilesTest, ACleanExitTakesEveryFileItCanWhenOneIsRefused) {
+  const fs::path mine = dir_ / "run-a";
+  // Enough files that some are read after the refused one, whatever order the folder is read in.
+  for (int i = 1; i <= 16; ++i) {
+    Touch(mine / ("Pasted image " + std::to_string(i) + ".png"));
+  }
+  test_files::RefusedFile refused(mine / "held" / "Pasted image 17.png");
+  ASSERT_TRUE(refused.Holds()) << "the refusal this test is about is not made on this machine";
+
+  EXPECT_FALSE(RemovePastedRunDir(dir_, mine)) << "the folder did not go";
+  for (int i = 1; i <= 16; ++i) {
+    EXPECT_FALSE(fs::exists(mine / ("Pasted image " + std::to_string(i) + ".png"))) << i;
+  }
+  EXPECT_TRUE(fs::exists(mine / "held" / "Pasted image 17.png"));
+
+  refused.Release();
+  EXPECT_TRUE(RemovePastedRunDir(dir_, mine));
+}
+
 TEST_F(PastedFilesTest, ACleanExitRefusesTheRootAnythingDeeperAndAnythingOutside) {
   Touch(dir_ / "run-a" / "deep" / "f.png");
   Touch(outside_ / "mine.txt");
@@ -257,6 +277,25 @@ TEST_F(PastedRunsTest, ARunFolderLeftBehindLongAgoIsRemovedWhole) {
   EXPECT_EQ(SweepStalePastedRuns(dir_, run_b_), 1u);
   EXPECT_FALSE(fs::exists(run_a_));
   EXPECT_TRUE(fs::is_directory(run_b_));
+}
+
+TEST_F(PastedRunsTest, AStaleRunWithARefusedFileLosesEverythingElse) {
+  // Enough files that some are read after the refused one, whatever order the folder is read in.
+  for (int i = 1; i <= 16; ++i) {
+    Touch(run_a_ / ("Pasted image " + std::to_string(i) + ".png"));
+    Age(run_a_ / ("Pasted image " + std::to_string(i) + ".png"), std::chrono::hours(48));
+  }
+  test_files::RefusedFile refused(run_a_ / "held" / "Pasted image 17.png");
+  ASSERT_TRUE(refused.Holds()) << "the refusal this test is about is not made on this machine";
+  for (const fs::path& path : {run_a_ / "held" / "Pasted image 17.png", run_a_ / "held", run_a_}) {
+    Age(path, std::chrono::hours(48));
+  }
+  fs::create_directories(run_b_);
+  EXPECT_EQ(SweepStalePastedRuns(dir_, run_b_), 0u) << "the folder did not go, so it is not counted";
+  for (int i = 1; i <= 16; ++i) {
+    EXPECT_FALSE(fs::exists(run_a_ / ("Pasted image " + std::to_string(i) + ".png"))) << i;
+  }
+  EXPECT_TRUE(fs::exists(run_a_ / "held" / "Pasted image 17.png"));
 }
 
 TEST_F(PastedRunsTest, AFolderWithAnyRecentFileIsLive) {

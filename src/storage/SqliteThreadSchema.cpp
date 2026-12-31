@@ -1,4 +1,6 @@
 #include "storage/SqliteThreadSchema.h"
+#include "core/base/PathUtf8.h"
+#include "platform/RemoveEachFile.h"
 
 #include <sqlite3.h>
 
@@ -6,6 +8,10 @@
 #include "storage/types/Names.h"
 
 namespace pp::dude::storage {
+
+size_t RemoveChatStoreFiles(const std::string& data_dir) {
+  return platform::RemoveEachFile(PathFromUtf8(SqliteThreadsRoot(data_dir)));
+}
 
 Roe<void> SqliteThreadExecSql(sqlite3* db, const char* sql) {
   char* err = nullptr;
