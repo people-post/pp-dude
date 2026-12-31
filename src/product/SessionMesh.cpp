@@ -402,7 +402,6 @@ void SessionMesh::OnContactsChanged() {
   // Contacts decide who may learn our address: republished on every change (any thread → UI).
   AppRuntime::PostUI([this]() {
     if (!Hub().ShutdownRequested()) {
-      RefreshOwnNodes(); // a node's owner may be Blocked now, or no longer
       PublishAddressDisclosure();
     }
   });
@@ -479,21 +478,7 @@ void SessionMesh::RefreshOwnNodes() {
   };
   // It runs on UI and where messaging is readied: one read-and-set at a time, so an earlier read never sets last.
   std::unique_lock refresh(refresh_own_nodes_mu_);
-  // A node whose owner is a Blocked contact's account is no node of the person's for calls.
-  std::unordered_set<std::string> blocked_accounts;
-  if (ProfileData* profile = session_.Profile(); profile != nullptr && profile->contacts) {
-    if (auto listed = profile->contacts->List()) {
-      for (const Contact& contact : *listed) {
-        if (const std::optional<std::string> account = ContactAccountId(contact);
-            account && contact.trust == core::TrustLevel::Blocked) {
-          blocked_accounts.insert(*account);
-        }
-      }
-    }
-  }
-  own_nodes_.Set(OwnNodeRecordsFrom(
-      node_relays.Status(), node_relays.CardEntries(), owned_relays_of,
-      [&blocked_accounts](const std::string& account) { return blocked_accounts.contains(account); }));
+  own_nodes_.Set(OwnNodeRecordsFrom(node_relays.Status(), node_relays.CardEntries(), owned_relays_of));
   refresh.unlock();
   bool changed = false;
   {

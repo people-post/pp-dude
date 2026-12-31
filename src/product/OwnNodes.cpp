@@ -43,7 +43,7 @@ bool CardListsRelay(const std::string& owner, const pp::core::RelayId& relay_id,
 
 std::vector<OwnNodeRecord> OwnNodeRecordsFrom(const std::vector<pp::delivery::NodeRelayStatus>& statuses,
                                               const std::vector<pp::core::AmpRelay>& card_entries,
-                                              const OwnedRelaysOf& owned_relays_of, const BlockedAccount& blocked) {
+                                              const OwnedRelaysOf& owned_relays_of) {
   std::vector<OwnNodeRecord> owned;
   std::vector<OwnNodeRecord> registered;
   for (const pp::delivery::NodeRelayStatus& status : statuses) {
@@ -71,7 +71,6 @@ std::vector<OwnNodeRecord> OwnNodeRecordsFrom(const std::vector<pp::delivery::No
     if (CardListsRelay(status.owner, status.relay_id, owned_relays_of)) {
       record.node.owner_account = status.owner;
     }
-    record.for_calls = status.owner.empty() || !blocked || !blocked(status.owner);
     registered.push_back(std::move(record));
   }
   for (OwnNodeRecord& record : registered) {
@@ -91,7 +90,7 @@ bool InForce(const OwnNodeRecord& record, const int64_t now_ms) {
 std::vector<pp::live::LiveOwnNode> OwnNodesAt(const std::vector<OwnNodeRecord>& records, const int64_t now_ms) {
   std::vector<pp::live::LiveOwnNode> out;
   for (const OwnNodeRecord& record : records) {
-    if (record.for_calls && InForce(record, now_ms)) {
+    if (InForce(record, now_ms)) {
       out.push_back(record.node);
     }
   }
@@ -100,10 +99,8 @@ std::vector<pp::live::LiveOwnNode> OwnNodesAt(const std::vector<OwnNodeRecord>& 
 
 std::unordered_set<std::string> VouchedNodesAt(const std::vector<OwnNodeRecord>& records, const int64_t now_ms) {
   std::unordered_set<std::string> out;
-  for (const OwnNodeRecord& record : records) {
-    if (InForce(record, now_ms)) {
-      out.insert(record.node.peer_id);
-    }
+  for (const pp::live::LiveOwnNode& node : OwnNodesAt(records, now_ms)) {
+    out.insert(node.peer_id);
   }
   return out;
 }

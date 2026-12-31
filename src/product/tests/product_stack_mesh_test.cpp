@@ -363,9 +363,9 @@ TEST_F(ProductStackMeshTest, ANodeThePersonOwnsIsTheirsFromTheStartAndNeverBlock
   EXPECT_FALSE(gate.IsBlocked(node)) << "this device's own word";
 }
 
-// A node we are registered at whose certificate names a Blocked person as its owner is not handed to calls while
-// that person is Blocked; it stays vouched for, since the registration stands.
-TEST_F(ProductStackMeshTest, ANodeABlockedPersonOwnsIsNotForCallsUntilTheyAreNoLongerBlocked) {
+// A node we are registered at stays one of this person's nodes when they block its owner: a block is about the person
+// as a contact, the registration is a service the owner gives. Their card naming it does not block it either.
+TEST_F(ProductStackMeshTest, ANodeABlockedPersonOwnsStaysOneOfThePersonsNodes) {
   const std::string node = "12D3KooWTheirNode";
   const std::string owner = "account:theNodesOwner";
   const std::string relay_id = core::RelayId::FromRaw(std::vector<uint8_t>(core::kRelayIdBytes, 8))->ToString();
@@ -384,20 +384,14 @@ TEST_F(ProductStackMeshTest, ANodeABlockedPersonOwnsIsNotForCallsUntilTheyAreNoL
   SyncContactMirrors(them);
   ASSERT_TRUE(stack_->Profile()->contacts->Upsert(them));
   ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
-  ASSERT_TRUE(AppRuntime::DrainWorkersThenUI()); // the turns our own card's keeping posted
   const mesh::AddressDisclosureGate& gate = stack_->Mesh().AddressDisclosure();
   ASSERT_TRUE(RunUntil([&] { return gate.IsBlocked("QmTheirPhone"); }));
 
-  const OwnNodes& nodes = stack_->MeshPart().PersonNodes();
-  EXPECT_TRUE(nodes.List().empty()) << "its owner is Blocked";
-  EXPECT_TRUE(nodes.Vouched().contains(node)) << "the registration there stands";
-  EXPECT_FALSE(gate.IsBlocked(node)) << "vouched for by this device";
-
-  them.local.trust = core::TrustLevel::Unknown;
-  SyncContactMirrors(them);
-  ASSERT_TRUE(stack_->Profile()->contacts->Upsert(them)); // a contact change refreshes the list (posted to UI)
-  ASSERT_TRUE(RunUntil([&] { return nodes.List().size() == 1; })) << "no longer Blocked";
-  EXPECT_EQ(nodes.List()[0].peer_id, node);
+  const std::vector<pp::live::LiveOwnNode> nodes = stack_->MeshPart().PersonNodes().List();
+  ASSERT_EQ(nodes.size(), 1u);
+  EXPECT_EQ(nodes[0].peer_id, node);
+  EXPECT_FALSE(nodes[0].owned);
+  EXPECT_FALSE(gate.IsBlocked(node)) << "this device's own word";
 }
 
 TEST_F(ProductStackMeshTest, APhoneIsNeverReachableByRole) {

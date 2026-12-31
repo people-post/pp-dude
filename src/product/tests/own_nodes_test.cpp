@@ -114,22 +114,6 @@ TEST(OwnNodesTest, AFriendsNodeNamesItsOwnerOnlyWhenTheOwnersCardListsIt) {
   EXPECT_TRUE(OwnNodesAt(OwnNodeRecordsFrom(statuses, {}, {}), kNow)[0].owner_account.empty()) << "no cards read";
 }
 
-// A node whose certificate names a Blocked person as its owner is not handed to calls; a registration there still
-// stands, so it stays vouched for. A node this person owns is theirs whoever the record names.
-TEST(OwnNodesTest, ANodeABlockedPersonOwnsIsNotForCalls) {
-  const std::vector<NodeRelayStatus> statuses = {
-      Node(1, "12D3KooWBlockedOwners", false, "account:blocked", RelayRegistrationRecord::State::Registered),
-      Node(2, "12D3KooWFriends", false, "account:friend", RelayRegistrationRecord::State::Registered),
-      Node(3, "12D3KooWOwnNode", true, "account:blocked", RelayRegistrationRecord::State::Unknown),
-  };
-  const BlockedAccount blocked = [](const std::string& account) { return account == "account:blocked"; };
-  OwnNodes nodes;
-  nodes.Set(OwnNodeRecordsFrom(statuses, {}, {}, blocked));
-  EXPECT_EQ(PeerIds(nodes.List()), (std::vector<std::string>{"12D3KooWOwnNode", "12D3KooWFriends"}));
-  EXPECT_EQ(nodes.Vouched(),
-            (std::unordered_set<std::string>{"12D3KooWBlockedOwners", "12D3KooWFriends", "12D3KooWOwnNode"}));
-}
-
 // The session's copy answers from memory on any thread, as set last.
 TEST(OwnNodesTest, TheSessionsCopyIsTheLastSet) {
   OwnNodes nodes;
