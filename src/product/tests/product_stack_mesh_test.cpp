@@ -298,6 +298,20 @@ TEST_F(ProductStackMeshTest, AContactsKeptCardDecidesItsDevicesAndAStrangersCard
   EXPECT_FALSE(Allows(stranger.device.peer_id));
 }
 
+// The session's own configuration is its word: a seed it is configured with is never blocked by a Blocked contact's
+// naming; what only that contact names is.
+TEST_F(ProductStackMeshTest, AConfiguredSeedIsNeverBlockedByAContactsNaming) {
+  OpenUnlocked();
+  Contact blocked = ContactWithDevice("QmBlockedPhone");
+  blocked.local.trust = core::TrustLevel::Blocked;
+  blocked.remote.endpoints.push_back({.peer_id = "12D3KooWNoSeedHere"});
+  SyncContactMirrors(blocked);
+  ASSERT_TRUE(stack_->Profile()->contacts->Upsert(blocked));
+  const mesh::AddressDisclosureGate& gate = stack_->Mesh().AddressDisclosure();
+  ASSERT_TRUE(RunUntil([&] { return gate.IsBlocked("QmBlockedPhone"); }));
+  EXPECT_FALSE(gate.IsBlocked("12D3KooWNoSeedHere")) << "Settings()'s configured seed";
+}
+
 TEST_F(ProductStackMeshTest, APhoneIsNeverReachableByRole) {
   stack_->Hub().SetHost({.mobile = true, .desktop = false});
   HubSettings settings = Settings();

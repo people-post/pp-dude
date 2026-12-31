@@ -35,12 +35,15 @@ std::unordered_set<std::string> KnownContactDevices(const std::vector<pp::core::
 /**
  * Who may learn this device's addresses, as the mesh's policy for `audience`: each saved contact's devices
  * (ContactAudienceDevices) and its other ids (account ids), and a Friendly one's again as Friendly (the tier is the
- * row's, never the card's); a Blocked contact's every known device and id as blocked; `own_devices`, our account's
- * other devices, as trusted as a Friendly contact.
+ * row's, never the card's); a Blocked contact's every known device and id as blocked, but a device another list
+ * vouches for (`own_devices`, a contact's that is not Blocked by the same reading, `configured`: the PeerIds this
+ * device's own configuration names, its seeds); `own_devices`, our account's other devices, as trusted as a Friendly
+ * contact. A card's or a row's naming of a PeerId never overrides this device's own word or another contact's.
  */
 mesh::AddressDisclosurePolicy AddressDisclosurePolicyFor(mesh::DirectAudience audience,
                                                          const std::vector<pp::core::Contact>& contacts,
                                                          const std::vector<std::string>& own_devices = {},
-                                                         const KeptCardDevices& kept = {});
+                                                         const KeptCardDevices& kept = {},
+                                                         const std::unordered_set<std::string>& configured = {});
 
 } // namespace pp::dude::product

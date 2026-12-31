@@ -13,6 +13,7 @@
 #include "core/people/ContactIdentity.h"
 #include "core/people/ContactPeerSets.h"
 #include "core/people/RegistrationStatus.h"
+#include "core/types/MultiaddrPeerId.h"
 #include "core/directory/DirectoryWords.h"
 #include "mesh/dht/DhtRecordCodec.h"
 #include "mesh/reach/PeerReachSelect.h"
@@ -425,7 +426,13 @@ void SessionMesh::PublishAddressDisclosure(const MeshConfig& mesh) {
       }
     }
   }
-  mesh_.PublishAddressDisclosure(AddressDisclosurePolicyFor(audience, book, own_devices, KeptCards()));
+  std::unordered_set<std::string> configured; // the seeds this device is configured with
+  for (const std::string& seed : mesh.bootstrap_peers) {
+    if (std::string peer_id = pp::core::PeerIdFromMultiaddr(seed); !peer_id.empty()) {
+      configured.insert(std::move(peer_id));
+    }
+  }
+  mesh_.PublishAddressDisclosure(AddressDisclosurePolicyFor(audience, book, own_devices, KeptCards(), configured));
   session_.Calls().Stack().OnAddressDisclosureChanged(); // a call under way judges its path again
 }
 

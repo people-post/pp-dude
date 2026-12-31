@@ -84,6 +84,47 @@ TEST(AddressDisclosurePolicyTest, ABlockedContactsEveryKnownDeviceIsBlocked) {
   EXPECT_TRUE(policy.friendly.contains("12D3KooWOwnOther"));
 }
 
+// A card's or a row's naming of a PeerId never overrides this device's own word or another contact's: a Blocked
+// contact's card or row that names our own device, an unblocked contact's or a configured seed blocks none of them;
+// a device only it names is blocked.
+TEST(AddressDisclosurePolicyTest, ABlockedContactsNamingNeverOverridesOurWordOrAnotherContacts) {
+  const std::string own = "12D3KooWOwnOther";
+  const std::string bobs = "12D3KooWBobPhone";
+  const std::string seed = "12D3KooWSeed";
+  Contact bob;
+  bob.id = "c-bob";
+  bob.remote.ids = {{ContactIdKind::Account, "acct-bob", true}};
+  bob.remote.endpoints = {{.peer_id = bobs}};
+  pp::core::SyncContactMirrors(bob);
+
+  Contact by_row = Carol(TrustLevel::Blocked);
+  for (const std::string& named : {own, bobs, seed}) {
+    by_row.remote.endpoints.push_back({.peer_id = named});
+  }
+  pp::core::SyncContactMirrors(by_row);
+  const struct {
+    const char* how;
+    Contact carol;
+    KeptCardDevices kept;
+  } namings[] = {
+      {"by its kept card", Carol(TrustLevel::Blocked), CardListing({kLaptop, own, bobs, seed})},
+      {"by its row", by_row, {}},
+  };
+  for (const auto& naming : namings) {
+    for (const mesh::DirectAudience audience : {mesh::DirectAudience::Contacts, mesh::DirectAudience::Everyone}) {
+      const auto policy = AddressDisclosurePolicyFor(audience, {naming.carol, bob}, {own}, naming.kept, {seed});
+      for (const std::string& vouched : {own, bobs}) {
+        EXPECT_FALSE(policy.IsBlocked(vouched)) << naming.how << ": " << vouched;
+        EXPECT_TRUE(policy.AllowsDirect(vouched)) << naming.how << ": " << vouched;
+      }
+      EXPECT_FALSE(policy.IsBlocked(seed)) << naming.how;
+      EXPECT_EQ(policy.AllowsDirect(seed), audience == mesh::DirectAudience::Everyone) << naming.how;
+      EXPECT_TRUE(policy.IsBlocked(kPhone)) << naming.how << ": a device only it names";
+      EXPECT_TRUE(policy.IsBlocked(kAccount)) << naming.how;
+    }
+  }
+}
+
 // Who is a contact's device for the hop policy: every row's (Blocked too) and its kept card's — wider than the audience.
 TEST(AddressDisclosurePolicyTest, KnownContactDevicesHoldEveryRowsAndEveryKeptCards) {
   const auto known = KnownContactDevices({Carol(TrustLevel::Blocked)}, CardListing({kPhone, kLaptop}));

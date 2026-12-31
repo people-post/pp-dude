@@ -56,21 +56,32 @@ std::unordered_set<std::string> KnownContactDevices(const std::vector<pp::core::
 mesh::AddressDisclosurePolicy AddressDisclosurePolicyFor(const mesh::DirectAudience audience,
                                                          const std::vector<pp::core::Contact>& contacts,
                                                          const std::vector<std::string>& own_devices,
-                                                         const KeptCardDevices& kept) {
+                                                         const KeptCardDevices& kept,
+                                                         const std::unordered_set<std::string>& configured) {
   mesh::AddressDisclosurePolicy policy;
   policy.audience = audience;
+  // Who another list vouches for: our own devices, a contact's that is not Blocked, our configuration's.
+  std::unordered_set<std::string> vouched = configured;
   for (const std::string& peer_id : own_devices) {
     if (!peer_id.empty()) {
       policy.contacts.insert(peer_id);
       policy.friendly.insert(peer_id);
+      vouched.insert(peer_id);
+    }
+  }
+  for (const pp::core::Contact& contact : contacts) {
+    if (contact.trust != pp::core::TrustLevel::Blocked) {
+      vouched.merge(KnownContactDevices({contact}, kept));
     }
   }
   for (const pp::core::Contact& contact : contacts) {
     std::vector<std::string> keys = OtherIds(contact);
     if (contact.trust == pp::core::TrustLevel::Blocked) {
-      // Never told: every device known for it, the row's and its card's alike.
+      // Never told: every device known for it, the row's and its card's alike, but one another list vouches for.
       for (const std::string& peer_id : KnownContactDevices({contact}, kept)) {
-        keys.push_back(peer_id);
+        if (!vouched.contains(peer_id)) {
+          keys.push_back(peer_id);
+        }
       }
       for (const std::string& key : keys) {
         if (!key.empty()) {
