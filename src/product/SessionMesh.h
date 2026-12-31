@@ -15,6 +15,7 @@
 
 #include <atomic>
 #include <functional>
+#include <mutex>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -195,6 +196,9 @@ private:
    */
   std::unordered_set<std::string> lan_mdns_contact_peer_ids_;
   OwnNodes own_nodes_;
+  /** The person's nodes the last publish vouched for (it may run on any thread). */
+  std::mutex published_own_nodes_mu_;
+  std::unordered_set<std::string> published_own_nodes_;
 };
 
 } // namespace pp::dude::product

@@ -254,6 +254,8 @@ void ProductStack::StopMesh() {
 }
 
 void ProductStack::OnLocalStackReady() {
+  // After the unlock: the account is known (which nodes are ours) and the kept cards are loaded (their owners' proof).
+  session_mesh_.RefreshOwnNodes();
   session_mesh_.RegisterContactEndpoints();
 }
 

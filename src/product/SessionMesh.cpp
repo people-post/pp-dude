@@ -52,7 +52,6 @@ void SessionMesh::OnProfileOpening(const MeshConfig& mesh) {
 
 void SessionMesh::OnMessagingInitialized() {
   Hub().SetOnKeptCardChanged([this](const std::string& account_id) { OnKeptCardChanged(account_id); });
-  RefreshOwnNodes();          // the node relays opened with the profile
   PublishAddressDisclosure(); // the cards kept before the listener was set
   mesh_.PushHopPolicySoon();  // a contact's kept devices are contacts there too
 }
@@ -403,6 +402,7 @@ void SessionMesh::OnContactsChanged() {
   // Contacts decide who may learn our address: republished on every change (any thread → UI).
   AppRuntime::PostUI([this]() {
     if (!Hub().ShutdownRequested()) {
+      RefreshOwnNodes(); // a node's owner may be Blocked now, or no longer
       PublishAddressDisclosure();
     }
   });
@@ -448,7 +448,11 @@ void SessionMesh::PublishAddressDisclosure(const MeshConfig& mesh) {
     }
   }
   // This device's own word: the seeds it is configured with, and the nodes its person owns or is registered at.
-  std::unordered_set<std::string> configured = own_nodes_.PeerIds();
+  std::unordered_set<std::string> configured = own_nodes_.Vouched();
+  {
+    std::lock_guard lock(published_own_nodes_mu_);
+    published_own_nodes_ = configured; // what RefreshOwnNodes compares with
+  }
   for (const std::string& seed : mesh.bootstrap_peers) {
     if (std::string peer_id = pp::core::PeerIdFromMultiaddr(seed); !peer_id.empty()) {
       configured.insert(std::move(peer_id));
@@ -473,9 +477,27 @@ void SessionMesh::RefreshOwnNodes() {
     auto owned = pp::core::ReadOwnedRelays((*kept)->newest_card->ext);
     return owned ? std::optional<std::vector<pp::core::RelayId>>(std::move(*owned)) : std::nullopt;
   };
-  const std::unordered_set<std::string> before = own_nodes_.PeerIds();
-  own_nodes_.Set(OwnNodeRecordsFrom(node_relays.Status(), node_relays.CardEntries(), owned_relays_of));
-  if (own_nodes_.PeerIds() != before) {
+  // A node whose owner is a Blocked contact's account is no node of the person's for calls.
+  std::unordered_set<std::string> blocked_accounts;
+  if (ProfileData* profile = session_.Profile(); profile != nullptr && profile->contacts) {
+    if (auto listed = profile->contacts->List()) {
+      for (const Contact& contact : *listed) {
+        if (const std::optional<std::string> account = ContactAccountId(contact);
+            account && contact.trust == core::TrustLevel::Blocked) {
+          blocked_accounts.insert(*account);
+        }
+      }
+    }
+  }
+  own_nodes_.Set(OwnNodeRecordsFrom(
+      node_relays.Status(), node_relays.CardEntries(), owned_relays_of,
+      [&blocked_accounts](const std::string& account) { return blocked_accounts.contains(account); }));
+  bool changed = false;
+  {
+    std::lock_guard lock(published_own_nodes_mu_);
+    changed = own_nodes_.Vouched() != published_own_nodes_; // a registration that ended since counts too
+  }
+  if (changed) {
     PublishAddressDisclosure(); // our own word vouches for them
   }
 }

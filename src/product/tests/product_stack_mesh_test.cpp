@@ -1,5 +1,6 @@
 #include "product/ProductStack.h"
 #include "core/net/AccountKeyResolver.h"
+#include "core/crypto/RelayId.h"
 #include "core/people/tests/TestAccount.h"
 
 #include "common/Diag.h"
@@ -20,6 +21,7 @@
 #include <atomic>
 #include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <functional>
 #include <gtest/gtest.h>
 #include <memory>
@@ -314,6 +316,88 @@ TEST_F(ProductStackMeshTest, AConfiguredSeedIsNeverBlockedByAContactsNaming) {
   const mesh::AddressDisclosureGate& gate = stack_->Mesh().AddressDisclosure();
   ASSERT_TRUE(RunUntil([&] { return gate.IsBlocked("QmBlockedPhone"); }));
   EXPECT_FALSE(gate.IsBlocked("12D3KooWNoSeedHere")) << "Settings()'s configured seed";
+}
+
+// A node the person owns is in calls' list as theirs from the start, as the app opens a profile (opened, then
+// unlocked), and it is this device's own word: a Blocked contact's row that names it never blocks it.
+TEST_F(ProductStackMeshTest, ANodeThePersonOwnsIsTheirsFromTheStartAndNeverBlocked) {
+  OpenUnlocked();
+  ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
+  auto identity = stack_->Profile()->identity->Get();
+  ASSERT_TRUE(identity);
+  const std::string account = identity->account_id;
+  ASSERT_FALSE(account.empty());
+  stack_->RequestShutdown();
+  ASSERT_TRUE(AppRuntime::QuiesceForTeardown(std::chrono::seconds(10)));
+  stack_->CloseProfile();
+  AppRuntime::ReopenAfterTeardown();
+  secrets_.Lock();
+
+  // The node relays' file as comms writes it (our_node_relays.json): one node whose certificate names this account.
+  const std::string node = "12D3KooWOwnHomeNode";
+  const std::string relay_id = core::RelayId::FromRaw(std::vector<uint8_t>(core::kRelayIdBytes, 7))->ToString();
+  std::ofstream(dir_ / "our_node_relays.json")
+      << R"({"schema_version":1,"relays":[{"relay_id":")" << relay_id << R"(","peer_id":")" << node
+      << R"(","addrs":["/ip4/127.0.0.1/udp/9/adp/2/p2p/)" << node << R"("],"owner":")" << account
+      << R"(","certificate_b64":"","registration":{}}]})";
+
+  ASSERT_TRUE(stack_->OpenProfile(Settings(), dir_.string())); // as the app: opened, then unlocked
+  stack_->ApplyAccountNetworkGates(false); // no mesh and no relay polls: nothing here reaches the node
+  ASSERT_TRUE(secrets_.Unlock(SecretText("1234")));
+  Contact blocked = ContactWithDevice("QmBlockedPhone");
+  blocked.local.trust = core::TrustLevel::Blocked;
+  blocked.remote.endpoints.push_back({.peer_id = node});
+  SyncContactMirrors(blocked);
+  ASSERT_TRUE(stack_->Profile()->contacts->Upsert(blocked));
+  ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
+  EXPECT_EQ(stack_->MeshPart().PersonNodes().List().size(), 1u)
+      << "known once messaging is ready (after the unlock), whether or not a kept card changes later";
+  const mesh::AddressDisclosureGate& gate = stack_->Mesh().AddressDisclosure();
+  ASSERT_TRUE(RunUntil([&] { return gate.IsBlocked("QmBlockedPhone"); }));
+
+  const std::vector<pp::live::LiveOwnNode> nodes = stack_->MeshPart().PersonNodes().List();
+  ASSERT_EQ(nodes.size(), 1u);
+  EXPECT_EQ(nodes[0].peer_id, node);
+  EXPECT_TRUE(nodes[0].owned) << "its certificate names this account";
+  EXPECT_EQ(nodes[0].multiaddrs, std::vector<std::string>{"/ip4/127.0.0.1/udp/9/adp/2/p2p/" + node});
+  EXPECT_FALSE(gate.IsBlocked(node)) << "this device's own word";
+}
+
+// A node we are registered at whose certificate names a Blocked person as its owner is not handed to calls while
+// that person is Blocked; it stays vouched for, since the registration stands.
+TEST_F(ProductStackMeshTest, ANodeABlockedPersonOwnsIsNotForCallsUntilTheyAreNoLongerBlocked) {
+  const std::string node = "12D3KooWTheirNode";
+  const std::string owner = "account:theNodesOwner";
+  const std::string relay_id = core::RelayId::FromRaw(std::vector<uint8_t>(core::kRelayIdBytes, 8))->ToString();
+  std::ofstream(dir_ / "our_node_relays.json")
+      << R"({"schema_version":1,"relays":[{"relay_id":")" << relay_id << R"(","peer_id":")" << node
+      << R"(","addrs":[],"owner":")" << owner << R"(","certificate_b64":"","registration":{"state":"registered"}}]})";
+  ASSERT_TRUE(secrets_.Initialize(dir_.string()));
+  stack_->BindSecrets(secrets_);
+  ASSERT_TRUE(stack_->OpenProfile(Settings(), dir_.string()));
+  stack_->ApplyAccountNetworkGates(false); // no mesh and no relay polls: nothing here reaches the node
+  ASSERT_TRUE(secrets_.Unlock(SecretText("1234")));
+  Contact them = ContactWithDevice("QmTheirPhone");
+  them.remote.ids.push_back({core::ContactIdKind::Account, owner, true});
+  them.local.trust = core::TrustLevel::Blocked;
+  them.remote.endpoints.push_back({.peer_id = node});
+  SyncContactMirrors(them);
+  ASSERT_TRUE(stack_->Profile()->contacts->Upsert(them));
+  ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
+  ASSERT_TRUE(AppRuntime::DrainWorkersThenUI()); // the turns our own card's keeping posted
+  const mesh::AddressDisclosureGate& gate = stack_->Mesh().AddressDisclosure();
+  ASSERT_TRUE(RunUntil([&] { return gate.IsBlocked("QmTheirPhone"); }));
+
+  const OwnNodes& nodes = stack_->MeshPart().PersonNodes();
+  EXPECT_TRUE(nodes.List().empty()) << "its owner is Blocked";
+  EXPECT_TRUE(nodes.Vouched().contains(node)) << "the registration there stands";
+  EXPECT_FALSE(gate.IsBlocked(node)) << "vouched for by this device";
+
+  them.local.trust = core::TrustLevel::Unknown;
+  SyncContactMirrors(them);
+  ASSERT_TRUE(stack_->Profile()->contacts->Upsert(them)); // a contact change refreshes the list (posted to UI)
+  ASSERT_TRUE(RunUntil([&] { return nodes.List().size() == 1; })) << "no longer Blocked";
+  EXPECT_EQ(nodes.List()[0].peer_id, node);
 }
 
 TEST_F(ProductStackMeshTest, APhoneIsNeverReachableByRole) {
