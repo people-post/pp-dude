@@ -85,20 +85,29 @@ TEST(AddressDisclosurePolicyTest, ABlockedContactsEveryKnownDeviceIsBlocked) {
 }
 
 // A card's or a row's naming of a PeerId never overrides this device's own word or another contact's: a Blocked
-// contact's card or row that names our own device, an unblocked contact's or a configured seed blocks none of them;
-// a device only it names is blocked.
+// contact's card or row that names our own device, an unblocked contact's (by its kept card, else its row) or a
+// configured seed blocks none of them; a device only it names is blocked.
 TEST(AddressDisclosurePolicyTest, ABlockedContactsNamingNeverOverridesOurWordOrAnotherContacts) {
   const std::string own = "12D3KooWOwnOther";
   const std::string bobs = "12D3KooWBobPhone";
   const std::string seed = "12D3KooWSeed";
+  const std::string bobs_dropped = "12D3KooWBobOldPhone"; // on Bob's row, not on his newest card
   Contact bob;
   bob.id = "c-bob";
   bob.remote.ids = {{ContactIdKind::Account, "acct-bob", true}};
-  bob.remote.endpoints = {{.peer_id = bobs}};
+  bob.remote.endpoints = {{.peer_id = bobs}, {.peer_id = bobs_dropped}};
   pp::core::SyncContactMirrors(bob);
+  const auto cards = [bobs](std::vector<std::string> carols) -> KeptCardDevices {
+    return [carols = std::move(carols), bobs](const std::string& account) -> std::optional<std::vector<std::string>> {
+      if (account == kAccount && !carols.empty()) {
+        return carols;
+      }
+      return account == "acct-bob" ? std::optional<std::vector<std::string>>({bobs}) : std::nullopt;
+    };
+  };
 
   Contact by_row = Carol(TrustLevel::Blocked);
-  for (const std::string& named : {own, bobs, seed}) {
+  for (const std::string& named : {own, bobs, seed, bobs_dropped}) {
     by_row.remote.endpoints.push_back({.peer_id = named});
   }
   pp::core::SyncContactMirrors(by_row);
@@ -107,8 +116,8 @@ TEST(AddressDisclosurePolicyTest, ABlockedContactsNamingNeverOverridesOurWordOrA
     Contact carol;
     KeptCardDevices kept;
   } namings[] = {
-      {"by its kept card", Carol(TrustLevel::Blocked), CardListing({kLaptop, own, bobs, seed})},
-      {"by its row", by_row, {}},
+      {"by its kept card", Carol(TrustLevel::Blocked), cards({kLaptop, own, bobs, seed, bobs_dropped})},
+      {"by its row", by_row, cards({})},
   };
   for (const auto& naming : namings) {
     for (const mesh::DirectAudience audience : {mesh::DirectAudience::Contacts, mesh::DirectAudience::Everyone}) {
@@ -120,6 +129,7 @@ TEST(AddressDisclosurePolicyTest, ABlockedContactsNamingNeverOverridesOurWordOrA
       EXPECT_FALSE(policy.IsBlocked(seed)) << naming.how;
       EXPECT_EQ(policy.AllowsDirect(seed), audience == mesh::DirectAudience::Everyone) << naming.how;
       EXPECT_TRUE(policy.IsBlocked(kPhone)) << naming.how << ": a device only it names";
+      EXPECT_TRUE(policy.IsBlocked(bobs_dropped)) << naming.how << ": Bob's newest card no longer names it";
       EXPECT_TRUE(policy.IsBlocked(kAccount)) << naming.how;
     }
   }

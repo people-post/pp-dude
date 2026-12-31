@@ -71,7 +71,9 @@ mesh::AddressDisclosurePolicy AddressDisclosurePolicyFor(const mesh::DirectAudie
   }
   for (const pp::core::Contact& contact : contacts) {
     if (contact.trust != pp::core::TrustLevel::Blocked) {
-      vouched.merge(KnownContactDevices({contact}, kept));
+      for (std::string& peer_id : ContactAudienceDevices(contact, kept)) {
+        vouched.insert(std::move(peer_id));
+      }
     }
   }
   for (const pp::core::Contact& contact : contacts) {
