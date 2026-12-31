@@ -11,7 +11,6 @@
 #include "product/ProductStack.h"
 #include "delivery/DirectChatTargetFromContact.h"
 #include "core/people/ContactIdentity.h"
-#include "core/people/ContactPeerSets.h"
 #include "core/people/RegistrationStatus.h"
 #include "core/types/MultiaddrPeerId.h"
 #include "core/directory/DirectoryWords.h"
@@ -21,6 +20,7 @@
 #include "mesh/reachability/Reachability.h"
 
 #include <algorithm>
+#include <optional>
 #include <utility>
 #include "product/types/Names.h"
 
@@ -83,7 +83,9 @@ void SessionMesh::PublishForKeptCards() {
     }
   }
   if (ours) {
-    PublishAddressDisclosure();
+    // Every list that reads a contact's devices: the LAN list, the admission and who may learn our address, the hop
+    // policy.
+    RefreshContactDeviceLists();
     mesh_.PushHopPolicySoon();
   }
 }
@@ -129,11 +131,18 @@ void SessionMesh::RegisterContactEndpoints() {
   if (!listed) {
     return;
   }
-  lan_mdns_contact_peer_ids_.clear();
   for (const Contact& contact : *listed) {
     messaging->RegisterContactDirectEndpoints(contact);
-    for (const std::string& peer_id : PeerIdsFromContact(contact)) {
-      lan_mdns_contact_peer_ids_.insert(peer_id);
+  }
+  RefreshContactDeviceLists();
+}
+
+void SessionMesh::RefreshContactDeviceLists() {
+  // A LAN announcement is taken from a contact's device: each one known (its row's, its kept card's), none Blocked.
+  lan_mdns_contact_peer_ids_.clear();
+  if (ProfileData* profile = session_.Profile(); profile != nullptr && profile->contacts) {
+    if (auto listed = profile->contacts->List()) {
+      lan_mdns_contact_peer_ids_ = ContactDeviceSetsFor(*listed, KeptCards()).lan;
     }
   }
   ApplyMeshAdmissionPolicies();
@@ -470,12 +479,11 @@ void SessionMesh::ApplyMeshAdmissionPolicies() {
   const bool node = hub.IsHelpNetworkEnabled();
   // A017: Amp listen is always on; a phone in a call hosts at link scope.
   const bool mobile_ephemeral = WantsEphemeralListen();
+  // Served as contacts: each contact's devices as its kept card lists them, none Blocked.
   std::unordered_set<std::string> contact_ids;
   if (ProfileData* profile = session_.Profile(); profile != nullptr && profile->contacts) {
     if (auto listed = profile->contacts->List()) {
-      for (const std::string& id : pp::core::ContactPeerIds(*listed)) {
-        contact_ids.insert(id);
-      }
+      contact_ids = ContactDeviceSetsFor(*listed, KeptCards()).admitted;
     }
   }
   mesh_.ApplyAdmission(contact_ids, prefer, node, mobile_ephemeral);
@@ -536,8 +544,10 @@ void SessionMesh::OnLanMdnsPeerDiscovered(const mesh::LanMdnsDiscoveredPeer& pee
     if (!listed) {
       return;
     }
+    const KeptCardDevices kept = KeptCards();
     for (const Contact& contact : *listed) {
-      if (PeerIdFromContact(contact) != peer.peer_id_base58) {
+      if (contact.trust == core::TrustLevel::Blocked ||
+          !KnownContactDevices({contact}, kept).contains(peer.peer_id_base58)) {
         continue;
       }
       const DirectChatTarget target = DirectChatTargetFromContact(contact, ThreadChannel::E2ePublic);
@@ -664,31 +674,26 @@ void SessionMesh::PrefetchPeerReachability(const std::string& identity) {
     shadows->EnsureLookup(identity);
   }
   // A017: warm Amp endpoints only — no PeerSessionManager EnsureConnection.
-  std::string peer_id;
+  std::optional<Contact> contact;
   if (ProfileData* profile = session_.Profile(); profile != nullptr && profile->contacts) {
-    if (auto hit = profile->contacts->FindByIdentity(identity, core::ContactIdKind::Account)) {
-      if (hit->has_value()) {
-        peer_id = PeerIdFromContact(**hit);
-      }
-    }
-    if (peer_id.empty()) {
-      if (auto hit = profile->contacts->FindByIdentity(identity, core::ContactIdKind::PeerId)) {
-        if (hit->has_value()) {
-          peer_id = PeerIdFromContact(**hit);
-        }
+    for (const core::ContactIdKind kind : {core::ContactIdKind::Account, core::ContactIdKind::PeerId}) {
+      if (auto hit = profile->contacts->FindByIdentity(identity, kind); hit && hit->has_value()) {
+        contact = std::move(**hit);
+        break;
       }
     }
   }
-  if (peer_id.empty()) {
-    peer_id = identity;
-  }
-  // Same warm path as opening a chat (NoteChatOpened): a call's invite or accept warms the peer's link.
-  messaging->NoteDirectChatOpened(peer_id);
-  // A peer with no known address is looked up in the DHT, and what its record holds registered (the mesh's reach does
-  // it: LookUpPeer). Only on the node role with the DHT capability — the hop policy's rule too (dht_peer_lookup):
+  const PeerWarmTargets targets = PeerWarmTargetsFor(identity, contact, KeptCards());
+  // Same warm path as opening a chat (NoteChatOpened): a call's invite or accept warms the peer's links — by its
+  // account, so each device its kept card lists is warmed.
+  messaging->NoteDirectChatOpened(targets.key);
+  // A device with no known address is looked up in the DHT, and what its record holds registered (the mesh's reach
+  // does it: LookUpPeer). Only on the node role with the DHT capability — the hop policy's rule too (dht_peer_lookup):
   // asking the DHT tells its nodes whom this device looks for.
   if (hub.IsHelpNetworkEnabled() && hub.MeshSettings().capabilities.dht && mesh_.Host() != nullptr) {
-    mesh_.Connectivity().LookUpPeer(peer_id);
+    for (const std::string& device : targets.devices) {
+      mesh_.Connectivity().LookUpPeer(device);
+    }
   }
 }
 

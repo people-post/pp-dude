@@ -125,6 +125,36 @@ TEST_F(MeshConnectivityWiringTest, TrustedRelaysOnlyNarrowsEveryRelayRole) {
   EXPECT_EQ(trusted.Introducers().contact_peer_ids, std::vector<std::string>{kFriend});
 }
 
+// A Friendly contact's devices, for the relays trusted with both ends' addresses, are those its kept card lists: a node
+// its row still names and its newest card dropped is trusted with neither, on the rendezvous surface nor as an
+// introducer.
+TEST_F(MeshConnectivityWiringTest, TheTrustedRelaysAreTheDevicesAFriendlyContactsKeptCardLists) {
+  Contact friendly;
+  friendly.id = "c-friend"; // the same row, now tied to its account
+  friendly.local.trust = TrustLevel::Friendly;
+  friendly.remote.ids = {{core::ContactIdKind::Account, "acct-friend", true}};
+  friendly.remote.multiaddrs = {std::string("/ip4/10.0.0.9/udp/4001/adp/2/p2p/") + kFriend};
+  SyncContactMirrors(friendly);
+  ASSERT_TRUE(contacts_->Upsert(friendly));
+  std::vector<std::string> seeds_and_friend = Ids(mesh::CollectSeedHopCandidates(OrgSeeds()));
+  const std::vector<std::string> seeds = seeds_and_friend;
+  seeds_and_friend.push_back(kFriend);
+  std::sort(seeds_and_friend.begin(), seeds_and_friend.end());
+
+  MeshConnectivityWiringInputs in = Inputs(true);
+  const mesh::MeshHopPolicy by_row = ComputeMeshHopPolicy(in);
+  EXPECT_EQ(Ids(by_row.Rendezvous()), seeds_and_friend) << "no card kept: the row's";
+  EXPECT_EQ(by_row.Introducers().contact_peer_ids, std::vector<std::string>{kFriend});
+
+  in.kept_card_devices = [](const std::string& account) {
+    return account == "acct-friend" ? std::optional<std::vector<std::string>>({"12D3KooWFriendNewPhone"})
+                                    : std::nullopt;
+  };
+  const mesh::MeshHopPolicy by_card = ComputeMeshHopPolicy(in);
+  EXPECT_EQ(Ids(by_card.Rendezvous()), seeds) << "a node the newest card dropped";
+  EXPECT_TRUE(by_card.Introducers().contact_peer_ids.empty());
+}
+
 // Seeds a probe found unreachable are neither on the rendezvous surface nor a park target: Accept
 // waits for the park, and waiting on seeds that cannot connect held every answer for 12 s.
 TEST_F(MeshConnectivityWiringTest, UnreachableSeedsAreNoParkTarget) {

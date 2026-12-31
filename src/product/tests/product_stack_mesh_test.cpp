@@ -26,6 +26,7 @@
 #include <mutex>
 #include <string>
 #include <thread>
+#include <unordered_set>
 #include <vector>
 #include "product/types/Names.h"
 
@@ -258,8 +259,9 @@ TEST_F(ProductStackMeshTest, WhoMayLearnOurAddressFollowsTheContactsAndTheRole) 
   EXPECT_FALSE(Allows("QmFriend")) << "the setting narrowed it";
 }
 
-// A contact's kept account card is its device list for who may learn our address: kept, its devices may; a newer card
-// that drops one takes that one out and leaves the others. A stranger's card publishes nothing.
+// A contact's kept account card is its device list for who may learn our address and whom the relays serve as a
+// contact: kept, its devices are in; a newer card that drops one takes that one out and leaves the others. A stranger's
+// card publishes nothing.
 TEST_F(ProductStackMeshTest, AContactsKeptCardDecidesItsDevicesAndAStrangersCardChangesNothing) {
   OpenUnlocked();
   const core::test::TestAccount carol = core::test::TestAccount::Make();
@@ -282,10 +284,12 @@ TEST_F(ProductStackMeshTest, AContactsKeptCardDecidesItsDevicesAndAStrangersCard
   ASSERT_TRUE(keys.AddAccountCard(card({carol.device.Entry(), laptop.Entry()}, 2), util::NowUnixMs(), "envelope"));
   ASSERT_TRUE(RunUntil([&] { return Allows(carol.device.peer_id) && Allows(laptop.peer_id); }))
       << "the kept card's devices";
+  EXPECT_EQ(stack_->Mesh().AdmittedContacts(), (std::unordered_set<std::string>{carol.device.peer_id, laptop.peer_id}));
 
   ASSERT_TRUE(keys.AddAccountCard(card({carol.device.Entry()}, 3), util::NowUnixMs(), "envelope"));
   ASSERT_TRUE(RunUntil([&] { return !Allows(laptop.peer_id); })) << "a device the newest card dropped";
   EXPECT_TRUE(Allows(carol.device.peer_id)) << "its other device still may";
+  EXPECT_EQ(stack_->Mesh().AdmittedContacts(), (std::unordered_set<std::string>{carol.device.peer_id}));
 
   ASSERT_TRUE(AppRuntime::DrainWorkersThenUI());
   AppRuntime::RunUITasks();

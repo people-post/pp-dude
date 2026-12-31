@@ -3,6 +3,8 @@
 #include "common/Utilities.h"
 #include "common/runtime/AppRuntime.h"
 #include "core/crypto/CryptoConstants.h"
+#include "core/people/IAccountCardKeeper.h"
+#include "core/people/OwnCards.h"
 #include "product/ProductOwners.h"
 #include "mesh/host/AmpLinkConfig.h"
 #include "mesh/l4/circuit/serve/CircuitRelayServer.h"
@@ -367,6 +369,41 @@ TEST_F(ProductMeshTest, AReachabilityCallbackSetAndClearedWhileTheTickRunsItIsSa
   const int seen = calls.load();
   mesh_.ReachabilityUpdated();
   EXPECT_EQ(calls.load(), seen) << "cleared: no call after";
+}
+
+/** Keeps no card: a device's PeerId comes from the identity alone. */
+class NoKeptCards : public core::IAccountCardKeeper {
+public:
+  Roe<std::optional<core::PeerCardRecord>> Kept(const std::string& /*account_id*/) override {
+    return std::optional<core::PeerCardRecord>{};
+  }
+  int64_t CardFloor(const std::string& /*account_id*/) override { return 0; }
+  Roe<core::PeerCardRecord> AddAccountCard(const core::AccountCard& /*card*/, int64_t /*now_ms*/,
+                                           const std::string& /*source*/) override {
+    return Error("keeps none");
+  }
+};
+
+// A device has one key: the PeerId its messages name as the sending device (core's OwnCards, from the profile's
+// identity) is the one the app's mesh runs under, and stays so when the profile is opened again.
+TEST_F(ProductMeshTest, TheDeviceItsMessagesNameIsTheOneItsMeshRunsUnder) {
+  for (int open = 0; open < 2; ++open) {
+    SCOPED_TRACE("open " + std::to_string(open));
+    if (open > 0) { // the profile opened again: its stored identity, not a new one
+      identity_ = std::make_unique<IdentityStore>(dir_.string(), "test");
+      ASSERT_TRUE(identity_->SetDek(TestDek()));
+      ASSERT_TRUE(identity_->LoadOrCreate());
+    }
+    NoKeptCards cards;
+    auto device = core::OwnCards(*identity_, cards).DevicePeerId();
+    ASSERT_TRUE(device) << device.error().message;
+    ASSERT_FALSE(device->empty());
+    mesh::MeshHost* host = Start(false);
+    ASSERT_NE(host, nullptr);
+    EXPECT_EQ(host->LocalPeerId(), *device);
+    mesh_.Stop();
+    mesh_.Release();
+  }
 }
 
 TEST_F(ProductMeshTest, OneMeshAtATimeAndAStopFreesItForTheNext) {
