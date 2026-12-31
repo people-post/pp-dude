@@ -175,7 +175,7 @@
     "settings.help.answer.media_relay": "Lets this computer pass on the sound and video of other people's calls when they can't connect directly. On by default.",
     "settings.help.answer.dht": "Lets this computer join the shared peer directory (DHT) and use it to find people whose address it doesn't know. Off by default. Other nodes in the DHT can see whom this computer looks for.",
     "settings.help.answer.prefer_contacts": "When this computer helps others connect, it helps only your contacts; turn it off to help anyone. Your own connections also try your contacts' nodes first. On by default.",
-    "settings.help.answer.trusted_relays": "When a connection has to go through a server, use only PP's servers and your Friendly contacts' nodes, never other volunteers. A server in the middle can see both sides' addresses. Off by default; with it on, connecting may be slower.",
+    "settings.help.answer.trusted_relays": "When a connection has to go through a server, use only PP's servers and your Friendly contacts' nodes, never other volunteers. A server in the middle can see both sides' addresses. It applies to the calls you start: a group call you join goes through the server the person who started it chose. Off by default; with it on, connecting may be slower.",
     "settings.help.answer.reachable_without_relay": "Keeps this computer checked in with PP's servers, so your contacts can reach it even when the message server is down. It uses a little data, and those servers see when you are online. Off by default.",
     "settings.help.answer.direct_connections": "Choose who may connect to this device directly. They can see your IP address; everyone else reaches you through a server, which can be slower. Friendly contacts are the ones you trust. A computer with Help others connect on accepts everyone.",
     "settings.help.answer.mcp": "MCP servers give the assistant extra tools. Add a server by its URL, or on a computer by a command PP starts for you; phones use URLs only. The assistant can use their tools when you talk with it.",
@@ -2376,6 +2376,7 @@
     "call.error.no_active": "No active call",
     "call.error.hop_unreachable_guest":
         "Couldn't join this group call — no way to connect to the others. Try again on the same network, or when a computer is on the call.",
+    "call.error.hop_out_of_reach_here": "Couldn't join this group call — it runs through a node this device can't reach from here. Try again on another network.",
     "call.error.hop_unreachable_owner": "Couldn't connect {name} to this call — no way to reach them.",
     "call.row.missed": "Missed",
     "call.row.no_answer": "No answer",
