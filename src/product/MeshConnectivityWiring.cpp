@@ -222,6 +222,16 @@ mesh::MeshHopPolicy ComputeMeshHopPolicy(const MeshConnectivityWiringInputs& in)
   }
   TakeContactsAsContacts(policy, KnownContactDevices(contacts, in.kept_card_devices),
                          mesh::CollectContactHopCandidates(contact_rows), own_sources);
+  // A card's or a row's naming never overrides this device's own word: a seed it is configured with keeps its
+  // configuration's affinity and address, whatever list named it first (its roles are what its sources allow).
+  for (const mesh::MeshHopCandidate& seed : mesh::CollectSeedHopCandidates(mesh_cfg.bootstrap_peers)) {
+    const auto it = std::find_if(policy.candidates.begin(), policy.candidates.end(),
+                                 [&seed](const mesh::MeshHopCandidate& c) { return c.peer_id == seed.peer_id; });
+    if (it != policy.candidates.end()) {
+      it->affinity = seed.affinity;
+      it->multiaddr = seed.multiaddr;
+    }
+  }
   policy.last_good_relays = ParkableLastGoodRelays(in, policy, directory_nodes);
   // A port's open and Warm look a peer with no known address up in the DHT (pp-cpp-mesh v11.3): only on the node role
   // with the DHT capability, as the app's own prefetch did — asking the DHT tells its nodes whom this device looks for.

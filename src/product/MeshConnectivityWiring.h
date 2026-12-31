@@ -53,7 +53,7 @@ mesh::MeshConnectivityDeps MakeMeshConnectivityDeps(const MeshConnectivityWiring
  * bootstrap seeds = configured ∪ directory; punch introducers = contacts, then configured seeds;
  * trusted relays only narrows all three (privacy T4). A contact's device (KnownContactDevices) is a contact whatever
  * other list names it: Contact affinity, its contact row's address, else a seed's or the directory's, never one only
- * the DHT gave (only who is asked to introduce changes). The last good relays (K015) only reorder the
+ * the DHT gave (only who is asked to introduce changes); a configured seed stays a seed whatever card or row names it. The last good relays (K015) only reorder the
  * park: those still a park target and not demoted (N032). DHT lookups of a peer with no known address
  * (`dht_peer_lookup`) only on the node role with the DHT capability. Reads the contacts store, so never
  * on the mesh's threads.

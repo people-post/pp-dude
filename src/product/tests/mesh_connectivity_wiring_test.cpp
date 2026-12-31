@@ -150,9 +150,7 @@ TEST_F(MeshConnectivityWiringTest, UnreachableSeedsAreNoParkTarget) {
 // introduce changes: each source's roles stay. A seed that is no contact's device stays the org's.
 TEST_F(MeshConnectivityWiringTest, AContactsDeviceIsAContactWhateverListNamesIt) {
   constexpr const char* kAccount = "acct-two-devices";
-  constexpr const char* kSecond = "12D3KooWContactSecondDevice"; // on the contact's kept card, and a configured seed
-  constexpr const char* kDhtOnly = "12D3KooWContactDhtFound";    // on the kept card, and found in the DHT only
-  const std::string second_seed = std::string("/ip4/203.0.113.3/udp/443/adp/2/p2p/") + kSecond;
+  constexpr const char* kDhtOnly = "12D3KooWContactDhtFound"; // on the kept card, and found in the DHT only
   AddContact("c-volunteer", kVolunteer, TrustLevel::Unknown); // a contact who also runs a directory node
   Contact two;
   two.id = "c-two";
@@ -161,10 +159,6 @@ TEST_F(MeshConnectivityWiringTest, AContactsDeviceIsAContactWhateverListNamesIt)
   ASSERT_TRUE(contacts_->Upsert(two));
 
   MeshConnectivityWiringInputs in = Inputs(false);
-  MeshConfig cfg;
-  cfg.bootstrap_peers = OrgSeeds();
-  cfg.bootstrap_peers.push_back(second_seed);
-  in.mesh_config = [cfg]() { return std::make_shared<const MeshConfig>(cfg); };
   in.list_dht_nodes = [kDhtOnly]() {
     mesh::MeshDirectoryNode node;
     node.peer_id = kDhtOnly;
@@ -172,8 +166,8 @@ TEST_F(MeshConnectivityWiringTest, AContactsDeviceIsAContactWhateverListNamesIt)
     node.circuit_relay = true;
     return std::vector<mesh::MeshDirectoryNode>{node};
   };
-  in.kept_card_devices = [kAccount, kSecond, kDhtOnly](const std::string& account) {
-    return account == kAccount ? std::optional<std::vector<std::string>>({kSecond, kDhtOnly}) : std::nullopt;
+  in.kept_card_devices = [kAccount, kDhtOnly](const std::string& account) {
+    return account == kAccount ? std::optional<std::vector<std::string>>({kDhtOnly}) : std::nullopt;
   };
   const mesh::MeshHopPolicy policy = ComputeMeshHopPolicy(in);
   const auto hop = [&policy](const std::string& peer_id) -> const mesh::MeshHopCandidate* {
@@ -196,12 +190,34 @@ TEST_F(MeshConnectivityWiringTest, AContactsDeviceIsAContactWhateverListNamesIt)
   ASSERT_NE(found, nullptr);
   EXPECT_EQ(found->affinity, mesh::MeshHopAffinity::Contact);
   EXPECT_TRUE(found->multiaddr.empty()) << "the DHT's address is never the app's word: " << found->multiaddr;
+}
 
-  const mesh::MeshHopCandidate* second = hop(kSecond);
-  ASSERT_NE(second, nullptr);
-  EXPECT_EQ(second->affinity, mesh::MeshHopAffinity::Contact);
-  EXPECT_EQ(second->multiaddr, second_seed) << "the seed's address stays";
-  EXPECT_NE(second->roles & mesh::kReachRoleSeed, 0u);
+// A seed this device is configured with stays a seed whatever a contact's card or row names: its affinity, its
+// role and its address are the configuration's.
+TEST_F(MeshConnectivityWiringTest, AConfiguredSeedStaysASeedWhateverACardOrRowNames) {
+  constexpr const char* kAccount = "acct-names-a-seed";
+  const std::string seed_b = std::string("/ip4/203.0.113.2/udp/443/adp/2/p2p/") + kSeedB;
+  Contact names;
+  names.id = "c-names";
+  names.remote.ids = {{core::ContactIdKind::Account, kAccount, true}};
+  names.remote.multiaddrs = {std::string("/ip4/10.0.0.7/udp/4001/adp/2/p2p/") + kSeedB};
+  SyncContactMirrors(names);
+  ASSERT_TRUE(contacts_->Upsert(names));
+  for (const bool by_card : {false, true}) {
+    MeshConnectivityWiringInputs in = Inputs(false);
+    if (by_card) {
+      in.kept_card_devices = [kAccount](const std::string& account) {
+        return account == kAccount ? std::optional<std::vector<std::string>>({kSeedB}) : std::nullopt;
+      };
+    }
+    const mesh::MeshHopPolicy policy = ComputeMeshHopPolicy(in);
+    const auto it = std::find_if(policy.candidates.begin(), policy.candidates.end(),
+                                 [](const mesh::MeshHopCandidate& c) { return c.peer_id == kSeedB; });
+    ASSERT_NE(it, policy.candidates.end());
+    EXPECT_EQ(it->affinity, mesh::MeshHopAffinity::OrgSeed) << (by_card ? "card" : "row");
+    EXPECT_EQ(it->multiaddr, seed_b) << "the configuration's address";
+    EXPECT_NE(it->roles & mesh::kReachRoleSeed, 0u);
+  }
 }
 
 // A dev or staging backend has no compiled seeds (pp-cpp-core v7.11): its normalized config dials none, and the mesh
