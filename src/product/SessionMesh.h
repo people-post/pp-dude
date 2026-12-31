@@ -7,6 +7,7 @@
 #include "product/AccountsChangedTurn.h"
 #include "product/MeshConnectivityWiring.h"
 #include "product/MeshStartGate.h"
+#include "product/OwnNodes.h"
 #include "product/ProductMesh.h"
 #include "product/SessionParticipant.h"
 #include "mesh/dht/DhtTypes.h"
@@ -116,6 +117,14 @@ public:
   /** Who may learn our address, published from the profile's contacts and our devices (any thread). */
   void PublishAddressDisclosure();
   /**
+   * The nodes this person owns or is registered at, read again from the session's node relays (UI): when they or a
+   * kept card change. Who may learn our address is published again when the nodes changed (our own word vouches for
+   * them).
+   */
+  void RefreshOwnNodes();
+  /** The node relays' list or a registration there changed (any thread): RefreshOwnNodes on UI. */
+  void OnOurRelaysChanged();
+  /**
    * The device's network changed (any thread: the OS monitor's, a test's): the mesh re-validates, then the
    * participants hear it with the mesh's view (none for the baseline).
    */
@@ -130,6 +139,8 @@ public:
   MeshConnectivityWiringInputs MeshInputs();
   /** Warm the way to `identity` before a call: its directory entry, its link, a DHT lookup on a Node. */
   void PrefetchPeerReachability(const std::string& identity);
+  /** The nodes this person owns or is registered at (RefreshOwnNodes): read from memory on any thread. */
+  const OwnNodes& PersonNodes() const { return own_nodes_; }
 
   // --- The decisions, as they stand now -----------------------------------------------------------------------
   /** A phone keeps a link-scope listen (and relays media for its contacts) while a participant wants it: a call. */
@@ -183,6 +194,7 @@ private:
    * contacts' endpoints. UI thread (and the unlock's).
    */
   std::unordered_set<std::string> lan_mdns_contact_peer_ids_;
+  OwnNodes own_nodes_;
 };
 
 } // namespace pp::dude::product

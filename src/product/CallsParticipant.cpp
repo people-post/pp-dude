@@ -196,6 +196,8 @@ LiveMeshNetwork::Deps MakeLiveMeshNetworkDeps(ProductStack& session, ProductMesh
   deps.list_dht_nodes = reach.list_dht_nodes;
   deps.node_reputation = reach.node_reputation;
   deps.seed_dial_ok = reach.seed_dial_ok;
+  // The nodes this person owns or is registered at, from the app's records (V071), read from memory.
+  deps.list_own_nodes = [&nodes = session.MeshPart().PersonNodes()]() { return nodes.List(); };
   return deps;
 }
 
