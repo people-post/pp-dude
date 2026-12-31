@@ -159,14 +159,14 @@ TEST_F(MeshConnectivityWiringTest, AContactsDeviceIsAContactWhateverListNamesIt)
   ASSERT_TRUE(contacts_->Upsert(two));
 
   MeshConnectivityWiringInputs in = Inputs(false);
-  in.list_dht_nodes = [kDhtOnly]() {
+  in.list_dht_nodes = []() {
     mesh::MeshDirectoryNode node;
     node.peer_id = kDhtOnly;
     node.multiaddrs = {std::string("/ip4/198.51.100.9/udp/443/adp/2/p2p/") + kDhtOnly};
     node.circuit_relay = true;
     return std::vector<mesh::MeshDirectoryNode>{node};
   };
-  in.kept_card_devices = [kAccount, kDhtOnly](const std::string& account) {
+  in.kept_card_devices = [](const std::string& account) {
     return account == kAccount ? std::optional<std::vector<std::string>>({kDhtOnly}) : std::nullopt;
   };
   const mesh::MeshHopPolicy policy = ComputeMeshHopPolicy(in);
@@ -206,7 +206,7 @@ TEST_F(MeshConnectivityWiringTest, AConfiguredSeedStaysASeedWhateverACardOrRowNa
   for (const bool by_card : {false, true}) {
     MeshConnectivityWiringInputs in = Inputs(false);
     if (by_card) {
-      in.kept_card_devices = [kAccount](const std::string& account) {
+      in.kept_card_devices = [](const std::string& account) {
         return account == kAccount ? std::optional<std::vector<std::string>>({kSeedB}) : std::nullopt;
       };
     }
