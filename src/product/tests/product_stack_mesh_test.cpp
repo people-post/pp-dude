@@ -344,9 +344,14 @@ TEST_F(ProductStackMeshTest, ANodeThePersonOwnsIsTheirsFromTheStartAndNeverBlock
   ASSERT_TRUE(stack_->OpenProfile(Settings(), dir_.string())); // as the app: opened, then unlocked
   stack_->ApplyAccountNetworkGates(false); // no mesh and no relay polls: nothing here reaches the node
   ASSERT_TRUE(secrets_.Unlock(SecretText("1234")));
+  // A Blocked row tied to no account blocks the PeerId it is; this one is the node's. The row waited on goes in last.
+  Contact node_row = ContactWithDevice(node);
+  node_row.id = "c-the-node"; // its own row: rows are kept by id
+  node_row.local.trust = core::TrustLevel::Blocked;
+  SyncContactMirrors(node_row);
+  ASSERT_TRUE(stack_->Profile()->contacts->Upsert(node_row));
   Contact blocked = ContactWithDevice("QmBlockedPhone");
   blocked.local.trust = core::TrustLevel::Blocked;
-  blocked.remote.endpoints.push_back({.peer_id = node});
   SyncContactMirrors(blocked);
   ASSERT_TRUE(stack_->Profile()->contacts->Upsert(blocked));
   ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
@@ -364,7 +369,7 @@ TEST_F(ProductStackMeshTest, ANodeThePersonOwnsIsTheirsFromTheStartAndNeverBlock
 }
 
 // A node we are registered at stays one of this person's nodes when they block its owner: a block is about the person
-// as a contact, the registration is a service the owner gives. Their card naming it does not block it either.
+// as a contact, the registration is a service the owner gives. A Blocked row that is its PeerId does not block it.
 TEST_F(ProductStackMeshTest, ANodeABlockedPersonOwnsStaysOneOfThePersonsNodes) {
   const std::string node = "12D3KooWTheirNode";
   const std::string owner = "account:theNodesOwner";
@@ -377,15 +382,20 @@ TEST_F(ProductStackMeshTest, ANodeABlockedPersonOwnsStaysOneOfThePersonsNodes) {
   ASSERT_TRUE(stack_->OpenProfile(Settings(), dir_.string()));
   stack_->ApplyAccountNetworkGates(false); // no mesh and no relay polls: nothing here reaches the node
   ASSERT_TRUE(secrets_.Unlock(SecretText("1234")));
+  // A Blocked row tied to no account blocks the PeerId it is; this one is the node's. The row waited on goes in last.
+  Contact node_row = ContactWithDevice(node);
+  node_row.id = "c-the-node"; // its own row: rows are kept by id
+  node_row.local.trust = core::TrustLevel::Blocked;
+  SyncContactMirrors(node_row);
+  ASSERT_TRUE(stack_->Profile()->contacts->Upsert(node_row));
   Contact them = ContactWithDevice("QmTheirPhone");
   them.remote.ids.push_back({core::ContactIdKind::Account, owner, true});
   them.local.trust = core::TrustLevel::Blocked;
-  them.remote.endpoints.push_back({.peer_id = node});
   SyncContactMirrors(them);
   ASSERT_TRUE(stack_->Profile()->contacts->Upsert(them));
   ASSERT_TRUE(stack_->Hub().EnsureMessagingReady());
   const mesh::AddressDisclosureGate& gate = stack_->Mesh().AddressDisclosure();
-  ASSERT_TRUE(RunUntil([&] { return gate.IsBlocked("QmTheirPhone"); }));
+  ASSERT_TRUE(RunUntil([&] { return gate.IsBlocked(owner); }));
 
   const std::vector<pp::live::LiveOwnNode> nodes = stack_->MeshPart().PersonNodes().List();
   ASSERT_EQ(nodes.size(), 1u);
