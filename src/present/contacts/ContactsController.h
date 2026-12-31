@@ -305,10 +305,16 @@ public:
 
   /** Contacts → find people; also the first-run wizard's "Find friends". */
   /**
-   * An invite link the OS opened the app with (a scanned QR code, a tapped link): once unlocked, asks
-   * whether to add the person it names, then adds them as a pasted invite would. Anything else is ignored.
+   * An invite link the OS opened the app with (a scanned QR code, a tapped link, a `.ppcard` file's text): once
+   * unlocked, asks whether to add the person it names, then adds them as a pasted invite would. A card file that names
+   * nobody to message says what it holds, or that it does not read (CardFileNote). Anything else is ignored.
    */
   void OfferInvite(const std::string& link);
+  /**
+   * A card file tapped in a chat (`text`: its stored copy; empty when it was too large to read): as OfferInvite, and
+   * the note about a card that names nobody also has a `save_label` button that runs `save` (unset: OK only).
+   */
+  void OfferCardFile(const std::string& text, const std::string& save_label, std::function<void()> save);
   void OnFindSomeone() override;
   /** Contacts → Scan QR code. Successful friend scans still ask before saving. */
   void OnScanQr();
@@ -430,6 +436,14 @@ private:
    * (New chat under it).
    */
   void AskToAddInvite(const std::string& link, bool show_contacts);
+  /**
+   * OfferInvite and OfferCardFile: the add question for a card or link that names someone, else, for a card file
+   * (`card_file`: known by its name, or text that looks like one), its note.
+   */
+  void OfferInviteOrCardFile(const std::string& text, bool card_file, const std::string& save_label,
+                             std::function<void()> save);
+  /** What a card file that names nobody to message holds, or that it does not read (CardFileNote), in one alert. */
+  void ShowCardFileNote(const std::string& text, const std::string& save_label, std::function<void()> save);
   /** "Add contact" with a pasted or scanned invite: the contact is stored, shown and confirmed at once (UI thread). */
   void OnAddedFromInvite(const Roe<std::string>& added);
   /** Its account's card was asked for (seconds later): an open page says whether the person can be messaged now. */

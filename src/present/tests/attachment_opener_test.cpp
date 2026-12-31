@@ -7,6 +7,9 @@
 
 #include <gtest/gtest.h>
 
+#include "common/runtime/AppRuntime.h"
+
+#include <atomic>
 #include <functional>
 #include <string>
 #include <vector>
@@ -32,6 +35,7 @@ public:
   bool OpenerPlaysSoundFiles() const override { return false; }
   bool OpenerElsewhereNoteSeen() const override { return note_seen; }
   void OpenerMarkElsewhereNoteSeen() override { note_seen = true; }
+  void OpenerOfferCardFile(const std::string&, const std::string&, std::function<void()>) override {}
 
   std::string active = "chat-1";
   bool note_seen = false;
@@ -88,9 +92,38 @@ TEST_F(AttachmentOpenerTest, WithNoMessagingItsTapsDoNothing) {
   opener_.OpenPicture("m1");
   opener_.SaveAs("m1");
   opener_.Share("m1", {10, 20});
+  opener_.OpenCardFile("m1");
+  EXPECT_FALSE(opener_.CardFileFaceOf("m1").has_value()) << "no card read without messaging";
   EXPECT_EQ(host_.syncs, 0);
   EXPECT_TRUE(host_.confirms.empty());
   EXPECT_TRUE(host_.ai_pictures.empty()) << "checked for messaging first";
+}
+
+// A window of many card files is drawn again once, after the last read ends, not once per file; a file read before is
+// not read again.
+TEST_F(AttachmentOpenerTest, ManyCardFilesReadForOneDrawAreOneRedraw) {
+  AppRuntime::Initialize(AppRuntimeConfig{});
+  std::atomic<int> reads{0};
+  opener_.SetCardFileReadForTest([&reads](const std::string&, const std::string&) -> std::optional<std::string> {
+    ++reads;
+    return std::string(); // no card in it: the file card stays
+  });
+  for (int i = 0; i < 12; ++i) {
+    EXPECT_FALSE(opener_.CardFileFaceOf("card-" + std::to_string(i)).has_value()) << "read on a worker first";
+  }
+  ASSERT_TRUE(AppRuntime::DrainWorkersThenUI());
+  AppRuntime::RunUITasks();
+  EXPECT_EQ(reads.load(), 12);
+  EXPECT_EQ(host_.syncs, 1) << "one redraw for the twelve";
+
+  for (int i = 0; i < 12; ++i) {
+    EXPECT_FALSE(opener_.CardFileFaceOf("card-" + std::to_string(i)).has_value()) << "kept: not a card";
+  }
+  ASSERT_TRUE(AppRuntime::DrainWorkersThenUI());
+  AppRuntime::RunUITasks();
+  EXPECT_EQ(reads.load(), 12) << "read once";
+  EXPECT_EQ(host_.syncs, 1);
+  AppRuntime::Shutdown();
 }
 
 } // namespace

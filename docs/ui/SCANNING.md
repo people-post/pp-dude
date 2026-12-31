@@ -75,7 +75,7 @@ link or claim code to Nodes' add page (`ContactsController::BindRelayLinkOffer` 
 
 **Where a link arrives.** One rule for every entry: a `pp://join/…` anywhere in the text goes to the
 join prompt (`group_invite_link::Find`), else a contact locator or a card (its text form, or a `.ppcard` file opened or
-dropped) to Contacts — the in-app scan, text pasted into *Add contact*, and a link or file the OS opens the app with
+dropped; a card file that names no one gets a note of what it holds instead, ACCOUNT_CARD.md) to Contacts — the in-app scan, text pasted into *Add contact*, and a link or file the OS opens the app with
 (`IncomingLink`: the app registers the `pp` scheme with host `join` beside `pp-browser-contact-v1` and `pp-card-v1`,
 and the `.ppcard` extension — iOS / macOS `CFBundleURLTypes` and document types, an
 Android `VIEW` intent filter). A group's link is shown as text and as a QR code in group info's

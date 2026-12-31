@@ -423,6 +423,49 @@ TEST(TranscriptPendingFileTest, ACardFileShowsTheCardTileAndSaysCardFile) {
   }
 }
 
+// A card file that was read: keys only shows the holder, "Key card" and the first key; an account looks like a contact
+// card. Both open the card file, never the contact card's own event, and the holder's name is escaped data.
+TEST(TranscriptCardFileTest, KeysOnlyShowsTheHolderAndTheFirstKeyAndAnAccountLooksLikeAContactCard) {
+  using pp::dude::view::ViewText;
+  TranscriptCardFile keys;
+  keys.message_id = "m'1";
+  keys.title = "Kim <b>&amp;</b>";
+  keys.fingerprint = "1a2b-3c4d-5e6f-7a8b";
+  keys.role = "Reserve";
+  keys.more_keys = 2;
+  const std::string rml = TranscriptBodyRml(TranscriptBody{keys});
+  EXPECT_NE(rml.find("../icons/v2/card-file.svg"), std::string::npos) << rml;
+  EXPECT_NE(rml.find("Kim &lt;b&gt;&amp;amp;&lt;/b&gt;"), std::string::npos) << rml;
+  EXPECT_EQ(rml.find("<b>"), std::string::npos) << rml;
+  EXPECT_NE(rml.find(">" + ViewText("chat.card.key_card") + "</p>"), std::string::npos) << rml;
+  EXPECT_NE(rml.find(">1a2b-3c4d-5e6f-7a8b</p>"), std::string::npos) << rml;
+  EXPECT_NE(rml.find(">Reserve · " + ViewText("chat.card.more_keys", {{"count", "2"}}) + "</p>"), std::string::npos)
+      << rml;
+  EXPECT_NE(rml.find("open_card_file("), std::string::npos) << rml;
+  EXPECT_EQ(rml.find("open_attachment("), std::string::npos) << rml;
+
+  keys.more_keys = 0;
+  keys.role.clear();
+  const std::string bare = TranscriptBodyRml(TranscriptBody{keys});
+  EXPECT_NE(bare.find(">1a2b-3c4d-5e6f-7a8b</p>"), std::string::npos) << bare;
+  EXPECT_EQ(bare.find("chat-card-file-key\"></p>"), std::string::npos) << bare;
+  EXPECT_EQ(bare.find("Reserve"), std::string::npos) << bare;
+
+  TranscriptCardFile account;
+  account.message_id = "m2";
+  account.kind = TranscriptCardFile::Kind::Account;
+  account.title = "Ada";
+  account.letter = "A";
+  account.tone = 3;
+  const std::string account_rml = TranscriptBodyRml(TranscriptBody{account});
+  EXPECT_NE(account_rml.find("chat-contact-card"), std::string::npos) << account_rml;
+  EXPECT_NE(account_rml.find("avatar-tone-3"), std::string::npos) << account_rml;
+  EXPECT_NE(account_rml.find(">" + ViewText("chat.card.contact_card") + "</p>"), std::string::npos) << account_rml;
+  EXPECT_NE(account_rml.find("open_card_file('m2')"), std::string::npos) << account_rml;
+  EXPECT_EQ(account_rml.find("open_contact_card("), std::string::npos) << account_rml;
+  EXPECT_EQ(account_rml.find("card-file.svg"), std::string::npos) << account_rml;
+}
+
 TEST(TranscriptPendingFileTest, TheNameIsEscapedAndTheSizeWaitsWithAnEllipsis) {
   const std::string rml = PendingFileRml(FileItem(PendingUploadState::Uploading, "a \"b\" <c> & d.txt", ""));
   EXPECT_NE(rml.find("a &quot;b&quot; &lt;c&gt; &amp; d.txt"), std::string::npos) << rml;

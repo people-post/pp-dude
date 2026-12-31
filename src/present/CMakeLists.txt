@@ -97,6 +97,7 @@ pp_browser_add_feature_library(pp_dude_present
     chat/VoicePlayback.cpp
     chat/WorkingSetController.cpp
     ChatPresenter.cpp
+    CardFileNote.cpp
     ChatsReceivingWatch.cpp
     ChatStoreRecovery.cpp
     ClientCompatController.cpp

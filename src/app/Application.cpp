@@ -3314,6 +3314,10 @@ bool Application::MountPresenters(ui::Context* context) {
     contacts_->OnPushCard(account_id, card, same_name_contact);
   };
   contacts_notify.set_group_admin = [this](GroupAdminCard card) { contacts_->SetGroupAdminCard(std::move(card)); };
+  contacts_notify.offer_card_file = [this](const std::string& text, const std::string& save_label,
+                                           std::function<void()> save) {
+    contacts_->OfferCardFile(text, save_label, std::move(save));
+  };
   contacts_notify.open_new_chat = [this]() { contacts_->OpenNewChatPage(); };
   contacts_notify.open_add_contact = [this]() { contacts_->OnAddContact(); };
   contacts_notify.close_start_pages = [this]() { contacts_->CloseStartPages(); };
