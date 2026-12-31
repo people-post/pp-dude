@@ -1,7 +1,7 @@
 <!-- A node's page (`node_page`, NodePageModel), pushed over Nodes or from a chat card: the head and the terms for both;
-     ours: status, people, invite, price, share, end, remove; a friend's: its owner, where we stand, join, pay, leave.
-     What a linked device may do is in the can_* flags (it keeps Pay and Message: ND005); read_only only adds its
-     note. -->
+     ours: "Is this your own node?" while unanswered (ND009), status, people, invite, price, share, end, remove; a
+     friend's: its owner, where we stand, join, pay, leave. What a linked device may do is in the can_* flags (it keeps
+     Pay and Message: ND005); read_only only adds its note. -->
 <div class="settings-detail-panel stack" data-model="settings">
   <div class="settings-detail-view stack">
     <div class="settings-detail-body nav-bar-scroll page-scroll stack">
@@ -14,6 +14,15 @@
 
         <!-- Ours. -->
         <div class="stack" data-if="node_page.role == 'owner'">
+          <div class="group-card group-card--pad stack" data-if="node_page.ask_owner">
+            <p class="text group-card-title">{{i18n:nodes.owner_ask.title}}</p>
+            <p class="text muted">{{i18n:nodes.owner_ask.hint}}</p>
+            <p class="text muted">{{i18n:nodes.owner_ask.page_hint}}</p>
+            <div class="row settings-actions" data-if="!node_page_busy">
+              <button class="btn" type="button" data-event-click="node_owner_yes()">{{i18n:nodes.owner_ask.yes}}</button>
+              <button class="btn btn-secondary" type="button" data-event-click="node_owner_no()">{{i18n:nodes.owner_ask.page_no}}</button>
+            </div>
+          </div>
           <p class="text group-head" data-if="node_page.status.size > 0">{{i18n:nodes.page.status}}</p>
           <div class="group-card" data-if="node_page.status.size > 0">
             <div data-for="status_line : node_page.status" class="group-row group-row--static">

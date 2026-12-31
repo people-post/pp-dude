@@ -13,7 +13,8 @@
 // `group_info` (a group's page with a few members), `new_group` (a new group's pick, two of three people ticked) and
 // `new_group_name` (the page naming it), `chat_ai_mode LEVEL [DRAFT]` (a chat in its AI mode: me, answer, all, or
 // off), `chat_fold` (a chat whose long messages fold behind Show more) and `chat_files` (a chat with files, card
-// files among them). Another page is one more branch of Scene below.
+// files among them), `node_add_ask` (Add a node… asking whether the node is the person's own) and `node_page_ask`
+// (an own node's page with that question above its tools). Another page is one more branch of Scene below.
 //
 // `--layout split` draws the page in a split's detail column beside a 64dp rail (a tablet), as a list's pick for a
 // Settings section and pushed with its back for the others; the default is the phone's window under its stack bar.
@@ -38,6 +39,7 @@
 #include "view/chat/ChatDataModel.h"
 #include "view/chat/ChatScreenState.h"
 #include "view/chat/TranscriptMarkup.h"
+#include "view/nodes/NodeModels.h"
 #include "view/shell/DataModelHost.h"
 
 #include <SDL3/SDL.h>
@@ -443,6 +445,8 @@ struct Scene {
   ShotGroupHost group_host;
   std::unique_ptr<present::GroupInfoPage> group_info;
   std::unique_ptr<present::PeoplePickerController> picker;
+  /** `node_add_ask`, `node_page_ask`: the node pages' models, bound into the "settings" model as the app does. */
+  std::unique_ptr<view::NodeModels> nodes;
   /** `chat_ai_mode`: the chat's state, on the "chat" model; the page is the chat's frame (ChatRml). */
   view::ChatScreenState chat;
   bool chat_page = false;
@@ -562,6 +566,39 @@ std::string StartScene(ui::Context* context, const Options& options, Scene& scen
     scene.chat_page = true;
     return "chat";
   }
+  if ((args[0] == "node_add_ask" || args[0] == "node_page_ask") && args.size() == 1) {
+    scene.settings = std::make_unique<present::SettingsController>();
+    scene.nodes = std::make_unique<view::NodeModels>(view::NodeModels{
+        .nodes = view::NodesModel({}),
+        .page = view::NodePageModel({}),
+        .add = view::NodeAddModel({}),
+        .price = view::NodePriceModel({}),
+        .pay = view::PayPageModel({}),
+        .end = view::NodeEndModel({}),
+        .share = view::NodeShareModel({}),
+    });
+    if (!scene.settings->RegisterModel(
+            context, [&scene, context](ui::DataModelConstructor& ctor) { scene.nodes->Bind(ctor, context); })) {
+      return {};
+    }
+    if (args[0] == "node_add_ask") {
+      scene.nodes->add.Show({.stage = view::NodeAddStage::AskOwner, .draft = "pp-node://3k9wq…"});
+      return "node_add";
+    }
+    view::NodePageShown page;
+    page.role = view::NodeRole::Owner;
+    page.head = {.key = "n1",
+                 .title = "home.example.org",
+                 .line = "Working",
+                 .tone = view::StatusTone::Ok,
+                 .face = {.letter = "H", .tone = 3, .node_glyph = true}};
+    page.terms = {.price = "Free", .mailbox = "1 GB", .store = "5 GB", .grace = "7 days"};
+    page.status = {{.line = "Reachable from the internet", .tone = view::StatusTone::Ok}};
+    page.can_invite = page.can_price = page.can_share = page.can_end = page.can_remove = true;
+    page.ask_owner = true;
+    scene.nodes->page.Show(std::move(page));
+    return "node_page";
+  }
   if (args[0] == "group_info" && args.size() == 1) {
     scene.group_info = std::make_unique<present::GroupInfoPage>(scene.group_host);
     if (!scene.group_info->Register(context) || !scene.group_info->Open("thread-1")) {
@@ -594,7 +631,7 @@ int main(int argc, char** argv) {
         << "usage: pp_dude_page_shot [--width-dp N] [--height-dp N] [--ratio N] [--theme light|dark] "
            "[--language en|zh-Hans] [--layout stacked|split] [--scroll-to SELECTOR] document|attachment FILE | "
            "settings_section ID | group_info | new_group | new_group_name | chat_ai_mode me|answer|all|off [DRAFT] | "
-           "chat_fold | chat_files\n";
+           "chat_fold | chat_files | node_add_ask | node_page_ask\n";
     return 2;
   }
   SourceAssets assets;

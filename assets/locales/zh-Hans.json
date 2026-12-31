@@ -754,7 +754,7 @@
     "nodes.owner_ask.page_hint": "你确认之后，通话才会把它当作你自己的节点。",
     "nodes.owner_ask.confirmed": "已确认：这是你的节点",
     "nodes.owner_ask.remove_title": "要移除这个节点吗？",
-    "nodes.owner_ask.remove_message": "{relay} 写明你是它的主人。如果它不是你的，它会从这个应用和你的名片中移除，邮件也不再经由它送达你。",
+    "nodes.owner_ask.remove_message": "{relay} 将你列为其所有者。移除后，这个应用和你的名片里都不再有它，邮件也不再经由它送达你。",
     "nodes.owner_ask.remove_ok": "移除",
     "nodes.message.not_a_contact": "对方不在你的联系人里。先添加对方才能发消息。",
     "nodes.share.title": "你的节点链接",

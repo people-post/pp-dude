@@ -758,7 +758,7 @@
     "nodes.owner_ask.page_hint": "Calls use it as yours only after you say so.",
     "nodes.owner_ask.confirmed": "Noted: this node is yours",
     "nodes.owner_ask.remove_title": "Remove this node?",
-    "nodes.owner_ask.remove_message": "{relay} names you as its owner. If it isn't yours, it is removed from this app and from your card. Mail will no longer reach you through it.",
+    "nodes.owner_ask.remove_message": "{relay} names you as its owner. Removing it takes it off this app and off your card, and mail stops reaching you through it.",
     "nodes.owner_ask.remove_ok": "Remove",
     "nodes.message.not_a_contact": "They aren't in your contacts. Add them first to message them.",
     "nodes.share.title": "Your node's link",

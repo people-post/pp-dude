@@ -64,8 +64,9 @@ struct NodePageActions {
 /**
  * A node page (`node_page`): `node_page` (NodePageShown), `node_page_busy`; events `node_message(account)`,
  * `node_remove_person(account)`, `node_invite()`, `node_change_price()`, `node_share()`, `node_set_end()`,
- * `node_remove()`, `node_owner_yes()`, `node_owner_no()`, `node_join()`, `node_not_now()`, `node_pay()`, `node_leave()`. Nothing runs while busy. What a
- * linked device may do is in the `can_*` flags (Pay and Message stay; ND005); `read_only` only adds its note.
+ * `node_remove()`, `node_owner_yes()`, `node_owner_no()`, `node_join()`, `node_not_now()`, `node_pay()`,
+ * `node_leave()`. Nothing runs while busy. What a linked device may do is in the `can_*` flags (Pay and Message stay;
+ * ND005); `read_only` only adds its note.
  */
 class NodePageModel {
 public:
