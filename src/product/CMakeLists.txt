@@ -6,6 +6,7 @@ include(PpBrowserFeature)
 
 pp_browser_add_feature_library(pp_dude_product
   SOURCES
+    AddressDisclosurePolicy.cpp
     BriefLlmTokenRenewal.cpp
     BroadcastParticipant.cpp
     CallsParticipant.cpp

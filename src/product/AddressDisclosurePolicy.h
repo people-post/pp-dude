@@ -1,29 +1,46 @@
 #pragma once
 
-#include "core/people/ContactPeerSets.h"
+#include "core/people/ContactTypes.h"
 #include "mesh/types/AddressDisclosure.h"
 
+#include <functional>
+#include <optional>
 #include <string>
-#include <utility>
+#include <unordered_set>
 #include <vector>
 
 namespace pp::dude::product {
 
 /**
- * Who may learn this device's addresses, as the mesh's policy for `audience`: the address book's sets (core's
- * BuildContactDisclosureSets: saved, Friendly and Blocked contacts' PeerIds and account ids), with `own_devices`, our
- * account's other devices, as trusted as a Friendly contact.
+ * The device list of the account card kept for `account_id`, once one is kept (a signed account card: issued_at > 0);
+ * none while only a key card (the directory's, a first message's) or nothing is known. Empty function: none kept.
  */
-inline mesh::AddressDisclosurePolicy AddressDisclosurePolicyFor(const mesh::DirectAudience audience,
-                                                                const std::vector<pp::core::Contact>& contacts,
-                                                                const std::vector<std::string>& own_devices = {}) {
-  pp::core::ContactDisclosureSets sets = pp::core::BuildContactDisclosureSets(contacts, own_devices);
-  mesh::AddressDisclosurePolicy policy;
-  policy.audience = audience;
-  policy.contacts = std::move(sets.contacts);
-  policy.friendly = std::move(sets.friendly);
-  policy.blocked = std::move(sets.blocked);
-  return policy;
-}
+using KeptCardDevices = std::function<std::optional<std::vector<std::string>>(const std::string& account_id)>;
+
+/**
+ * A contact's device PeerIds that may learn our address: (a) an account card is kept for the contact's account: that
+ * card's devices only (the account's signed word: a device it dropped is out, whatever the row still lists); (b) none
+ * kept: the row's devices (its directory endpoints, PeerId ids and multiaddrs: core's PeerIdsFromContact); (c) a row
+ * tied to no account: its own. No card is fetched for this.
+ */
+std::vector<std::string> ContactAudienceDevices(const pp::core::Contact& contact, const KeptCardDevices& kept);
+
+/**
+ * Every PeerId this device knows as a contact's device: each row's (Blocked ones too) and its account's kept card's.
+ * Wider than the audience's devices: who is asked to introduce only as a contact (the hop policy) reads it.
+ */
+std::unordered_set<std::string> KnownContactDevices(const std::vector<pp::core::Contact>& contacts,
+                                                    const KeptCardDevices& kept);
+
+/**
+ * Who may learn this device's addresses, as the mesh's policy for `audience`: each saved contact's devices
+ * (ContactAudienceDevices) and its other ids (account ids), and a Friendly one's again as Friendly (the tier is the
+ * row's, never the card's); a Blocked contact's every known device and id as blocked; `own_devices`, our account's
+ * other devices, as trusted as a Friendly contact.
+ */
+mesh::AddressDisclosurePolicy AddressDisclosurePolicyFor(mesh::DirectAudience audience,
+                                                         const std::vector<pp::core::Contact>& contacts,
+                                                         const std::vector<std::string>& own_devices = {},
+                                                         const KeptCardDevices& kept = {});
 
 } // namespace pp::dude::product

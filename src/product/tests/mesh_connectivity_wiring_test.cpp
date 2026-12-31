@@ -19,6 +19,7 @@
 #include <chrono>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -142,6 +143,65 @@ TEST_F(MeshConnectivityWiringTest, UnreachableSeedsAreNoParkTarget) {
   for (const std::string& seed : seeds) {
     EXPECT_EQ(std::find(surface.begin(), surface.end(), seed), surface.end()) << seed;
   }
+}
+
+// A contact's device is asked to introduce only as a contact, whatever other list names it: Contact affinity, the
+// address its contact row gives, else a seed's or the directory's, never one only the DHT gave. Only who is asked to
+// introduce changes: each source's roles stay. A seed that is no contact's device stays the org's.
+TEST_F(MeshConnectivityWiringTest, AContactsDeviceIsAContactWhateverListNamesIt) {
+  constexpr const char* kAccount = "acct-two-devices";
+  constexpr const char* kSecond = "12D3KooWContactSecondDevice"; // on the contact's kept card, and a configured seed
+  constexpr const char* kDhtOnly = "12D3KooWContactDhtFound";    // on the kept card, and found in the DHT only
+  const std::string second_seed = std::string("/ip4/203.0.113.3/udp/443/adp/2/p2p/") + kSecond;
+  AddContact("c-volunteer", kVolunteer, TrustLevel::Unknown); // a contact who also runs a directory node
+  Contact two;
+  two.id = "c-two";
+  two.remote.ids = {{core::ContactIdKind::Account, kAccount, true}};
+  SyncContactMirrors(two);
+  ASSERT_TRUE(contacts_->Upsert(two));
+
+  MeshConnectivityWiringInputs in = Inputs(false);
+  MeshConfig cfg;
+  cfg.bootstrap_peers = OrgSeeds();
+  cfg.bootstrap_peers.push_back(second_seed);
+  in.mesh_config = [cfg]() { return std::make_shared<const MeshConfig>(cfg); };
+  in.list_dht_nodes = [kDhtOnly]() {
+    mesh::MeshDirectoryNode node;
+    node.peer_id = kDhtOnly;
+    node.multiaddrs = {std::string("/ip4/198.51.100.9/udp/443/adp/2/p2p/") + kDhtOnly};
+    node.circuit_relay = true;
+    return std::vector<mesh::MeshDirectoryNode>{node};
+  };
+  in.kept_card_devices = [kAccount, kSecond, kDhtOnly](const std::string& account) {
+    return account == kAccount ? std::optional<std::vector<std::string>>({kSecond, kDhtOnly}) : std::nullopt;
+  };
+  const mesh::MeshHopPolicy policy = ComputeMeshHopPolicy(in);
+  const auto hop = [&policy](const std::string& peer_id) -> const mesh::MeshHopCandidate* {
+    const auto it = std::find_if(policy.candidates.begin(), policy.candidates.end(),
+                                 [&peer_id](const mesh::MeshHopCandidate& c) { return c.peer_id == peer_id; });
+    return it != policy.candidates.end() ? &*it : nullptr;
+  };
+
+  const mesh::MeshHopCandidate* volunteer = hop(kVolunteer);
+  ASSERT_NE(volunteer, nullptr);
+  EXPECT_EQ(volunteer->affinity, mesh::MeshHopAffinity::Contact);
+  EXPECT_EQ(volunteer->multiaddr, std::string("/ip4/10.0.0.9/udp/4001/adp/2/p2p/") + kVolunteer) << "its row's";
+  EXPECT_EQ(volunteer->roles, mesh::kReachRoleRendezvous | mesh::kReachRoleSeed | mesh::kReachRoleIntroducer);
+
+  const mesh::MeshHopCandidate* org = hop(kSeedB);
+  ASSERT_NE(org, nullptr);
+  EXPECT_EQ(org->affinity, mesh::MeshHopAffinity::OrgSeed) << "no contact's device";
+
+  const mesh::MeshHopCandidate* found = hop(kDhtOnly);
+  ASSERT_NE(found, nullptr);
+  EXPECT_EQ(found->affinity, mesh::MeshHopAffinity::Contact);
+  EXPECT_TRUE(found->multiaddr.empty()) << "the DHT's address is never the app's word: " << found->multiaddr;
+
+  const mesh::MeshHopCandidate* second = hop(kSecond);
+  ASSERT_NE(second, nullptr);
+  EXPECT_EQ(second->affinity, mesh::MeshHopAffinity::Contact);
+  EXPECT_EQ(second->multiaddr, second_seed) << "the seed's address stays";
+  EXPECT_NE(second->roles & mesh::kReachRoleSeed, 0u);
 }
 
 // A dev or staging backend has no compiled seeds (pp-cpp-core v7.11): its normalized config dials none, and the mesh

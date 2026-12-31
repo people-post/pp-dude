@@ -6,6 +6,7 @@
 #include "core/product/MeshConfig.h"
 #include "mesh/host/MeshBootstrap.h"
 #include "mesh/reach/relays/CircuitHopList.h"
+#include "mesh/types/MeshHopDial.h"
 #include "common/runtime/AppRuntime.h"
 
 #include <algorithm>
@@ -109,6 +110,33 @@ std::vector<std::string> SeedAddresses(const MeshConfig& mesh_cfg,
   return out;
 }
 
+/**
+ * A contact's device is a contact in the policy, whatever list named it first: Contact affinity (the mesh asks it to
+ * introduce as a peer, under the audience), the address its contact row gives, else the one a seed or the directory
+ * gave (the app's own sources); an address only the DHT gave is dropped, so it is never registered as the app's word.
+ */
+void TakeContactsAsContacts(mesh::MeshHopPolicy& policy, const std::unordered_set<std::string>& contact_devices,
+                            const std::vector<mesh::MeshHopCandidate>& contact_rows,
+                            const std::vector<mesh::MeshHopCandidate>& own_sources) {
+  const auto address_in = [](const std::vector<mesh::MeshHopCandidate>& list, const std::string& peer_id) {
+    const auto it = std::find_if(list.begin(), list.end(), [&peer_id](const mesh::MeshHopCandidate& c) {
+      return c.peer_id == peer_id && !c.multiaddr.empty();
+    });
+    return it != list.end() ? it->multiaddr : std::string();
+  };
+  for (mesh::MeshHopCandidate& hop : policy.candidates) {
+    if (!contact_devices.contains(hop.peer_id)) {
+      continue;
+    }
+    if (std::string row = address_in(contact_rows, hop.peer_id); !row.empty()) {
+      hop.multiaddr = std::move(row);
+    } else if (hop.affinity == mesh::MeshHopAffinity::DhtDiscovered) {
+      hop.multiaddr = address_in(own_sources, hop.peer_id); // a seed's or the directory's, else none
+    }
+    hop.affinity = mesh::MeshHopAffinity::Contact;
+  }
+}
+
 } // namespace
 
 mesh::MeshConnectivityDeps MakeMeshConnectivityDeps(const MeshConnectivityWiringInputs& in) {
@@ -185,6 +213,15 @@ mesh::MeshHopPolicy ComputeMeshHopPolicy(const MeshConnectivityWiringInputs& in)
   for (const auto& hop : mesh::CollectSeedHopCandidates(mesh_cfg.bootstrap_peers)) {
     grant(hop, mesh::kReachRoleIntroducer);
   }
+  // The app's own sources of an address: the seeds (configured, and the directory's merged in) and the directory.
+  std::vector<mesh::MeshHopCandidate> own_sources =
+      mesh::CollectSeedHopCandidates(SeedAddresses(mesh_cfg, directory_nodes, /*trusted_only=*/false));
+  for (const mesh::MeshDirectoryNode& node : directory_nodes) {
+    own_sources.push_back(
+        mesh::MeshHopCandidate{.peer_id = node.peer_id, .multiaddr = mesh::PreferredDialMultiaddr(node.multiaddrs)});
+  }
+  TakeContactsAsContacts(policy, KnownContactDevices(contacts, in.kept_card_devices),
+                         mesh::CollectContactHopCandidates(contact_rows), own_sources);
   policy.last_good_relays = ParkableLastGoodRelays(in, policy, directory_nodes);
   // A port's open and Warm look a peer with no known address up in the DHT (pp-cpp-mesh v11.3): only on the node role
   // with the DHT capability, as the app's own prefetch did — asking the DHT tells its nodes whom this device looks for.

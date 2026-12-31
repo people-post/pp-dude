@@ -4,6 +4,7 @@
 #include "mesh/reach/relays/RelaySetRules.h"
 #include "common/Lifetime.h"
 #include "mesh/types/MeshHopTypes.h"
+#include "product/AddressDisclosurePolicy.h"
 #include "mesh/connectivity/MeshConnectivity.h"
 #include "core/people/ContactsStore.h"
 #include "core/product/MeshConfig.h"
@@ -23,6 +24,8 @@ namespace pp::dude::product {
 struct MeshConnectivityWiringInputs {
   std::function<mesh::MeshHost*()> mesh;
   ContactsStore* contacts = nullptr;
+  /** The account cards kept for the contacts' accounts (any thread): their devices are contacts' devices too. */
+  KeptCardDevices kept_card_devices;
   /** Published snapshot: the policy is computed off the UI thread (MeshHopPolicyFeed). */
   std::function<std::shared_ptr<const MeshConfig>()> mesh_config;
   std::function<std::vector<mesh::MeshDirectoryNode>()> list_directory_nodes;
@@ -48,7 +51,9 @@ mesh::MeshConnectivityDeps MakeMeshConnectivityDeps(const MeshConnectivityWiring
 /**
  * The candidate policy as of now: rendezvous surface = contacts ∪ directory ∪ DHT ∪ effective seeds;
  * bootstrap seeds = configured ∪ directory; punch introducers = contacts, then configured seeds;
- * trusted relays only narrows all three (privacy T4). The last good relays (K015) only reorder the
+ * trusted relays only narrows all three (privacy T4). A contact's device (KnownContactDevices) is a contact whatever
+ * other list names it: Contact affinity, its contact row's address, else a seed's or the directory's, never one only
+ * the DHT gave (only who is asked to introduce changes). The last good relays (K015) only reorder the
  * park: those still a park target and not demoted (N032). DHT lookups of a peer with no known address
  * (`dht_peer_lookup`) only on the node role with the DHT capability. Reads the contacts store, so never
  * on the mesh's threads.

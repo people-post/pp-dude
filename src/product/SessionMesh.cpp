@@ -386,7 +386,22 @@ void SessionMesh::PublishAddressDisclosure(const MeshConfig& mesh) {
       }
     }
   }
-  mesh_.PublishAddressDisclosure(AddressDisclosurePolicyFor(audience, book, own_devices));
+  mesh_.PublishAddressDisclosure(AddressDisclosurePolicyFor(audience, book, own_devices, KeptCards()));
+}
+
+KeptCardDevices SessionMesh::KeptCards() const {
+  // The session's resolver, there only while the profile is open: read at each call.
+  return [session = &session_](const std::string& account_id) -> std::optional<std::vector<std::string>> {
+    AccountKeyResolver* account_keys = session->Runtimes().account_keys.get();
+    if (account_keys == nullptr || account_id.empty()) {
+      return std::nullopt;
+    }
+    auto kept = account_keys->Kept(account_id);
+    if (!kept || !*kept || (*kept)->issued_at <= 0) {
+      return std::nullopt; // nothing, or only a key card: the row's devices stand
+    }
+    return (*kept)->devices;
+  };
 }
 
 bool SessionMesh::WantsEphemeralListen() const {
@@ -541,6 +556,7 @@ MeshConnectivityWiringInputs SessionMesh::MeshInputs() {
   reach.mesh = [this]() { return mesh_.Host(); };
   ProfileData* profile = session_.Profile();
   reach.contacts = profile != nullptr ? profile->contacts.get() : nullptr;
+  reach.kept_card_devices = KeptCards();
   reach.mesh_config = [this]() { return mesh_.MeshConfigSnapshot(); };
   reach.list_directory_nodes = [this]() { return DirectoryNodes(); };
   reach.list_dht_nodes = [this]() {

@@ -141,6 +141,8 @@ private:
   /** Republish the config the hub holds now, and who may learn our address. */
   void PublishMeshConfig();
   void PublishAddressDisclosure(const MeshConfig& mesh);
+  /** The account cards kept for our contacts' accounts, read through the session at each call (any thread). */
+  KeptCardDevices KeptCards() const;
   void SyncStayReachable();
   void SyncLanMdnsAdvertisement();
   void OnLanMdnsPeerDiscovered(const mesh::LanMdnsDiscoveredPeer& peer);
