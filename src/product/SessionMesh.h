@@ -119,7 +119,8 @@ public:
   void PublishAddressDisclosure();
   /**
    * The nodes this person owns or is registered at, read again from the session's node relays: when messaging is
-   * ready (where it is readied: after a PIN unlock, the IO thread), and on UI when they or a kept card change. Who may learn our address is published again when the nodes vouched for changed (our own word).
+   * ready (where it is readied: after a PIN unlock, the IO thread), and on UI when they or a kept card change. Who may
+   * learn our address is published again when the nodes vouched for changed (our own word).
    */
   void RefreshOwnNodes();
   /** The node relays' list or a registration there changed (any thread): RefreshOwnNodes on UI. */
