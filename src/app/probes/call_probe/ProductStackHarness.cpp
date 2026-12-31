@@ -782,7 +782,9 @@ void ProductStackHarness::OnChatInbound(RelayEnvelope env) {
   if (!family || !family->apply) {
     return;
   }
-  if (auto applied = family->apply(msg, SystemControlContext{sender, std::nullopt, std::nullopt}); !applied) {
+  if (auto applied =
+          family->apply(msg, SystemControlContext{.sender_identity = sender, .sender_device = env.sender_device});
+      !applied) {
     std::cerr << "warning: product-stack inbound control: " << applied.error().message << "\n";
   }
 }
