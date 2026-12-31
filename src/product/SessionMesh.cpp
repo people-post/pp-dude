@@ -5,6 +5,7 @@
 #include "common/runtime/AppRuntime.h"
 #include "core/net/AccountKeyResolver.h"
 #include "core/people/DirectoryShadowCache.h"
+#include "core/people/OwnedRelays.h"
 #include "messaging/hub/ConversationsHub.h"
 #include "net_binding/MeshRecordsNetwork.h"
 #include "product/AddressDisclosurePolicy.h"
@@ -66,6 +67,7 @@ void SessionMesh::PublishForKeptCards() {
   if (Hub().ShutdownRequested()) {
     return;
   }
+  RefreshOwnNodes(); // a node's owner is proved by its kept card too
   // Only a contact's account or ours decides who may learn our address: a stranger's card changes nothing.
   ProfileData* profile = session_.Profile();
   bool ours = false;
@@ -154,6 +156,7 @@ void SessionMesh::OnMessagingDropped() {
 }
 
 void SessionMesh::OnShutdown() {
+  own_nodes_.Clear();
   mesh_.ClearMeshObjects();
   mesh_.StopDirectoryCache();
 }
@@ -404,6 +407,14 @@ void SessionMesh::OnContactsChanged() {
   });
 }
 
+void SessionMesh::OnOurRelaysChanged() {
+  AppRuntime::PostUI([this]() {
+    if (!Hub().ShutdownRequested()) {
+      RefreshOwnNodes();
+    }
+  });
+}
+
 void SessionMesh::PublishMeshConfig() {
   ConversationsHub& hub = Hub();
   mesh_.PublishConfig(hub.MeshSettings(), hub.HostKind().mobile); // as it applies on this device
@@ -435,7 +446,12 @@ void SessionMesh::PublishAddressDisclosure(const MeshConfig& mesh) {
       }
     }
   }
-  std::unordered_set<std::string> configured; // the seeds this device is configured with
+  // This device's own word: the seeds it is configured with, and the nodes its person owns or is registered at.
+  std::unordered_set<std::string> configured = own_nodes_.Vouched();
+  {
+    std::lock_guard lock(published_own_nodes_mu_);
+    published_own_nodes_ = configured; // what RefreshOwnNodes compares with
+  }
   for (const std::string& seed : mesh.bootstrap_peers) {
     if (std::string peer_id = pp::core::PeerIdFromMultiaddr(seed); !peer_id.empty()) {
       configured.insert(std::move(peer_id));
@@ -443,6 +459,35 @@ void SessionMesh::PublishAddressDisclosure(const MeshConfig& mesh) {
   }
   mesh_.PublishAddressDisclosure(AddressDisclosurePolicyFor(audience, book, own_devices, KeptCards(), configured));
   session_.Calls().Stack().OnAddressDisclosureChanged(); // a call under way judges its path again
+}
+
+void SessionMesh::RefreshOwnNodes() {
+  NodeRelayAccess& node_relays = session_.Runtimes().relays.NodeRelays();
+  const OwnedRelaysOf owned_relays_of =
+      [session = &session_](const std::string& account_id) -> std::optional<std::vector<pp::core::RelayId>> {
+    AccountKeyResolver* account_keys = session->Runtimes().account_keys.get();
+    if (account_keys == nullptr || account_id.empty()) {
+      return std::nullopt;
+    }
+    auto kept = account_keys->Kept(account_id);
+    if (!kept || !*kept || !(*kept)->newest_card) {
+      return std::nullopt;
+    }
+    auto owned = pp::core::ReadOwnedRelays((*kept)->newest_card->ext);
+    return owned ? std::optional<std::vector<pp::core::RelayId>>(std::move(*owned)) : std::nullopt;
+  };
+  // It runs on UI and where messaging is readied: one read-and-set at a time, so an earlier read never sets last.
+  std::unique_lock refresh(refresh_own_nodes_mu_);
+  own_nodes_.Set(OwnNodeRecordsFrom(node_relays.Status(), node_relays.CardEntries(), owned_relays_of));
+  refresh.unlock();
+  bool changed = false;
+  {
+    std::lock_guard lock(published_own_nodes_mu_);
+    changed = own_nodes_.Vouched() != published_own_nodes_; // a registration that ended since counts too
+  }
+  if (changed) {
+    PublishAddressDisclosure(); // our own word vouches for them
+  }
 }
 
 KeptCardDevices SessionMesh::KeptCards() const {
