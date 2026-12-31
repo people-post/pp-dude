@@ -118,9 +118,9 @@ public:
   /** Who may learn our address, published from the profile's contacts and our devices (any thread). */
   void PublishAddressDisclosure();
   /**
-   * The nodes this person owns or is registered at, read again from the session's node relays (UI): when they or a
-   * kept card change. Who may learn our address is published again when the nodes changed (our own word vouches for
-   * them).
+   * The nodes this person owns or is registered at, read again from the session's node relays: when messaging is
+   * ready (where it is readied: after a PIN unlock, the IO thread), and on UI when they, a kept card or a contact
+   * change. Who may learn our address is published again when the nodes vouched for changed (our own word).
    */
   void RefreshOwnNodes();
   /** The node relays' list or a registration there changed (any thread): RefreshOwnNodes on UI. */
@@ -196,6 +196,8 @@ private:
    */
   std::unordered_set<std::string> lan_mdns_contact_peer_ids_;
   OwnNodes own_nodes_;
+  /** Held over RefreshOwnNodes' read and set of own_nodes_ (it runs on two threads). */
+  std::mutex refresh_own_nodes_mu_;
   /** The person's nodes the last publish vouched for (it may run on any thread). */
   std::mutex published_own_nodes_mu_;
   std::unordered_set<std::string> published_own_nodes_;

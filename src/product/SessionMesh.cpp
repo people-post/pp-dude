@@ -477,6 +477,8 @@ void SessionMesh::RefreshOwnNodes() {
     auto owned = pp::core::ReadOwnedRelays((*kept)->newest_card->ext);
     return owned ? std::optional<std::vector<pp::core::RelayId>>(std::move(*owned)) : std::nullopt;
   };
+  // It runs on UI and where messaging is readied: one read-and-set at a time, so an earlier read never sets last.
+  std::unique_lock refresh(refresh_own_nodes_mu_);
   // A node whose owner is a Blocked contact's account is no node of the person's for calls.
   std::unordered_set<std::string> blocked_accounts;
   if (ProfileData* profile = session_.Profile(); profile != nullptr && profile->contacts) {
@@ -492,6 +494,7 @@ void SessionMesh::RefreshOwnNodes() {
   own_nodes_.Set(OwnNodeRecordsFrom(
       node_relays.Status(), node_relays.CardEntries(), owned_relays_of,
       [&blocked_accounts](const std::string& account) { return blocked_accounts.contains(account); }));
+  refresh.unlock();
   bool changed = false;
   {
     std::lock_guard lock(published_own_nodes_mu_);
