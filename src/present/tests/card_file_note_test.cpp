@@ -4,6 +4,7 @@
 #include "core/crypto/CryptoUtil.h"
 #include "core/crypto/MlDsa.h"
 #include "core/crypto/TypedBlob.h"
+#include "core/people/AvatarGlyph.h"
 #include "core/people/card/Card.h"
 #include "crypto/PeerId.h"
 #include "i18n/LocalizationService.h"
@@ -161,6 +162,23 @@ TEST_F(CardFileNoteTest, AnAccountsCardIsDrawnAsThePerson) {
   face = CardFileFace(view);
   ASSERT_TRUE(face);
   EXPECT_EQ(face->title, "Card file");
+}
+
+// A checked card takes the person's colour and photo as their contact row has them; an unchecked one borrows neither.
+TEST_F(CardFileNoteTest, OnlyACheckedCardLooksLikeTheKnownPerson) {
+  const CardFilePerson person{.stable_id = [](const std::string& account_id) { return "row-seed-" + account_id; },
+                              .photo = [](const std::string& account_id) { return "/photos/" + account_id + ".png"; }};
+  CardView view{.name = "Ana", .entries = {Entry("messaging", CardEntryStatus::Verified, "1a2b-3c4d")}};
+  std::optional<TranscriptCardFile> face = CardFileFace(view, person);
+  ASSERT_TRUE(face);
+  EXPECT_EQ(face->photo, "/photos/acct-1a2b-3c4d.png");
+  EXPECT_EQ(face->tone, MakeAvatarGlyph("Ana", "row-seed-acct-1a2b-3c4d").tone);
+
+  view.entries[0].status = CardEntryStatus::Hint; // its account card not checked
+  face = CardFileFace(view, person);
+  ASSERT_TRUE(face);
+  EXPECT_TRUE(face->photo.empty());
+  EXPECT_EQ(face->tone, MakeAvatarGlyph("Ana", "").tone);
 }
 
 // A card of keys shows its first key (its role in words) and how many more it holds; left-out keys are not counted.

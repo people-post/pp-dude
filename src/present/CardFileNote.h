@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -50,11 +51,23 @@ CardFileNote NoteOfCardFile(std::string_view text, int64_t now_ms);
 std::optional<CardView> ReadCardFileView(std::string_view text, int64_t now_ms);
 
 /**
+ * How a known person looks (as their contact row and a contact card's bubble): the id their colour is seeded with and
+ * their cached photo, both by Account ID. Unset: the letter's colour is seeded with the Account ID, and no photo.
+ */
+struct CardFilePerson {
+  std::function<std::string(const std::string& account_id)> stable_id;
+  std::function<std::string(const std::string& account_id)> photo;
+};
+
+/**
  * A read card file's face in a chat (TranscriptCardFile, its message id and time left for the caller): an account's
  * card when it has a `messaging` entry that was not left out (its name: the verified account card's, else the card's);
- * else a card of keys, by its first key with a fingerprint (what it is: a ledger key for its role, a relay host's keys), and how many
- * more keys follow. None when there is neither: the plain file card stays.
+ * else a card of keys, by its first key with a fingerprint (what it is: a ledger key for its role, a relay host's
+ * keys), and how many more keys follow. None when there is neither: the plain file card stays.
+ *
+ * Only a `messaging` entry whose account card verifies takes the person's colour and photo (`person`), as a contact
+ * card's bubble does; any other gets the default colour and no photo, so a card file never borrows a real person's face.
  */
-std::optional<TranscriptCardFile> CardFileFace(const CardView& view);
+std::optional<TranscriptCardFile> CardFileFace(const CardView& view, const CardFilePerson& person = {});
 
 } // namespace pp::dude::present

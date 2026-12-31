@@ -450,7 +450,9 @@ TranscriptBody AttachmentBody(const ThreadMessage& message, const TranscriptFact
   }
   if (ready && card_files.face && IsCardFileName(fields->filename)) {
     // A card file the app has read: drawn as what it holds (a tap reads it again, AttachmentOpener::OpenCardFile).
-    if (std::optional<TranscriptCardFile> face = card_files.face(message.id)) {
+    // A known person's colour and photo come by their Account ID, as a contact card's bubble (only for a checked card).
+    const CardFilePerson person{.stable_id = facts.sender_stable_id, .photo = facts.sender_icon};
+    if (std::optional<TranscriptCardFile> face = card_files.face(message.id, person)) {
       face->message_id = message.id;
       face->time = TimeOf(message, marks);
       return *std::move(face);

@@ -4,6 +4,7 @@
 #include "view/ChatWidgetTypes.h"
 #include "messaging/GroupMentions.h"
 #include "messaging/types/TranscriptViews.h"
+#include "present/CardFileNote.h"
 #include "present/PendingUpload.h"
 #include "view/chat/TranscriptMarkup.h"
 
@@ -29,11 +30,12 @@ struct TextFolding {
 };
 
 /**
- * Card files (`.ppcard`) the app has read (AttachmentOpener::CardFileFaceOf): `face` gives a downloaded one's face, drawn as what it holds
- * (TranscriptCardFile); none (not read yet, or it does not read): the file card. Unset: every card file is a file card.
+ * Card files (`.ppcard`) the app has read (AttachmentOpener::CardFileFaceOf): `face` gives a downloaded one's face,
+ * drawn as what it holds, a known person's with their colour and photo (`person`, from the transcript's facts); none
+ * (not read yet, or it does not read): the file card. Unset: every card file is a file card.
  */
 struct CardFileFaces {
-  std::function<std::optional<TranscriptCardFile>(const std::string& message_id)> face;
+  std::function<std::optional<TranscriptCardFile>(const std::string& message_id, const CardFilePerson& person)> face;
 };
 
 /**

@@ -384,9 +384,10 @@ void AttachmentOpener::OpenCardFile(const std::string& message_id) {
   });
 }
 
-std::optional<TranscriptCardFile> AttachmentOpener::CardFileFaceOf(const std::string& message_id) {
+std::optional<TranscriptCardFile> AttachmentOpener::CardFileFaceOf(const std::string& message_id,
+                                                                   const CardFilePerson& person) {
   if (const auto found = card_views_.find(message_id); found != card_views_.end()) {
-    return found->second ? CardFileFace(*found->second) : std::nullopt;
+    return found->second ? CardFileFace(*found->second, person) : std::nullopt;
   }
   if (!host_.MessagingIsReady() || !host_.Facade() || message_id.empty() || !card_reads_.insert(message_id).second) {
     return std::nullopt;

@@ -116,11 +116,11 @@ public:
    */
   void OpenCardFile(const std::string& message_id);
   /**
-   * The open chat's downloaded card file `message_id`, drawn as what it holds (CardFileFace, in today's words): its
+   * The open chat's downloaded card file `message_id`, drawn as what it holds (CardFileFace with `person`, in today's words): its
    * stored copy is read once on a worker, then the chat is drawn again. None while it is read, or when it does not read
    * or names no one and no key (the file card stays). The reads are kept until another chat or the lock.
    */
-  std::optional<TranscriptCardFile> CardFileFaceOf(const std::string& message_id);
+  std::optional<TranscriptCardFile> CardFileFaceOf(const std::string& message_id, const CardFilePerson& person = {});
   /**
    * A read file's "Open in another app" (IR002): the system viewer, as Open; the first time, a question says what it
    * means (the other app gets a copy it can keep).

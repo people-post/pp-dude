@@ -62,7 +62,7 @@ protected:
 
   std::vector<std::string> asked;
   CardFileFaces Faces(std::optional<TranscriptCardFile> face) {
-    return CardFileFaces{.face = [this, face](const std::string& message_id) {
+    return CardFileFaces{.face = [this, face](const std::string& message_id, const CardFilePerson&) {
       asked.push_back(message_id);
       return face;
     }};

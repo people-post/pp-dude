@@ -2140,7 +2140,9 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
   // The chat view draws a downloaded card file as what it holds, once read (the rows read for the AI keep the file).
   CardFileFaces card_files;
   if (remember_drawn && thread_id == ActiveThreadId()) {
-    card_files.face = [this](const std::string& message_id) { return opener_.CardFileFaceOf(message_id); };
+    card_files.face = [this](const std::string& message_id, const CardFilePerson& person) {
+      return opener_.CardFileFaceOf(message_id, person);
+    };
   }
   std::vector<MessageDisplayRow> rows =
       sends_.RenderRows(std::move(transcript), facts, presenter_.MentionRosterOf(thread_id), thread_id,

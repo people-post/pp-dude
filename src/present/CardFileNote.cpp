@@ -93,7 +93,7 @@ std::optional<CardView> ReadCardFileView(const std::string_view text, const int6
   return ViewOfCard(*read);
 }
 
-std::optional<TranscriptCardFile> CardFileFace(const CardView& view) {
+std::optional<TranscriptCardFile> CardFileFace(const CardView& view, const CardFilePerson& person) {
   const auto shown = [](const CardEntryView& entry) {
     return entry.status != CardEntryStatus::Dropped && entry.status != CardEntryStatus::Skipped;
   };
@@ -105,7 +105,13 @@ std::optional<TranscriptCardFile> CardFileFace(const CardView& view) {
       if (face.title.empty()) {
         face.title = ViewText("chat.file.card_file");
       }
-      const AvatarGlyph glyph = MakeAvatarGlyph(face.title, entry.account_id);
+      const bool checked = entry.status == CardEntryStatus::Verified && !entry.account_id.empty();
+      std::string seed;
+      if (checked) {
+        seed = person.stable_id ? person.stable_id(entry.account_id) : entry.account_id;
+        face.photo = person.photo ? person.photo(entry.account_id) : std::string();
+      }
+      const AvatarGlyph glyph = MakeAvatarGlyph(face.title, seed);
       face.letter = glyph.letter;
       face.tone = glyph.tone;
       return face;
