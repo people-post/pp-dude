@@ -109,6 +109,7 @@ Roe<void> ProductStack::OpenProfile(const HubSettings& settings, const std::stri
   auto initialized = hub_->Initialize(settings, *profile_);
   if (initialized) {
     hub_->BindAgentInbound(agent_inbound_); // the hub's Shutdown dropped the previous run's ports
+    session_mesh_.OnMessagingInitialized(); // a kept card decides who may learn our address too (Shutdown clears it)
   }
   return initialized;
 }

@@ -229,6 +229,7 @@ void ProductMesh::PublishAddressDisclosure(mesh::AddressDisclosurePolicy policy)
                << " blocked=" << policy.blocked.size();
   }
   address_disclosure_.Publish(std::move(policy));
+  address_disclosure_publishes_.fetch_add(1, std::memory_order_acq_rel);
 }
 
 void ProductMesh::ApplyAdmission(const std::unordered_set<std::string>& contact_peer_ids, const bool prefer_contacts,

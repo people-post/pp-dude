@@ -27,6 +27,8 @@ struct BroadcastServicesDeps {
    * none: they serve nothing and every push fails until Attach.
    */
   pp::peer_rpc::PeerPorts* ports = nullptr;
+  /** How a follower our tips are pushed to is reached (the address-disclosure audience's word). */
+  BroadcastPeerReach reach;
   /** Where blocking work goes (the product: the worker pool; none: inline on the io lane). */
   std::function<void(std::function<void()>)> post_worker;
   /** A publisher's device ML-DSA-65 public key by peer id (tips and tickets are signed with it). */

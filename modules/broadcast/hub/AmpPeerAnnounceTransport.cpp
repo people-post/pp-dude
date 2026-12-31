@@ -47,6 +47,8 @@ struct AmpPeerAnnounceTransport::Impl {
   /** The port pushes open on (Attach replaces it from the app's thread; pushes read it from any). */
   mutable std::mutex port_mutex;
   std::shared_ptr<pp::peer_rpc::PeerPort> port;
+  /** Set at construction; read from any thread. */
+  BroadcastPeerReach reach;
 
   std::shared_ptr<pp::peer_rpc::PeerPort> Port() const {
     std::lock_guard lock(port_mutex);
@@ -123,9 +125,11 @@ struct AmpPeerAnnounceTransport::Impl {
   }
 };
 
-AmpPeerAnnounceTransport::AmpPeerAnnounceTransport(std::shared_ptr<pp::peer_rpc::PeerPort> port, PeerAnnounceFeed& feed,
+AmpPeerAnnounceTransport::AmpPeerAnnounceTransport(std::shared_ptr<pp::peer_rpc::PeerPort> port,
+                                                   BroadcastPeerReach reach, PeerAnnounceFeed& feed,
                                                    WorkerPost post_worker, ResolvePublisherKey resolve_key)
     : impl_(std::make_shared<Impl>()), feed_(feed) {
+  impl_->reach = std::move(reach);
   impl_->feed = &feed_;
   impl_->resolve_key = std::move(resolve_key);
   impl_->port = std::move(port);
@@ -195,7 +199,7 @@ void AmpPeerAnnounceTransport::SetOnTipIngested(OnTipIngested cb) {
 bool AmpPeerAnnounceTransport::IsPeerReachable(const std::string& peer_identity_value) const {
   // The port's link-state reads: what the io lane published, never waiting for its turn (#816).
   const std::shared_ptr<pp::peer_rpc::PeerPort> port = impl_->Port();
-  return PortCanReach(port, peer_identity_value);
+  return PortCanReach(port, impl_->reach, peer_identity_value);
 }
 
 void AmpPeerAnnounceTransport::PushTipAsync(const std::string& peer_key, const PeerAnnounceTip& tip,
@@ -213,7 +217,7 @@ void AmpPeerAnnounceTransport::PushTipAsync(const std::string& peer_key, const P
     return;
   }
   std::weak_ptr<Impl> weak = impl_;
-  PortRoundTrip(impl_->Port(), peer_key, JsonToBody(*push_json), kSendTimeout, PushErrors(),
+  PortRoundTrip(impl_->Port(), impl_->reach, peer_key, JsonToBody(*push_json), kSendTimeout, PushErrors(),
                 [weak, on_done = std::move(on_done)](Roe<std::vector<uint8_t>> frame) {
                   auto impl = weak.lock();
                   if (!impl || impl->stopped.load(std::memory_order_acquire)) {

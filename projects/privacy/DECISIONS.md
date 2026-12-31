@@ -30,6 +30,7 @@
 **Date:** 2026-09-30
 **Decision:** Peer-announce fetches and broadcast viewing reach the publisher (and its hops) the viewer chose to watch without the direct-audience gate; they use the plain links.
 **Rationale:** Opening a stranger's program is a deliberate act toward that publisher, like visiting a website: the viewer accepts that the publisher's side sees its address. Gating it would make every stranger's broadcast unwatchable. The audience still governs everything the viewer did not choose (inbound punches, calls, chat, signalling).
+**Amended 2026-12-31:** a publisher outside the audience is reached over a relay circuit, which shows neither side the other's address, and its program stays watchable; its media-relay hop is reached as a service, as before. The mesh's floor (pp-cpp-mesh v16.29.0) holds every reach toward a person's device so.
 
 ## P006 — Blocked means no contact at all
 

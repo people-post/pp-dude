@@ -76,6 +76,11 @@ public:
 private:
   void Reset();
   void Rebuild();
+  /**
+   * How the broadcast protocols reach a peer: by the mesh's address-disclosure audience; outside it, over a relay
+   * circuit messaging's network makes (on the hub's thread).
+   */
+  BroadcastPeerReach PeerReach();
   ProductMesh& mesh_;
   ProductStack& session_;
   /** The broadcast protocols' ports: the mesh connectivity's (pp-cpp-comms' MeshPeerPorts; its current wiring's). */
@@ -85,6 +90,8 @@ private:
   std::unique_ptr<BroadcastHub> broadcast_;
   /** Guards announces posted to UI for the current broadcast hub (invalidated on reset). */
   pp::Lifetime deferred_;
+  /** Guards relayed reaches posted to UI (lives as long as the participant; bound work runs on UI). */
+  pp::Lifetime reaches_;
   std::function<void()> on_changed_;
 };
 

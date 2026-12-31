@@ -40,8 +40,8 @@ BroadcastServices::BroadcastServices(BroadcastServicesDeps deps) {
     ServicesLog().warning << "peer-announce publisher skipped (device identity unavailable)";
   }
   announce_ = std::make_unique<AmpPeerAnnounceTransport>(
-      PortOf(deps.ports, kRpcPeerAnnounceProtocolId, AmpPeerAnnounceTransport::PortPolicy()), feed_, worker,
-      deps.publisher_key);
+      PortOf(deps.ports, kRpcPeerAnnounceProtocolId, AmpPeerAnnounceTransport::PortPolicy()), std::move(deps.reach),
+      feed_, worker, deps.publisher_key);
   announce_->SetOnTipIngested([this](const PeerAnnounceTip& tip) {
     notifications_.UpsertFromTip(tip, tip.created_at_ms > 0 ? tip.created_at_ms : 0);
   });

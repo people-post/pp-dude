@@ -19,6 +19,7 @@
 #include <chrono>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -141,6 +142,81 @@ TEST_F(MeshConnectivityWiringTest, UnreachableSeedsAreNoParkTarget) {
   const auto surface = Ids(unreachable.Rendezvous());
   for (const std::string& seed : seeds) {
     EXPECT_EQ(std::find(surface.begin(), surface.end(), seed), surface.end()) << seed;
+  }
+}
+
+// A contact's device is asked to introduce only as a contact, whatever other list names it: Contact affinity, the
+// address its contact row gives, else a seed's or the directory's, never one only the DHT gave. Only who is asked to
+// introduce changes: each source's roles stay. A seed that is no contact's device stays the org's.
+TEST_F(MeshConnectivityWiringTest, AContactsDeviceIsAContactWhateverListNamesIt) {
+  constexpr const char* kAccount = "acct-two-devices";
+  constexpr const char* kDhtOnly = "12D3KooWContactDhtFound"; // on the kept card, and found in the DHT only
+  AddContact("c-volunteer", kVolunteer, TrustLevel::Unknown); // a contact who also runs a directory node
+  Contact two;
+  two.id = "c-two";
+  two.remote.ids = {{core::ContactIdKind::Account, kAccount, true}};
+  SyncContactMirrors(two);
+  ASSERT_TRUE(contacts_->Upsert(two));
+
+  MeshConnectivityWiringInputs in = Inputs(false);
+  in.list_dht_nodes = []() {
+    mesh::MeshDirectoryNode node;
+    node.peer_id = kDhtOnly;
+    node.multiaddrs = {std::string("/ip4/198.51.100.9/udp/443/adp/2/p2p/") + kDhtOnly};
+    node.circuit_relay = true;
+    return std::vector<mesh::MeshDirectoryNode>{node};
+  };
+  in.kept_card_devices = [](const std::string& account) {
+    return account == kAccount ? std::optional<std::vector<std::string>>({kDhtOnly}) : std::nullopt;
+  };
+  const mesh::MeshHopPolicy policy = ComputeMeshHopPolicy(in);
+  const auto hop = [&policy](const std::string& peer_id) -> const mesh::MeshHopCandidate* {
+    const auto it = std::find_if(policy.candidates.begin(), policy.candidates.end(),
+                                 [&peer_id](const mesh::MeshHopCandidate& c) { return c.peer_id == peer_id; });
+    return it != policy.candidates.end() ? &*it : nullptr;
+  };
+
+  const mesh::MeshHopCandidate* volunteer = hop(kVolunteer);
+  ASSERT_NE(volunteer, nullptr);
+  EXPECT_EQ(volunteer->affinity, mesh::MeshHopAffinity::Contact);
+  EXPECT_EQ(volunteer->multiaddr, std::string("/ip4/10.0.0.9/udp/4001/adp/2/p2p/") + kVolunteer) << "its row's";
+  EXPECT_EQ(volunteer->roles, mesh::kReachRoleRendezvous | mesh::kReachRoleSeed | mesh::kReachRoleIntroducer);
+
+  const mesh::MeshHopCandidate* org = hop(kSeedB);
+  ASSERT_NE(org, nullptr);
+  EXPECT_EQ(org->affinity, mesh::MeshHopAffinity::OrgSeed) << "no contact's device";
+
+  const mesh::MeshHopCandidate* found = hop(kDhtOnly);
+  ASSERT_NE(found, nullptr);
+  EXPECT_EQ(found->affinity, mesh::MeshHopAffinity::Contact);
+  EXPECT_TRUE(found->multiaddr.empty()) << "the DHT's address is never the app's word: " << found->multiaddr;
+}
+
+// A seed this device is configured with stays a seed whatever a contact's card or row names: its affinity, its
+// role and its address are the configuration's.
+TEST_F(MeshConnectivityWiringTest, AConfiguredSeedStaysASeedWhateverACardOrRowNames) {
+  constexpr const char* kAccount = "acct-names-a-seed";
+  const std::string seed_b = std::string("/ip4/203.0.113.2/udp/443/adp/2/p2p/") + kSeedB;
+  Contact names;
+  names.id = "c-names";
+  names.remote.ids = {{core::ContactIdKind::Account, kAccount, true}};
+  names.remote.multiaddrs = {std::string("/ip4/10.0.0.7/udp/4001/adp/2/p2p/") + kSeedB};
+  SyncContactMirrors(names);
+  ASSERT_TRUE(contacts_->Upsert(names));
+  for (const bool by_card : {false, true}) {
+    MeshConnectivityWiringInputs in = Inputs(false);
+    if (by_card) {
+      in.kept_card_devices = [](const std::string& account) {
+        return account == kAccount ? std::optional<std::vector<std::string>>({kSeedB}) : std::nullopt;
+      };
+    }
+    const mesh::MeshHopPolicy policy = ComputeMeshHopPolicy(in);
+    const auto it = std::find_if(policy.candidates.begin(), policy.candidates.end(),
+                                 [](const mesh::MeshHopCandidate& c) { return c.peer_id == kSeedB; });
+    ASSERT_NE(it, policy.candidates.end());
+    EXPECT_EQ(it->affinity, mesh::MeshHopAffinity::OrgSeed) << (by_card ? "card" : "row");
+    EXPECT_EQ(it->multiaddr, seed_b) << "the configuration's address";
+    EXPECT_NE(it->roles & mesh::kReachRoleSeed, 0u);
   }
 }
 

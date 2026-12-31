@@ -1233,6 +1233,7 @@ Roe<void> ProductStackHarness::EnableBroadcast(
 
   BroadcastMeshDeps deps;
   deps.ports = peer_ports_.get();
+  deps.reach = BroadcastPeerReach::Everyone(); // the probe has no address-disclosure audience
   deps.local_peer_id = local_peer_id_;
   deps.relay = mesh_media_relay_->RelayReachPorts();
   deps.lane = mesh_connectivity_->Lane();

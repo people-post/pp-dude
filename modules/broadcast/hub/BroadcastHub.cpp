@@ -68,7 +68,7 @@ std::unique_ptr<BroadcastHub> BroadcastHub::ForMesh(BroadcastMeshDeps deps, Medi
   if (!port || !deps.relay.relay || !deps.relay.dial) {
     return nullptr;
   }
-  auto rpc = std::make_unique<AmpBroadcastRpcClient>(std::move(port));
+  auto rpc = std::make_unique<AmpBroadcastRpcClient>(std::move(port), std::move(deps.reach));
   auto reach = std::make_unique<mesh::PeerReachCoordinator>(
       mesh::PeerReachPorts{deps.relay.dial, deps.relay.service_reach, deps.lane});
 

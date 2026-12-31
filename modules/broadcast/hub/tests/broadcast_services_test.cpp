@@ -39,6 +39,7 @@ protected:
   std::unique_ptr<BroadcastServices> Make(bool a_side, bool can_publish) {
     BroadcastServicesDeps deps;
     deps.ports = a_side ? ports_a_.get() : ports_b_.get();
+    deps.reach = BroadcastPeerReach::Everyone();
     deps.publisher_key = [this](const std::string& peer_id) -> std::optional<std::vector<uint8_t>> {
       return peer_id == "publisher-a" ? std::optional<std::vector<uint8_t>>(keys_.public_key) : std::nullopt;
     };

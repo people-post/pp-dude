@@ -13,6 +13,7 @@
 #include "core/people/ContactIdentity.h"
 #include "core/people/ContactPeerSets.h"
 #include "core/people/RegistrationStatus.h"
+#include "core/types/MultiaddrPeerId.h"
 #include "core/directory/DirectoryWords.h"
 #include "mesh/dht/DhtRecordCodec.h"
 #include "mesh/reach/PeerReachSelect.h"
@@ -46,6 +47,45 @@ void SessionMesh::OnProfileOpening(const MeshConfig& mesh) {
   // The hub takes these settings at Initialize; nothing reads the mesh's copy before it does.
   mesh_.PublishConfig(mesh, Hub().HostKind().mobile);
   PublishAddressDisclosure(mesh); // who may learn our address too: it reads the address book
+}
+
+void SessionMesh::OnMessagingInitialized() {
+  Hub().SetOnKeptCardChanged([this](const std::string& account_id) { OnKeptCardChanged(account_id); });
+  PublishAddressDisclosure(); // the cards kept before the listener was set
+  mesh_.PushHopPolicySoon();  // a contact's kept devices are contacts there too
+}
+
+void SessionMesh::OnKeptCardChanged(const std::string& account_id) {
+  if (kept_cards_changed_.Note(account_id)) { // else the posted turn takes this one too
+    AppRuntime::PostUI([this]() { PublishForKeptCards(); });
+  }
+}
+
+void SessionMesh::PublishForKeptCards() {
+  const std::unordered_set<std::string> changed = kept_cards_changed_.Take();
+  if (Hub().ShutdownRequested()) {
+    return;
+  }
+  // Only a contact's account or ours decides who may learn our address: a stranger's card changes nothing.
+  ProfileData* profile = session_.Profile();
+  bool ours = false;
+  if (profile != nullptr && profile->identity) {
+    if (auto identity = profile->identity->Get(); identity && changed.contains(identity->account_id)) {
+      ours = true;
+    }
+  }
+  if (!ours && profile != nullptr && profile->contacts) {
+    if (auto listed = profile->contacts->List()) {
+      ours = std::any_of(listed->begin(), listed->end(), [&changed](const Contact& contact) {
+        const std::optional<std::string> account = ContactAccountId(contact);
+        return account && changed.contains(*account);
+      });
+    }
+  }
+  if (ours) {
+    PublishAddressDisclosure();
+    mesh_.PushHopPolicySoon();
+  }
 }
 
 void SessionMesh::OnStoresOpened() {
@@ -386,7 +426,29 @@ void SessionMesh::PublishAddressDisclosure(const MeshConfig& mesh) {
       }
     }
   }
-  mesh_.PublishAddressDisclosure(AddressDisclosurePolicyFor(audience, book, own_devices));
+  std::unordered_set<std::string> configured; // the seeds this device is configured with
+  for (const std::string& seed : mesh.bootstrap_peers) {
+    if (std::string peer_id = pp::core::PeerIdFromMultiaddr(seed); !peer_id.empty()) {
+      configured.insert(std::move(peer_id));
+    }
+  }
+  mesh_.PublishAddressDisclosure(AddressDisclosurePolicyFor(audience, book, own_devices, KeptCards(), configured));
+  session_.Calls().Stack().OnAddressDisclosureChanged(); // a call under way judges its path again
+}
+
+KeptCardDevices SessionMesh::KeptCards() const {
+  // The session's resolver, there only while the profile is open: read at each call.
+  return [session = &session_](const std::string& account_id) -> std::optional<std::vector<std::string>> {
+    AccountKeyResolver* account_keys = session->Runtimes().account_keys.get();
+    if (account_keys == nullptr || account_id.empty()) {
+      return std::nullopt;
+    }
+    auto kept = account_keys->Kept(account_id);
+    if (!kept || !*kept || (*kept)->issued_at <= 0) {
+      return std::nullopt; // nothing, or only a key card: the row's devices stand
+    }
+    return (*kept)->devices;
+  };
 }
 
 bool SessionMesh::WantsEphemeralListen() const {
@@ -541,6 +603,7 @@ MeshConnectivityWiringInputs SessionMesh::MeshInputs() {
   reach.mesh = [this]() { return mesh_.Host(); };
   ProfileData* profile = session_.Profile();
   reach.contacts = profile != nullptr ? profile->contacts.get() : nullptr;
+  reach.kept_card_devices = KeptCards();
   reach.mesh_config = [this]() { return mesh_.MeshConfigSnapshot(); };
   reach.list_directory_nodes = [this]() { return DirectoryNodes(); };
   reach.list_dht_nodes = [this]() {

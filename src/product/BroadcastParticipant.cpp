@@ -77,6 +77,7 @@ void BroadcastParticipant::OnMeshServicesStarted() {
     if (mesh->AmpGuest()) { // Amp is up: the connectivity makes its ports
       BroadcastServicesDeps deps;
       deps.ports = ports_.get();
+      deps.reach = PeerReach();
       deps.post_worker = [](std::function<void()> task) { AppRuntime::PostWorkerNormal(std::move(task)); };
       // The profile's identity (the session's): open while the services are (they go when the mesh stops, before the
       // profile closes).
@@ -99,6 +100,27 @@ void BroadcastParticipant::OnMeshServicesStarted() {
     }
   }
   Rebuild();
+}
+
+BroadcastPeerReach BroadcastParticipant::PeerReach() {
+  BroadcastPeerReach reach;
+  // The gate the mesh publishes the audience to (read live, from any thread; the mesh outlives the participant).
+  reach.allows_direct = [gate = &mesh_.AddressDisclosure()](const std::string& peer_id) {
+    return mesh::AllowsDirect(gate, peer_id);
+  };
+  // Outside the audience: messaging's network takes a circuit through a relay (never a dial or a punch).
+  reach.reach_device = [this](const std::string& peer_id, std::function<void(bool reached)> done) {
+    AppRuntime::PostUI(reaches_.Bind([this, peer_id, done = std::move(done)]() {
+      ConversationsHub& hub = session_.Hub();
+      mesh::MeshHost* host = mesh_.Host();
+      if (!host || !host->IsRunning() || !hub.IsInitialized() || !hub.IsMeshReady() || hub.ShutdownRequested()) {
+        done(false);
+        return;
+      }
+      hub.MeshMessaging().Network().ReachDevice(peer_id, done);
+    }));
+  };
+  return reach;
 }
 
 void BroadcastParticipant::OnMeshMediaRebound() {
@@ -134,6 +156,7 @@ void BroadcastParticipant::Rebuild() {
   BroadcastMeshDeps deps;
   deps.mobile = Platform::IsMobile();
   deps.ports = ports_.get();
+  deps.reach = PeerReach();
   deps.local_peer_id = mesh->LocalPeerId();
   deps.relay = mesh_.MediaRelay().RelayReachPorts();
   deps.lane = mesh_.Connectivity().Lane();
