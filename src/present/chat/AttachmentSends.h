@@ -156,9 +156,9 @@ public:
   std::vector<MessageDisplayRow> RenderRows(std::vector<TranscriptRow> entries, TranscriptFacts facts,
                                             const std::optional<MentionRoster>& mentions, const std::string& thread_id,
                                             bool at_tip, const ViaNodeLabel& via_node = {},
-                                            const TextFolding& folding = {}) {
-    return pending_uploads_.Render(std::move(entries), std::move(facts), mentions, thread_id, at_tip, via_node,
-                                   folding);
+                                            const TextFolding& folding = {}, const CardFileFaces& card_files = {}) {
+    return pending_uploads_.Render(std::move(entries), std::move(facts), mentions, thread_id, at_tip, via_node, folding,
+                                   card_files);
   }
   /** The vault locked: the bubbles' plaintext thumbnails go (`root`: the page, where the drawn ones are dropped). */
   void DropThumbnailsOnLock(ui::Element* root);

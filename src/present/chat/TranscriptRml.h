@@ -4,6 +4,7 @@
 #include "view/ChatWidgetTypes.h"
 #include "messaging/GroupMentions.h"
 #include "messaging/types/TranscriptViews.h"
+#include "present/CardFileNote.h"
 #include "present/PendingUpload.h"
 #include "view/chat/TranscriptMarkup.h"
 
@@ -29,16 +30,26 @@ struct TextFolding {
 };
 
 /**
+ * Card files (`.ppcard`) the app has read (AttachmentOpener::CardFileFaceOf): `face` gives a downloaded one's face,
+ * drawn as what it holds, a known person's with their colour and photo (`person`, from the transcript's facts); none
+ * (not read yet, or it does not read): the file card. Unset: every card file is a file card.
+ */
+struct CardFileFaces {
+  std::function<std::optional<TranscriptCardFile>(const std::string& message_id, const CardFilePerson& person)> face;
+};
+
+/**
  * A transcript's rows as the chat view binds them: each entry mapped to its plain row (view/chat/TranscriptMarkup.h),
  * which the view draws as its bubble / card / system line, with its asked question, reaction chips and badges. `facts` names senders, words control
  * lines and says what an attachment card can show. `mentions`: a group's roster, against which the
  * messages' mention / `@everyone` spans are highlighted (G015); none (a direct chat): they show as plain text.
  * `via_node`: a message a node relay carried says so before its time, after the route icon (unset: none says it).
- * `folding`: whether a long text folds, and which are shown whole.
+ * `folding`: whether a long text folds, and which are shown whole. `card_files`: the card files read so far.
  */
 std::vector<MessageDisplayRow> RenderTranscript(const std::vector<TranscriptRow>& entries, const TranscriptFacts& facts,
                                                 const std::optional<MentionRoster>& mentions = std::nullopt,
-                                                const ViaNodeLabel& via_node = {}, const TextFolding& folding = {});
+                                                const ViaNodeLabel& via_node = {}, const TextFolding& folding = {},
+                                                const CardFileFaces& card_files = {});
 
 /**
  * The text bubble `message` is drawn as (its reply's own words, with the links and the mentions `mentions` allows), as

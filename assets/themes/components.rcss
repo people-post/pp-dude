@@ -15597,8 +15597,18 @@ input.checkbox {
 }
 
 .chat-contact-name,
-.shell-chat-overlay .chat-file-card .chat-contact-name {
+.chat-card-file-title,
+.shell-chat-overlay .chat-file-card .chat-contact-name,
+.shell-chat-overlay .chat-file-card .chat-card-file-title {
   max-height: 20dp;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+/* A key card's fingerprint and role lines: one line each, never broken in the middle of a fingerprint. */
+.chat-card-file-key,
+.shell-chat-overlay .chat-file-card .chat-card-file-key {
   white-space: nowrap;
   text-overflow: ellipsis;
   overflow: hidden;

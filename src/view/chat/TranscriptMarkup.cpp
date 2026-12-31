@@ -362,19 +362,9 @@ std::string VideoBodyRml(const bool poster_frame, const std::string& poster_path
   return html + footer + "</div>";
 }
 
-/** A pp card file (`.ppcard`, any case): a contact's card, or a key's from a wallet. */
-bool IsCardFileName(const std::string& name) {
-  static constexpr std::string_view kExtension = ".ppcard";
-  if (name.size() <= kExtension.size()) {
-    return false;
-  }
-  const std::string_view tail = std::string_view(name).substr(name.size() - kExtension.size());
-  for (size_t i = 0; i < kExtension.size(); ++i) {
-    if (std::tolower(static_cast<unsigned char>(tail[i])) != kExtension[i]) {
-      return false;
-    }
-  }
-  return true;
+/** The card file's type tile face: a card drawn, not letters. */
+std::string CardFileTileFaceRml() {
+  return "<svg class=\"chat-file-tile-icon\" src=\"../icons/v2/card-file.svg\" width=\"30\" height=\"30\"></svg>";
 }
 
 /**
@@ -383,7 +373,7 @@ bool IsCardFileName(const std::string& name) {
  */
 std::string FileTileFaceRml(const std::string& name) {
   if (IsCardFileName(name)) {
-    return "<svg class=\"chat-file-tile-icon\" src=\"../icons/v2/card-file.svg\" width=\"30\" height=\"30\"></svg>";
+    return CardFileTileFaceRml();
   }
   const std::string label = FileTypeTileLabel(name);
   if (label.empty()) {
@@ -584,25 +574,57 @@ std::string DeletedRml(const TranscriptDeleted& deleted) {
  * A contact card in the transcript, a compact file-card look (same classes, so the sides, the width and the clock follow
  * the file card): a round avatar on the left (their photo when this device has one, else the initial on the colour the
  * contact list uses), the name in one line, "Contact card" under it. A tap opens the person's page; a card that cannot be
- * read has nothing to open.
+ * read has nothing to open. A card file holding an account wears the same look; `tap` goes on the row.
  */
-std::string ContactCardRml(const TranscriptContactCard& card) {
-  std::string avatar =
-      "<div class=\"chat-contact-avatar avatar-tone-" + std::to_string(std::clamp(card.tone, 0, 7)) + "\">";
-  if (!card.photo.empty()) {
-    avatar += "<img class=\"avatar-photo chat-contact-avatar-photo\" src=\"" + EscapeRml(card.photo) + "\"/>";
+std::string ContactCardFrameRml(const std::string& name, const std::string& photo, const std::string& letter,
+                                const int tone, const std::string& tap, const TranscriptTime& time) {
+  std::string avatar = "<div class=\"chat-contact-avatar avatar-tone-" + std::to_string(std::clamp(tone, 0, 7)) + "\">";
+  if (!photo.empty()) {
+    avatar += "<img class=\"avatar-photo chat-contact-avatar-photo\" src=\"" + EscapeRml(photo) + "\"/>";
   } else {
-    avatar += "<p class=\"chat-contact-avatar-letter\">" + EscapeRml(card.letter) + "</p>";
+    avatar += "<p class=\"chat-contact-avatar-letter\">" + EscapeRml(letter) + "</p>";
   }
   avatar += "</div>";
-  const std::string tap = card.tappable
-                              ? " data-event-click=\"open_contact_card('" + JsArgInAttribute(card.message_id) + "')\""
-                              : std::string();
   return "<div class=\"chat-card chat-attachment-card chat-file-card chat-contact-card\"><div class=\"chat-file-row "
          "chat-contact-row\"" +
          tap + ">" + avatar + "<div class=\"chat-file-text\"><p class=\"chat-file-name chat-contact-name\">" +
-         EscapeRml(card.name) + "</p><p class=\"chat-file-size\">" + EscapeRml(ViewText("chat.card.contact_card")) +
-         "</p></div></div>" + FileCardClockRml(card.time) + "</div>";
+         EscapeRml(name) + "</p><p class=\"chat-file-size\">" + EscapeRml(ViewText("chat.card.contact_card")) +
+         "</p></div></div>" + FileCardClockRml(time) + "</div>";
+}
+
+/** A contact card sent in the chat: tapping it opens the person's page. */
+std::string ContactCardRml(const TranscriptContactCard& card) {
+  const std::string tap = card.tappable
+                              ? " data-event-click=\"open_contact_card('" + JsArgInAttribute(card.message_id) + "')\""
+                              : std::string();
+  return ContactCardFrameRml(card.name, card.photo, card.letter, card.tone, tap, card.time);
+}
+
+/**
+ * A card file that was read: an account's as a contact card, keys only as the file card with the card tile, the holder
+ * on one line, "Key card", the first key's fingerprint, then its role and how many more (each line one line, never
+ * broken in the middle). A tap opens it either way.
+ */
+std::string CardFileRml(const TranscriptCardFile& card) {
+  const std::string tap = " data-event-click=\"open_card_file('" + JsArgInAttribute(card.message_id) + "')\"";
+  if (card.kind == TranscriptCardFile::Kind::Account) {
+    return ContactCardFrameRml(card.title, card.photo, card.letter, card.tone, tap, card.time);
+  }
+  std::string role_line = card.role;
+  if (card.more_keys > 0) {
+    role_line +=
+        (role_line.empty() ? "" : " · ") + ViewText("chat.card.more_keys", {{"count", std::to_string(card.more_keys)}});
+  }
+  std::string text = "<p class=\"chat-file-name chat-card-file-title\">" + EscapeRml(card.title) +
+                     "</p><p class=\"chat-file-size\">" + EscapeRml(ViewText("chat.card.key_card")) + "</p>";
+  for (const std::string* line : std::initializer_list<const std::string*>{&card.fingerprint, &role_line}) {
+    if (!line->empty()) {
+      text += "<p class=\"chat-file-size chat-card-file-key\">" + EscapeRml(*line) + "</p>";
+    }
+  }
+  return "<div class=\"chat-card chat-attachment-card chat-file-card chat-card-file\"><div class=\"chat-file-row\"" +
+         tap + "><div class=\"chat-file-tile\">" + CardFileTileFaceRml() + "</div><div class=\"chat-file-text\">" +
+         text + "</div></div>" + FileCardClockRml(card.time) + "</div>";
 }
 
 std::string TxCardRml(const TranscriptTxCard& card) {
@@ -953,6 +975,20 @@ std::string PendingVoiceOverlayRml(const PendingUploadCard& upload) {
   return overlay;
 }
 
+bool IsCardFileName(const std::string& name) {
+  static constexpr std::string_view kExtension = ".ppcard";
+  if (name.size() <= kExtension.size()) {
+    return false;
+  }
+  const std::string_view tail = std::string_view(name).substr(name.size() - kExtension.size());
+  for (size_t i = 0; i < kExtension.size(); ++i) {
+    if (std::tolower(static_cast<unsigned char>(tail[i])) != kExtension[i]) {
+      return false;
+    }
+  }
+  return true;
+}
+
 std::string FileTypeTileLabel(const std::string& name) {
   const size_t dot = name.rfind('.');
   if (dot == std::string::npos || dot == 0 || dot + 1 >= name.size()) {
@@ -998,6 +1034,7 @@ std::string TranscriptBodyRml(const TranscriptBody& body) {
     std::string operator()(const TranscriptPictureCard& b) const { return PictureCardRml(b); }
     std::string operator()(const TranscriptVideoCard& b) const { return VideoCardRml(b); }
     std::string operator()(const TranscriptFileCard& b) const { return FileAttachmentRml(b); }
+    std::string operator()(const TranscriptCardFile& b) const { return CardFileRml(b); }
     std::string operator()(const TranscriptWaitingCard& b) const { return WaitingCardRml(b); }
     std::string operator()(const TranscriptTextBubble& b) const { return TextBubbleRml(b); }
   };

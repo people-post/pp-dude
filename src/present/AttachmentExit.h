@@ -28,13 +28,15 @@ enum class AttachmentExitKind {
   Voice,
   /** A file the app reads (text, Markdown, PDF: ReadableDocumentFormat; projects/in-app-reader IR001). */
   Document,
+  /** A card file (`.ppcard`, pp-specs CARD.md): the app reads it and says who or what it is. */
+  CardFile,
   File,
 };
 
 /**
  * The kind by the rules the transcript draws with: a voice bubble first (DecideVoiceBubble, when `voice_bubbles` — this
  * device draws them), then a picture or video mime, then a sound file (an audio mime or a sound file name: an `.mp3`
- * sent as application/octet-stream is one), then a file the app reads, else a file.
+ * sent as application/octet-stream is one), then a card file (by its name), then a file the app reads, else a file.
  */
 AttachmentExitKind KindOfAttachment(const std::string& mime, const std::string& filename, uint64_t declared_bytes,
                                     int voice_max_seconds, bool voice_bubbles);
@@ -75,6 +77,8 @@ enum class AttachmentTap {
   Read,
   /** A picture, in the app's viewer (AttachmentOpener::OpenPicture; projects/in-app-reader ir3). */
   ViewPicture,
+  /** A card file, read by the app: the add question, or what the card holds (AttachmentOpener::OpenCardFile). */
+  OpenCard,
   /** Not downloaded (or failed): "Attachment isn't ready yet". */
   NotReady,
   /** A save is being chosen or written: nothing happens. */
@@ -82,7 +86,8 @@ enum class AttachmentTap {
 };
 
 /**
- * A tap on an attachment card. A file the app reads: Read on every platform when `ready`, a picture ViewPicture, else
+ * A tap on an attachment card. A file the app reads: Read on every platform when `ready`, a picture ViewPicture, a card
+ * file OpenCard, else
  * NotReady (another app gets it only when asked, IR002). Otherwise, phone: always Open (as before). Desktop: videos and
  * voice messages Open, a sound file the app plays (`plays_in_app`) PlayInApp, whatever a save dialog is up or a save runs
  * (they save nothing); any other file is Ignored while a save is busy, else NotReady when not `ready`, else Save.

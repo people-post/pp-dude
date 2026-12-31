@@ -48,6 +48,26 @@ TEST(AttachmentExitTest, KindsFollowTheTranscriptsRules) {
             AttachmentExitKind::File);
 }
 
+// A card file is known by its name, whatever type it was sent as (a JSON or text file would otherwise be read as one).
+TEST(AttachmentExitTest, ACardFileIsKnownByItsName) {
+  EXPECT_EQ(KindOfAttachment("application/json", "Alice.ppcard", 900, 120, true), AttachmentExitKind::CardFile);
+  EXPECT_EQ(KindOfAttachment("text/plain", "Alice.PPCARD", 900, 120, true), AttachmentExitKind::CardFile);
+  EXPECT_EQ(KindOfAttachment("application/octet-stream", "keys.ppcard", 900, 120, true), AttachmentExitKind::CardFile);
+  EXPECT_EQ(KindOfAttachment("application/octet-stream", ".ppcard", 900, 120, true), AttachmentExitKind::File)
+      << "a bare extension is no card's name";
+  EXPECT_EQ(KindOfAttachment("text/plain", "ppcard.txt", 900, 120, true), AttachmentExitKind::Document);
+}
+
+// A card file is read by the app on every platform, never handed to another app or a save dialog by a tap.
+TEST(AttachmentExitTest, ACardFileIsReadByTheAppOnEveryPlatform) {
+  for (const AttachmentLayout layout : {AttachmentLayout::Desktop, AttachmentLayout::Phone}) {
+    EXPECT_EQ(DecideAttachmentTap(layout, AttachmentExitKind::CardFile, true, false, false), AttachmentTap::OpenCard);
+    EXPECT_EQ(DecideAttachmentTap(layout, AttachmentExitKind::CardFile, false, false, false), AttachmentTap::NotReady);
+    EXPECT_EQ(DecideAttachmentTap(layout, AttachmentExitKind::CardFile, true, false, true), AttachmentTap::OpenCard)
+        << "a save under way does not hold it back";
+  }
+}
+
 TEST(AttachmentExitTest, AFileTheAppReadsIsReadInTheAppOnEveryPlatform) {
   for (const AttachmentLayout layout : {kDesktop, kPhone}) {
     for (const bool save_busy : {false, true}) {

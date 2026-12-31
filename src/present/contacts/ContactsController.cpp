@@ -7,6 +7,7 @@
 
 #include "present/AccountGate.h"
 #include "present/ContactCardShare.h"
+#include "present/CardFileNote.h"
 #include "config/SessionStore.h"
 #include "core/product/DeploymentProfile.h"
 #include "core/product/DevTools.h"
@@ -1681,11 +1682,39 @@ void ContactsController::AddContactByQuery(const std::string& query) {
 }
 
 void ContactsController::OfferInvite(const std::string& link) {
+  OfferInviteOrCardFile(link, LooksLikeCardFile(link), {}, {});
+}
+
+void ContactsController::OfferCardFile(const std::string& text, const std::string& save_label,
+                                       std::function<void()> save) {
+  OfferInviteOrCardFile(text, /*card_file=*/true, save_label, std::move(save));
+}
+
+void ContactsController::OfferInviteOrCardFile(const std::string& text, const bool card_file,
+                                               const std::string& save_label, std::function<void()> save) {
   // A friend's invite link with no account yet: the card; after a new account, this confirmation (§ 2).
-  if (!AccountAllows([this, link]() { OfferInvite(link); })) {
+  if (!AccountAllows(
+          [this, text, card_file, save_label, save]() { OfferInviteOrCardFile(text, card_file, save_label, save); })) {
     return;
   }
-  AskToAddInvite(link, /*show_contacts=*/true);
+  if (card_file && !FindContactLocator(text)) {
+    ShowCardFileNote(text, save_label, std::move(save)); // names nobody to message: say what it is
+    return;
+  }
+  AskToAddInvite(text, /*show_contacts=*/true);
+}
+
+void ContactsController::ShowCardFileNote(const std::string& text, const std::string& save_label,
+                                          std::function<void()> save) {
+  const CardFileNote note = NoteOfCardFile(text, pp::util::NowUnixMs());
+  // Counts only: never the card's name or a key.
+  log().info << "card file: " << (note.readable ? "no one to message" : "does not read") << ", shown " << note.shown
+             << ", dropped " << note.dropped << ", skipped " << note.skipped;
+  if (save && !save_label.empty() && shell_feedback_.show_alert_with_action) {
+    shell_feedback_.show_alert_with_action(note.title, note.body, std::string(), save_label, std::move(save));
+  } else if (shell_feedback_.show_alert) {
+    shell_feedback_.show_alert(note.title, note.body, {}, std::string());
+  }
 }
 
 void ContactsController::AskToAddInvite(const std::string& link, const bool show_contacts) {
