@@ -65,7 +65,7 @@ TEST_F(ContactCardFileOfferTest, AKeyCardOpenedSaysWhatItHolds) {
   controller_.OfferInvite(KeyCardFile("Ledger desk"));
   ASSERT_EQ(alerts_.size(), 1u);
   EXPECT_EQ(alerts_[0].title, "Keys of Ledger desk");
-  EXPECT_NE(alerts_[0].body.find("Ledger key for owner"), std::string::npos) << alerts_[0].body;
+  EXPECT_NE(alerts_[0].body.find("Owner ledger key"), std::string::npos) << alerts_[0].body;
   EXPECT_TRUE(alerts_[0].action.empty()) << "a file the system opened is already saved";
   EXPECT_TRUE(confirms_.empty()) << "nobody to add";
 }

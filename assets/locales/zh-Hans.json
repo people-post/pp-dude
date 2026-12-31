@@ -1794,6 +1794,7 @@
     "chat.file.card_file": "名片文件",
     "chat.card.key_card": "密钥卡",
     "chat.card.more_keys": "另有 {count} 个",
+    "chat.card.relay_host": "中继主机",
     "chat.card.contact_card": "名片",
     "chat.annotation.unlinked": "（找不到原消息）",
     "chat.date.today": "今天",

@@ -89,6 +89,8 @@ TEST_F(AttachmentOpenerTest, WithNoMessagingItsTapsDoNothing) {
   opener_.OpenPicture("m1");
   opener_.SaveAs("m1");
   opener_.Share("m1", {10, 20});
+  opener_.OpenCardFile("m1");
+  EXPECT_FALSE(opener_.CardFileFaceOf("m1").has_value()) << "no card read without messaging";
   EXPECT_EQ(host_.syncs, 0);
   EXPECT_TRUE(host_.confirms.empty());
   EXPECT_TRUE(host_.ai_pictures.empty()) << "checked for messaging first";

@@ -1,5 +1,6 @@
 #include "present/chat/AttachmentOpener.h"
 
+#include "common/Utilities.h"
 #include "common/runtime/AppRuntime.h"
 #include "core/base/PathUtf8.h"
 #include "delivery/ChatPayloadCodec.h"
@@ -169,6 +170,7 @@ void AttachmentOpener::BeginDrawing(const std::string& thread_id) {
   drawn_attachments_.clear();
   drawn_attachments_thread_ = thread_id;
   if (another_chat) {
+    ForgetCardViews();
     save_flow_->ReleaseChoosing(); // a save dialog that never answered must not outlive the chat it was for
   }
 }
@@ -213,6 +215,7 @@ void AttachmentOpener::EndPictureSpinner(const std::string& message_id) {
 
 void AttachmentOpener::ForgetReads() {
   read_flow_->Forget();
+  ForgetCardViews();
   if (photo_preview_.Clear() && feedback_.mount_photo_preview) {
     feedback_.mount_photo_preview(std::string());
   }
@@ -379,6 +382,38 @@ void AttachmentOpener::OpenCardFile(const std::string& message_id) {
       host_.OpenerOfferCardFile(*text, save_label, std::move(save));
     });
   });
+}
+
+std::optional<TranscriptCardFile> AttachmentOpener::CardFileFaceOf(const std::string& message_id) {
+  if (const auto found = card_views_.find(message_id); found != card_views_.end()) {
+    return found->second ? CardFileFace(*found->second) : std::nullopt;
+  }
+  if (!host_.MessagingIsReady() || !host_.Facade() || message_id.empty() || !card_reads_.insert(message_id).second) {
+    return std::nullopt;
+  }
+  const std::string thread_id = host_.ActiveThreadId();
+  AppRuntime::PostWorkerNormal([this, thread_id, message_id, epoch = card_reads_epoch_]() {
+    const std::optional<std::string> text = ReadCardFileText(thread_id, message_id);
+    std::optional<CardView> view =
+        text && !text->empty() ? ReadCardFileView(*text, pp::util::NowUnixMs()) : std::nullopt;
+    AppRuntime::PostUI([this, thread_id, message_id, epoch, view = std::move(view)]() mutable {
+      if (epoch != card_reads_epoch_) {
+        return; // another chat, or the lock: this read is not kept
+      }
+      card_reads_.erase(message_id);
+      card_views_[message_id] = std::move(view);
+      if (thread_id == host_.ActiveThreadId()) {
+        host_.SyncDisplayFromThread();
+      }
+    });
+  });
+  return std::nullopt;
+}
+
+void AttachmentOpener::ForgetCardViews() {
+  card_views_.clear();
+  card_reads_.clear();
+  ++card_reads_epoch_;
 }
 
 std::optional<std::string> AttachmentOpener::ReadCardFileText(const std::string& thread_id,

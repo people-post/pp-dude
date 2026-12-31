@@ -1,7 +1,11 @@
 #pragma once
 
+#include "core/people/card/CardView.h"
+#include "view/chat/TranscriptMarkup.h"
+
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include "present/types/Names.h"
@@ -38,5 +42,19 @@ bool LooksLikeCardFile(std::string_view text);
  * whose locator could not be made.
  */
 CardFileNote NoteOfCardFile(std::string_view text, int64_t now_ms);
+
+/**
+ * What a card file holds, read on a worker (no words: those are the UI thread's): core ReadCardFileChecked at `now_ms`,
+ * then ViewOfCard. None when it does not read.
+ */
+std::optional<CardView> ReadCardFileView(std::string_view text, int64_t now_ms);
+
+/**
+ * A read card file's face in a chat (TranscriptCardFile, its message id and time left for the caller): an account's
+ * card when it has a `messaging` entry that was not left out (its name: the verified account card's, else the card's);
+ * else a card of keys, by its first key with a fingerprint (what it is: a ledger key for its role, a relay host's keys), and how many
+ * more keys follow. None when there is neither: the plain file card stays.
+ */
+std::optional<TranscriptCardFile> CardFileFace(const CardView& view);
 
 } // namespace pp::dude::present

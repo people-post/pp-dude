@@ -6,6 +6,7 @@
 #include "platform/PlatformShare.h"
 #include "present/AttachmentExit.h"
 #include "present/AttachmentRead.h"
+#include "present/CardFileNote.h"
 #include "present/chat/PhotoPreview.h"
 #include "present/types/Names.h"
 #include "view/shell/ShellFeedbackPorts.h"
@@ -115,6 +116,12 @@ public:
    */
   void OpenCardFile(const std::string& message_id);
   /**
+   * The open chat's downloaded card file `message_id`, drawn as what it holds (CardFileFace, in today's words): its
+   * stored copy is read once on a worker, then the chat is drawn again. None while it is read, or when it does not read
+   * or names no one and no key (the file card stays). The reads are kept until another chat or the lock.
+   */
+  std::optional<TranscriptCardFile> CardFileFaceOf(const std::string& message_id);
+  /**
    * A read file's "Open in another app" (IR002): the system viewer, as Open; the first time, a question says what it
    * means (the other app gets a copy it can keep).
    */
@@ -145,6 +152,8 @@ private:
    * the message or its stored copy does not read.
    */
   std::optional<std::string> ReadCardFileText(const std::string& thread_id, const std::string& message_id);
+  /** The card files read for their face are dropped, and a read under way is not kept. */
+  void ForgetCardViews();
   /** Open, for a message of chat `thread_id` (a read page's chat may not be the open one). */
   void OpenIn(const std::string& thread_id, const std::string& message_id);
 
@@ -159,6 +168,13 @@ private:
    */
   std::unordered_map<std::string, DrawnAttachment> drawn_attachments_;
   std::string drawn_attachments_thread_;
+  /**
+   * The open chat's card files read for their face (CardFileFaceOf): what each holds (none: it does not read), and the
+   * reads under way. Emptied for another chat and on the lock; `card_reads_epoch_` drops a read that ends after that.
+   */
+  std::unordered_map<std::string, std::optional<CardView>> card_views_;
+  std::unordered_set<std::string> card_reads_;
+  uint64_t card_reads_epoch_ = 0;
   /** Desktop "Save as" (one at a time): its own state, apart from opening_message_ids_ (neither stops the other). */
   std::unique_ptr<AttachmentSaveFlow> save_flow_;
   /** Phones' "Share…" of a received attachment (the system share sheet); nothing is deleted after it. */

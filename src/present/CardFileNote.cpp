@@ -1,6 +1,7 @@
 #include "present/CardFileNote.h"
 
 #include "core/people/CardMessaging.h"
+#include "core/people/AvatarGlyph.h"
 #include "core/people/card/CardView.h"
 #include "view/ViewSystem.h"
 
@@ -82,6 +83,51 @@ CardFileNote NoteOfCardFile(const std::string_view text, const int64_t now_ms) {
   }
   note.body += ViewText("contacts.card_file.keys_note");
   return note;
+}
+
+std::optional<CardView> ReadCardFileView(const std::string_view text, const int64_t now_ms) {
+  const Roe<CardRead> read = ReadCardFileChecked(text, now_ms);
+  if (!read) {
+    return std::nullopt;
+  }
+  return ViewOfCard(*read);
+}
+
+std::optional<TranscriptCardFile> CardFileFace(const CardView& view) {
+  const auto shown = [](const CardEntryView& entry) {
+    return entry.status != CardEntryStatus::Dropped && entry.status != CardEntryStatus::Skipped;
+  };
+  for (const CardEntryView& entry : view.entries) {
+    if (entry.type == "messaging" && shown(entry)) {
+      TranscriptCardFile face;
+      face.kind = TranscriptCardFile::Kind::Account;
+      face.title = view.verified_name.value_or(view.name);
+      if (face.title.empty()) {
+        face.title = ViewText("chat.file.card_file");
+      }
+      const AvatarGlyph glyph = MakeAvatarGlyph(face.title, entry.account_id);
+      face.letter = glyph.letter;
+      face.tone = glyph.tone;
+      return face;
+    }
+  }
+  std::optional<TranscriptCardFile> face;
+  for (const CardEntryView& entry : view.entries) {
+    const bool key = entry.type == "ledger-key" || entry.type == "relay-host";
+    if (!key || !shown(entry) || entry.fingerprint.empty()) {
+      continue;
+    }
+    if (face) {
+      ++face->more_keys;
+      continue;
+    }
+    face.emplace();
+    face->kind = TranscriptCardFile::Kind::KeysOnly;
+    face->title = view.name.empty() ? ViewText("chat.file.card_file") : view.name;
+    face->fingerprint = entry.fingerprint;
+    face->role = entry.type == "ledger-key" ? ViewText("card.role." + entry.role) : ViewText("chat.card.relay_host");
+  }
+  return face;
 }
 
 } // namespace pp::dude::present

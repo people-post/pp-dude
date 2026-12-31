@@ -154,6 +154,7 @@ bool RegisterChatModel(ui::Context* context, ChatScreenState& state, ChatActions
         Bind<std::string>(ctor, "open_sender", a.open_sender);
         Bind<std::string>(ctor, "open_contact_card", a.open_contact_card);
         Bind<std::string>(ctor, "open_attachment", a.open_attachment);
+        Bind<std::string>(ctor, "open_card_file", a.open_card_file);
         Bind<std::string>(ctor, "open_picture", a.open_picture);
         Bind<std::string>(ctor, "download_attachment", a.download_attachment);
         Bind<std::string>(ctor, "cancel_attachment_download", a.cancel_attachment_download);

@@ -190,6 +190,8 @@ std::string PendingFileCardRml(const PendingUploadCard& upload);
 /** A voice message being sent: the upload disc laid over the voice bubble's play button (and the ✕ when it failed). */
 std::string PendingVoiceOverlayRml(const PendingUploadCard& upload);
 
+/** A pp card file's name (`.ppcard`, any case, after at least one character): a contact's or a key's card file. */
+bool IsCardFileName(const std::string& name);
 /** The type tile's text for a file name: its extension in capitals, at most 4 letters or digits; else empty (icon). */
 std::string FileTypeTileLabel(const std::string& name);
 /**

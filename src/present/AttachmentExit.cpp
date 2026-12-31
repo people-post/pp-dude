@@ -7,11 +7,10 @@
 #include "messaging/voice/AudioFilePlayer.h"
 #include "messaging/voice/VoiceFile.h"
 #include "present/document/DocumentBytes.h"
+#include "view/chat/TranscriptMarkup.h"
 
 #include <chrono>
-#include <cctype>
 #include <cstring>
-#include <string_view>
 #include <utility>
 #include "present/types/Names.h"
 
@@ -21,20 +20,6 @@ namespace {
 
 logging::Logger log() {
   return logging::getLogger("attachment");
-}
-
-bool IsCardFileName(const std::string& filename) {
-  constexpr std::string_view kExtension = ".ppcard";
-  if (filename.size() <= kExtension.size()) {
-    return false;
-  }
-  const std::string_view tail = std::string_view(filename).substr(filename.size() - kExtension.size());
-  for (size_t i = 0; i < kExtension.size(); ++i) {
-    if (std::tolower(static_cast<unsigned char>(tail[i])) != kExtension[i]) {
-      return false;
-    }
-  }
-  return true;
 }
 
 } // namespace

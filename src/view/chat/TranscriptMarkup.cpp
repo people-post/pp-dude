@@ -362,21 +362,6 @@ std::string VideoBodyRml(const bool poster_frame, const std::string& poster_path
   return html + footer + "</div>";
 }
 
-/** A pp card file (`.ppcard`, any case): a contact's card, or a key's from a wallet. */
-bool IsCardFileName(const std::string& name) {
-  static constexpr std::string_view kExtension = ".ppcard";
-  if (name.size() <= kExtension.size()) {
-    return false;
-  }
-  const std::string_view tail = std::string_view(name).substr(name.size() - kExtension.size());
-  for (size_t i = 0; i < kExtension.size(); ++i) {
-    if (std::tolower(static_cast<unsigned char>(tail[i])) != kExtension[i]) {
-      return false;
-    }
-  }
-  return true;
-}
-
 /** The card file's type tile face: a card drawn, not letters. */
 std::string CardFileTileFaceRml() {
   return "<svg class=\"chat-file-tile-icon\" src=\"../icons/v2/card-file.svg\" width=\"30\" height=\"30\"></svg>";
@@ -988,6 +973,20 @@ std::string PendingVoiceOverlayRml(const PendingUploadCard& upload) {
     overlay += PendingDiscardRml(upload, " chat-voice-discard");
   }
   return overlay;
+}
+
+bool IsCardFileName(const std::string& name) {
+  static constexpr std::string_view kExtension = ".ppcard";
+  if (name.size() <= kExtension.size()) {
+    return false;
+  }
+  const std::string_view tail = std::string_view(name).substr(name.size() - kExtension.size());
+  for (size_t i = 0; i < kExtension.size(); ++i) {
+    if (std::tolower(static_cast<unsigned char>(tail[i])) != kExtension[i]) {
+      return false;
+    }
+  }
+  return true;
 }
 
 std::string FileTypeTileLabel(const std::string& name) {

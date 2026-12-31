@@ -291,7 +291,9 @@ relay directory, and accepts it only for that `account_id`. Listed devices are h
   file that names no one (a card of keys), opened, dropped or tapped in a chat, gets a note saying what it holds: each
   ledger key with its role and fingerprint, relay host keys, ledger accounts, and how many entries were left out or not
   read (`CardFileNote`); one that does not read says so. A card file in a chat is read by the app, never handed to
-  another app by a tap: the same add question or note, with *Save as…* beside the note on a computer. Adding asks
+  another app by a tap: the same add question or note, with *Save as…* beside the note on a computer. Once
+  downloaded, the open chat reads it once and draws it as what it holds: the person it names, else its first key
+  (fingerprint and role) and how many more; one that does not read stays a file card. Adding asks
   with the name and the Account ID's fingerprint. The app registers the `pp-card-v1` scheme and the `.ppcard`
   extension beside the locator's scheme. The locator is still read, and no longer written: 1.1.0 reads the card
   (the range rule; this writer ships in the release after it).

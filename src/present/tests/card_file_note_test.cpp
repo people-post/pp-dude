@@ -76,8 +76,8 @@ TEST_F(CardFileNoteTest, ACardOfKeysSaysWhatEachKeyIsFor) {
   EXPECT_EQ(note.dropped, 0u);
   EXPECT_EQ(note.skipped, 0u);
   EXPECT_EQ(note.title, "Keys of Ledger desk");
-  EXPECT_NE(note.body.find("Ledger key for owner · " + fingerprint), std::string::npos) << note.body;
-  EXPECT_NE(note.body.find("Ledger key for fee · " + fingerprint), std::string::npos) << note.body;
+  EXPECT_NE(note.body.find("Owner ledger key · " + fingerprint), std::string::npos) << note.body;
+  EXPECT_NE(note.body.find("Fee ledger key · " + fingerprint), std::string::npos) << note.body;
   EXPECT_NE(note.body.find("not a way to message someone"), std::string::npos) << note.body;
 }
 
@@ -129,6 +129,86 @@ TEST_F(CardFileNoteTest, EveryRoleHasAWord) {
       EXPECT_NE(ViewText(key), key) << language << " " << role;
     }
   }
+}
+
+CardEntryView Entry(const std::string& type, const CardEntryStatus status, const std::string& fingerprint,
+                    const std::string& role = {}) {
+  CardEntryView entry;
+  entry.type = type;
+  entry.status = status;
+  entry.fingerprint = fingerprint;
+  entry.role = role;
+  entry.account_id = type == "messaging" ? "acct-" + fingerprint : "";
+  return entry;
+}
+
+// A card that names someone to message draws as that person: the verified name first, else the card's.
+TEST_F(CardFileNoteTest, AnAccountsCardIsDrawnAsThePerson) {
+  CardView view{.name = "Ana (work)", .entries = {Entry("messaging", CardEntryStatus::Verified, "1a2b-3c4d")}};
+  view.verified_name = "Ana";
+  std::optional<TranscriptCardFile> face = CardFileFace(view);
+  ASSERT_TRUE(face);
+  EXPECT_EQ(face->kind, TranscriptCardFile::Kind::Account);
+  EXPECT_EQ(face->title, "Ana");
+  EXPECT_FALSE(face->letter.empty());
+
+  view.verified_name.reset();
+  face = CardFileFace(view);
+  ASSERT_TRUE(face);
+  EXPECT_EQ(face->title, "Ana (work)");
+
+  view.name.clear();
+  face = CardFileFace(view);
+  ASSERT_TRUE(face);
+  EXPECT_EQ(face->title, "Card file");
+}
+
+// A card of keys shows its first key (its role in words) and how many more it holds; left-out keys are not counted.
+TEST_F(CardFileNoteTest, ACardOfKeysShowsItsFirstKeyAndCountsTheRest) {
+  const CardView view{.name = "Desk",
+                      .entries = {Entry("messaging", CardEntryStatus::Dropped, "dead-beef"),
+                                  Entry("ledger-key", CardEntryStatus::Dropped, "0000-0000", "admin"),
+                                  Entry("ledger-key", CardEntryStatus::Verified, "1a2b-3c4d", "owner"),
+                                  Entry("ledger-key", CardEntryStatus::Skipped, "5e6f-7a8b", "unknown"),
+                                  Entry("relay-host", CardEntryStatus::Verified, "9c0d-1e2f"),
+                                  Entry("ledger-key", CardEntryStatus::Unsigned, "3a4b-5c6d", "fee"),
+                                  Entry("ledger-account", CardEntryStatus::Hint, "")}};
+  const std::optional<TranscriptCardFile> face = CardFileFace(view);
+  ASSERT_TRUE(face);
+  EXPECT_EQ(face->kind, TranscriptCardFile::Kind::KeysOnly);
+  EXPECT_EQ(face->title, "Desk");
+  EXPECT_EQ(face->fingerprint, "1a2b-3c4d");
+  EXPECT_EQ(face->role, "Owner");
+  EXPECT_EQ(face->more_keys, 2);
+
+  const CardView relay{.entries = {Entry("relay-host", CardEntryStatus::Verified, "9c0d-1e2f")}};
+  const std::optional<TranscriptCardFile> relay_face = CardFileFace(relay);
+  ASSERT_TRUE(relay_face);
+  EXPECT_EQ(relay_face->title, "Card file");
+  EXPECT_EQ(relay_face->role, "Relay host");
+  EXPECT_EQ(relay_face->more_keys, 0);
+}
+
+// No one to message and no key to show (a ledger account alone, all left out): the plain file card stays.
+TEST_F(CardFileNoteTest, ACardWithNothingToShowKeepsTheFileCard) {
+  EXPECT_FALSE(CardFileFace(CardView{.name = "Desk", .entries = {Entry("ledger-account", CardEntryStatus::Hint, "")}}));
+  EXPECT_FALSE(CardFileFace(
+      CardView{.name = "Desk", .entries = {Entry("ledger-key", CardEntryStatus::Dropped, "1a2b-3c4d", "owner")}}));
+  EXPECT_FALSE(CardFileFace(CardView{}));
+}
+
+// A card file as written reads into the face its keys give; one that does not read gives none.
+TEST_F(CardFileNoteTest, ACardFileReadsIntoItsFace) {
+  const Card card{.name = "Ledger desk",
+                  .entries = {SignedKey("Ledger desk", "owner"), SignedKey("Ledger desk", "fee")}};
+  const std::optional<CardView> view = ReadCardFileView(CardFileJson(card).value(), kNowMs);
+  ASSERT_TRUE(view);
+  const std::optional<TranscriptCardFile> face = CardFileFace(*view);
+  ASSERT_TRUE(face);
+  EXPECT_EQ(face->fingerprint, TypedKeyFingerprint(Holder().typed).value());
+  EXPECT_EQ(face->role, "Owner");
+  EXPECT_EQ(face->more_keys, 1);
+  EXPECT_FALSE(ReadCardFileView("{not json", kNowMs));
 }
 
 } // namespace

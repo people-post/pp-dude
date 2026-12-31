@@ -378,7 +378,8 @@ TranscriptContactCard ContactCardOf(const ThreadMessage& message, const Transcri
   return card;
 }
 
-TranscriptBody AttachmentBody(const ThreadMessage& message, const TranscriptFacts& facts, const TimeMarks& marks) {
+TranscriptBody AttachmentBody(const ThreadMessage& message, const TranscriptFacts& facts, const TimeMarks& marks,
+                              const CardFileFaces& card_files) {
   auto fields = ChatPayloadCodec::DecodeAttachmentJson(message.payload_json);
   const std::string label = fields && !fields->filename.empty()
                                 ? fields->filename
@@ -446,6 +447,14 @@ TranscriptBody AttachmentBody(const ThreadMessage& message, const TranscriptFact
                                .label = label,
                                .size_text = size_text,
                                .time = TimeOf(message, marks)};
+  }
+  if (ready && card_files.face && IsCardFileName(fields->filename)) {
+    // A card file the app has read: drawn as what it holds (a tap reads it again, AttachmentOpener::OpenCardFile).
+    if (std::optional<TranscriptCardFile> face = card_files.face(message.id)) {
+      face->message_id = message.id;
+      face->time = TimeOf(message, marks);
+      return *std::move(face);
+    }
   }
   if (ready && (!local_path.empty() || view.on_demand)) {
     // The whole card opens the file (DEV/PLAN-attachment-bubbles-multi-pick.md).
@@ -552,7 +561,8 @@ TranscriptTextBubble TextBubbleOf(const ThreadMessage& message, const std::optio
 // `mentions_me`: set when the text mentions this account (the row is then tinted).
 TranscriptBody MessageBody(const TranscriptRow& entry, const TranscriptFacts& facts,
                            const std::optional<CallSummaryRow>& call_row, const std::optional<MentionRoster>& mentions,
-                           const TimeMarks& marks, const TextFolding& folding, bool& mentions_me) {
+                           const TimeMarks& marks, const TextFolding& folding, const CardFileFaces& card_files,
+                           bool& mentions_me) {
   const ThreadMessage& message = entry.message;
   if (message.content_rml) {
     std::string rml = *message.content_rml;
@@ -576,7 +586,7 @@ TranscriptBody MessageBody(const TranscriptRow& entry, const TranscriptFacts& fa
     case ChatContentType::CryptoTx:
       return CryptoTxCardOf(message);
     case ChatContentType::Attachment:
-      return AttachmentBody(message, facts, marks);
+      return AttachmentBody(message, facts, marks, card_files);
     case ChatContentType::Unsupported:
       return TranscriptUnsupported{};
     default:
@@ -658,8 +668,8 @@ std::optional<TranscriptTextBubble> TextBubbleFor(const ThreadMessage& message,
   TranscriptRow entry;
   entry.message = message;
   bool mentions_me = false;
-  TranscriptBody body =
-      MessageBody(entry, TranscriptFacts{}, std::nullopt, mentions, TimeMarks{}, TextFolding{}, mentions_me);
+  TranscriptBody body = MessageBody(entry, TranscriptFacts{}, std::nullopt, mentions, TimeMarks{}, TextFolding{},
+                                    CardFileFaces{}, mentions_me);
   if (auto* bubble = std::get_if<TranscriptTextBubble>(&body)) {
     return std::move(*bubble);
   }
@@ -766,7 +776,8 @@ std::string PendingUploadRml(const PendingUpload& upload) {
 std::vector<MessageDisplayRow> RenderTranscript(const std::vector<TranscriptRow>& entries,
                                                 const TranscriptFacts& facts_in,
                                                 const std::optional<MentionRoster>& mentions,
-                                                const ViaNodeLabel& via_node, const TextFolding& folding) {
+                                                const ViaNodeLabel& via_node, const TextFolding& folding,
+                                                const CardFileFaces& card_files) {
   // A name is looked up (cards, contacts: SQLite) once per account in this build, however many lines name it.
   TranscriptFacts facts = facts_in;
   if (facts_in.member_name) {
@@ -834,7 +845,7 @@ std::vector<MessageDisplayRow> RenderTranscript(const std::vector<TranscriptRow>
       time_marks.via_node = via_node(message);
     }
     std::string content =
-        TranscriptBodyRml(MessageBody(entry, facts, call_row, mentions, time_marks, folding, mentions_me));
+        TranscriptBodyRml(MessageBody(entry, facts, call_row, mentions, time_marks, folding, card_files, mentions_me));
     if (content.empty()) {
       continue;
     }

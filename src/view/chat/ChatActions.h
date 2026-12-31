@@ -89,6 +89,8 @@ struct ChatActions {
   std::function<void(const std::string& message_id)> open_sender;
   std::function<void(const std::string& message_id)> open_contact_card;
   std::function<void(const std::string& message_id)> open_attachment;
+  /** A tap on a read card file drawn as what it holds (TranscriptCardFile). */
+  std::function<void(const std::string& message_id)> open_card_file;
   std::function<void(const std::string& message_id)> open_picture;
   std::function<void(const std::string& message_id)> download_attachment;
   std::function<void(const std::string& message_id)> cancel_attachment_download;

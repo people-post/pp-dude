@@ -2137,9 +2137,14 @@ std::vector<MessageDisplayRow> ChatController::BuildMessageRows(const std::strin
   // Long texts fold in the chat view of a chat with people (toggle_fold is bound there); an AI thread's answers, and
   // the rows read for the AI, stay whole.
   const TextFolding folding = folds_.Folding(remember_drawn && thread_row && LongTextsFold(thread_row->kind));
+  // The chat view draws a downloaded card file as what it holds, once read (the rows read for the AI keep the file).
+  CardFileFaces card_files;
+  if (remember_drawn && thread_id == ActiveThreadId()) {
+    card_files.face = [this](const std::string& message_id) { return opener_.CardFileFaceOf(message_id); };
+  }
   std::vector<MessageDisplayRow> rows =
       sends_.RenderRows(std::move(transcript), facts, presenter_.MentionRosterOf(thread_id), thread_id,
-                        !newest_inclusive.has_value(), presenter_.ViaNodeLabels(), folding);
+                        !newest_inclusive.has_value(), presenter_.ViaNodeLabels(), folding, card_files);
   agent_.DecorateAiImageRows(rows, thread_id);
   news_.MarkReadItems(rows, thread_id, news_texts);
   for (MessageDisplayRow& row : rows) {
@@ -4246,6 +4251,12 @@ ChatActions ChatController::MakeChatActions() {
       return;
     }
     opener_.Tap(message_id);
+  };
+  a.open_card_file = [this](const std::string& message_id) {
+    if (IsPendingUploadRowId(message_id)) {
+      return;
+    }
+    opener_.OpenCardFile(message_id);
   };
   a.open_picture = [this](const std::string& message_id) {
     if (IsPendingUploadRowId(message_id)) {
