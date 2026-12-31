@@ -167,6 +167,8 @@ public:
   /** The relays' admission (ComputeMeshAdmission): when the contacts, the role or the setting change. */
   void ApplyAdmission(const std::unordered_set<std::string>& contact_peer_ids, bool prefer_contacts, bool node,
                       bool mobile_ephemeral);
+  /** The contacts the last ApplyAdmission served (UI). */
+  const std::unordered_set<std::string>& AdmittedContacts() const { return admitted_contacts_; }
 
   // --- Reachability ---------------------------------------------------------------------------------------------
   mesh::ReachabilitySnapshot Reachability() const override;
@@ -330,6 +332,7 @@ private:
   /** Who may learn our address; read by the mesh, delivery and call paths on any thread (declared first: goes last). */
   mesh::AddressDisclosureGate address_disclosure_;
   std::atomic<uint64_t> address_disclosure_publishes_{0};
+  std::unordered_set<std::string> admitted_contacts_; // UI
   /** The config as published (EffectiveMeshConfig): the call stack and the hop policy read it on their threads. */
   mutable std::mutex config_mu_;
   std::shared_ptr<const MeshConfig> config_snapshot_ = std::make_shared<const MeshConfig>(); // config_mu_

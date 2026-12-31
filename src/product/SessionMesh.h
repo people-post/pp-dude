@@ -144,6 +144,8 @@ private:
   void StartMeshServices();
   void OnReachabilityUpdated();
   void ApplyMeshAdmissionPolicies();
+  /** The lists read from the contacts' devices again (UI): the LAN list, then the admission (ApplyMeshAdmissionPolicies). */
+  void RefreshContactDeviceLists();
   /** Republish the config the hub holds now, and who may learn our address. */
   void PublishMeshConfig();
   void PublishAddressDisclosure(const MeshConfig& mesh);

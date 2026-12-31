@@ -32,6 +32,36 @@ std::vector<std::string> ContactAudienceDevices(const pp::core::Contact& contact
 std::unordered_set<std::string> KnownContactDevices(const std::vector<pp::core::Contact>& contacts,
                                                     const KeptCardDevices& kept);
 
+/** The contacts' devices as the session's other lists read them: no Blocked contact's own word adds a device. */
+struct ContactDeviceSets {
+  /** The relays serve these as contacts: each contact's that is not Blocked (ContactAudienceDevices). */
+  std::unordered_set<std::string> admitted;
+  /** The Friendly contacts' (ContactAudienceDevices): a relay there is trusted with both ends' addresses. */
+  std::unordered_set<std::string> friendly;
+  /** A LAN announcement from one of these is a contact's: each contact's that is not Blocked (KnownContactDevices). */
+  std::unordered_set<std::string> lan;
+};
+
+ContactDeviceSets ContactDeviceSetsFor(const std::vector<pp::core::Contact>& contacts, const KeptCardDevices& kept);
+
+/** What a call's early warm-up names for an identity (a ring, an accept). */
+struct PeerWarmTargets {
+  /**
+   * The key the links are warmed by: the contact's account when it has one (the transport adds its kept card's
+   * devices), else its device, else `identity` itself.
+   */
+  std::string key;
+  /** The devices the DHT may be asked where they are: ContactAudienceDevices; a Blocked contact's: none. */
+  std::vector<std::string> devices;
+};
+
+/**
+ * `contact`: the saved contact `identity` names, if any. With none, an account's devices are its kept card's (none
+ * kept: none) and any other identity is its own device.
+ */
+PeerWarmTargets PeerWarmTargetsFor(const std::string& identity, const std::optional<pp::core::Contact>& contact,
+                                   const KeptCardDevices& kept);
+
 /**
  * Who may learn this device's addresses, as the mesh's policy for `audience`: each saved contact's devices
  * (ContactAudienceDevices) and its other ids (account ids), and a Friendly one's again as Friendly (the tier is the

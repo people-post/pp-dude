@@ -141,5 +141,71 @@ TEST(AddressDisclosurePolicyTest, KnownContactDevicesHoldEveryRowsAndEveryKeptCa
   EXPECT_EQ(known, (std::unordered_set<std::string>{kPhone, kLaptop, kOldTablet}));
 }
 
+// The session's other lists read a contact's devices as the audience does: the relays serve and the Friendly set trusts
+// the devices its kept card lists (a device the newest card dropped is in neither); a LAN announcement is taken from
+// any device known for it. A Blocked contact adds nothing to any list, but a device another contact names stays, by
+// that contact.
+TEST(AddressDisclosurePolicyTest, TheSessionsListsReadAContactsDevicesAsItsKeptCardListsThem) {
+  const auto sets = ContactDeviceSetsFor({Carol(TrustLevel::Friendly)}, CardListing({kPhone, kLaptop}));
+  EXPECT_EQ(sets.admitted, (std::unordered_set<std::string>{kPhone, kLaptop}));
+  EXPECT_EQ(sets.friendly, (std::unordered_set<std::string>{kPhone, kLaptop})) << "a device the newest card dropped";
+  EXPECT_EQ(sets.lan, (std::unordered_set<std::string>{kPhone, kLaptop, kOldTablet}));
+
+  const auto plain = ContactDeviceSetsFor({Carol()}, CardListing({kPhone}));
+  EXPECT_EQ(plain.admitted, (std::unordered_set<std::string>{kPhone}));
+  EXPECT_TRUE(plain.friendly.empty()) << "the tier is the row's";
+
+  const std::string shared = "12D3KooWShared";
+  Contact blocked = Carol(TrustLevel::Blocked);
+  blocked.remote.endpoints.push_back({.peer_id = shared});
+  pp::core::SyncContactMirrors(blocked);
+  Contact dave;
+  dave.id = "c-dave";
+  dave.local.trust = TrustLevel::Friendly;
+  dave.remote.ids = {{ContactIdKind::PeerId, shared, true}};
+  pp::core::SyncContactMirrors(dave);
+  const auto both = ContactDeviceSetsFor({blocked, dave}, CardListing({kPhone, kLaptop}));
+  for (const auto* set : {&both.admitted, &both.friendly, &both.lan}) {
+    EXPECT_EQ(*set, (std::unordered_set<std::string>{shared})) << "only the device the unblocked contact names";
+  }
+}
+
+// A call's warm-up goes by the contact's account (the transport adds its kept card's devices); the DHT may be asked for
+// each device its kept card lists, else its row's; a Blocked contact's devices are asked for by none.
+TEST(AddressDisclosurePolicyTest, ACallWarmsAContactByItsAccountAndLooksUpItsCardsDevices) {
+  const auto by_account = PeerWarmTargetsFor(kAccount, Carol(), CardListing({kPhone, kLaptop}));
+  EXPECT_EQ(by_account.key, kAccount);
+  EXPECT_EQ(by_account.devices, (std::vector<std::string>{kPhone, kLaptop}));
+
+  const auto by_device = PeerWarmTargetsFor(kOldTablet, Carol(), CardListing({kPhone}));
+  EXPECT_EQ(by_device.key, kAccount) << "a device's identity warms its contact's account";
+  EXPECT_EQ(by_device.devices, (std::vector<std::string>{kPhone})) << "a device the newest card dropped";
+
+  const auto no_card = PeerWarmTargetsFor(kAccount, Carol(), {});
+  EXPECT_EQ(no_card.devices, (std::vector<std::string>{kPhone, kOldTablet})) << "the row's";
+
+  const auto blocked = PeerWarmTargetsFor(kAccount, Carol(TrustLevel::Blocked), CardListing({kPhone}));
+  EXPECT_EQ(blocked.key, kAccount);
+  EXPECT_TRUE(blocked.devices.empty());
+
+  Contact peer_only;
+  peer_only.id = "c-peer";
+  peer_only.remote.ids = {{ContactIdKind::PeerId, "12D3KooWPeerOnly", true}};
+  pp::core::SyncContactMirrors(peer_only);
+  EXPECT_EQ(PeerWarmTargetsFor("12D3KooWPeerOnly", peer_only, {}).key, "12D3KooWPeerOnly") << "no account: its device";
+
+  const std::string erin = "account:erin";
+  const KeptCardDevices erins = [&erin](const std::string& account) {
+    return account == erin ? std::optional<std::vector<std::string>>({kLaptop}) : std::nullopt;
+  };
+  const auto stranger_account = PeerWarmTargetsFor(erin, std::nullopt, erins);
+  EXPECT_EQ(stranger_account.key, erin);
+  EXPECT_EQ(stranger_account.devices, (std::vector<std::string>{kLaptop})) << "no contact: the kept card's";
+  EXPECT_TRUE(PeerWarmTargetsFor("account:nobody", std::nullopt, erins).devices.empty()) << "no card kept for it";
+  const auto stranger_device = PeerWarmTargetsFor("12D3KooWStranger", std::nullopt, {});
+  EXPECT_EQ(stranger_device.key, "12D3KooWStranger");
+  EXPECT_EQ(stranger_device.devices, (std::vector<std::string>{"12D3KooWStranger"}));
+}
+
 } // namespace
 } // namespace pp::dude::product

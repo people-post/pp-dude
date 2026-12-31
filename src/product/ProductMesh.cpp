@@ -234,6 +234,7 @@ void ProductMesh::PublishAddressDisclosure(mesh::AddressDisclosurePolicy policy)
 
 void ProductMesh::ApplyAdmission(const std::unordered_set<std::string>& contact_peer_ids, const bool prefer_contacts,
                                  const bool node, const bool mobile_ephemeral) {
+  admitted_contacts_ = contact_peer_ids;
   MeshAdmission admission = ComputeMeshAdmission(node, prefer_contacts, mobile_ephemeral, contact_peer_ids);
   if (mesh_) {
     // Each answers false while its relay does not run (a client): nothing to admit to.

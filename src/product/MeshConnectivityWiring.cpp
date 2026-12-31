@@ -154,7 +154,8 @@ mesh::MeshHopPolicy ComputeMeshHopPolicy(const MeshConnectivityWiringInputs& in)
   const std::vector<Contact> contacts = ListContacts(in.contacts);
   // The contacts' half, in plain words (core's ContactPeerSets); the mesh's relay choice takes them as they are.
   const mesh::ContactHopRows contact_rows = pp::core::ContactHopRows(contacts);
-  const std::unordered_set<std::string> friendly = pp::core::FriendlyPeerIds(contacts);
+  // Trusted with both ends' addresses: a Friendly contact's devices as its kept card lists them (the account's word).
+  const std::unordered_set<std::string> friendly = ContactDeviceSetsFor(contacts, in.kept_card_devices).friendly;
   const auto directory_nodes =
       in.list_directory_nodes ? in.list_directory_nodes() : std::vector<mesh::MeshDirectoryNode>{};
   const auto dht_nodes = in.list_dht_nodes ? in.list_dht_nodes() : std::vector<mesh::MeshDirectoryNode>{};

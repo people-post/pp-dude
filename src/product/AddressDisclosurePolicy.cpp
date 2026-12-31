@@ -53,6 +53,48 @@ std::unordered_set<std::string> KnownContactDevices(const std::vector<pp::core::
   return out;
 }
 
+ContactDeviceSets ContactDeviceSetsFor(const std::vector<pp::core::Contact>& contacts, const KeptCardDevices& kept) {
+  ContactDeviceSets sets;
+  for (const pp::core::Contact& contact : contacts) {
+    if (contact.trust == pp::core::TrustLevel::Blocked) {
+      continue;
+    }
+    for (const std::string& peer_id : ContactAudienceDevices(contact, kept)) {
+      sets.admitted.insert(peer_id);
+      if (contact.trust == pp::core::TrustLevel::Friendly) {
+        sets.friendly.insert(peer_id);
+      }
+    }
+    sets.lan.merge(KnownContactDevices({contact}, kept));
+  }
+  sets.admitted.erase("");
+  sets.friendly.erase("");
+  return sets;
+}
+
+PeerWarmTargets PeerWarmTargetsFor(const std::string& identity, const std::optional<pp::core::Contact>& contact,
+                                   const KeptCardDevices& kept) {
+  PeerWarmTargets targets;
+  if (!contact) {
+    targets.key = identity;
+    if (!pp::core::IsAccountIdentityValue(identity)) {
+      targets.devices = {identity};
+    } else if (kept) {
+      targets.devices = kept(identity).value_or(std::vector<std::string>{});
+    }
+  } else {
+    targets.key = pp::core::ContactAccountId(*contact).value_or(pp::core::PeerIdFromContact(*contact));
+    if (targets.key.empty()) {
+      targets.key = identity;
+    }
+    if (contact->trust != pp::core::TrustLevel::Blocked) {
+      targets.devices = ContactAudienceDevices(*contact, kept);
+    }
+  }
+  std::erase(targets.devices, std::string{});
+  return targets;
+}
+
 mesh::AddressDisclosurePolicy AddressDisclosurePolicyFor(const mesh::DirectAudience audience,
                                                          const std::vector<pp::core::Contact>& contacts,
                                                          const std::vector<std::string>& own_devices,
