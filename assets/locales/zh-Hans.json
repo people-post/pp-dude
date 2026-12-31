@@ -1792,6 +1792,8 @@
     "chat.card.is_me": "这是你自己的名片",
     "chat.card.invalid": "这张名片无效",
     "chat.file.card_file": "名片文件",
+    "chat.card.key_card": "密钥卡",
+    "chat.card.more_keys": "另有 {count} 个",
     "chat.card.contact_card": "名片",
     "chat.annotation.unlinked": "（找不到原消息）",
     "chat.date.today": "今天",

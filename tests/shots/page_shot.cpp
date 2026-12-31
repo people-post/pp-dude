@@ -347,8 +347,8 @@ void FillFoldChat(view::ChatScreenState& chat) {
 }
 
 /**
- * `chat_files`: a chat with Ada with files in it: a PDF, her card file, ours, and one of hers not downloaded yet (the
- * file card's type tile and the line under the name).
+ * `chat_files`: a chat with Ada with files in it: a PDF, her account card file (drawn like a contact card), our
+ * key-only card file, one of hers not downloaded yet, and one that could not be read (a plain file card).
  */
 void FillFilesChat(view::ChatScreenState& chat) {
   FillAiModeChat(chat, "off", "");
@@ -364,12 +364,27 @@ void FillFilesChat(view::ChatScreenState& chat) {
   waiting.message_id = "m5";
   waiting.label = "Grace.ppcard";
   waiting.size_text = "1.1 KB";
+  view::TranscriptCardFile account;
+  account.message_id = "m2";
+  account.kind = view::TranscriptCardFile::Kind::Account;
+  account.title = "Ada";
+  account.letter = "A";
+  account.tone = 3;
+  account.time.clock = "18:40";
+  view::TranscriptCardFile keys;
+  keys.message_id = "m3";
+  keys.title = "Robin";
+  keys.fingerprint = "1a2b-3c4d-5e6f-7a8b";
+  keys.role = "Owner";
+  keys.more_keys = 2;
+  keys.time.clock = "18:41";
   chat.messages = {
       ChatRow("m1", "message-row-peer", file("m1", "Trail map.pdf", "2.4 MB"), false, true),
-      ChatRow("m2", "message-row-peer", file("m2", "Ada.ppcard", "1.2 KB"), false, true),
-      ChatRow("m3", "message-row-user", file("m3", "Robin.ppcard", "1.3 KB"), true, true),
+      ChatRow("m2", "message-row-peer", view::TranscriptBodyRml(view::TranscriptBody{account}), false, true),
+      ChatRow("m3", "message-row-user", view::TranscriptBodyRml(view::TranscriptBody{keys}), true, true),
       ChatRow("m4", "message-row-peer", TextBubble("m4", false, "And here is Grace's card:"), false, true),
       ChatRow("m5", "message-row-peer", view::TranscriptBodyRml(view::TranscriptBody{waiting}), false, true),
+      ChatRow("m6", "message-row-peer", file("m6", "Old.ppcard", "1.3 KB"), false, true),
   };
 }
 

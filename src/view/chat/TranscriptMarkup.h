@@ -257,6 +257,27 @@ struct TranscriptContactCard {
   bool tappable = false;
   TranscriptTime time;
 };
+/**
+ * A card file (`.ppcard`) that was read, in the file card's frame: for an account, the contact card's look; for keys
+ * only, the card tile, the holder, "Key card" and the first key's fingerprint and role. A tap opens it
+ * (open_card_file); one that cannot be read stays a TranscriptFileCard.
+ */
+struct TranscriptCardFile {
+  enum class Kind { Account, KeysOnly };
+  std::string message_id;
+  Kind kind = Kind::KeysOnly;
+  /** The card's name as written (the holder's word, data); the presenter passes "Card file" for an empty one. */
+  std::string title;
+  /** Account: the avatar, as TranscriptContactCard's. */
+  std::string photo;
+  std::string letter;
+  int tone = 0;
+  /** Keys only: the first key's fingerprint (display form), its role in words, and how many keys follow it. */
+  std::string fingerprint;
+  std::string role;
+  int more_keys = 0;
+  TranscriptTime time;
+};
 /** A transaction: its summary, then the asset, amount and direction, and its status when known. */
 struct TranscriptTxCard {
   std::string summary;
@@ -345,10 +366,10 @@ struct TranscriptTextBubble {
   bool expanded = false;
 };
 
-using TranscriptBody =
-    std::variant<TranscriptPrebuilt, TranscriptSystemLine, TranscriptCallRow, TranscriptActionCard, TranscriptDeleted,
-                 TranscriptUnsupported, TranscriptContactCard, TranscriptTxCard, TranscriptPictureCard,
-                 TranscriptVideoCard, TranscriptFileCard, TranscriptWaitingCard, TranscriptTextBubble>;
+using TranscriptBody = std::variant<TranscriptPrebuilt, TranscriptSystemLine, TranscriptCallRow, TranscriptActionCard,
+                                    TranscriptDeleted, TranscriptUnsupported, TranscriptContactCard, TranscriptTxCard,
+                                    TranscriptPictureCard, TranscriptVideoCard, TranscriptFileCard, TranscriptCardFile,
+                                    TranscriptWaitingCard, TranscriptTextBubble>;
 
 /** A row's bubble, card or line. */
 std::string TranscriptBodyRml(const TranscriptBody& body);
