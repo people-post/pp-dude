@@ -331,12 +331,13 @@ public:
   // --- CXProviderDelegate ----------------------------------------------------------------------
 
   /**
-   * The system reset the provider: every call it held has ended on the system's side, and the audio owner hears so
-   * (NoteSystemCall) before anything else. Then the provider is replaced. After the phone's call service restarts, a
-   * provider made before it can stay without a call source of its own there: its reports reach the service but are
-   * not taken as this app's, and the system ends the app at its next VoIP push for "failing to post" the call it did
-   * post. A new provider registers anew. The same delegate and queue serve it, so the audio owner hears the
-   * activations as before.
+   * The system reset the provider: every call it held has ended on the system's side, and the app forgets them (the
+   * push's call's own handlers first, then the audio owner's hint, NoteSystemCall). Then the provider is replaced.
+   * After the phone's call service restarts, a provider made before it can stay without a call source of its own
+   * there: its reports reach the service but are not taken as this app's, and the system ends the app at its next
+   * VoIP push for "failing to post" the call it did post. A new provider registers anew; the same delegate and queue
+   * serve it. The old one says nothing more, so a deactivation of the call audio it had activated is told here
+   * (ReplaceProvider).
    */
   void OnReset() {
     const size_t calls = calls_.size() + (pending_ != nil ? 1 : 0);
@@ -391,9 +392,31 @@ public:
   /** CallKit's queue: the audio session hears it now, while the main thread may be waiting for it. */
   void OnAudioActivation(const bool active) {
     std::lock_guard lock(activation_mu_);
+    audio_active_ = active;
     if (audio_activation_) {
       audio_activation_(active);
     }
+  }
+
+  /**
+   * CallKit's queue, after a replaced provider: its didDeactivate will not come, so a call audio session it had
+   * activated is told deactivated as that callback would (here, then on main). Ahead, on the queue, of any activation
+   * for a call the new provider reports.
+   */
+  void DeactivateAfterReplace() {
+    {
+      std::lock_guard lock(activation_mu_);
+      if (!audio_active_) {
+        return;
+      }
+      audio_active_ = false;
+      if (audio_activation_) {
+        audio_activation_(false);
+      }
+    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+      OnAudioSession(false);
+    });
   }
 
   void OnSetMuted(CXSetMutedCallAction* action) {
@@ -411,13 +434,19 @@ private:
     return provider;
   }
 
-  /** The new provider first, then the old one goes: it says nothing more to the delegate (IsCurrent guards the rest). */
+  /**
+   * The old provider goes first (it says nothing more to the delegate; IsCurrent guards what it already queued), then
+   * the new one registers: never two of the app's at once. Everything that reports runs on the main thread, so nothing
+   * meets the gap.
+   */
   void ReplaceProvider() {
-    CXProvider* old = provider_;
+    [provider_ setDelegate:nil queue:nil];
+    [provider_ invalidate];
+    [provider_ release];
     provider_ = NewProvider();
-    [old setDelegate:nil queue:nil];
-    [old invalidate];
-    [old release];
+    dispatch_async(callkit_queue_, ^{
+      DeactivateAfterReplace();
+    });
     CallKitDiag("provider_replaced");
   }
 
@@ -535,6 +564,8 @@ private:
   /** callbacks_.audio_activation, for CallKit's queue. */
   std::mutex activation_mu_;
   std::function<void(bool active)> audio_activation_;
+  /** The last activation told (OnAudioActivation), under activation_mu_. */
+  bool audio_active_ = false;
   /** Calls on the CallKit screen, by call id (retained). */
   std::unordered_map<std::string, NSUUID*> calls_;
   /** Those of calls_ answered on the system screen (the call's own). */
