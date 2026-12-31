@@ -12,8 +12,8 @@
 // attachment's page says), `settings_section ID` (a Settings section, e.g. profile, with placeholder values) and
 // `group_info` (a group's page with a few members), `new_group` (a new group's pick, two of three people ticked) and
 // `new_group_name` (the page naming it), `chat_ai_mode LEVEL [DRAFT]` (a chat in its AI mode: me, answer, all, or
-// off), and `chat_fold` (a chat whose long messages fold behind Show more). Another page is one more branch of Scene
-// below.
+// off), `chat_fold` (a chat whose long messages fold behind Show more) and `chat_files` (a chat with files, card
+// files among them). Another page is one more branch of Scene below.
 //
 // `--layout split` draws the page in a split's detail column beside a 64dp rail (a tablet), as a list's pick for a
 // Settings section and pushed with its back for the others; the default is the phone's window under its stack bar.
@@ -346,6 +346,33 @@ void FillFoldChat(view::ChatScreenState& chat) {
   };
 }
 
+/**
+ * `chat_files`: a chat with Ada with files in it: a PDF, her card file, ours, and one of hers not downloaded yet (the
+ * file card's type tile and the line under the name).
+ */
+void FillFilesChat(view::ChatScreenState& chat) {
+  FillAiModeChat(chat, "off", "");
+  auto file = [](const std::string& id, const std::string& name, const std::string& size) {
+    view::TranscriptFileCard card;
+    card.message_id = id;
+    card.label = name;
+    card.size_text = size;
+    card.time.clock = "18:40";
+    return view::TranscriptBodyRml(view::TranscriptBody{card});
+  };
+  view::TranscriptWaitingCard waiting;
+  waiting.message_id = "m5";
+  waiting.label = "Grace.ppcard";
+  waiting.size_text = "1.1 KB";
+  chat.messages = {
+      ChatRow("m1", "message-row-peer", file("m1", "Trail map.pdf", "2.4 MB"), false, true),
+      ChatRow("m2", "message-row-peer", file("m2", "Ada.ppcard", "1.2 KB"), false, true),
+      ChatRow("m3", "message-row-user", file("m3", "Robin.ppcard", "1.3 KB"), true, true),
+      ChatRow("m4", "message-row-peer", TextBubble("m4", false, "And here is Grace's card:"), false, true),
+      ChatRow("m5", "message-row-peer", view::TranscriptBodyRml(view::TranscriptBody{waiting}), false, true),
+  };
+}
+
 /** A group with a few members, for `group_info`. */
 class ShotGroupHost : public present::GroupInfoPageHost {
 public:
@@ -495,9 +522,11 @@ std::string StartScene(ui::Context* context, const Options& options, Scene& scen
     return present::PeoplePickerController::kNamePageKey;
   }
   if ((args[0] == "chat_ai_mode" && (args.size() == 2 || args.size() == 3)) ||
-      (args[0] == "chat_fold" && args.size() == 1)) {
+      ((args[0] == "chat_fold" || args[0] == "chat_files") && args.size() == 1)) {
     if (args[0] == "chat_fold") {
       FillFoldChat(scene.chat);
+    } else if (args[0] == "chat_files") {
+      FillFilesChat(scene.chat);
     } else {
       FillAiModeChat(scene.chat, args[1], args.size() == 3 ? args[2] : "");
     }
@@ -541,7 +570,7 @@ int main(int argc, char** argv) {
         << "usage: pp_dude_page_shot [--width-dp N] [--height-dp N] [--ratio N] [--theme light|dark] "
            "[--language en|zh-Hans] [--layout stacked|split] [--scroll-to SELECTOR] document|attachment FILE | "
            "settings_section ID | group_info | new_group | new_group_name | chat_ai_mode me|answer|all|off [DRAFT] | "
-           "chat_fold\n";
+           "chat_fold | chat_files\n";
     return 2;
   }
   SourceAssets assets;

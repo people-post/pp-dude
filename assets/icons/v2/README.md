@@ -16,6 +16,7 @@ Old icons with no v2 counterpart (not in any mockup): more, pin, play/stop/pause
 | bubble-tail-right | phone chat window, tail of the last sent bubble of a run | drawn | - |
 | camera | 03-home, 05-Wide, 07-SetPrivacyHelp; §8.5 | drawn | `camera.svg` |
 | camera-flip | 06-CallGroupVideo, 06-CallVideo; §8.12 | drawn | `camera-flip.svg` |
+| card-file | a `.ppcard` file's type tile in a chat (a contact's or a key's card file) | drawn | - |
 | chevron-down | 06-CallGroupVideo, 06-CallGroupVoice, 06-CallVideo, 06-CallVoice | drawn | `chevron-down.svg` |
 | chevron-right | 04-contact-detail, 04-contacts, 04-contacts-add, 05-WideContacts (+14 more); §8.7 | drawn | `chevron-right.svg` |
 | close | 07-SetPrivacyHelp; §8.9 | drawn | `close.svg` |

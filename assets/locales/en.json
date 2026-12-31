@@ -1808,6 +1808,7 @@
     "chat.card.unsupported": "Update the app to view this message.",
     "chat.card.is_me": "This is your own contact card",
     "chat.card.invalid": "This contact card isn't valid",
+    "chat.file.card_file": "Card file",
     "chat.card.contact_card": "Contact card",
     "chat.annotation.unlinked": "(original message not found)",
     "chat.date.today": "Today",

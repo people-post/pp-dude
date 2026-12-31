@@ -1767,6 +1767,7 @@
     "chat.card.unsupported": "请更新应用以查看此消息。",
     "chat.card.is_me": "这是你自己的名片",
     "chat.card.invalid": "这张名片无效",
+    "chat.file.card_file": "名片文件",
     "chat.card.contact_card": "名片",
     "chat.annotation.unlinked": "（找不到原消息）",
     "chat.date.today": "今天",

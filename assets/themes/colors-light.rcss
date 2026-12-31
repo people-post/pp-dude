@@ -3063,6 +3063,11 @@ input.checkbox:checked {
   image-color: #ffffff;
 }
 
+/* A file's type icon on our bubble: white like its words. */
+.shell-chat-overlay .message-row-user .chat-file-tile-icon {
+  image-color: #ffffff;
+}
+
 .shell-chat-overlay .message-row-user .chat-voice-play {
   background-color: #ffffff;
 }
@@ -5244,6 +5249,11 @@ input.checkbox:checked {
 }
 
 .shell-body--rail .message-row-user .chat-voice-card .route-icon {
+  image-color: #ffffff;
+}
+
+/* A file's type icon on our bubble: white like its words. */
+.shell-body--rail .message-row-user .chat-file-tile-icon {
   image-color: #ffffff;
 }
 
