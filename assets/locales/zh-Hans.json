@@ -655,6 +655,7 @@
     "settings.node_relays.error.link_unreadable": "这不是节点中继链接。请粘贴以 pp-relay-v1: 开头的完整链接。",
     "settings.node_relays.error.upgrade": "此中继需要更新版本的应用。",
     "settings.node_relays.error.not_ours": "此中继属于他人。请让其所有者邀请你。",
+    "settings.node_relays.error.owner_word_needed": "这个节点将你列为其所有者。请在“添加节点…”中用它的链接添加，并说明它是不是你的。",
     "settings.node_relays.error.no_invite": "该邀请已不在。",
     "settings.node_relays.error.invite_ended": "该邀请已结束。请向对方要一个新的邀请。",
     "settings.node_relays.error.not_a_contact": "你只能邀请联系人。",

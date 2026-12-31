@@ -50,6 +50,8 @@ std::string NodeRelayFailureText(const Error& error) {
       {"relay_list_closed", "settings.node_relays.error.not_ready"},
       {"relay_link_unreadable", "settings.node_relays.error.link_unreadable"},
       {"relay_list_newer_app", "settings.node_relays.error.newer_list"},
+      // A node whose certificate names this account, met other than by Add a node… (a Join on an invite to it).
+      {"relay_owner_word_needed", "settings.node_relays.error.owner_word_needed"},
       {"Messaging is not ready", "settings.node_relays.error.not_ready"},
       {"a node relay names its relay id and PeerId", "settings.node_relays.error.link_unreadable"},
       {"our_node_relays.json is a newer app's: not changed", "settings.node_relays.error.newer_list"},

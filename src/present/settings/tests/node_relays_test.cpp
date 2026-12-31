@@ -138,13 +138,26 @@ TEST(NodeRelaysTest, EveryNodeRelayRefusalIsInWordsAndNothingElseShowsRaw) {
   LoadLocales();
   EXPECT_EQ(pp::dude::present::MyRelaysFailureText(pp::Error("relay_not_listed")),
             "This relay is no longer in your list.");
-  for (const char* code :
-       {"relay_link_unreadable", "relay_unreachable", "relay_identity_unavailable", "relay_needs_app_upgrade",
-        "relay_not_ours", "relay_invite_none", "relay_invitee_not_a_contact", "relay_list_not_applied",
-        "relay_list_not_main_device", "relay_already_listed", "relay_list_full", "relay_not_listed",
-        "Messaging is not ready", "a node relay names its relay id and PeerId",
-        "our_node_relays.json is a newer app's: not changed", "relay invite: no relay to tell", "relay_list_closed",
-        "relay_list_newer_app", "amp: dial timed out"}) {
+  for (const char* code : {"relay_link_unreadable",
+                           "relay_unreachable",
+                           "relay_identity_unavailable",
+                           "relay_needs_app_upgrade",
+                           "relay_not_ours",
+                           "relay_invite_none",
+                           "relay_invitee_not_a_contact",
+                           "relay_list_not_applied",
+                           "relay_list_not_main_device",
+                           "relay_already_listed",
+                           "relay_list_full",
+                           "relay_not_listed",
+                           "Messaging is not ready",
+                           "a node relay names its relay id and PeerId",
+                           "our_node_relays.json is a newer app's: not changed",
+                           "relay invite: no relay to tell",
+                           "relay_list_closed",
+                           "relay_list_newer_app",
+                           "relay_owner_word_needed",
+                           "amp: dial timed out"}) {
     const std::string text = pp::dude::present::NodeRelayFailureText(pp::Error(code));
     EXPECT_NE(text, code);
     EXPECT_FALSE(text.empty()) << code;
@@ -156,6 +169,9 @@ TEST(NodeRelaysTest, EveryNodeRelayRefusalIsInWordsAndNothingElseShowsRaw) {
       << "the codes in My relays' words";
   EXPECT_EQ(pp::dude::present::NodeRelayFailureText(pp::Error("Messaging is not ready")),
             "Not connected yet. Try again in a moment.");
+  EXPECT_NE(pp::dude::present::NodeRelayFailureText(pp::Error("relay_owner_word_needed")),
+            pp::dude::present::NodeRelayFailureText(pp::Error("relay invite: no relay to tell")))
+      << "a node naming this account says where to add it, not the general line";
   // pp-cpp-comms v0.33.0 gives codes where an earlier pin gave these messages: the same words either way.
   EXPECT_EQ(pp::dude::present::NodeRelayFailureText(pp::Error("relay_list_closed")),
             pp::dude::present::NodeRelayFailureText(pp::Error("Messaging is not ready")));
