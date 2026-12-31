@@ -18,6 +18,8 @@
 #include "storage/TranscriptCipher.h"
 
 #include "common/Utilities.h"
+#include "core/base/PathUtf8.h"
+#include "platform/RemoveEachFile.h"
 
 #include <sqlite3.h>
 #include <sodium.h>
@@ -1368,37 +1370,42 @@ Roe<bool> SqliteThreadStore::DeleteThread(const std::string& thread_id) {
   if (!thread) {
     return thread.error();
   }
-  std::lock_guard profile_lock(db_.profile_mutex());
-  if (*thread) {
-    auto thread_db = db_.OpenThreadDb(thread_id);
-    if (!thread_db) {
-      return thread_db.error();
-    }
-    if (auto remembered = RememberRemovedRowsUnlocked(**thread, *thread_db); !remembered) {
-      return remembered.error(); // deleted without it, the relay's copies would bring the chat back
-    }
-  }
-  ClearChatTargetThreadLinkUnlocked(thread_id);
   {
-    SqliteGroupRosterStore roster(SqliteThreadProfileDbFile(db_.data_dir()));
-    (void)roster.ClearGroupTargetByThreadId(thread_id);
+    std::lock_guard profile_lock(db_.profile_mutex());
+    if (*thread) {
+      auto thread_db = db_.OpenThreadDb(thread_id);
+      if (!thread_db) {
+        return thread_db.error();
+      }
+      if (auto remembered = RememberRemovedRowsUnlocked(**thread, *thread_db); !remembered) {
+        return remembered.error(); // deleted without it, the relay's copies would bring the chat back
+      }
+    }
+    ClearChatTargetThreadLinkUnlocked(thread_id);
+    {
+      SqliteGroupRosterStore roster(SqliteThreadProfileDbFile(db_.data_dir()));
+      (void)roster.ClearGroupTargetByThreadId(thread_id);
+    }
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(db_.profile_db(), "DELETE FROM threads WHERE id = ?;", -1, &stmt, nullptr) == SQLITE_OK) {
+      sqlite3_bind_text(stmt, 1, thread_id.c_str(), -1, SQLITE_TRANSIENT);
+      sqlite3_step(stmt);
+      sqlite3_finalize(stmt);
+    }
+    if (sqlite3_prepare_v2(db_.profile_db(), "DELETE FROM outbox WHERE thread_id = ?;", -1, &stmt, nullptr) ==
+        SQLITE_OK) {
+      sqlite3_bind_text(stmt, 1, thread_id.c_str(), -1, SQLITE_TRANSIENT);
+      sqlite3_step(stmt);
+      sqlite3_finalize(stmt);
+    }
+    db_.CloseThreadDb(thread_id);
   }
-  sqlite3_stmt* stmt = nullptr;
-  if (sqlite3_prepare_v2(db_.profile_db(), "DELETE FROM threads WHERE id = ?;", -1, &stmt, nullptr) == SQLITE_OK) {
-    sqlite3_bind_text(stmt, 1, thread_id.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_step(stmt);
-    sqlite3_finalize(stmt);
+  // After the lock is let go (a refused file is waited for): each file on its own, one that is refused leaves only
+  // itself. The chat's rows are gone either way.
+  if (const size_t stayed = platform::RemoveEachFile(PathFromUtf8(SqliteThreadDir(db_.data_dir(), thread_id)));
+      stayed > 0) {
+    log().warning << "DeleteThread: " << stayed << " file(s) of the chat's folder could not be removed";
   }
-  if (sqlite3_prepare_v2(db_.profile_db(), "DELETE FROM outbox WHERE thread_id = ?;", -1, &stmt, nullptr) ==
-      SQLITE_OK) {
-    sqlite3_bind_text(stmt, 1, thread_id.c_str(), -1, SQLITE_TRANSIENT);
-    sqlite3_step(stmt);
-    sqlite3_finalize(stmt);
-  }
-
-  db_.CloseThreadDb(thread_id);
-  std::error_code ec;
-  std::filesystem::remove_all(SqliteThreadDir(db_.data_dir(), thread_id), ec);
   return true;
 }
 
