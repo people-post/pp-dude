@@ -24,7 +24,9 @@ namespace pp::dude::storage {
 // 10: `call_participants.removal_n`, a guest's removals from a call (MC007; CallParticipant::removal_n). Step 9 → 10.
 // 11: `threads.last_sent_at` (Thread::last_sent_at), and a mention's two times (`thread_mentions` and
 // `thread_mentions_read`: `received_at`, `sent_at`, IThreadMentionsStore::Mention). Step 10 → 11.
-inline constexpr int kSqliteThreadProfileUserVersion = 11;
+// 12: `chat_targets.history_floor_seq`, a private chat's floor at the target's epoch (IThreadSync::GetPeerSyncState).
+// Step 11 → 12.
+inline constexpr int kSqliteThreadProfileUserVersion = 12;
 inline constexpr int kSqliteThreadProfileFloorVersion = 9;
 // thread.db 5: `messages.relays`, the relays that carried a message (ThreadMessage::relays). Step 4 → 5 adds it.
 // 6: `messages.received_at`, when this device got the message (ThreadMessage::received_at). Step 5 → 6 adds it.
@@ -89,6 +91,7 @@ CREATE TABLE IF NOT EXISTS chat_targets (
   auto_key_init_pending TEXT,
   auto_key_peer_heard_ms INTEGER,
   restart_pending INTEGER NOT NULL DEFAULT 0,
+  history_floor_seq INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (peer_identity_kind, peer_identity_value, channel)
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_chat_targets_local_thread ON chat_targets(local_thread_id);

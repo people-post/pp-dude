@@ -245,6 +245,7 @@ Roe<void> StepToDone(sqlite3_stmt* stmt, const char* failure) {
 }
 
 Roe<void> SaveAccountSession(sqlite3* db, const PeerSessionRecord& to_save, const std::string& retired_json) {
+  // A private chat's floor is its epoch's: a session moved to another epoch begins there with none.
   const char* sql =
       "INSERT INTO chat_targets (peer_identity_kind, peer_identity_value, channel, local_thread_id, session_epoch, "
       "master_psk_b64, psk_fingerprint, psk_verified_at, retired_psks_json, key_scope, thread_kem_pk_b64, "
@@ -252,6 +253,8 @@ Roe<void> SaveAccountSession(sqlite3* db, const PeerSessionRecord& to_save, cons
       "auto_key_session_id, auto_key_init_pending, auto_key_peer_heard_ms, restart_pending) "
       "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
       "ON CONFLICT(peer_identity_kind, peer_identity_value, channel) DO UPDATE SET "
+      "history_floor_seq = CASE WHEN excluded.session_epoch = chat_targets.session_epoch THEN "
+      "chat_targets.history_floor_seq ELSE 0 END, "
       "session_epoch=excluded.session_epoch, master_psk_b64=excluded.master_psk_b64, "
       "psk_fingerprint=excluded.psk_fingerprint, psk_verified_at=excluded.psk_verified_at, "
       "retired_psks_json=excluded.retired_psks_json, key_scope=excluded.key_scope, "

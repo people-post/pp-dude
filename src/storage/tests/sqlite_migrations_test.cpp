@@ -522,6 +522,7 @@ TEST_F(SqliteMigrationsTest, AVersion9ProfileDbKeepsItsCallRowsAndGainsTheirRemo
   Exec(db,
        "INSERT INTO call_participants (call_id, identity, state) VALUES ('call:kept', 'account:bob', 'removed');"
        "ALTER TABLE call_participants DROP COLUMN removal_n; ALTER TABLE threads DROP COLUMN last_sent_at; "
+       "ALTER TABLE chat_targets DROP COLUMN history_floor_seq;"
        "PRAGMA user_version = 9;"); // version 9's shape
   EXPECT_FALSE(*SqliteColumnExists(db, "call_participants", "removal_n"));
   CloseDb();
@@ -549,7 +550,7 @@ TEST_F(SqliteMigrationsTest, AVersion10ProfileDbKeepsItsChatsPlacesAndItsMention
   const int64_t ahead = util::NowUnixMs() + 365LL * 24 * 60 * 60 * 1000;
   sqlite3* db = Db(ProfileDb());
   Exec(db,
-       "ALTER TABLE threads DROP COLUMN last_sent_at;"
+       "ALTER TABLE threads DROP COLUMN last_sent_at; ALTER TABLE chat_targets DROP COLUMN history_floor_seq;"
        "DROP TABLE IF EXISTS thread_mentions; DROP TABLE IF EXISTS thread_mentions_read;"
        "CREATE TABLE thread_mentions (thread_id TEXT NOT NULL, message_id TEXT NOT NULL, "
        "created_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (thread_id, message_id));"
@@ -580,6 +581,35 @@ TEST_F(SqliteMigrationsTest, AVersion10ProfileDbKeepsItsChatsPlacesAndItsMention
   CloseStore();
   EXPECT_EQ(Version(ProfileDb()), kSqliteThreadProfileUserVersion);
   EXPECT_FALSE(TakeChatStoreResetNotice(data_dir_.string())) << "nothing reset";
+}
+
+// profile.db 11 → 12 adds `chat_targets.history_floor_seq` (IThreadSync::GetPeerSyncState): a version-11 file keeps
+// its sessions, each private chat's target with no floor.
+TEST_F(SqliteMigrationsTest, AVersion11ProfileDbKeepsItsSessionsAndGainsTheirFloor) {
+  WriteProfileWithSessions();
+  sqlite3* db = Db(ProfileDb());
+  Exec(db, "ALTER TABLE chat_targets DROP COLUMN history_floor_seq; PRAGMA user_version = 11;"); // version 11's shape
+  EXPECT_FALSE(*SqliteColumnExists(db, "chat_targets", "history_floor_seq"));
+  CloseDb();
+
+  OpenStore();
+  EXPECT_EQ(Sessions().List().value().size(), 4u) << "the sessions are kept";
+  sessions_.reset();
+  CloseStore();
+  EXPECT_EQ(Version(ProfileDb()), kSqliteThreadProfileUserVersion);
+  db = Db(ProfileDb());
+  EXPECT_TRUE(*SqliteColumnExists(db, "chat_targets", "history_floor_seq"));
+  sqlite3_stmt* stmt = nullptr;
+  ASSERT_EQ(sqlite3_prepare_v2(db,
+                               "SELECT session_epoch, history_floor_seq FROM chat_targets WHERE peer_identity_value = "
+                               "'account:bob';",
+                               -1, &stmt, nullptr),
+            SQLITE_OK);
+  ASSERT_EQ(sqlite3_step(stmt), SQLITE_ROW) << "the private session's row is kept";
+  EXPECT_EQ(sqlite3_column_int64(stmt, 0), 4);
+  EXPECT_EQ(sqlite3_column_int64(stmt, 1), 0) << "no floor: nothing was cleared at it";
+  sqlite3_finalize(stmt);
+  CloseDb();
 }
 
 // Release 1 is every store's start (RC017): the floors are its schemas, profile.db 9 and thread.db 4, and no step

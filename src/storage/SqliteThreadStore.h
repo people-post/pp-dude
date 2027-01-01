@@ -7,6 +7,7 @@
 #include "common/Module.h"
 #include "conversation/types/IThreadStore.h"
 
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <string>
@@ -138,6 +139,24 @@ private:
   Roe<void> AdoptChatTargetEpochUnlocked(const std::string& thread_id, uint32_t new_session_epoch) const;
   Roe<void> UpsertPeerSyncStateUnlocked(sqlite3* thread_db, const DirectChatTarget& target, uint32_t session_epoch,
                                         const PeerSyncState& state) const;
+  /** A private chat's floor (`chat_targets.history_floor_seq`) and the epoch of the target it is at. */
+  struct PrivateFloor {
+    uint32_t session_epoch = 0;
+    uint64_t floor = 0;
+  };
+  /**
+   * Under profile_mutex: the floor of `thread`'s target. Empty for any chat but a private one (ThreadKind::Direct,
+   * ThreadChannel::E2e), or one with no target row.
+   */
+  Roe<std::optional<PrivateFloor>> PrivateFloorUnlocked(const Thread& thread) const;
+  /** Under profile_mutex: the target's floor at `session_epoch` rises to `floor`; a lower one is passed over. */
+  Roe<void> RaisePrivateFloorUnlocked(const Thread& thread, uint32_t session_epoch, uint64_t floor) const;
+  /**
+   * Under profile_mutex: the floor raised to the highest number seen of the peer at its epoch — the floor there is,
+   * each receive state's (every device's), and each of the peer's rows — before the rows go (ClearMessages,
+   * DeleteThread). What it was raised to; empty for any chat but a private one.
+   */
+  Roe<std::optional<PrivateFloor>> RaisePrivateFloorToSeenUnlocked(const Thread& thread, sqlite3* thread_db) const;
   /**
    * Under profile_mutex: the (sender, id) of `thread`'s rows (every one) go into
    * `removed_message_ids` before the rows go — a chat with a peer or a group; nothing for another (an AI chat). Prunes
