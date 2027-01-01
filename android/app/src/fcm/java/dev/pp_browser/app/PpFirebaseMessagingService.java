@@ -25,7 +25,7 @@ public class PpFirebaseMessagingService extends FirebaseMessagingService {
     public void onMessageReceived(@NonNull RemoteMessage message) {
         String type = message.getData().get("type");
         if ("call_wake".equals(type)) {
-            PpPushBridge.onCallPush(this);
+            PpPushBridge.onCallPush(this, message.getSentTime());
         } else if ("inbox_wake".equals(type) || message.getData().isEmpty()) {
             PpPushBridge.onInboxPush(this);
         }

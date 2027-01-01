@@ -144,13 +144,15 @@ TEST_F(RemovedMessagesStoreTest, AnAiChatsClearRemembersNothing) {
   EXPECT_FALSE(Removed(kLocalSelfContactId, "ai-1")) << "nobody sends an AI chat's messages again";
 }
 
-TEST_F(RemovedMessagesStoreTest, RowsOlderThanAnyRelayRecordAreNotRemembered) {
+// Every row of a removed chat is remembered, whatever time its sender wrote on it (OT003): one whose message says it
+// is old can come again like any other.
+TEST_F(RemovedMessagesStoreTest, EveryRowIsRememberedWhateverTimeItSays) {
   const Thread chat = PublicChat("peer-c");
-  const int64_t old = util::NowUnixMs() - kRemovedMessageRowHorizonMs - 24LL * 60 * 60 * 1000;
-  ASSERT_TRUE(store_->AppendMessage(Received(chat, "ancient", old)));
+  constexpr int64_t kYearMs = 365LL * 24 * 60 * 60 * 1000;
+  ASSERT_TRUE(store_->AppendMessage(Received(chat, "says-old", util::NowUnixMs() - kYearMs)));
   ASSERT_TRUE(store_->AppendMessage(Received(chat, "recent")));
   ASSERT_TRUE(store_->ClearMessages(chat.id, ClearMessagesOptions{}));
-  EXPECT_FALSE(Removed("peer-c", "ancient"));
+  EXPECT_TRUE(Removed("peer-c", "says-old")) << "its own time says a year ago";
   EXPECT_TRUE(Removed("peer-c", "recent"));
 }
 

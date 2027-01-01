@@ -4,14 +4,31 @@
 #include "ai/AppActionWords.h"
 #include "ai/LocalActionWords.h"
 
+#include "common/CivilTime.h"
+
 #include <algorithm>
 #include <cstddef>
+#include <ctime>
 #include <optional>
 #include <span>
 #include <string_view>
 #include "ai/types/Names.h"
 
 namespace pp::dude::ai {
+
+std::string LastContactDateText(const int64_t ms) {
+  const std::time_t seconds = static_cast<std::time_t>(ms / 1000);
+  std::tm tm{};
+  if (!pp::civil_time::LocalTime(seconds, &tm)) {
+    return {};
+  }
+  char buf[16];
+  if (std::strftime(buf, sizeof buf, "%Y-%m-%d", &tm) == 0) {
+    return {};
+  }
+  return buf;
+}
+
 namespace {
 
 using U32 = std::u32string;
@@ -904,8 +921,10 @@ bool PrefixOf(const std::string& field, const std::string& name) {
   return !f.empty() && !n.empty() && f.compare(0, n.size(), n) == 0;
 }
 
+/** What a candidate's row shows (LocalActionRender's ContactRow): two rows that read the same cannot be told apart. */
 std::string DisplayText(const LocalPlanContact& c) {
-  return c.remark + '\x1f' + c.nickname + '\x1f' + std::to_string(c.last_contact_ms);
+  return c.remark + '\x1f' + c.nickname + '\x1f' +
+         (c.last_contact_ms > 0 ? LastContactDateText(c.last_contact_ms) : "");
 }
 
 LocalPlan ResolveContact(const std::string& tool, const std::string& name, const LocalPlanContext& ctx,

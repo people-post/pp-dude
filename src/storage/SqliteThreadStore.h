@@ -133,7 +133,7 @@ private:
   Roe<void> UpsertPeerSyncStateUnlocked(sqlite3* thread_db, const DirectChatTarget& target, uint32_t session_epoch,
                                         const PeerSyncState& state) const;
   /**
-   * Under profile_mutex: the (sender, id) of `thread`'s rows (newer than kRemovedMessageRowHorizonMs) go into
+   * Under profile_mutex: the (sender, id) of `thread`'s rows (every one) go into
    * `removed_message_ids` before the rows go — a chat with a peer or a group; nothing for another (an AI chat). Prunes
    * the ids past kRemovedMessageIdKeepMs.
    */

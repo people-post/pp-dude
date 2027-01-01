@@ -139,8 +139,9 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
                             # versions; restart_pending: a public session kept through a chat reset — Reset chats, or a profile.db below its floor — starts its next epoch on the next send);
                             # thread_local_prefs (pin / mute / archive per thread — device-only, plaintext)
                             # removed_message_ids (sender, message_id, removed_at unix ms; PRIMARY KEY (sender, message_id)) — per sender
-                            # (chat-storage D107), the messages of a 1:1 or group chat cleared or deleted here (rows newer than 120 days),
-                            # written before the rows go; sender = the writer's Account ID (in a 1:1 chat, any row but ours is the peer's)
+                            # (chat-storage D107), the messages of a 1:1 or group chat cleared or deleted here (every row, whatever time its
+                            # sender wrote on it), written before the rows go; sender = the writer's Account ID (in a 1:1 chat, any row
+                            # but ours is the peer's)
                             # or local:self for ours. A copy that comes again from that sender (a relay mailbox read from its start, a
                             # sibling's sent copy, a peer's history) is dropped before the receive pipeline and never stored again.
                             # Plaintext like the other metadata; pruned 91 days after removed_at (the relay keeps a record 90 days).
@@ -151,6 +152,9 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
                             # While named here the folder is never taken back in as a chat and no chat is made under the id. A chat the catalog
                             # does not list gets no folder: reads of it are empty, writes to it are refused. Device-only; created on open
                             # (additive, no version step)
+                            # profile_steps_done (name PRIMARY KEY, done_at unix ms) — the one-time steps on the data this file took, which
+                            # change no table's shape: `places_held_to_now`, the chats' places kept ahead of this device's clock held to now
+                            # in the order they have (OT003). Created on open (additive, no version step): an older app ignores it
                             # thread_mentions (thread_id, message_id, created_at; PRIMARY KEY (thread_id, message_id)) — a live group message
                             # that mentions this account, unread: a row on arrival (or when a held mention is decided, G015), all of a thread's
                             # rows dropped when it is opened, a message's row when that message is deleted (for everyone or here), the thread's

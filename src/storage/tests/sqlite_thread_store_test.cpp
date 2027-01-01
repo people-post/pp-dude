@@ -13,6 +13,8 @@
 #include <memory>
 #include <set>
 #include <sqlite3.h>
+#include <string>
+#include <vector>
 #include "storage/types/Names.h"
 
 namespace pp::dude::storage {
@@ -73,6 +75,108 @@ TEST(SqliteThreadStoreTest, AiThreadSurvivesRestartAndClearHistory) {
   ASSERT_EQ(threads->size(), 1u);
   EXPECT_TRUE(threads->front().preview.empty());
   EXPECT_EQ(threads->front().unread_count, 0);
+}
+
+// A chat's place in the list is never ahead of this device's clock, whatever time a message says it was written at,
+// and a message dated earlier than the chat's place does not move the chat down (OT003, until the time of receipt).
+TEST(SqliteThreadStoreTest, AChatsPlaceIsNeverAheadOfNowNorMovedDownByAnOlderMessage) {
+  const std::filesystem::path data_dir = std::filesystem::temp_directory_path() / "pp_browser_sqlite_chat_place_test";
+  std::filesystem::remove_all(data_dir);
+  SqliteThreadStore store(data_dir.string());
+  AssertStoreUnlocked(store);
+  Thread thread;
+  thread.id = "thread-place";
+  thread.kind = ThreadKind::Direct;
+  thread.title = "Bob";
+  thread.updated_at = 1;
+  ASSERT_TRUE(store.UpsertThread(thread));
+  const auto place = [&store, &thread] { return store.GetThread(thread.id).value().value().updated_at; };
+  const auto receive = [&store, &thread](const std::string& id, const int64_t written_at) {
+    ThreadMessage message;
+    message.id = id;
+    message.thread_id = thread.id;
+    message.sender_contact_id = "account:bob";
+    message.text = id;
+    message.timestamp = written_at;
+    message.delivery = MessageDelivery::Relayed;
+    ASSERT_TRUE(store.AppendMessage(message));
+  };
+  constexpr int64_t kDayMs = 24LL * 60 * 60 * 1000;
+
+  const int64_t before = util::NowUnixMs();
+  receive("ahead", before + 30 * kDayMs);
+  const int64_t after = util::NowUnixMs();
+  EXPECT_GE(place(), before);
+  EXPECT_LE(place(), after) << "a time to come is held to now";
+
+  const int64_t held = place();
+  receive("older", before - kDayMs);
+  EXPECT_EQ(place(), held) << "an older-dated message leaves the chat where it is";
+
+  EXPECT_EQ(store.GetThread(thread.id).value()->preview, "older") << "the preview is the message that came last";
+}
+
+// A place kept from before (a message that said a time to come) is held to now when the store opens.
+// Once per file (profile_steps_done, OT003): the places kept from before are held to now in the order they have, so a
+// clock behind at that start (every place but one ahead of it) keeps the list's order. From then on an open writes no
+// place, so a later start with a clock wrong either way leaves every place, and the date it shows, as it is. The step
+// is no version step: the file keeps the schema version it had.
+TEST(SqliteThreadStoreTest, KeptPlacesAheadOfNowAreHeldToNowOnceInTheirOrder) {
+  const std::filesystem::path data_dir = std::filesystem::temp_directory_path() / "pp_browser_sqlite_kept_place_test";
+  std::filesystem::remove_all(data_dir);
+  constexpr int64_t kDayMs = 24LL * 60 * 60 * 1000;
+  const std::vector<std::string> order = {"thread-a", "thread-b", "thread-c", "thread-d", "thread-e"};
+  const std::filesystem::path profile_db = data_dir / "threads" / "profile.db";
+  const auto on_file = [&profile_db](const std::string& sql) {
+    sqlite3* db = nullptr;
+    ASSERT_EQ(sqlite3_open(profile_db.string().c_str(), &db), SQLITE_OK);
+    EXPECT_EQ(sqlite3_exec(db, sql.c_str(), nullptr, nullptr, nullptr), SQLITE_OK) << sql;
+    sqlite3_close(db);
+  };
+  {
+    SqliteThreadStore store(data_dir.string());
+    AssertStoreUnlocked(store);
+    const int64_t now = util::NowUnixMs();
+    // All but the last ahead of now, as with a clock behind: two a year ahead at one time, the others apart.
+    const std::vector<int64_t> places = {now + 365 * kDayMs, now + 365 * kDayMs, now + kDayMs, now + 60'000, 1000};
+    for (size_t i = 0; i < order.size(); ++i) {
+      Thread thread;
+      thread.id = order[i];
+      thread.kind = ThreadKind::Direct;
+      thread.title = order[i];
+      thread.updated_at = places[i];
+      ASSERT_TRUE(store.UpsertThread(thread));
+    }
+    store.Flush();
+  }
+  on_file("DROP TABLE profile_steps_done;"); // a file from before the rule
+  const auto places_of = [&order](SqliteThreadStore& store) {
+    std::vector<int64_t> places;
+    for (const std::string& id : order) {
+      places.push_back(store.GetThread(id).value()->updated_at);
+    }
+    return places;
+  };
+  std::vector<int64_t> first;
+  {
+    SqliteThreadStore store(data_dir.string());
+    AssertStoreUnlocked(store);
+    const int64_t after_open = util::NowUnixMs();
+    first = places_of(store);
+    EXPECT_LE(first[0], after_open) << "none ahead of now";
+    for (size_t i = 1; i < first.size(); ++i) {
+      EXPECT_GT(first[i - 1], first[i]) << order[i - 1] << " stays above " << order[i];
+    }
+    EXPECT_EQ(first.back(), 1000) << "a place not ahead of now is kept as it is";
+    store.Flush();
+  }
+  // A place ahead of now at a later open (our clock ran ahead, then back): left as it is, as every other.
+  const int64_t ahead = util::NowUnixMs() + kDayMs;
+  on_file("UPDATE threads SET updated_at = " + std::to_string(ahead) + " WHERE id = 'thread-e';");
+  first.back() = ahead;
+  SqliteThreadStore store(data_dir.string());
+  AssertStoreUnlocked(store);
+  EXPECT_EQ(places_of(store), first) << "an open at this version writes no place";
 }
 
 // The AI chat screen looks one message up by id (a chat button's entry, the answer it stores): GetMessage finds it

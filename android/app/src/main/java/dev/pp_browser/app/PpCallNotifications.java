@@ -108,12 +108,17 @@ final class PpCallNotifications {
     // --- the push -------------------------------------------------------------------------------
 
     /**
-     * A call push: "Incoming call" now, unless the app is in front (it rings there) or a call already rings here.
-     * The app finds the ring when it syncs (it is woken, or the full-screen notification starts it).
+     * A call push: "Incoming call" now, unless the app is in front (it rings there), a call already rings here, or the
+     * push is too old to ring (callPushStale). The app finds the ring when it syncs (it is woken, or the full-screen
+     * notification starts it).
      */
-    static synchronized void onCallPush(Context context, boolean appInFront) {
+    static synchronized void onCallPush(Context context, boolean appInFront, long sentAtMs) {
         init(context);
         if (sPending || !sShownCallId.isEmpty() || appInFront || !available()) {
+            return;
+        }
+        if (callPushStale(sentAtMs, System.currentTimeMillis())) {
+            Log.i(TAG, "push call too old to ring"); // a running app still syncs (the caller's history of the call)
             return;
         }
         sPending = true;
@@ -123,6 +128,27 @@ final class PpCallNotifications {
         post("", null, false, true, PENDING_MAX_MS);
         rearmPending();
         pendingChanged();
+    }
+
+    /**
+     * How old a call push may be and still ring, as on iOS (src/platform/CallPushAge.h): past a ring's 60 s plus 5 s
+     * of slack the app drops the invite itself.
+     */
+    static final long CALL_PUSH_STALE_AFTER_MS = 65_000L;
+    /** An age past this says the phone's clock and the push's disagree, not that the push waited: it rings. */
+    static final long CALL_PUSH_CLOCK_SUSPECT_MS = 60L * 60 * 1000;
+
+    /**
+     * Whether a call push is too old to ring. {@code sentAtMs}: when FCM took the push to send (RemoteMessage's sent
+     * time, Unix ms); one that is not milliseconds after 2001 or before 2286 says nothing and the push rings.
+     * {@code nowMs}: this phone's clock.
+     */
+    static boolean callPushStale(long sentAtMs, long nowMs) {
+        if (sentAtMs < 1_000_000_000_000L || sentAtMs > 10_000_000_000_000L) {
+            return false;
+        }
+        final long age = nowMs - sentAtMs;
+        return age > CALL_PUSH_STALE_AFTER_MS && age <= CALL_PUSH_CLOCK_SUSPECT_MS;
     }
 
     // --- from native (ICallSystemUi) ------------------------------------------------------------

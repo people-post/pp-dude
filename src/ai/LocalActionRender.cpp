@@ -1,6 +1,5 @@
 #include "ai/LocalActionRender.h"
 
-#include "common/CivilTime.h"
 #include "core/people/types/PeopleDiscoveryBlocks.h"
 #include "i18n/LocalizationService.h"
 #include "ai/LocalActionWords.h"
@@ -10,7 +9,6 @@
 #include <algorithm>
 #include <atomic>
 #include <cctype>
-#include <ctime>
 #include <map>
 #include <mutex>
 #include <set>
@@ -214,19 +212,6 @@ std::string RenderSentence(const std::string& tool, const Object& result, const 
 
 // --- people-list rows -----------------------------------------------------------------------------------
 
-std::string DateText(const int64_t ms) {
-  const std::time_t seconds = static_cast<std::time_t>(ms / 1000);
-  std::tm tm{};
-  if (!pp::civil_time::LocalTime(seconds, &tm)) {
-    return {};
-  }
-  char buf[16];
-  if (std::strftime(buf, sizeof buf, "%Y-%m-%d", &tm) == 0) {
-    return {};
-  }
-  return buf;
-}
-
 Object LocalActionPayload(const std::string& tool) {
   Object payload;
   payload.set("type", "local_action");
@@ -260,7 +245,7 @@ Value ContactRow(const LocalPlanContact& c, const bool identical_rows) {
     actions.push_back(ActionValue(Tr("ai.contact.add_remark"), std::move(payload)));
   } else {
     if (c.last_contact_ms > 0) {
-      item.set("meta", Tr("ai.contact.last_contact", Args{{"date", DateText(c.last_contact_ms)}}));
+      item.set("meta", Tr("ai.contact.last_contact", Args{{"date", LastContactDateText(c.last_contact_ms)}}));
     }
     Object payload;
     if (c.thread_id.empty()) {

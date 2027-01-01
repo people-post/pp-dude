@@ -34,7 +34,8 @@ private:
   Roe<sqlite3*> OpenDb() const;
   Roe<void> Exec(const char* sql, const std::string& a, const std::string& b = {}, int64_t n = 0) const;
   /** Runs `sql` (several statements, `thread_id` bound to every ?1) in one transaction. */
-  Roe<void> ExecThreadScript(const char* const* statements, size_t count, const std::string& thread_id) const;
+  Roe<void> ExecThreadScript(const char* const* statements, size_t count, const std::string& thread_id,
+                             int64_t now_ms = 0) const;
 
   std::string profile_db_path_;
 };

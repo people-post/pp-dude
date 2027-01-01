@@ -122,6 +122,18 @@ CREATE TABLE IF NOT EXISTS removed_threads (
 );
 )sql";
 
+/**
+ * profile.db `profile_steps_done`: the one-time steps on the data this file has taken (by name), which change no
+ * table's shape and so are no version step: an older app ignores the table, and the file still opens there. Created on
+ * every open. `places_held_to_now`: the chats' places kept ahead of this device's clock were held to now (OT003).
+ */
+inline constexpr const char* kSqliteProfileStepsDoneSchema = R"sql(
+CREATE TABLE IF NOT EXISTS profile_steps_done (
+  name TEXT PRIMARY KEY,
+  done_at INTEGER NOT NULL
+);
+)sql";
+
 inline constexpr const char* kSqliteThreadSchemaV2 = R"sql(
 CREATE TABLE IF NOT EXISTS messages (
   id TEXT PRIMARY KEY,
