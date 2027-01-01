@@ -17,6 +17,9 @@ pp_browser_add_gtest(pp_dude_view_test)
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_Interpreter_FOUND)
   add_test(NAME view_includes COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check/check_view_includes.py)
+  # The two theme files the view reads are what scripts/ui/gen_theme_colors.py makes of the tokens and the template.
+  add_test(NAME theme_colors_generated COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/scripts/ui/gen_theme_colors.py
+                                                --check)
 else()
-  message(WARNING "No Python 3 interpreter: the view_includes check (scripts/check/check_view_includes.py) is not registered with ctest.")
+  message(WARNING "No Python 3 interpreter: the view_includes and theme_colors_generated checks (scripts/check/check_view_includes.py, scripts/ui/gen_theme_colors.py --check) are not registered with ctest.")
 endif()
