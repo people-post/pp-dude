@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <fstream>
 #include <gtest/gtest.h>
 #include <memory>
 #include <set>
@@ -881,6 +882,228 @@ TEST_F(DeleteThreadFilesTest, AFileThatCannotBeRemovedLeavesOnlyItself) {
   auto found = store_->GetThread(thread.id);
   ASSERT_TRUE(found);
   EXPECT_FALSE(found->has_value()) << "the rows went";
+}
+
+// A removed chat stays gone: nothing makes its folder again, and a folder of it that stayed is never a chat again.
+class RemovedChatTest : public ::testing::Test {
+protected:
+  void SetUp() override {
+    data_dir_ = std::filesystem::temp_directory_path() / ("pp_browser_removed_chat_" + util::GenerateUuid());
+    Reopen();
+  }
+
+  void TearDown() override {
+    store_.reset();
+    std::error_code ec;
+    std::filesystem::remove_all(data_dir_, ec);
+  }
+
+  void Reopen() {
+    store_.reset();
+    store_ = std::make_unique<SqliteThreadStore>(data_dir_.string());
+    AssertStoreUnlocked(*store_);
+  }
+
+  Thread MakeChat(const std::string& id) {
+    Thread thread;
+    thread.id = id;
+    thread.kind = ThreadKind::Ai;
+    thread.title = "AI";
+    thread.updated_at = 1;
+    EXPECT_TRUE(store_->UpsertThread(thread));
+    ThreadMessage message;
+    message.id = "msg-" + id;
+    message.thread_id = id;
+    message.sender_contact_id = kLocalSelfContactId;
+    message.text = "hello";
+    message.timestamp = 42;
+    EXPECT_TRUE(store_->AppendMessage(message));
+    return thread;
+  }
+
+  bool Listed(const std::string& id) {
+    auto threads = store_->ListThreads();
+    EXPECT_TRUE(threads);
+    return threads && std::any_of(threads->begin(), threads->end(), [&](const Thread& t) { return t.id == id; });
+  }
+
+  std::filesystem::path Folder(const std::string& id) const { return SqliteThreadDir(data_dir_.string(), id); }
+
+  static ThreadMessage MessageIn(const std::string& thread_id) {
+    ThreadMessage message;
+    message.id = "late-1";
+    message.thread_id = thread_id;
+    message.sender_contact_id = kLocalSelfContactId;
+    message.text = "late";
+    message.timestamp = 43;
+    return message;
+  }
+
+  std::filesystem::path data_dir_;
+  std::unique_ptr<SqliteThreadStore> store_;
+};
+
+// Every read of a chat the catalog does not list answers as for a chat with nothing in it, and makes nothing on disk.
+TEST_F(RemovedChatTest, EveryReadOfAnUnlistedChatIsEmptyAndMakesNoFolder) {
+  const std::string id = "never-made";
+  auto messages = store_->GetMessages(id);
+  ASSERT_TRUE(messages);
+  EXPECT_TRUE(messages->empty());
+  auto page = store_->GetMessagesPage(id, std::nullopt, 10);
+  ASSERT_TRUE(page);
+  EXPECT_TRUE(page->empty());
+  auto context = store_->GetMessagesForContext(id, ContextBudget{});
+  ASSERT_TRUE(context);
+  EXPECT_TRUE(context->empty());
+  auto memory = store_->GetThreadMemory(id);
+  ASSERT_TRUE(memory);
+  EXPECT_FALSE(memory->has_value());
+  auto eligible_count = store_->CountContextEligibleMessagesAfter(id, 0);
+  ASSERT_TRUE(eligible_count);
+  EXPECT_EQ(*eligible_count, 0);
+  auto annotation_count = store_->CountAnnotationsForTarget(id, "m");
+  ASSERT_TRUE(annotation_count);
+  EXPECT_EQ(*annotation_count, 0);
+  auto eligible = store_->GetContextEligibleMessagesAfter(id, 0);
+  ASSERT_TRUE(eligible);
+  EXPECT_TRUE(eligible->empty());
+  auto one = store_->GetMessage(id, "m");
+  ASSERT_TRUE(one);
+  EXPECT_FALSE(one->has_value());
+  auto by_generation = store_->GetMessagesByGeneration(id, {"g"});
+  ASSERT_TRUE(by_generation);
+  EXPECT_TRUE(by_generation->empty());
+  auto annotations = store_->GetAnnotationsForTarget(id, "m");
+  ASSERT_TRUE(annotations);
+  EXPECT_TRUE(annotations->empty());
+  auto has = store_->HasMessageId(id, "m");
+  ASSERT_TRUE(has);
+  EXPECT_FALSE(*has);
+  auto by_seq = store_->GetMessagesBySeqRange(id, SeqRangeQuery{});
+  ASSERT_TRUE(by_seq);
+  EXPECT_TRUE(by_seq->empty());
+  auto exported = store_->ExportMessagesUpTo(id, std::nullopt);
+  ASSERT_TRUE(exported);
+  EXPECT_TRUE(exported->empty());
+  // Changes to rows the chat would have: there are none, so none is made.
+  auto updated = store_->UpdateMessage(MessageIn(id));
+  ASSERT_TRUE(updated);
+  EXPECT_FALSE(*updated);
+  auto delivery = store_->UpdateMessageDelivery(id, "m", MessageDelivery::Relayed, std::nullopt, false);
+  ASSERT_TRUE(delivery);
+  EXPECT_FALSE(*delivery);
+  auto relay = store_->AddMessageRelay(id, "m", "relay");
+  ASSERT_TRUE(relay);
+  EXPECT_FALSE(*relay);
+  auto unsent = store_->RemoveUnsentMessage(id, "m");
+  ASSERT_TRUE(unsent);
+  EXPECT_FALSE(*unsent);
+  EXPECT_TRUE(store_->ClearThreadMemory(id));
+  EXPECT_TRUE(store_->CancelOldEpochPending(id, 1));
+
+  EXPECT_FALSE(platform::test_files::Exists(Folder(id)));
+  EXPECT_FALSE(Listed(id));
+}
+
+// Every write that would put something in a chat the catalog does not list is refused, and makes nothing on disk.
+TEST_F(RemovedChatTest, EveryWriteToAnUnlistedChatIsRefusedAndMakesNoFolder) {
+  const std::string id = "never-made";
+  EXPECT_FALSE(store_->AppendMessage(MessageIn(id)));
+  EXPECT_FALSE(store_->UpsertMessage(MessageIn(id)));
+  EXPECT_FALSE(store_->SetThreadMemory(id, ConversationSummary{}));
+  EXPECT_FALSE(store_->SetPeerSyncState(id, 1, PeerSyncState{}));
+  EXPECT_FALSE(store_->BumpLocalChatTargetEpoch(id));
+  EXPECT_FALSE(store_->AppendMessageWithPassiveEpochAdopt(MessageIn(id), 1, 2, PeerSyncState{}));
+  EXPECT_FALSE(store_->ClearMessages(id, ClearMessagesOptions{})); // "no such chat", as for one never made
+
+  EXPECT_FALSE(platform::test_files::Exists(Folder(id)));
+  EXPECT_FALSE(Listed(id));
+}
+
+// A removed chat: a message that comes after the removal is not written, and the folder is not made again.
+TEST_F(RemovedChatTest, AWriteAfterTheRemovalMakesNothing) {
+  const Thread chat = MakeChat("chat-late");
+  ASSERT_TRUE(store_->DeleteThread(chat.id));
+  ASSERT_FALSE(platform::test_files::Exists(Folder(chat.id)));
+
+  EXPECT_FALSE(store_->AppendMessage(MessageIn(chat.id)));
+  auto messages = store_->GetMessages(chat.id);
+  ASSERT_TRUE(messages);
+  EXPECT_TRUE(messages->empty());
+  EXPECT_FALSE(platform::test_files::Exists(Folder(chat.id)));
+
+  Reopen();
+  EXPECT_FALSE(Listed(chat.id));
+  EXPECT_FALSE(platform::test_files::Exists(Folder(chat.id)));
+}
+
+// A removed chat whose folder stayed (a file another program held) is not a chat again at the next start; no chat is
+// made under its id while the folder is there, and a later start takes the folder once it can.
+TEST_F(RemovedChatTest, AFolderThatStayedIsNotAChatAgain) {
+  const Thread chat = MakeChat("chat-held");
+  platform::test_files::RefusedFile refused(Folder(chat.id) / "held.jpg");
+  ASSERT_TRUE(refused.Holds()) << "the refusal this test is about is not made on this machine";
+
+  ASSERT_TRUE(store_->DeleteThread(chat.id));
+  ASSERT_TRUE(platform::test_files::Exists(Folder(chat.id) / "held.jpg"));
+
+  Reopen();
+  EXPECT_FALSE(Listed(chat.id)) << "taken back in as a chat";
+  EXPECT_FALSE(store_->UpsertThread(chat)) << "a chat made under a removed id while its folder is there";
+  EXPECT_FALSE(Listed(chat.id));
+
+  refused.Release();
+  Reopen(); // the start tries the folder again
+  EXPECT_FALSE(platform::test_files::Exists(Folder(chat.id)));
+  EXPECT_FALSE(Listed(chat.id));
+  EXPECT_TRUE(store_->UpsertThread(chat)) << "the id is free once the folder is gone";
+}
+
+// A chat store reset that left files: at the next open nothing of the old store comes back, the folders left go once
+// they can, and what is made after the reset stays.
+TEST_F(RemovedChatTest, AResetThatLeftFilesBringsNoOldChatBack) {
+  const Thread held = MakeChat("chat-held");
+  const Thread other = MakeChat("chat-other");
+  store_.reset();
+  platform::test_files::RefusedFile refused(Folder(held.id) / "held.jpg");
+  ASSERT_TRUE(refused.Holds()) << "the refusal this test is about is not made on this machine";
+  ASSERT_GT(RemoveChatStoreFiles(data_dir_.string()), 0u);
+  ASSERT_TRUE(platform::test_files::Exists(SqliteChatStoreResetMark(data_dir_.string())));
+
+  Reopen();
+  EXPECT_FALSE(Listed(held.id)) << "an old chat taken back in";
+  EXPECT_FALSE(Listed(other.id));
+  EXPECT_FALSE(platform::test_files::Exists(SqliteChatStoreResetMark(data_dir_.string())));
+  const Thread fresh = MakeChat("chat-after-reset");
+
+  refused.Release();
+  Reopen();
+  EXPECT_FALSE(platform::test_files::Exists(Folder(held.id)));
+  EXPECT_FALSE(Listed(held.id));
+  EXPECT_TRUE(Listed(fresh.id)) << "a chat made after the reset went";
+  EXPECT_TRUE(platform::test_files::Exists(Folder(fresh.id)));
+}
+
+// While the reset mark stands, the old catalog is never read: a start after a reset that stopped halfway opens an empty
+// one, and takes the old chats' folders.
+TEST_F(RemovedChatTest, TheResetMarkKeepsTheOldCatalogUnread) {
+  const Thread chat = MakeChat("chat-old");
+  store_->Flush();
+  store_.reset();
+  std::ofstream(SqliteChatStoreResetMark(data_dir_.string())) << "";
+
+  Reopen();
+  EXPECT_FALSE(Listed(chat.id)) << "the old catalog was read";
+  EXPECT_FALSE(platform::test_files::Exists(Folder(chat.id)));
+  EXPECT_FALSE(platform::test_files::Exists(SqliteChatStoreResetMark(data_dir_.string())));
+}
+
+// A reset that took everything leaves no mark behind: the next open is a plain one.
+TEST_F(RemovedChatTest, AResetThatTookEverythingLeavesNoMark) {
+  (void)MakeChat("chat-one");
+  store_.reset();
+  ASSERT_EQ(RemoveChatStoreFiles(data_dir_.string()), 0u);
+  EXPECT_FALSE(platform::test_files::Exists(SqliteChatStoreResetMark(data_dir_.string())));
 }
 
 class IncompatibleProfileDbTest : public ::testing::Test {

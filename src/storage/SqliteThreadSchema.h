@@ -108,6 +108,20 @@ CREATE TABLE IF NOT EXISTS removed_message_ids (
 CREATE INDEX IF NOT EXISTS idx_removed_message_ids_at ON removed_message_ids(removed_at);
 )sql";
 
+/**
+ * The chats that were removed while a file of their folder stayed (chat-storage: a removed chat stays gone). A row is
+ * written in the same transaction that deletes the chat's catalog row, and goes once the chat's folder is seen gone;
+ * until then the folder is not taken back in as a chat, no catalog row is made for the id, and each start tries the
+ * folder again. After a chat store reset that left files, every folder under `threads/` is listed here at the first
+ * open. Created on every open, no version step; an older app ignores it.
+ */
+inline constexpr const char* kSqliteRemovedThreadsSchema = R"sql(
+CREATE TABLE IF NOT EXISTS removed_threads (
+  id TEXT PRIMARY KEY,
+  removed_at INTEGER NOT NULL
+);
+)sql";
+
 inline constexpr const char* kSqliteThreadSchemaV2 = R"sql(
 CREATE TABLE IF NOT EXISTS messages (
   id TEXT PRIMARY KEY,
@@ -168,8 +182,17 @@ inline std::string SqliteThreadDbFile(const std::string& data_dir, const std::st
  * Removes the whole chat store (`threads/`: profile.db and every chat's folder), each file on its own: a file that is
  * refused stays alone and the rest goes. How many files stayed (0: all gone). Me → Storage → Reset chats and a
  * profile.db below its floor both remove it through here; every store on it is closed first.
+ *
+ * When a file stays, the reset mark (SqliteChatStoreResetMark) stays beside `threads/` until the next open finishes
+ * the reset: the old profile.db is never opened again, and every chat folder left is listed in the new catalog's
+ * `removed_threads`, so none of them comes back as a chat.
  */
 size_t RemoveChatStoreFiles(const std::string& data_dir);
+
+/** The reset mark: written before a chat store reset removes anything, gone once nothing of the old store is left. */
+inline std::string SqliteChatStoreResetMark(const std::string& data_dir) {
+  return (std::filesystem::path(data_dir) / "chat_store_reset_unfinished").string();
+}
 
 Roe<void> SqliteThreadExecSql(sqlite3* db, const char* sql);
 Roe<void> SqliteThreadApplyUserVersion(sqlite3* db, int version);

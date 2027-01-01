@@ -1,16 +1,34 @@
 #include "storage/SqliteThreadSchema.h"
 #include "core/base/PathUtf8.h"
 #include "platform/RemoveEachFile.h"
+#include "common/Logger.h"
 
 #include <sqlite3.h>
 
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include "storage/types/Names.h"
 
 namespace pp::dude::storage {
 
 size_t RemoveChatStoreFiles(const std::string& data_dir) {
-  return platform::RemoveEachFile(PathFromUtf8(SqliteThreadsRoot(data_dir)));
+  const std::filesystem::path mark = PathFromUtf8(SqliteChatStoreResetMark(data_dir));
+  {
+    // Written first: if the app stops halfway, the next open still knows the old store is not to be read.
+    std::ofstream out(mark, std::ios::trunc);
+    if (!out) {
+      // Without it, what stays is not kept out at the next open: a chat folder left may be taken in as a chat.
+      static logging::Logger log = logging::getLogger("ChatStoreReset");
+      log.warning << "chat store reset: its mark could not be written";
+    }
+  }
+  const size_t stayed = platform::RemoveEachFile(PathFromUtf8(SqliteThreadsRoot(data_dir)));
+  if (stayed == 0) {
+    std::error_code ec;
+    std::filesystem::remove(mark, ec); // nothing of the old store is left to keep out
+  }
+  return stayed;
 }
 
 Roe<void> SqliteThreadExecSql(sqlite3* db, const char* sql) {
