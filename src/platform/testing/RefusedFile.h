@@ -1,18 +1,14 @@
 #pragma once
-// Tests only: a file whose remove is refused, made the platform's way. On Windows the file is held open without delete
-// sharing; elsewhere its folder loses write permission (root ignores that, so Holds() says whether the refusal is real
-// and a test asserts it before it counts on it).
+// Tests only: a file whose remove is refused, made the platform's way. On Windows the file is held open: the C runtime
+// opens a stream without delete sharing, so a remove answers a sharing violation until it closes (and no <windows.h>
+// comes into the tests that include this). Elsewhere its folder loses write permission (root ignores that). Either way
+// Holds() asks whether the refusal is real, and a test asserts it before it counts on it.
 
 #include <filesystem>
 #include <fstream>
 #include <system_error>
 
-#ifdef _WIN32
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#else
+#ifndef _WIN32
 #include <unistd.h>
 #endif
 
@@ -37,9 +33,7 @@ public:
   explicit RefusedFile(const std::filesystem::path& file) : file_(file) {
     Touch(file);
 #ifdef _WIN32
-    // Open without FILE_SHARE_DELETE: DeleteFile answers a sharing violation until the handle closes.
-    handle_ = CreateFileW(file.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL,
-                          nullptr);
+    held_.open(file, std::ios::binary);
 #else
     std::error_code ec;
     std::filesystem::permissions(file.parent_path(),
@@ -54,7 +48,20 @@ public:
   /** Whether a remove of the file is refused now (asked without removing it). */
   bool Holds() const {
 #ifdef _WIN32
-    return handle_ != INVALID_HANDLE_VALUE;
+    // A rename needs delete access to the file, as a remove does: a sharing violation (32) says the stream refuses it.
+    // A rename that goes is put back, and the refusal is not made here.
+    if (!held_.is_open()) {
+      return false;
+    }
+    std::filesystem::path moved = file_;
+    moved += ".probe";
+    std::error_code ec;
+    std::filesystem::rename(file_, moved, ec);
+    if (!ec) {
+      std::filesystem::rename(moved, file_, ec);
+      return false;
+    }
+    return ec.value() == 32;
 #else
     // The folder takes no new file, so it lets none go either (root ignores the permission: no refusal there).
     std::ofstream probe(file_.parent_path() / "probe");
@@ -64,10 +71,7 @@ public:
 
   void Release() {
 #ifdef _WIN32
-    if (handle_ != INVALID_HANDLE_VALUE) {
-      CloseHandle(handle_);
-      handle_ = INVALID_HANDLE_VALUE;
-    }
+    held_.close();
 #else
     std::error_code ec;
     std::filesystem::permissions(file_.parent_path(), std::filesystem::perms::owner_all,
@@ -78,7 +82,7 @@ public:
 private:
   std::filesystem::path file_;
 #ifdef _WIN32
-  HANDLE handle_ = INVALID_HANDLE_VALUE;
+  std::ifstream held_;
 #endif
 };
 
