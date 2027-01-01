@@ -94,6 +94,14 @@ else()
   list(APPEND _pp_platform_core_sources os/OsAppState_Default.cpp)
 endif()
 
+# A sound the app plays: whether it goes on off screen, and its output going away (headphones pulled out): iOS asks
+# AVAudioSession; Android's SDL pauses sound off screen; desktops play on.
+if(PP_IS_IOS)
+  list(APPEND _pp_platform_core_sources os/OsSoundOutput_Ios.mm)
+else()
+  list(APPEND _pp_platform_core_sources os/OsSoundOutput_Default.cpp)
+endif()
+
 # The pasteboard's change count (a copy seen without reading the pasteboard): iOS UIPasteboard; none elsewhere.
 if(PP_IS_IOS)
   list(APPEND _pp_platform_core_sources os/OsClipboardCount_Ios.mm)

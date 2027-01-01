@@ -56,6 +56,7 @@
 #include "platform/Haptics.h"
 #include "platform/ImageThumbnail.h"
 #include "platform/PlatformLifecycleEvents.h"
+#include "platform/os/OsSoundOutput.h"
 #include "platform/ScreenKeyboard.h"
 #include "view/UiFrameStats.h"
 #include "core/diagnostics/OsCurrentMemory.h"
@@ -387,6 +388,7 @@ ChatController::ChatController()
   });
   playback_ports.say = [](const std::string& text) { UserFeedback::Fail(text); };
   playback_ports.call_live = [this]() { return facade_ && facade_->AnySessionLive(); };
+  playback_ports.plays_off_screen = []() { return os::PlaysSoundOffScreen(); };
   voice_playback_ = std::make_unique<VoicePlayback>(std::move(playback_ports));
 
   ForwardFlowPorts forward_ports;
@@ -4404,6 +4406,7 @@ bool ChatController::Setup(ui::Context* context) {
   context_ = context;
   // The mesh's own background / foreground reactions are the hub's (ConversationsHub::OnAppBackground).
   lifecycle_background_id_ = AppLifecycle::AddBackgroundListener([this]() { OnApplicationPause(); });
+  os::SetOnSoundOutputLost([this]() { voice_playback_->OnOutputLost(); });
   // A forward with uploads stops when the phone really goes to the background (not for Control Center or a banner:
   // those only resign the app active, which AppLifecycle's listener above also hears). Desktop windows losing focus
   // or being minimised never stop it.
@@ -4634,9 +4637,10 @@ void ChatController::CancelVoice() {
 void ChatController::OnApplicationPause() {
   search_.Close(); // the decrypted index does not stay in memory while the app is in the background
   agent_.Cancel();
-  // Going to the background loses a held press (no release will come) and ends a clip: cancel, never send.
+  // Going to the background loses a held press (no release will come): cancel, never send. A clip plays on where the
+  // platform plays off screen, else it pauses where it is.
   voice_->Lost();
-  voice_playback_->Stop();
+  voice_playback_->OnLeftScreen();
 }
 
 void ChatController::Update() {
@@ -4972,6 +4976,7 @@ void ChatController::SyncComposerOverlay() {
 void ChatController::Shutdown() {
   ContextMenuHost::Instance().SetPasteInterceptor({}); // it holds this controller
   voice_->Shutdown();
+  os::SetOnSoundOutputLost({});
   voice_playback_->Shutdown();
   AppLifecycle::RemoveListener(lifecycle_background_id_);
   lifecycle_background_id_ = 0;

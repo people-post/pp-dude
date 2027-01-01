@@ -7,10 +7,12 @@
 #include "view/chat/VoiceBubbleDom.h"
 
 #include <atomic>
+#include <deque>
 #include <functional>
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 #include "present/types/Names.h"
 
@@ -36,12 +38,17 @@ struct VoicePlaybackPorts {
   std::function<std::unique_ptr<IAudioFilePlayer>()> make_file_player;
   /** Puts the audio session in playback before a sound file plays / hands it back after. Default: VoiceAudioSession. */
   std::function<void(bool playing)> file_session;
+  /** The platform plays on once the app leaves the screen (the screen off, another app). None: it does not. */
+  std::function<bool()> plays_off_screen;
 };
 
 /**
  * Plays the voice bubbles: one at a time, never during a call, stopped by an incoming call. A tap on the
  * playing bubble pauses it, on a paused one resumes it, on another one starts that one. The bubble the clip
  * belongs to is updated in place (fill width, time, play / pause icon), not redrawn.
+ *
+ * A sound file stopped before its end (a call, another chat or tab, another clip) keeps its spot while the app runs: its
+ * card shows it paused there, and a tap goes on from there. A voice message starts again from its beginning.
  */
 class VoicePlayback {
 public:
@@ -83,6 +90,13 @@ public:
   void StopThen(std::function<void()> then);
   /** A call is live: stop at once. */
   void OnCallLive();
+  /**
+   * The app left the screen (the screen off, another app): where the platform plays on (plays_off_screen) the clip
+   * goes on; elsewhere it pauses where it is, and a tap goes on from there. A tap still waiting for its file is dropped.
+   */
+  void OnLeftScreen();
+  /** The sound's output went away (headphones pulled out, a Bluetooth set gone): the clip pauses where it is. */
+  void OnOutputLost();
   /** A clip plays or a tap is waiting for its file. */
   bool Active() const { return !current_.empty() || !resolving_.empty(); }
   void Shutdown();
@@ -97,6 +111,10 @@ private:
   /** `idle_text`: what the time line says once the bubble is not playing (its length), when known. */
   void Update(const std::string& message_id, const std::string& idle_text = {});
   void Say(const std::string& text) const;
+  /** Pauses the clip where it is (a tap goes on); a tap waiting for its file is dropped. */
+  void PauseHere();
+  /** A sound file stopped before its end: its spot, kept for a later tap (the oldest go past kMaxSpots). */
+  void KeepSpot(const std::string& message_id, int64_t position_ms, int64_t duration_ms);
   /** Shows `fraction` in the bar and the time line while dragging (the player is not asked). */
   void ShowSeekPreview(double fraction);
   void EndSeek(bool apply, std::optional<double> fraction);
@@ -119,6 +137,13 @@ private:
   double seek_fraction_ = 0.0;
   int64_t position_ms_ = 0;
   int64_t duration_ms_ = 0;
+  struct Spot {
+    int64_t position_ms = 0;
+    int64_t duration_ms = 0;
+  };
+  static constexpr size_t kMaxSpots = 32;
+  std::unordered_map<std::string, Spot> spots_; // sound files stopped before their end, by message
+  std::deque<std::string> spot_order_;          // spots_' keys, oldest first
 };
 
 } // namespace pp::dude::present
