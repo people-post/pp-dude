@@ -102,10 +102,11 @@ std::vector<MessageDisplayRow> PendingUploadRows::Render(std::vector<TranscriptR
                                                          const CardFileFaces& card_files) {
   std::vector<std::string> drawn_ids;
   if (at_tip) {
-    // Our attachment messages in this chat, oldest first, not yet matched to an uploading item.
+    // The attachment messages this device sent in this chat, oldest first, not yet matched to an uploading item. A
+    // copy from another of our devices (it names that device) is never one: its time is that device's clock.
     std::vector<int64_t> sent_at;
     for (const TranscriptRow& entry : entries) {
-      if (entry.message.sender_contact_id == kLocalSelfContactId &&
+      if (entry.message.sender_contact_id == kLocalSelfContactId && !entry.message.sender_device &&
           entry.message.content_type == ChatContentType::Attachment) {
         sent_at.push_back(entry.message.timestamp);
       }
