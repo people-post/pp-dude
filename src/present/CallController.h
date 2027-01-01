@@ -233,6 +233,8 @@ private:
   /** The quality chip, the debug subtitle, the media metrics and log, and a lasting audio fault's toast. */
   void ApplyMediaHealth(IMediaView& media, CallUiBackend& backend, const CallMediaScreen& frame, int64_t now_ms);
   void NoteMediaMetrics(CallUiBackend& backend, const CallMediaScreen& frame, int64_t now_ms);
+  /** The active call's media connected and its first sound heard, once each, for the system screen's timing lines. */
+  void NoteSystemCallSteps(CallUiBackend& backend, const CallMediaScreen& frame);
   void ApplyDebugSubtitle(IMediaView& media, const LiveHealthView& view, int64_t now_ms);
   /** The frame's connection story (CallConnectStory) and reconnect capsule, on both layouts. */
   void ApplyConnectStory(const CallMediaScreen& frame);
@@ -470,6 +472,11 @@ private:
   CallMetricsTracker metrics_;
   UiLatencyProbe ui_probe_;
   int64_t last_metrics_media_ms_ = 0;
+  /** NoteSystemCallSteps: the call they are for, its received audio frames when first seen, and the steps told. */
+  std::string steps_call_id_;
+  uint64_t steps_rx_audio_base_ = 0;
+  bool steps_connected_ = false;
+  bool steps_audio_ = false;
   int64_t last_media_health_log_ms_ = 0;
   /** The video thread is inside one frame fetch, or opening / closing the camera, for too long (once per spell). */
   bool video_thread_stuck_ = false;

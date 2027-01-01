@@ -2305,6 +2305,7 @@ void CallController::ApplyMediaHealth(IMediaView& media, CallUiBackend& backend,
   auto& in_call = in_call_;
   const LiveHealthView& view = frame.health;
   NoteActiveSpeaker(view.engine, in_call.muted ? 0.f : media.LocalInputLevel(), now_ms);
+  NoteSystemCallSteps(backend, frame);
   NoteMediaMetrics(backend, frame, now_ms);
   in_call.quality_bars = view.quality_bars;
   // The network's grade, not the page's: a closed microphone (NoMic) is not a bad line (B233).
@@ -2356,6 +2357,28 @@ void CallController::ApplyMediaHealth(IMediaView& media, CallUiBackend& backend,
     } else if (label_key && label_key[0]) {
       UserFeedback::Fail(ViewText(label_key));
     }
+  }
+}
+
+void CallController::NoteSystemCallSteps(CallUiBackend& backend, const CallMediaScreen& frame) {
+  const std::string& call_id = presenter_.ActiveCallId();
+  const uint64_t rx_audio = frame.health.engine.rx_audio_frames;
+  if (call_id != steps_call_id_) {
+    steps_call_id_ = call_id;
+    steps_rx_audio_base_ = rx_audio;
+    steps_connected_ = false;
+    steps_audio_ = false;
+  }
+  if (call_id.empty()) {
+    return;
+  }
+  if (!steps_connected_ && backend.MediaChromeLive()) {
+    steps_connected_ = true;
+    system_call_screen_.NoteMediaStep(call_id, "media_connected"); // the call page's timer starts here
+  }
+  if (!steps_audio_ && rx_audio > steps_rx_audio_base_) {
+    steps_audio_ = true;
+    system_call_screen_.NoteMediaStep(call_id, "first_audio");
   }
 }
 

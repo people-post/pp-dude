@@ -35,6 +35,7 @@ public:
     pending_push = false;
   }
   void ReportEnded(const std::string& call_id) override { log.push_back("ended " + call_id); }
+  void NoteCallStep(const char* step) override { steps.emplace_back(step); }
 
   void NotifyMessagingReady() override { log.push_back("ready"); }
   void EndPendingPushCall() override {
@@ -51,6 +52,8 @@ public:
   int rechecks = 0;
   bool pending_push = false;
   std::vector<std::string> log;
+  /** NoteCallStep, in order (diagnostics only). */
+  std::vector<std::string> steps;
   Callbacks callbacks_;
 };
 
@@ -202,6 +205,24 @@ TEST_F(CallSystemUiBridgeTest, AnsweredOnTheSystemScreenItKeepsTheCallUntilItEnd
   EXPECT_EQ(did.back(), "leave");
   bridge_.Sync(CallScreen{}, "", false);
   EXPECT_EQ(ui_.log.size(), 1u); // the system screen ended it itself
+}
+
+// The timing lines go with the call the system screen shows: one the app took, or another call, writes none.
+TEST_F(CallSystemUiBridgeTest, OnlyTheCallOnTheSystemScreenTellsItsSteps) {
+  bridge_.NoteMediaStep("c1", "media_connected");
+  EXPECT_TRUE(ui_.steps.empty()) << "nothing on the system screen yet";
+  bridge_.Sync(Ring("c1"), "", false);
+  ui_.callbacks_.answer("c1");
+  bridge_.Sync(InCall("c1"), "c1", false);
+  bridge_.NoteMediaStep("c2", "media_connected");
+  bridge_.NoteMediaStep("c1", "media_connected");
+  bridge_.NoteMediaStep("c1", "first_audio");
+  EXPECT_EQ(ui_.steps, (std::vector<std::string>{"media_connected", "first_audio"}));
+
+  ui_.steps.clear();
+  bridge_.Sync(Ring("c3"), "", /*app_foreground=*/true); // the app rings it, and takes it in the app
+  bridge_.NoteMediaStep("c3", "media_connected");
+  EXPECT_TRUE(ui_.steps.empty());
 }
 
 // The bug answered calls had: Accept redraws inside the system screen's answer (CallPresenter::Accept, Changed),

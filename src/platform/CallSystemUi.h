@@ -112,6 +112,11 @@ public:
    * screen. Never reported back as the user's decline or end.
    */
   virtual void ReportEnded(const std::string& call_id) { (void)call_id; }
+  /**
+   * Diagnostics: the call the system screen shows reached `step` (`media_connected`, `first_audio`). iOS writes it
+   * beside the push's, the answer's and the audio session's timing lines, on their clock; elsewhere nothing.
+   */
+  virtual void NoteCallStep(const char* step) { (void)step; }
 
   static ICallSystemUi& Instance();
   static void SetInstance(ICallSystemUi* ui);

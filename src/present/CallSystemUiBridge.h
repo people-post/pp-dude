@@ -112,6 +112,12 @@ public:
   /** Messaging is up (after the PIN): the pending choices' window counts from now. */
   void OnMessagingReady();
 
+  /**
+   * Diagnostics: `call_id` reached `step` (ICallSystemUi::NoteCallStep). Told only for the call on the system screen,
+   * once a step.
+   */
+  void NoteMediaStep(const std::string& call_id, const char* step);
+
   // ICallSystemUi::Callbacks (public for tests).
   void OnAnswer(const std::string& call_id);
   void OnEnd(const std::string& call_id);

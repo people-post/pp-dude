@@ -205,6 +205,7 @@ public:
     }
     if (pending_ != nil) {
       // The push's call is this ring: it takes the caller's name (and pending_'s retain).
+      CallKitDiag("ring_found", pending_since_, pending_answered_ ? "answered" : "ringing");
       NSUUID* uuid = pending_;
       if (pending_answered_) {
         answered_.insert(call_id); // answered on the system screen before its ring was known
@@ -218,6 +219,7 @@ public:
       NoteSystemCall();
       return;
     }
+    CallKitDiag("ring_reported"); // a ring with no push's call before it
     NSUUID* uuid = [[NSUUID alloc] init];
     calls_[call_id] = uuid;
     NoteSystemCall();
@@ -245,6 +247,9 @@ public:
     [provider_ reportCallWithUUID:it->second endedAtDate:nil reason:CXCallEndedReasonRemoteEnded];
     Forget(call_id);
   }
+
+  /** `since_ms` from the answer on this screen; none when the call was not answered here. */
+  void NoteCallStep(const char* step) override { CallKitDiag(step, answered_at_); }
 
   // --- the push ------------------------------------------------------------------------------
 
@@ -359,7 +364,11 @@ public:
     if (callbacks_.prepare_call_session) {
       callbacks_.prepare_call_session();
     }
-    if (pending_ != nil && [action.callUUID isEqual:pending_]) {
+    answered_at_ = UptimeSec();
+    const bool push_call = pending_ != nil && [action.callUUID isEqual:pending_];
+    // From the push for the push's call (its ring not found yet); a ring already found says nothing of when it came.
+    CallKitDiag("answer", push_call ? pending_since_ : -1, push_call ? "push_call" : "ring");
+    if (push_call) {
       pending_answered_ = true;
       RearmPending();
       NoteSystemCall();                       // the call's own before the accept: the system gives it the session
@@ -579,6 +588,8 @@ private:
   bool pending_answered_ = false;
   /** UptimeSec() of the push. */
   double pending_since_ = 0;
+  /** UptimeSec() of the last answer on this screen (the timing lines' `since_ms` for the call's steps); -1: none. */
+  double answered_at_ = -1;
   /** Messaging is up: rings can be found (never reset; the vault stays unlocked). */
   bool app_ready_ = false;
   std::function<void()> pending_changed_;
