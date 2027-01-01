@@ -22,7 +22,7 @@ namespace pp::dude::storage {
 // 9: the signed-format cutover (release-compatibility SIGNED_FORMATS § 2.4–2.5): roster statements and changes v4 /
 // v2, relay grants v2 (`relay_grants.ext_b64`). A milestone: the floor moves with it, and an older file starts clean.
 // 10: `call_participants.removal_n`, a guest's removals from a call (MC007; CallParticipant::removal_n). Step 9 → 10.
-inline constexpr int kSqliteThreadProfileUserVersion = 11;
+inline constexpr int kSqliteThreadProfileUserVersion = 10;
 inline constexpr int kSqliteThreadProfileFloorVersion = 9;
 // thread.db 5: `messages.relays`, the relays that carried a message (ThreadMessage::relays). Step 4 → 5 adds it.
 inline constexpr int kSqliteThreadUserVersion = 5;
@@ -119,6 +119,18 @@ inline constexpr const char* kSqliteRemovedThreadsSchema = R"sql(
 CREATE TABLE IF NOT EXISTS removed_threads (
   id TEXT PRIMARY KEY,
   removed_at INTEGER NOT NULL
+);
+)sql";
+
+/**
+ * profile.db `profile_steps_done`: the one-time steps on the data this file has taken (by name), which change no
+ * table's shape and so are no version step: an older app ignores the table, and the file still opens there. Created on
+ * every open. `places_held_to_now`: the chats' places kept ahead of this device's clock were held to now (OT003).
+ */
+inline constexpr const char* kSqliteProfileStepsDoneSchema = R"sql(
+CREATE TABLE IF NOT EXISTS profile_steps_done (
+  name TEXT PRIMARY KEY,
+  done_at INTEGER NOT NULL
 );
 )sql";
 

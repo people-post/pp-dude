@@ -5,7 +5,6 @@
 #include "storage/SqlitePeerSessionStore.h"
 #include "storage/SqliteThreadLocalPrefsStore.h"
 #include "storage/SqliteThreadSchema.h"
-#include "common/Utilities.h"
 
 #include <sqlite3.h>
 
@@ -68,49 +67,6 @@ Roe<void> AddCallRemovalCountColumn(const SqliteMigrationContext& context) {
                              "ALTER TABLE call_participants ADD COLUMN removal_n INTEGER NOT NULL DEFAULT 0;");
 }
 
-/**
- * profile.db 10 → 11 (OT003): the chats' places kept from before a place was held to this device's clock keep the
- * order they have, a place ahead of now held to now. From the top down, each place ahead of now, or not below the one
- * above it, goes to just below that one (the first to now); the walk stops at the first place below all of that. Once
- * per file: from this version on no place is written ahead of the clock, so a later start, with its clock right or
- * not, writes none.
- */
-Roe<void> HoldThreadPlacesToNow(const SqliteMigrationContext& context) {
-  sqlite3* db = context.db;
-  std::vector<std::pair<int64_t, int64_t>> held; // (rowid, place)
-  sqlite3_stmt* read = nullptr;
-  if (sqlite3_prepare_v2(db, "SELECT rowid, updated_at FROM threads ORDER BY updated_at DESC, rowid ASC;", -1, &read,
-                         nullptr) != SQLITE_OK) {
-    sqlite3_finalize(read);
-    return Error("profile.db: the chats' places could not be read");
-  }
-  int64_t cap = util::NowUnixMs();
-  while (sqlite3_step(read) == SQLITE_ROW) {
-    if (sqlite3_column_int64(read, 1) <= cap) {
-      break;
-    }
-    held.emplace_back(sqlite3_column_int64(read, 0), cap);
-    --cap;
-  }
-  sqlite3_finalize(read);
-  sqlite3_stmt* write = nullptr;
-  if (sqlite3_prepare_v2(db, "UPDATE threads SET updated_at = ? WHERE rowid = ?;", -1, &write, nullptr) != SQLITE_OK) {
-    sqlite3_finalize(write);
-    return Error("profile.db: the chats' places could not be held");
-  }
-  for (const auto& [rowid, place] : held) {
-    sqlite3_reset(write);
-    sqlite3_bind_int64(write, 1, place);
-    sqlite3_bind_int64(write, 2, rowid);
-    if (sqlite3_step(write) != SQLITE_DONE) {
-      sqlite3_finalize(write);
-      return Error("profile.db: a chat's place could not be held");
-    }
-  }
-  sqlite3_finalize(write);
-  return {};
-}
-
 std::filesystem::path ResetNotePath(const std::string& profile_data_dir) {
   return std::filesystem::path(profile_data_dir) / "chat_store_reset";
 }
@@ -125,7 +81,6 @@ const SqliteSchemaLadder& ProfileDbLadder() {
       CreateProfileDb,
       {
           {9, AddCallRemovalCountColumn},
-          {10, HoldThreadPlacesToNow},
       },
   };
   return ladder;

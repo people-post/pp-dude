@@ -23,6 +23,92 @@
 
 namespace pp::dude::storage {
 
+namespace {
+
+/**
+ * Once per file (`profile_steps_done`, `places_held_to_now`), the chats' places kept from before a place was held to
+ * this device's clock keep the order they have, a place ahead of now held to now (OT003): from the top down, each place
+ * ahead of now, or not below the one above it, goes to just below that one (the first to now); the walk stops at the
+ * first place below all of that. From then on no place is written ahead of the clock, so a later start, with its clock
+ * right or not, writes none. A failure leaves the step undone, for the next open.
+ */
+Roe<void> HoldThreadPlacesToNowOnce(sqlite3* db) {
+  if (auto made = SqliteThreadExecSql(db, kSqliteProfileStepsDoneSchema); !made) {
+    return made;
+  }
+  if (sqlite3_exec(db, "BEGIN IMMEDIATE;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+    return Error("profile.db: the chats' places could not be held");
+  }
+  const auto fail = [db](const char* what) {
+    sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+    return Roe<void>(Error(what));
+  };
+  sqlite3_stmt* done = nullptr;
+  if (sqlite3_prepare_v2(db, "SELECT 1 FROM profile_steps_done WHERE name = 'places_held_to_now';", -1, &done,
+                         nullptr) != SQLITE_OK) {
+    sqlite3_finalize(done);
+    return fail("profile.db: its steps could not be read");
+  }
+  const int seen = sqlite3_step(done);
+  sqlite3_finalize(done);
+  if (seen == SQLITE_ROW) {
+    sqlite3_exec(db, "ROLLBACK;", nullptr, nullptr, nullptr);
+    return {};
+  }
+  if (seen != SQLITE_DONE) {
+    return fail("profile.db: its steps could not be read");
+  }
+  const int64_t now_ms = util::NowUnixMs();
+  std::vector<std::pair<int64_t, int64_t>> held; // (rowid, place)
+  sqlite3_stmt* read = nullptr;
+  if (sqlite3_prepare_v2(db, "SELECT rowid, updated_at FROM threads ORDER BY updated_at DESC, rowid ASC;", -1, &read,
+                         nullptr) != SQLITE_OK) {
+    sqlite3_finalize(read);
+    return fail("profile.db: the chats' places could not be read");
+  }
+  int64_t cap = now_ms;
+  int step = SQLITE_DONE;
+  while ((step = sqlite3_step(read)) == SQLITE_ROW) {
+    if (sqlite3_column_int64(read, 1) <= cap) {
+      step = SQLITE_DONE; // the rest are below: nothing more to hold
+      break;
+    }
+    held.emplace_back(sqlite3_column_int64(read, 0), cap);
+    --cap;
+  }
+  sqlite3_finalize(read);
+  if (step != SQLITE_DONE) {
+    return fail("profile.db: the chats' places could not be read");
+  }
+  sqlite3_stmt* write = nullptr;
+  if (sqlite3_prepare_v2(db, "UPDATE threads SET updated_at = ? WHERE rowid = ?;", -1, &write, nullptr) != SQLITE_OK) {
+    sqlite3_finalize(write);
+    return fail("profile.db: the chats' places could not be held");
+  }
+  for (const auto& [rowid, place] : held) {
+    sqlite3_reset(write);
+    sqlite3_bind_int64(write, 1, place);
+    sqlite3_bind_int64(write, 2, rowid);
+    if (sqlite3_step(write) != SQLITE_DONE) {
+      sqlite3_finalize(write);
+      return fail("profile.db: a chat's place could not be held");
+    }
+  }
+  sqlite3_finalize(write);
+  sqlite3_stmt* mark = nullptr;
+  const bool marked =
+      sqlite3_prepare_v2(db, "INSERT INTO profile_steps_done (name, done_at) VALUES ('places_held_to_now', ?);", -1,
+                         &mark, nullptr) == SQLITE_OK &&
+      sqlite3_bind_int64(mark, 1, now_ms) == SQLITE_OK && sqlite3_step(mark) == SQLITE_DONE;
+  sqlite3_finalize(mark);
+  if (!marked || sqlite3_exec(db, "COMMIT;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+    return fail("profile.db: the chats' places could not be held");
+  }
+  return {};
+}
+
+} // namespace
+
 SqliteThreadDb::SqliteThreadDb(std::string data_dir) : data_dir_(std::move(data_dir)) {
   redirectLogger("SqliteThreadDb");
   profile_id_ = std::filesystem::path(data_dir_).filename().string();
@@ -213,6 +299,9 @@ Roe<void> SqliteThreadDb::OpenProfileDbUnguarded(std::vector<PeerSessionRecord> 
     if (auto taken = TakeResetMark(); !taken) { // last: until then a next start redoes all of it
       return taken;
     }
+  }
+  if (auto held = HoldThreadPlacesToNowOnce(profile_db_); !held) {
+    log().warning << held.error().message << "; tried again at the next open";
   }
   // The ids no relay can still hold a record of go (they are also pruned at every removal).
   sqlite3_stmt* prune = nullptr;

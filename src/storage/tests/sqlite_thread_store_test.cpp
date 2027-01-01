@@ -117,9 +117,10 @@ TEST(SqliteThreadStoreTest, AChatsPlaceIsNeverAheadOfNowNorMovedDownByAnOlderMes
 }
 
 // A place kept from before (a message that said a time to come) is held to now when the store opens.
-// profile.db 10 → 11 (OT003): the places kept from before are held to now once, in the order they have: a clock
-// behind at that start (every place but one ahead of it) keeps the list's order. From then on an open writes no place,
-// so a later start with a clock wrong either way leaves every place, and the date it shows, as it is.
+// Once per file (profile_steps_done, OT003): the places kept from before are held to now in the order they have, so a
+// clock behind at that start (every place but one ahead of it) keeps the list's order. From then on an open writes no
+// place, so a later start with a clock wrong either way leaves every place, and the date it shows, as it is. The step
+// is no version step: the file keeps the schema version it had.
 TEST(SqliteThreadStoreTest, KeptPlacesAheadOfNowAreHeldToNowOnceInTheirOrder) {
   const std::filesystem::path data_dir = std::filesystem::temp_directory_path() / "pp_browser_sqlite_kept_place_test";
   std::filesystem::remove_all(data_dir);
@@ -148,7 +149,7 @@ TEST(SqliteThreadStoreTest, KeptPlacesAheadOfNowAreHeldToNowOnceInTheirOrder) {
     }
     store.Flush();
   }
-  on_file("PRAGMA user_version = 10;"); // a file from before the rule
+  on_file("DROP TABLE profile_steps_done;"); // a file from before the rule
   const auto places_of = [&order](SqliteThreadStore& store) {
     std::vector<int64_t> places;
     for (const std::string& id : order) {
