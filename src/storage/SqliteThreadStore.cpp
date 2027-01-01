@@ -523,11 +523,11 @@ Roe<Thread> SqliteThreadStore::UpsertThread(const Thread& thread) {
   if (auto init = db_.EnsureInitialized(); !init) {
     return init.error();
   }
-  if (auto thread_db = db_.OpenThreadDb(thread.id); !thread_db) {
+  // Under the lock from the file to the row: a removal cannot come in between, and a removed chat is not made again.
+  std::lock_guard lock(db_.profile_mutex());
+  if (auto thread_db = db_.OpenThreadDbForNewRow(thread.id); !thread_db) {
     return thread_db.error();
   }
-
-  std::lock_guard lock(db_.profile_mutex());
   std::vector<Value> participant_values;
   participant_values.reserve(thread.participant_contact_ids.size());
   for (const std::string& id : thread.participant_contact_ids) {
@@ -586,9 +586,13 @@ Roe<Thread> SqliteThreadStore::UpsertThread(const Thread& thread) {
 Roe<std::vector<ThreadMessage>> SqliteThreadStore::QueryMessages(const std::string& thread_id, const char* sql,
                                                                  std::optional<int64_t> before_display_order,
                                                                  size_t limit) const {
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return Roe<std::vector<ThreadMessage>>(
+        std::vector<ThreadMessage>{}); // a chat the catalog does not list: nothing in it, nothing made
   }
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(*thread_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
@@ -644,9 +648,13 @@ Roe<std::vector<ThreadMessage>> SqliteThreadStore::GetMessages(const std::string
 
 Roe<std::vector<ThreadMessage>> SqliteThreadStore::GetMessagesForContext(const std::string& thread_id,
                                                                          const ContextBudget& budget) const {
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return Roe<std::vector<ThreadMessage>>(
+        std::vector<ThreadMessage>{}); // a chat the catalog does not list: nothing in it, nothing made
   }
 
   int64_t compaction_cursor = 0;
@@ -703,9 +711,13 @@ Roe<std::vector<ThreadMessage>> SqliteThreadStore::GetMessagesForContext(const s
 }
 
 Roe<std::optional<ConversationSummary>> SqliteThreadStore::GetThreadMemory(const std::string& thread_id) const {
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return Roe<std::optional<ConversationSummary>>(
+        std::optional<ConversationSummary>{}); // a chat the catalog does not list: nothing in it, nothing made
   }
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(*thread_db, "SELECT value_enc FROM memory WHERE key = ? LIMIT 1;", -1, &stmt, nullptr) !=
@@ -781,9 +793,12 @@ Roe<void> SqliteThreadStore::SetThreadMemory(const std::string& thread_id, const
 }
 
 Roe<void> SqliteThreadStore::ClearThreadMemory(const std::string& thread_id) {
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return {}; // a chat the catalog does not list: nothing in it, nothing made
   }
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(*thread_db, "DELETE FROM memory WHERE key = ?;", -1, &stmt, nullptr) != SQLITE_OK) {
@@ -800,9 +815,12 @@ Roe<void> SqliteThreadStore::ClearThreadMemory(const std::string& thread_id) {
 
 Roe<int64_t> SqliteThreadStore::CountContextEligibleMessagesAfter(const std::string& thread_id,
                                                                   const int64_t after_display_order) const {
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return int64_t{0}; // a chat the catalog does not list: nothing in it, nothing made
   }
   sqlite3_stmt* stmt = nullptr;
   const char* sql = "SELECT COUNT(*) FROM messages WHERE content_type IN ('text', 'system') AND display_order > ?;";
@@ -820,9 +838,13 @@ Roe<int64_t> SqliteThreadStore::CountContextEligibleMessagesAfter(const std::str
 
 Roe<std::vector<ThreadMessage>> SqliteThreadStore::GetContextEligibleMessagesAfter(
     const std::string& thread_id, const int64_t after_display_order) const {
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return Roe<std::vector<ThreadMessage>>(
+        std::vector<ThreadMessage>{}); // a chat the catalog does not list: nothing in it, nothing made
   }
   sqlite3_stmt* stmt = nullptr;
   const std::string compaction_sql = std::string("SELECT ") + kSqliteThreadMessageSelectColumns +
@@ -951,9 +973,12 @@ Roe<ThreadMessage> SqliteThreadStore::AppendMessageImpl(const ThreadMessage& mes
 }
 
 Roe<bool> SqliteThreadStore::UpdateMessage(const ThreadMessage& message) {
-  auto thread_db = db_.OpenThreadDb(message.thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(message.thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return false; // a chat the catalog does not list: nothing in it, nothing made
   }
   auto content_enc = EncryptMessageContent(message.thread_id, message);
   if (!content_enc) {
@@ -987,9 +1012,12 @@ Roe<bool> SqliteThreadStore::UpdateMessageDelivery(const std::string& thread_id,
                                                    const MessageDelivery delivery,
                                                    const std::optional<MessageTransport> transport,
                                                    const bool unless_delivered) {
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return false; // a chat the catalog does not list: nothing in it, nothing made
   }
   // Queued again (sent again with its own id, B236): its outbox record first — the outbox (profile.db) and the row (the
   // thread's db) are two databases, so no one transaction holds both. A failure here leaves the row as it was; a
@@ -1034,9 +1062,12 @@ Roe<bool> SqliteThreadStore::AddMessageRelay(const std::string& thread_id, const
   if (relay_key.empty()) {
     return false;
   }
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return false; // a chat the catalog does not list: nothing in it, nothing made
   }
   sqlite3_stmt* stmt = nullptr;
   const char* sql =
@@ -1058,9 +1089,13 @@ Roe<bool> SqliteThreadStore::AddMessageRelay(const std::string& thread_id, const
 
 Roe<std::optional<ThreadMessage>> SqliteThreadStore::GetMessage(const std::string& thread_id,
                                                                 const std::string& message_id) const {
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return Roe<std::optional<ThreadMessage>>(
+        std::optional<ThreadMessage>{}); // a chat the catalog does not list: nothing in it, nothing made
   }
   sqlite3_stmt* stmt = nullptr;
   const std::string sql =
@@ -1087,9 +1122,13 @@ Roe<std::vector<ThreadMessage>> SqliteThreadStore::GetMessagesByGeneration(
   if (generations.empty()) {
     return std::vector<ThreadMessage>{};
   }
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return Roe<std::vector<ThreadMessage>>(
+        std::vector<ThreadMessage>{}); // a chat the catalog does not list: nothing in it, nothing made
   }
   // Selected by the plain `generation` column: only these rows are decrypted.
   std::string sql = std::string("SELECT ") + kSqliteThreadMessageSelectColumns + " FROM messages WHERE generation IN (";
@@ -1121,9 +1160,13 @@ Roe<std::vector<ThreadMessage>> SqliteThreadStore::GetMessagesByGeneration(
 
 Roe<std::vector<ThreadMessage>> SqliteThreadStore::GetAnnotationsForTarget(const std::string& thread_id,
                                                                            const std::string& target_message_id) const {
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return Roe<std::vector<ThreadMessage>>(
+        std::vector<ThreadMessage>{}); // a chat the catalog does not list: nothing in it, nothing made
   }
   sqlite3_stmt* stmt = nullptr;
   const std::string sql = std::string("SELECT ") + kSqliteThreadMessageSelectColumns +
@@ -1145,9 +1188,12 @@ Roe<std::vector<ThreadMessage>> SqliteThreadStore::GetAnnotationsForTarget(const
 }
 
 Roe<bool> SqliteThreadStore::HasMessageId(const std::string& thread_id, const std::string& message_id) const {
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return false; // a chat the catalog does not list: nothing in it, nothing made
   }
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(*thread_db, "SELECT 1 FROM messages WHERE id = ? LIMIT 1;", -1, &stmt, nullptr) != SQLITE_OK) {
@@ -1249,9 +1295,12 @@ Roe<int64_t> SqliteThreadStore::CountAnnotationsForTarget(const std::string& thr
   if (target_message_id.empty()) {
     return int64_t{0};
   }
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return int64_t{0}; // a chat the catalog does not list: nothing in it, nothing made
   }
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(*thread_db,
@@ -1282,9 +1331,12 @@ Roe<void> SqliteThreadStore::ClearMessages(const std::string& thread_id, const C
     return Error("Thread not found");
   }
 
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return {}; // a chat the catalog does not list: nothing in it, nothing made
   }
 
   if ((*thread)->kind == ThreadKind::Direct && ThreadChannelIsE2e((*thread)->channel)) {
@@ -1386,12 +1438,11 @@ Roe<bool> SqliteThreadStore::DeleteThread(const std::string& thread_id) {
       SqliteGroupRosterStore roster(SqliteThreadProfileDbFile(db_.data_dir()));
       (void)roster.ClearGroupTargetByThreadId(thread_id);
     }
-    sqlite3_stmt* stmt = nullptr;
-    if (sqlite3_prepare_v2(db_.profile_db(), "DELETE FROM threads WHERE id = ?;", -1, &stmt, nullptr) == SQLITE_OK) {
-      sqlite3_bind_text(stmt, 1, thread_id.c_str(), -1, SQLITE_TRANSIENT);
-      sqlite3_step(stmt);
-      sqlite3_finalize(stmt);
+    // The row goes with the chat named in removed_threads: until its folder is seen gone, nothing takes it back in.
+    if (auto deleted = db_.DeleteThreadRowUnlocked(thread_id); !deleted) {
+      return deleted.error();
     }
+    sqlite3_stmt* stmt = nullptr;
     if (sqlite3_prepare_v2(db_.profile_db(), "DELETE FROM outbox WHERE thread_id = ?;", -1, &stmt, nullptr) ==
         SQLITE_OK) {
       sqlite3_bind_text(stmt, 1, thread_id.c_str(), -1, SQLITE_TRANSIENT);
@@ -1406,6 +1457,7 @@ Roe<bool> SqliteThreadStore::DeleteThread(const std::string& thread_id) {
       stayed > 0) {
     log().warning << "DeleteThread: " << stayed << " file(s) of the chat's folder could not be removed";
   }
+  db_.ForgetRemovedThreadIfGone(thread_id); // else each start tries the folder again
   return true;
 }
 
@@ -1982,9 +2034,12 @@ Roe<void> SqliteThreadStore::CancelOldEpochPending(const std::string& thread_id,
     return init.error();
   }
   std::lock_guard profile_lock(db_.profile_mutex());
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return {}; // a chat the catalog does not list: nothing in it, nothing made
   }
   return CancelOldEpochPendingUnlocked(*thread_db, thread_id, old_session_epoch);
 }
@@ -1994,9 +2049,12 @@ Roe<bool> SqliteThreadStore::RemoveUnsentMessage(const std::string& thread_id, c
     return init.error();
   }
   std::lock_guard profile_lock(db_.profile_mutex());
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return false; // a chat the catalog does not list: nothing in it, nothing made
   }
   // As CancelOldEpochPendingUnlocked, for one row: ours, meant for the wire, not delivered.
   sqlite3_stmt* stmt = nullptr;
@@ -2171,9 +2229,13 @@ Roe<uint32_t> SqliteThreadStore::BumpLocalChatTargetEpoch(const std::string& thr
 
 Roe<std::vector<ThreadMessage>> SqliteThreadStore::GetMessagesBySeqRange(const std::string& thread_id,
                                                                          const SeqRangeQuery& query) const {
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return Roe<std::vector<ThreadMessage>>(
+        std::vector<ThreadMessage>{}); // a chat the catalog does not list: nothing in it, nothing made
   }
 
   const char* order_clause = query.ascending ? "ASC" : "DESC";
@@ -2221,9 +2283,13 @@ Roe<std::vector<ThreadMessage>> SqliteThreadStore::GetMessagesBySeqRange(const s
 }
 
 Roe<std::vector<ThreadMessage>> SqliteThreadStore::PendingRelayVisibleMessages(const std::string& thread_id) const {
-  auto thread_db = db_.OpenThreadDb(thread_id);
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {
     return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return Roe<std::vector<ThreadMessage>>(
+        std::vector<ThreadMessage>{}); // a chat the catalog does not list: nothing in it, nothing made
   }
   sqlite3_stmt* stmt = nullptr;
   const std::string sql = std::string("SELECT ") + kSqliteThreadMessageSelectColumns +

@@ -8,6 +8,8 @@
 #include "core/error/AppError.h"
 #include "delivery/types/MessagingLimits.h"
 #include "common/Utilities.h"
+#include "core/base/PathUtf8.h"
+#include "platform/RemoveEachFile.h"
 
 #include <sqlite3.h>
 #include <sodium.h>
@@ -93,27 +95,40 @@ Roe<void> SqliteThreadDb::EnsureProfileOpen() const {
 }
 
 Roe<void> SqliteThreadDb::EnsureInitialized() const {
-  std::lock_guard lock(init_mutex_);
-  if (initialized_) {
-    return {};
+  std::vector<std::string> removed;
+  {
+    std::lock_guard lock(init_mutex_);
+    if (initialized_) {
+      return {};
+    }
+    if (open_failure_) {
+      return *open_failure_;
+    }
+    // Nothing is opened, created or migrated before the profile is unlocked (D105).
+    if (auto dek = RequireDek(); !dek) {
+      return dek.error();
+    }
+    std::error_code ec;
+    std::filesystem::create_directories(SqliteThreadsRoot(data_dir_), ec);
+    if (auto open = OpenProfileDb(); !open) {
+      return open.error();
+    }
+    if (auto repair = RepairOrphanThreadDirs(); !repair) {
+      return repair.error();
+    }
+    removed = RemovedThreadIds();
+    initialized_ = true;
+    chat_store_gate::MarkOpen(ProfileDbPath());
   }
-  if (open_failure_) {
-    return *open_failure_;
+  // The folders of removed chats that stayed are tried again, after the lock (a refused file may be waited for); no
+  // chat can be made under those ids meanwhile.
+  for (const std::string& thread_id : removed) {
+    if (const size_t stayed = platform::RemoveEachFile(PathFromUtf8(SqliteThreadDir(data_dir_, thread_id)));
+        stayed > 0) {
+      log().warning << "a removed chat's folder: " << stayed << " file(s) could not be removed";
+    }
+    ForgetRemovedThreadIfGone(thread_id);
   }
-  // Nothing is opened, created or migrated before the profile is unlocked (D105).
-  if (auto dek = RequireDek(); !dek) {
-    return dek.error();
-  }
-  std::error_code ec;
-  std::filesystem::create_directories(SqliteThreadsRoot(data_dir_), ec);
-  if (auto open = OpenProfileDb(); !open) {
-    return open.error();
-  }
-  if (auto repair = RepairOrphanThreadDirs(); !repair) {
-    return repair.error();
-  }
-  initialized_ = true;
-  chat_store_gate::MarkOpen(ProfileDbPath());
   return {};
 }
 
@@ -144,6 +159,13 @@ Error SqliteThreadDb::RecordOpenFailure(const ChatStoreProblem problem, std::str
 
 Roe<void> SqliteThreadDb::OpenProfileDbUnguarded() const {
   const std::string path = SqliteThreadProfileDbFile(data_dir_);
+  std::error_code mark_ec;
+  const bool finishing_reset = std::filesystem::exists(PathFromUtf8(SqliteChatStoreResetMark(data_dir_)), mark_ec);
+  if (finishing_reset) {
+    if (auto removed = RemoveOldCatalogBeforeOpen(path); !removed) {
+      return removed;
+    }
+  }
   if (sqlite3_open(path.c_str(), &profile_db_) != SQLITE_OK) {
     return Error("Failed to open profile.db");
   }
@@ -167,6 +189,14 @@ Roe<void> SqliteThreadDb::OpenProfileDbUnguarded() const {
   }
   if (auto removed = SqliteThreadExecSql(profile_db_, kSqliteRemovedMessagesSchema); !removed) {
     return removed;
+  }
+  if (auto removed = SqliteThreadExecSql(profile_db_, kSqliteRemovedThreadsSchema); !removed) {
+    return removed;
+  }
+  if (finishing_reset) {
+    if (auto listed = ListLeftFoldersAsRemoved(); !listed) {
+      return listed;
+    }
   }
   // The ids no relay can still hold a record of go (they are also pruned at every removal).
   sqlite3_stmt* prune = nullptr;
@@ -192,7 +222,8 @@ Roe<void> SqliteThreadDb::ResetBelowFloor() const {
   log().error << "profile.db is from a version too old to upgrade (below schema " << kSqliteThreadProfileFloorVersion
               << "): the chats were reset";
   // Each file on its own: one that is refused leaves only itself, and the reset goes on (the public sessions are kept,
-  // the person is told). Only the catalog itself staying stops it: it would be read again, and reset again.
+  // the person is told). What stays is kept out by the reset mark: the reopen below lists every folder left as removed.
+  // Only the catalog itself staying stops it: it would be read again, and reset again.
   if (const size_t stayed = RemoveChatStoreFiles(data_dir_); stayed > 0) {
     log().warning << "chat store reset: " << stayed << " file(s) stayed";
   }
@@ -229,9 +260,55 @@ Roe<void> SqliteThreadDb::EnsureThreadDirectory(const std::string& thread_id) co
 }
 
 Roe<sqlite3*> SqliteThreadDb::OpenThreadDb(const std::string& thread_id) const {
+  auto opened = OpenThreadDbIfListed(thread_id);
+  if (!opened) {
+    return opened.error();
+  }
+  if (*opened == nullptr) {
+    return Error("No chat " + thread_id + " in the catalog (removed, or not made yet): nothing is written for it");
+  }
+  return *opened;
+}
+
+Roe<sqlite3*> SqliteThreadDb::OpenThreadDbIfListed(const std::string& thread_id) const {
   if (auto init = EnsureInitialized(); !init) {
     return init.error();
   }
+  {
+    std::lock_guard lock(thread_cache_mutex_);
+    if (auto it = thread_dbs_.find(thread_id); it != thread_dbs_.end() && it->second.db != nullptr) {
+      TouchThreadLru(thread_id);
+      return it->second.db;
+    }
+  }
+  // Not open: the catalog says whether the chat is there, and the lock stays held while its file is made, so a
+  // removal cannot come in between.
+  std::lock_guard profile_lock(profile_mutex_);
+  auto listed = HasThreadRowUnlocked(thread_id);
+  if (!listed) {
+    return listed.error();
+  }
+  if (!*listed) {
+    return static_cast<sqlite3*>(nullptr);
+  }
+  return OpenThreadDbMaking(thread_id);
+}
+
+Roe<sqlite3*> SqliteThreadDb::OpenThreadDbForNewRow(const std::string& thread_id) const {
+  if (auto init = EnsureInitialized(); !init) {
+    return init.error();
+  }
+  auto removed = IsThreadRemovedUnlocked(thread_id);
+  if (!removed) {
+    return removed.error();
+  }
+  if (*removed) {
+    return Error("Chat " + thread_id + " was removed and its folder is still there: no chat is made under its id");
+  }
+  return OpenThreadDbMaking(thread_id);
+}
+
+Roe<sqlite3*> SqliteThreadDb::OpenThreadDbMaking(const std::string& thread_id) const {
   std::lock_guard lock(thread_cache_mutex_);
   auto it = thread_dbs_.find(thread_id);
   if (it == thread_dbs_.end() || it->second.db == nullptr) {
@@ -324,6 +401,9 @@ Roe<void> SqliteThreadDb::RepairOrphanThreadDirs() const {
     if (!std::filesystem::exists(db_path)) {
       continue;
     }
+    if (auto removed = IsThreadRemovedUnlocked(thread_id); !removed || *removed) {
+      continue; // a removed chat's folder that stayed: tried again after the open, never a chat again
+    }
     sqlite3_stmt* stmt = nullptr;
     if (sqlite3_prepare_v2(profile_db_, "SELECT 1 FROM threads WHERE id = ? LIMIT 1;", -1, &stmt, nullptr) !=
         SQLITE_OK) {
@@ -347,6 +427,142 @@ Roe<void> SqliteThreadDb::RepairOrphanThreadDirs() const {
     sqlite3_bind_int64(stmt, 3, now);
     sqlite3_step(stmt);
     sqlite3_finalize(stmt);
+  }
+  return {};
+}
+
+Roe<bool> SqliteThreadDb::HasThreadRowUnlocked(const std::string& thread_id) const {
+  sqlite3_stmt* stmt = nullptr;
+  if (sqlite3_prepare_v2(profile_db_, "SELECT 1 FROM threads WHERE id = ? LIMIT 1;", -1, &stmt, nullptr) != SQLITE_OK) {
+    return Error("Failed to read the chat catalog");
+  }
+  sqlite3_bind_text(stmt, 1, thread_id.c_str(), -1, SQLITE_TRANSIENT);
+  const int step = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+  if (step != SQLITE_ROW && step != SQLITE_DONE) {
+    return Error("Failed to read the chat catalog");
+  }
+  return step == SQLITE_ROW;
+}
+
+Roe<bool> SqliteThreadDb::IsThreadRemovedUnlocked(const std::string& thread_id) const {
+  sqlite3_stmt* stmt = nullptr;
+  if (sqlite3_prepare_v2(profile_db_, "SELECT 1 FROM removed_threads WHERE id = ? LIMIT 1;", -1, &stmt, nullptr) !=
+      SQLITE_OK) {
+    return Error("Failed to read the removed chats");
+  }
+  sqlite3_bind_text(stmt, 1, thread_id.c_str(), -1, SQLITE_TRANSIENT);
+  const int step = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+  if (step != SQLITE_ROW && step != SQLITE_DONE) {
+    return Error("Failed to read the removed chats");
+  }
+  return step == SQLITE_ROW;
+}
+
+Roe<void> SqliteThreadDb::DeleteThreadRowUnlocked(const std::string& thread_id) const {
+  if (auto begun = SqliteThreadExecSql(profile_db_, "BEGIN IMMEDIATE;"); !begun) {
+    return begun;
+  }
+  const auto step = [&](const char* sql, const bool with_time) {
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(profile_db_, sql, -1, &stmt, nullptr) != SQLITE_OK) {
+      return false;
+    }
+    sqlite3_bind_text(stmt, 1, thread_id.c_str(), -1, SQLITE_TRANSIENT);
+    if (with_time) {
+      sqlite3_bind_int64(stmt, 2, util::NowUnixMs());
+    }
+    const bool done = sqlite3_step(stmt) == SQLITE_DONE;
+    sqlite3_finalize(stmt);
+    return done;
+  };
+  if (!step("INSERT INTO removed_threads (id, removed_at) VALUES (?, ?) "
+            "ON CONFLICT(id) DO UPDATE SET removed_at = excluded.removed_at;",
+            true) ||
+      !step("DELETE FROM threads WHERE id = ?;", false)) {
+    (void)SqliteThreadExecSql(profile_db_, "ROLLBACK;");
+    return Error("Failed to remove chat " + thread_id + " from the catalog");
+  }
+  return SqliteThreadExecSql(profile_db_, "COMMIT;");
+}
+
+void SqliteThreadDb::ForgetRemovedThreadIfGone(const std::string& thread_id) const {
+  std::error_code ec;
+  const bool there = std::filesystem::exists(PathFromUtf8(SqliteThreadDir(data_dir_, thread_id)), ec);
+  if (there || ec) {
+    return; // still there (or not known): kept out, and tried again at the next start
+  }
+  std::lock_guard lock(profile_mutex_);
+  sqlite3_stmt* stmt = nullptr;
+  if (sqlite3_prepare_v2(profile_db_, "DELETE FROM removed_threads WHERE id = ?;", -1, &stmt, nullptr) == SQLITE_OK) {
+    sqlite3_bind_text(stmt, 1, thread_id.c_str(), -1, SQLITE_TRANSIENT);
+    (void)sqlite3_step(stmt);
+  }
+  sqlite3_finalize(stmt);
+}
+
+std::vector<std::string> SqliteThreadDb::RemovedThreadIds() const {
+  std::vector<std::string> ids;
+  sqlite3_stmt* stmt = nullptr;
+  if (sqlite3_prepare_v2(profile_db_, "SELECT id FROM removed_threads;", -1, &stmt, nullptr) == SQLITE_OK) {
+    while (sqlite3_step(stmt) == SQLITE_ROW) {
+      if (const unsigned char* text = sqlite3_column_text(stmt, 0)) {
+        ids.emplace_back(reinterpret_cast<const char*>(text));
+      }
+    }
+  }
+  sqlite3_finalize(stmt);
+  return ids;
+}
+
+Roe<void> SqliteThreadDb::RemoveOldCatalogBeforeOpen(const std::string& path) const {
+  // A reset that left files: this catalog (or what is left of it) is the old one, never read again. Plain removals, no
+  // waits: the init lock is held; a file that stays keeps the store shut, and a reset or the next start tries again.
+  for (const char* suffix : {"", "-wal", "-shm", "-journal"}) {
+    const std::filesystem::path file = PathFromUtf8(path + suffix);
+    std::error_code ec;
+    std::filesystem::remove(file, ec);
+    if (std::filesystem::exists(file, ec) || ec) {
+      return RecordOpenFailure(ChatStoreProblem::NotUpgraded,
+                               "The chat reset did not finish: a file of the old catalog could not be removed");
+    }
+  }
+  return {};
+}
+
+Roe<void> SqliteThreadDb::ListLeftFoldersAsRemoved() const {
+  // Before anything is made in the new store: every folder here is the old store's.
+  std::error_code ec;
+  for (const auto& entry : std::filesystem::directory_iterator(PathFromUtf8(SqliteThreadsRoot(data_dir_)), ec)) {
+    std::error_code type_ec;
+    if (!entry.is_directory(type_ec) || entry.is_symlink(type_ec)) {
+      continue;
+    }
+    const std::string thread_id = entry.path().filename().string();
+    sqlite3_stmt* stmt = nullptr;
+    if (sqlite3_prepare_v2(profile_db_, "INSERT OR IGNORE INTO removed_threads (id, removed_at) VALUES (?, ?);", -1,
+                           &stmt, nullptr) != SQLITE_OK) {
+      return Error("Failed to list the chats a reset left");
+    }
+    sqlite3_bind_text(stmt, 1, thread_id.c_str(), -1, SQLITE_TRANSIENT);
+    sqlite3_bind_int64(stmt, 2, util::NowUnixMs());
+    const bool done = sqlite3_step(stmt) == SQLITE_DONE;
+    sqlite3_finalize(stmt);
+    if (!done) {
+      return Error("Failed to list the chats a reset left");
+    }
+  }
+  if (ec) {
+    return RecordOpenFailure(ChatStoreProblem::NotUpgraded,
+                             "The chat reset did not finish: its folder could not be read");
+  }
+  const std::filesystem::path mark = PathFromUtf8(SqliteChatStoreResetMark(data_dir_));
+  std::filesystem::remove(mark, ec);
+  if (std::filesystem::exists(mark, ec)) {
+    // Shut rather than open: the next start would take this catalog for the old one.
+    return RecordOpenFailure(ChatStoreProblem::NotUpgraded,
+                             "The chat reset did not finish: its mark could not be removed");
   }
   return {};
 }
