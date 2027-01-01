@@ -86,7 +86,8 @@ public:
   CallSystemUiBridge(const CallSystemUiBridge&) = delete;
   CallSystemUiBridge& operator=(const CallSystemUiBridge&) = delete;
 
-  /** After every change of the presenter's screen. `app_foreground`: the app's screen is up (AppLifecycle::IsVisible). */
+  /** After every change of the presenter's screen. `app_foreground`: the app's screen is up (visible, and the OS does
+   * not hold it in the background). */
   void Sync(const CallScreen& screen, const std::string& active_call_id, bool app_foreground);
   /**
    * Is the ring where the user can see it? Called every 300 ms while WantsReevaluation(), and on foreground: a ring the
