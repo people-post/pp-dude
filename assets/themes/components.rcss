@@ -9870,11 +9870,11 @@ input.checkbox {
 
 /* Reactions hung on a bubble or card (WhatsApp style): small pills over its bottom edge, inset 10dp from its left
    side (a received message) or ending clear of its time (ours, so the row stays on the screen however short the
-   bubble). The
-   first line's centre is on the edge; more lines (six chips to a line, ReactionLineCount) go down from it, 34dp apart.
-   Absolute, so the row's height stays the bubble's (avatar, tail and bubble bottom line up); the row keeps the room
-   below (message-row-has-reactions, -reactions-N). Each chip is a 40dp hit box; the 30dp pill is drawn inside it, the
-   next pill 4dp away (its 2dp ring in the chat's colour on each). Tint: colors-*. */
+   bubble). The first line's centre is on the edge; more lines (filled by width, about six chips without counts,
+   ReactionsRml) go down from it, 34dp apart. Absolute, so the row's height stays the bubble's (avatar, tail and bubble
+   bottom line up); the row keeps the room below (message-row-has-reactions, and chat-reaction-room for more lines).
+   Each chip is a 40dp hit box; the 30dp pill is drawn inside it, the next pill 4dp away (its 2dp ring in the chat's
+   colour on each). Tint: colors-*. */
 .chat-reaction-host {
   position: relative;
 }
@@ -9889,7 +9889,7 @@ input.checkbox {
   text-align: left;
 }
 
-/* Ours: a row as wide as six chips, its lines at its right, ending 76dp in from the bubble's right side (clear of the
+/* Ours: a row wider than a line, its lines at its right, ending 76dp in from the bubble's right side (clear of the
    time and the send mark there, a video's too), so they grow to the left of a short bubble and stay on the screen.
    Only the chips take touches: the rest of the row, beside the bubble, is the chat's. */
 .message-row-user .chat-reaction-row--overlay {
@@ -9904,8 +9904,8 @@ input.checkbox {
   pointer-events: auto;
 }
 
-/* A text bubble with reactions keeps 8dp more below its time: the pills reach 15dp up over its bottom edge, and the
-   time (right) stays clear of them however many chips the first line has. */
+/* A bubble with reactions, ours or received, keeps 8dp more below its time: the pills reach 15dp up over its bottom
+   edge, and the time (right) stays clear of them however many chips the first line has. */
 .shell-chat-overlay .bubble.chat-reaction-host {
   padding-bottom: 18dp;
 }
@@ -9952,16 +9952,9 @@ input.checkbox {
   padding-bottom: 18dp;
 }
 
-.message-row.message-row-reactions-2 {
-  padding-bottom: 52dp;
-}
-
-.message-row.message-row-reactions-3 {
-  padding-bottom: 86dp;
-}
-
-.message-row.message-row-reactions-4 {
-  padding-bottom: 120dp;
+/* Below a row's body: 34dp for each line of reaction chips after the first (its height is set in chat.rml). */
+.chat-reaction-room {
+  display: block;
 }
 
 .chat-system-line {

@@ -82,9 +82,6 @@
            data-class-message-row-annotation-orphan="row.row_class == 'message-row-annotation-orphan'"
            data-class-message-row-mentions-me="row.mentions_me"
            data-class-message-row-has-reactions="row.has_reactions"
-           data-class-message-row-reactions-2="row.reaction_lines == 2"
-           data-class-message-row-reactions-3="row.reaction_lines == 3"
-           data-class-message-row-reactions-4="row.reaction_lines >= 4"
            data-class-message-row-run-start="row.run_start"
            data-class-message-row-search-hit="row.search_hit"
            data-class-message-row-search-current="row.search_current"
@@ -160,6 +157,11 @@
         </div>
         </div>
         </div>
+        <!-- Room for the lines of reaction chips after the first (DressTranscriptRow), 34dp each; the first line's
+             room is the row's own (message-row-has-reactions). After the body, so the avatar still lines up with the
+             bubble. -->
+        <div class="chat-reaction-room" data-if="row.reaction_lines > 1"
+             data-style-height="(row.reaction_lines - 1) * 34 + 'dp'"></div>
       </div>
     </div>
     <div data-if="!use_messages_layout">

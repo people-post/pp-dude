@@ -445,18 +445,18 @@ void FillReactionsChat(view::ChatScreenState& chat) {
     view::TranscriptRowDress dress;
     dress.message_id = id;
     dress.reactions = chips;
-    view::DressTranscriptRow(content, dress);
+    const size_t lines = view::DressTranscriptRow(content, dress);
     view::MessageDisplayRow row = ChatRow(id, ours ? "message-row-user" : "message-row-peer", content, ours, true);
     row.has_reactions = true;
-    row.reaction_lines = static_cast<int>(view::ReactionLineCount(chips.size()));
+    row.reaction_lines = static_cast<int>(lines);
     return row;
   };
   const std::vector<view::TranscriptReactionChip> few = {{"👍", 2, true}, {"❤️", 1, false}};
   const std::vector<view::TranscriptReactionChip> many = {
       {"👍", 3, true},  {"❤️", 2, false},  {"😂", 1, false}, {"😮", 1, false}, {"😢", 1, false}, {"🙏", 4, false},
       {"🔥", 1, false}, {"🎉", 2, false}, {"👏", 1, false}, {"💯", 1, false}, {"🤔", 1, false}, {"😍", 1, false}};
-  const std::vector<view::TranscriptReactionChip> some = {{"🎉", 1, false}, {"🙌", 1, false}, {"😄", 1, false},
-                                                          {"👍", 2, false}, {"❤️", 1, true},   {"🔥", 1, false},
+  const std::vector<view::TranscriptReactionChip> some = {{"🎉", 12, false}, {"🙌", 1, false}, {"😄", 1, false},
+                                                          {"👍", 24, false}, {"❤️", 1, true},   {"🔥", 15, false},
                                                           {"😮", 1, false}};
   chat.messages = {
       dressed("m1", false, "Still on for the hike on Saturday?", few),

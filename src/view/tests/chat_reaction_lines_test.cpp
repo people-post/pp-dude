@@ -1,6 +1,7 @@
-// Reactions hung on a bubble, on the real stylesheets: six chips to a line, the lines going down from the bubble's
-// bottom edge 34dp apart, the row keeping room below for each, and ours ending clear of the bubble's time so a short
-// bubble's row grows to its left and stays on the screen.
+// Reactions hung on a bubble, on the real stylesheets and the emoji font: lines filled by width (six chips without
+// counts, fewer with), going down from the bubble's bottom edge 34dp apart, the row keeping room below for each, and
+// ours ending clear of the bubble's time so a short bubble's row grows to its left; on a 360dp screen, all of it
+// stays on the screen.
 #include "view/chat/TranscriptMarkup.h"
 
 #include <ui/core/Core.h>
@@ -45,13 +46,19 @@ std::string AssetPath(const std::string& relative) {
   return std::string(PP_BROWSER_ASSETS_DIR) + "/" + relative;
 }
 
-std::vector<TranscriptReactionChip> Chips(const size_t n) {
+/** `n` chips of different emoji, each of `count` reactions (a count shows for more than one). */
+std::vector<TranscriptReactionChip> Chips(const size_t n, const size_t count = 1) {
+  static const char* const kEmoji[] = {"\xF0\x9F\x91\x8D", "\xE2\x9D\xA4\xEF\xB8\x8F", "\xF0\x9F\x98\x82",
+                                       "\xF0\x9F\x98\xAE", "\xF0\x9F\x98\xA2",         "\xF0\x9F\x99\x8F",
+                                       "\xF0\x9F\x8E\x89", "\xF0\x9F\x94\xA5"};
   std::vector<TranscriptReactionChip> chips;
   for (size_t i = 0; i < n; ++i) {
-    chips.push_back({"x", i % 2 == 0 ? size_t{2} : size_t{1}, i == 0});
+    chips.push_back({kEmoji[i % std::size(kEmoji)], count, i == 0});
   }
   return chips;
 }
+
+constexpr float kScreenDp = 360.f;
 
 size_t Count(const std::string& text, const std::string& needle) {
   size_t n = 0;
@@ -61,38 +68,46 @@ size_t Count(const std::string& text, const std::string& needle) {
   return n;
 }
 
-/** A message row as chat.rml draws it (its row classes), holding a bubble dressed with `chips` reactions. */
-std::string Row(const std::string& id, const bool ours, const std::string& text, const size_t chips) {
+/** A message row as chat.rml draws it (its row classes, and its room for lines after the first), holding a bubble
+ *  dressed with `chips`. */
+std::string Row(const std::string& id, const bool ours, const std::string& text,
+                const std::vector<TranscriptReactionChip>& chips) {
   std::string content = "<div class=\"bubble " + std::string(ours ? "bubble-user" : "bubble-assistant") + "\" id=\"" +
                         id + "-bubble\"><p class=\"bubble-text\">" + text + "</p><div class=\"bubble-time\" id=\"" +
                         id + "-time\">18:32</div></div>";
   TranscriptRowDress dress;
   dress.message_id = id;
-  dress.reactions = Chips(chips);
-  DressTranscriptRow(content, dress);
-  const size_t lines = ReactionLineCount(chips);
-  std::string classes =
+  dress.reactions = chips;
+  const size_t lines = DressTranscriptRow(content, dress);
+  const std::string classes =
       std::string("message-row ") + (ours ? "message-row-user" : "message-row-peer") + " message-row-has-reactions";
-  if (lines >= 2) {
-    classes += " message-row-reactions-" + std::to_string(std::min<size_t>(lines, 4));
-  }
+  const std::string room = lines > 1
+                               ? "<div class=\"chat-reaction-room\" id=\"" + id +
+                                     "-room\" style=\"height: " + std::to_string((lines - 1) * 34) + "dp;\"></div>"
+                               : "";
   return "<div class=\"" + classes + "\" id=\"" + id +
-         "\"><div class=\"chat-row-body\"><div class=\"chat-row-content\">" + content + "</div></div></div>";
+         "\"><div class=\"chat-row-body\"><div class=\"chat-row-content\">" + content + "</div></div>" + room +
+         "</div>";
 }
 
-TEST(ChatReactionLinesTest, SixChipsToALineAndAtMostFourLines) {
-  EXPECT_EQ(ReactionLineCount(0), 0u);
-  EXPECT_EQ(ReactionLineCount(1), 1u);
-  EXPECT_EQ(ReactionLineCount(6), 1u);
-  EXPECT_EQ(ReactionLineCount(7), 2u);
-  EXPECT_EQ(ReactionLineCount(12), 2u);
-  EXPECT_EQ(ReactionLineCount(13), 3u);
-  EXPECT_EQ(ReactionLineCount(24), 4u);
-  EXPECT_EQ(ReactionLineCount(25), 4u) << "more on each line, not a fifth";
-  EXPECT_EQ(ReactionLineCount(60), 4u);
+TEST(ChatReactionLinesTest, LinesAreFilledByWidth) {
+  EXPECT_EQ(ReactionLineCount(Chips(0)), 0u);
+  // Without counts, six to a line.
+  EXPECT_EQ(ReactionLineCount(Chips(1)), 1u);
+  EXPECT_EQ(ReactionLineCount(Chips(6)), 1u);
+  EXPECT_EQ(ReactionLineCount(Chips(7)), 2u);
+  EXPECT_EQ(ReactionLineCount(Chips(13)), 3u);
+  EXPECT_EQ(ReactionLineCount(Chips(60)), 10u) << "as many lines as they need, none wider";
+  // With a one- or two-digit count, four; with three digits, three.
+  EXPECT_EQ(ReactionLineCount(Chips(4, 3)), 1u);
+  EXPECT_EQ(ReactionLineCount(Chips(5, 3)), 2u);
+  EXPECT_EQ(ReactionLineCount(Chips(4, 12)), 1u);
+  EXPECT_EQ(ReactionLineCount(Chips(5, 12)), 2u);
+  EXPECT_EQ(ReactionLineCount(Chips(3, 120)), 1u);
+  EXPECT_EQ(ReactionLineCount(Chips(4, 120)), 2u);
 }
 
-TEST(ChatReactionLinesTest, TheChipsOnABubbleGoInLinesOfSix) {
+TEST(ChatReactionLinesTest, TheChipsOnABubbleGoInLines) {
   std::string content = "<div class=\"bubble bubble-assistant\"><p>hi</p></div>";
   TranscriptRowDress dress;
   dress.message_id = "m1";
@@ -121,15 +136,18 @@ protected:
     initialized = ui::Initialise();
     ASSERT_TRUE(initialized);
     ASSERT_TRUE(ui::LoadFontFace(AssetPath("fonts/Inter-Regular.ttf"), /*fallback_face=*/true));
-    context = ui::CreateContext("chat-reaction-lines-test", {390, 844});
+    ASSERT_TRUE(ui::LoadFontFace(AssetPath("fonts/NotoColorEmoji.ttf"), /*fallback_face=*/true));
+    context = ui::CreateContext("chat-reaction-lines-test", {static_cast<int>(kScreenDp), 844});
     ASSERT_NE(context, nullptr);
     const std::string rml = "<rml><head><style>" + ReadAll(AssetPath("themes/components.rcss")) +
                             ReadAll(AssetPath("themes/colors-light.rcss")) +
-                            "</style></head><body style=\"font-family: Inter; font-size: 15dp; width: 390dp;\">"
-                            "<div class=\"shell-chat-overlay\" style=\"width: 390dp;\">" +
-                            Row("few", false, "Still on for Saturday?", 2) +
-                            Row("many", false, "We meet at the trailhead at 7:30.", 7) + Row("ours", true, "Ok!", 6) +
-                            "</div></body></rml>";
+                            "</style></head><body style=\"font-family: Inter; font-size: 15dp; width: 360dp;\">"
+                            "<div class=\"shell-chat-overlay\" style=\"width: 360dp;\">" +
+                            Row("few", false, "Still on for Saturday?", Chips(2)) +
+                            Row("many", false, "We meet at the trailhead at 7:30.", Chips(7)) +
+                            Row("ours", true, "Ok!", Chips(6)) +
+                            Row("counted", false, "Who is bringing the map?", Chips(8, 12)) +
+                            Row("ours-counted", true, "Me", Chips(8, 12)) + "</div></body></rml>";
     document = context->LoadDocumentFromMemory(rml);
     ASSERT_NE(document, nullptr);
     document->Show();
@@ -180,10 +198,13 @@ TEST_F(ChatReactionLinesLayoutTest, TheFirstLineSitsOnTheBubblesEdgeAndTheNextGo
 }
 
 TEST_F(ChatReactionLinesLayoutTest, EachRowKeepsRoomBelowForItsLines) {
-  for (const auto& [id, room] : {std::pair<const char*, float>{"few", 18.f}, {"many", 52.f}}) {
+  ui::Element* room = Get("many-room");
+  ASSERT_NE(room, nullptr);
+  EXPECT_NEAR(room->GetBox().GetSize(ui::BoxArea::Border).y, 34.f, 0.5f) << "a line's room after the first";
+  for (const char* id : {"few", "many", "counted"}) {
     ui::Element* row = Get(id);
     ASSERT_NE(row, nullptr);
-    EXPECT_NEAR(row->GetBox().GetEdge(ui::BoxArea::Padding, ui::BoxEdge::Bottom), room, 0.5f) << id;
+    EXPECT_NEAR(row->GetBox().GetEdge(ui::BoxArea::Padding, ui::BoxEdge::Bottom), 18.f, 0.5f) << id;
     // The last line's pills (5dp into its hit box) end above the row's end, clear of the next message.
     const std::vector<ui::Element*> lines = All(row, ".chat-reaction-line");
     ASSERT_FALSE(lines.empty()) << id;
@@ -192,20 +213,41 @@ TEST_F(ChatReactionLinesLayoutTest, EachRowKeepsRoomBelowForItsLines) {
 }
 
 TEST_F(ChatReactionLinesLayoutTest, OursHangFromTheBubblesRightAndStayOnTheScreen) {
-  ui::Element* bubble = Get("ours-bubble");
-  ASSERT_NE(bubble, nullptr);
-  const std::vector<ui::Element*> chips = All(bubble, ".chat-reaction-chip");
-  ASSERT_EQ(chips.size(), 6u);
-  EXPECT_NEAR(Right(chips.back()), Right(bubble) - 76.f, 0.5f) << "the row ends clear of the bubble's time";
-  for (ui::Element* chip : chips) {
-    EXPECT_GE(Left(chip), 0.f);
-    EXPECT_LE(Right(chip), 390.f);
+  for (const char* id : {"ours", "ours-counted"}) {
+    ui::Element* bubble = Get(std::string(id) + "-bubble");
+    ASSERT_NE(bubble, nullptr);
+    const std::vector<ui::Element*> lines = All(bubble, ".chat-reaction-line");
+    ASSERT_FALSE(lines.empty()) << id;
+    for (ui::Element* line : lines) {
+      const std::vector<ui::Element*> chips = All(line, ".chat-reaction-chip");
+      ASSERT_FALSE(chips.empty()) << id;
+      EXPECT_NEAR(Right(chips.back()), Right(bubble) - 76.f, 0.5f) << id << ": the line ends clear of the time";
+      EXPECT_LT(Left(chips.front()), Left(bubble)) << id << ": a short bubble's line grows to its left";
+    }
   }
-  EXPECT_LT(Left(chips.front()), Left(bubble)) << "a short bubble's row grows to its left";
+}
+
+// Each line, with an emoji and a two-digit count on every chip, stays within six chips without counts and on a 360dp
+// screen, ours and received.
+TEST_F(ChatReactionLinesLayoutTest, EveryLineStaysOnANarrowScreen) {
+  ASSERT_EQ(All(Get("counted-bubble"), ".chat-reaction-line").size(), 2u);
+  float six_plain = 0.f;
+  for (ui::Element* chip : All(Get("ours-bubble"), ".chat-reaction-chip")) {
+    six_plain += chip->GetBox().GetSize(ui::BoxArea::Margin).x;
+  }
+  for (const char* id : {"few", "many", "ours", "counted", "ours-counted"}) {
+    for (ui::Element* line : All(Get(std::string(id) + "-bubble"), ".chat-reaction-line")) {
+      const std::vector<ui::Element*> chips = All(line, ".chat-reaction-chip");
+      ASSERT_FALSE(chips.empty()) << id;
+      EXPECT_LE(Right(chips.back()) - Left(chips.front()), six_plain + 0.5f) << id;
+      EXPECT_GE(Left(chips.front()), 0.f) << id;
+      EXPECT_LE(Right(chips.back()), kScreenDp) << id;
+    }
+  }
 }
 
 TEST_F(ChatReactionLinesLayoutTest, ABubblesTimeStaysClearOfThePillsOnEitherSide) {
-  for (const char* id : {"few", "many", "ours"}) {
+  for (const char* id : {"few", "many", "ours", "counted", "ours-counted"}) {
     ui::Element* time = Get(std::string(id) + "-time");
     ui::Element* bubble = Get(std::string(id) + "-bubble");
     ASSERT_NE(time, nullptr);
