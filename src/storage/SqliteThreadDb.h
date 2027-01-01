@@ -93,7 +93,11 @@ private:
   Roe<void> OpenProfileDb() const;
   /** Keeps the chat store shut after a failed open (until it is reset): logged, the gate told, every call refused. */
   Error RecordOpenFailure(ChatStoreProblem problem, std::string message) const;
-  Roe<void> OpenProfileDbUnguarded() const;
+  /**
+   * Opens profile.db (a reset mark left: the reset finishes first). `carried`: public sessions a reset kept, written
+   * before anything after them can fail, so a start that redoes the reset reads them from this file.
+   */
+  Roe<void> OpenProfileDbUnguarded(std::vector<PeerSessionRecord> carried = {}) const;
   Roe<void> ResetBelowFloor() const;
   Roe<void> EnsureThreadDirectory(const std::string& thread_id) const;
   /** A chat's thread.db, opened and brought through its ladder (a file below the floor is reset first). */

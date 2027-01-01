@@ -15,6 +15,9 @@
 #include <sodium.h>
 
 #include <filesystem>
+#include <iterator>
+#include <utility>
+#include <vector>
 
 #include "storage/types/Names.h"
 
@@ -157,17 +160,18 @@ Error SqliteThreadDb::RecordOpenFailure(const ChatStoreProblem problem, std::str
   return error;
 }
 
-Roe<void> SqliteThreadDb::OpenProfileDbUnguarded() const {
+Roe<void> SqliteThreadDb::OpenProfileDbUnguarded(std::vector<PeerSessionRecord> carried) const {
   const std::string path = SqliteThreadProfileDbFile(data_dir_);
   std::error_code mark_ec;
   const bool finishing_reset = std::filesystem::exists(PathFromUtf8(SqliteChatStoreResetMark(data_dir_)), mark_ec);
-  std::vector<PeerSessionRecord> kept_through_reset;
+  std::vector<PeerSessionRecord> kept_through_reset = std::move(carried);
   if (finishing_reset) {
     auto removed = RemoveOldCatalogBeforeOpen(path);
     if (!removed) {
       return removed.error();
     }
-    kept_through_reset = std::move(*removed);
+    kept_through_reset.insert(kept_through_reset.end(), std::make_move_iterator(removed->begin()),
+                              std::make_move_iterator(removed->end()));
   }
   if (sqlite3_open(path.c_str(), &profile_db_) != SQLITE_OK) {
     return Error("Failed to open profile.db");
@@ -196,14 +200,15 @@ Roe<void> SqliteThreadDb::OpenProfileDbUnguarded() const {
   if (auto removed = SqliteThreadExecSql(profile_db_, kSqliteRemovedThreadsSchema); !removed) {
     return removed;
   }
+  // The kept sessions first: the old catalog is gone, so from here on a start that redoes the reset reads them here.
+  if (!kept_through_reset.empty()) {
+    if (auto written = WriteSessionsKeptBelowFloor(profile_db_, kept_through_reset); !written) {
+      log().warning << "chat store reset: public sessions not kept: " << written.error().message;
+    }
+  }
   if (finishing_reset) {
     if (auto listed = ListLeftFoldersAsRemoved(); !listed) {
       return listed;
-    }
-    if (!kept_through_reset.empty()) {
-      if (auto written = WriteSessionsKeptBelowFloor(profile_db_, kept_through_reset); !written) {
-        log().warning << "chat store reset: public sessions not kept: " << written.error().message;
-      }
     }
     if (auto taken = TakeResetMark(); !taken) { // last: until then a next start redoes all of it
       return taken;
@@ -248,15 +253,8 @@ Roe<void> SqliteThreadDb::ResetBelowFloor() const {
   }
   std::error_code ec;
   std::filesystem::create_directories(SqliteThreadsRoot(data_dir_), ec);
-  if (auto created = OpenProfileDbUnguarded(); !created) { // a new, empty file: created at the current schema
-    return created;
-  }
-  if (kept && !kept->empty()) {
-    if (auto written = WriteSessionsKeptBelowFloor(profile_db_, *kept); !written) {
-      log().warning << "chat store reset: public sessions not kept: " << written.error().message;
-    }
-  }
-  return {};
+  // A new, empty file at the current schema, with the kept sessions written in it before the rest of the finishing.
+  return OpenProfileDbUnguarded(kept ? std::move(*kept) : std::vector<PeerSessionRecord>{});
 }
 
 Roe<void> SqliteThreadDb::EnsureThreadDirectory(const std::string& thread_id) const {

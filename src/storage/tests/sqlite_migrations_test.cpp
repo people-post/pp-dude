@@ -305,6 +305,45 @@ TEST_F(SqliteMigrationsTest, AResetFinishedFromItsMarkKeepsThePublicSessions) {
   ExpectResetKeeping({{account, 7}, {device, 3}});
 }
 
+// A reset whose mark cannot be taken (here a folder with a file in it) keeps the store shut; the next start finishes it
+// from the new catalog, which already holds the kept public sessions.
+TEST_F(SqliteMigrationsTest, AResetFinishedFromAMarkThatStaysKeepsThePublicSessionsBelowTheFloor) {
+  WriteProfileWithSessions();
+  SetProfileBelowTheFloor();
+  NoteChatStoreReset(data_dir_.string(), "profile.db"); // as the reset below the floor says it
+  const std::filesystem::path mark = SqliteChatStoreResetMark(data_dir_.string());
+  platform::test_files::Touch(mark / "in the way");
+  {
+    SqliteThreadStore store(data_dir_.string());
+    EXPECT_TRUE(store.SetDek(TestDek())) << "the unlock goes on";
+    EXPECT_FALSE(store.ListThreads()) << "the chat store stays shut while the mark stays";
+  }
+  std::filesystem::remove(mark / "in the way");
+
+  const PeerSessionKey account{"account", "account:ann", CryptoChannel::E2ePublic, ""};
+  const PeerSessionKey device{"account", "account:ann", CryptoChannel::E2ePublic, "QmAnnPhone"};
+  ExpectResetKeeping({{account, 7}, {device, 3}});
+  EXPECT_FALSE(platform::test_files::Exists(mark));
+}
+
+TEST_F(SqliteMigrationsTest, AResetFinishedFromAMarkThatStaysKeepsThePublicSessions) {
+  WriteProfileWithSessions();
+  NoteChatStoreReset(data_dir_.string(), "profile.db"); // ExpectResetKeeping takes the notice
+  const std::filesystem::path mark = SqliteChatStoreResetMark(data_dir_.string());
+  platform::test_files::Touch(mark / "in the way");
+  {
+    SqliteThreadStore store(data_dir_.string());
+    EXPECT_TRUE(store.SetDek(TestDek())) << "the unlock goes on";
+    EXPECT_FALSE(store.ListThreads()) << "the chat store stays shut while the mark stays";
+  }
+  std::filesystem::remove(mark / "in the way");
+
+  const PeerSessionKey account{"account", "account:ann", CryptoChannel::E2ePublic, ""};
+  const PeerSessionKey device{"account", "account:ann", CryptoChannel::E2ePublic, "QmAnnPhone"};
+  ExpectResetKeeping({{account, 7}, {device, 3}});
+  EXPECT_FALSE(platform::test_files::Exists(mark));
+}
+
 // The reset takes every file it can: one that is refused (a file another program holds open) leaves only itself.
 TEST_F(SqliteMigrationsTest, BelowTheFloorAFileThatCannotBeRemovedLeavesOnlyItself) {
   WriteProfileWithAChat();
