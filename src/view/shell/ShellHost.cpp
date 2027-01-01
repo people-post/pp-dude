@@ -5175,11 +5175,15 @@ void ShellHost::PinGatePaste() {
   if (!system) {
     return;
   }
+  const std::optional<long> count_before = ClipboardChangeCount();
   ui::String text;
   system->GetClipboardText(text);
   if (state_.pin_gate.link_paste_mode && state_.pin_gate.phrase_flow) {
     // The recovery phrase's 24 cells fill from the cell used last (the first when none), queued behind the cells' own
-    // pending tasks (a blur from the tap on this button); the words are not kept anywhere else.
+    // pending tasks (a blur from the tap on this button); the words are not kept anywhere else. The mark lets a restore
+    // that goes through empty the clipboard without reading it again.
+    phrase_paste_mark_ =
+        MarkPastedClipboard(count_before, std::string_view(text.c_str(), text.size()), ClipboardChangeCount());
     if (!text.empty()) {
       PostPhraseCellPaste(-1, std::string(text.c_str(), text.size()));
     }

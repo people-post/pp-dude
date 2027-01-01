@@ -1,6 +1,6 @@
 // The view's system ports (view/ViewSystem.h) for the view's own tests: text reads as its key, a document as it is,
 // assets come from the source tree's assets folder (PP_BROWSER_ASSETS_DIR, or the path as given), the platform is a
-// desktop other than a Mac, the rest does nothing. Target pp_dude_view_fake_system.
+// desktop other than a Mac, no clipboard change count, the rest does nothing. Target pp_dude_view_fake_system.
 
 #include "view/ViewSystem.h"
 
@@ -54,6 +54,10 @@ bool ViewOnMac() {
 
 bool SystemPrefersDark() {
   return false;
+}
+
+std::optional<long> ClipboardChangeCount() {
+  return std::nullopt;
 }
 
 void SetWindowFrameDark(bool) {}

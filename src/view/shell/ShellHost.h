@@ -35,6 +35,7 @@
 #include "view/shell/SessionSwipeGesture.h"
 #include "view/shell/ShellPageSheetGesture.h"
 #include "view/shell/SecureScreenPolicy.h"
+#include "view/shell/PastedWordsClipboard.h"
 #include "view/shell/ShellSwipeBackGesture.h"
 
 #include <ui/data/DataModelHandle.h>
@@ -485,6 +486,8 @@ public:
   void SetSecretLegible(std::function<bool()> showing);
 
   bool RegisterWindowModel(ui::Context* context);
+  /** Where the recovery phrase's Paste button last read the clipboard (none: no count there, or never). */
+  const std::optional<PastedClipboardMark>& PhrasePasteMark() const { return phrase_paste_mark_; }
 
   friend struct ShellHostTestAccess;     // tests press the call answer handlers
   friend struct ShellHostRingCardAccess; // tests drive the incoming-call card's tap guard clock
@@ -942,6 +945,7 @@ private:
   StatusbarPorts statusbar_ports_;
   ShellStatusbar statusbar_{state_, context_, statusbar_ports_, [this]() { ApplySafeAreaLayout(); }};
   PinGateActionPorts pin_gate_actions_;
+  std::optional<PastedClipboardMark> phrase_paste_mark_;
   FlowCoordinatorPorts flow_coordinator_;
   std::function<bool()> account_sheet_back_;
   CallChromeActions call_actions_;

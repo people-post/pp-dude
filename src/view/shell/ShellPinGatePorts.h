@@ -28,7 +28,10 @@ struct ShellPinGatePorts {
   std::function<void()> settle_startup_cover;
   /** A message on the bottom white pill (the shell's toast). */
   std::function<void(const std::string& message)> show_toast;
-  /** Empties the system clipboard when it still holds exactly `text` (best effort; never logged). */
+  /**
+   * Empties the system clipboard when it still holds exactly `text` (best effort; never logged). Where the system keeps
+   * a change count (iOS) it is not read: the Paste button's mark decides (ClearClipboardIfStillPasted).
+   */
   std::function<void(const std::string& text)> clear_clipboard_if_equals;
 };
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include "view/types/Names.h"
@@ -52,6 +53,12 @@ inline bool ViewOnMobile() {
 inline bool ViewOnDesktop() {
   return CurrentViewPlatform() == ViewPlatform::Desktop;
 }
+
+/**
+ * The system clipboard's change count, which moves at every copy by any app, where the system keeps one (iOS): a change
+ * is seen without reading the clipboard. None elsewhere. UI thread.
+ */
+std::optional<long> ClipboardChangeCount();
 
 /** Whether the system's appearance is dark (the "system" appearance follows it). */
 bool SystemPrefersDark();
