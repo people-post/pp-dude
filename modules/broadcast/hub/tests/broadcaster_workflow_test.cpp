@@ -174,7 +174,7 @@ TEST_F(BroadcasterWorkflowTest, DesktopPublishesTheLevelTheRelayCarries) {
 
 // A broadcaster asks the relay for a publisher's seat: every field of the attach request, pinned (CR029 4d).
 TEST_F(BroadcasterWorkflowTest, AttachAsksForAPublishersSeatAudioOnly) {
-  hop_multiaddr_ = [](const std::string& hop) { return "/ip4/10.0.0.9/tcp/4001/p2p/" + hop; };
+  hop_multiaddr_ = [](const std::string& hop) { return "/ip4/10.0.0.9/udp/4001/adp/2/p2p/" + hop; };
   RebuildWithOffer(video_offer_);
   ASSERT_TRUE(workflow_->GoLive({"topic", kProgram, {"hop1"}}));
   Drain();
@@ -184,7 +184,7 @@ TEST_F(BroadcasterWorkflowTest, AttachAsksForAPublishersSeatAudioOnly) {
   ASSERT_EQ(status.join_handle, join);
   EXPECT_EQ(relay_.last_quote_hop, "hop1");
   EXPECT_EQ(relay_.attach_hops, std::vector<std::string>{"hop1"});
-  EXPECT_EQ(dial_.registered["hop1"], "/ip4/10.0.0.9/tcp/4001/p2p/hop1") << "the request's dial hint";
+  EXPECT_EQ(dial_.registered["hop1"], "/ip4/10.0.0.9/udp/4001/adp/2/p2p/hop1") << "the request's dial hint";
   EXPECT_EQ(relay_.last_session, join);
   EXPECT_EQ(relay_.last_auth, join);
   EXPECT_EQ(relay_.last_quote.session_id, join);

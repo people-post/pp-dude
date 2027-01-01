@@ -157,6 +157,7 @@ TEST(NodeRelaysTest, EveryNodeRelayRefusalIsInWordsAndNothingElseShowsRaw) {
                            "relay_list_closed",
                            "relay_list_newer_app",
                            "relay_owner_word_needed",
+                           "relay_revoke_under_way",
                            "amp: dial timed out"}) {
     const std::string text = pp::dude::present::NodeRelayFailureText(pp::Error(code));
     EXPECT_NE(text, code);
@@ -172,6 +173,9 @@ TEST(NodeRelaysTest, EveryNodeRelayRefusalIsInWordsAndNothingElseShowsRaw) {
   EXPECT_NE(pp::dude::present::NodeRelayFailureText(pp::Error("relay_owner_word_needed")),
             pp::dude::present::NodeRelayFailureText(pp::Error("relay invite: no relay to tell")))
       << "a node naming this account says where to add it, not the general line";
+  EXPECT_NE(pp::dude::present::NodeRelayFailureText(pp::Error("relay_revoke_under_way")),
+            pp::dude::present::NodeRelayFailureText(pp::Error("amp: dial timed out")))
+      << "an invite held for an earlier removal says so, not the general line";
   // pp-cpp-comms v0.33.0 gives codes where an earlier pin gave these messages: the same words either way.
   EXPECT_EQ(pp::dude::present::NodeRelayFailureText(pp::Error("relay_list_closed")),
             pp::dude::present::NodeRelayFailureText(pp::Error("Messaging is not ready")));

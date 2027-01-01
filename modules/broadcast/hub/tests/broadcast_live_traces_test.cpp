@@ -93,7 +93,7 @@ protected:
   }
 
   std::string HopMultiaddr(const std::string& hop) {
-    return "/ip4/" + net_.AddressOf(net_.EndpointOf(hop)) + "/udp/443/p2p/" + hop;
+    return "/ip4/" + net_.AddressOf(net_.EndpointOf(hop)) + "/udp/443/adp/2/p2p/" + hop;
   }
   static std::string RelayName(const std::string& hop) {
     return hop == kRelay ? "relay" : hop == kRelay2 ? "relay2" : hop;

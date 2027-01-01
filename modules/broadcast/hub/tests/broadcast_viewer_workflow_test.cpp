@@ -232,7 +232,7 @@ TEST_F(BroadcastViewerWorkflowTest, WatchesThePublishedVideoLevelNearestItsPrefe
 
 // A viewer asks the relay for a subscriber's seat: every field of the attach request, pinned (CR029 4d).
 TEST_F(BroadcastViewerWorkflowTest, AttachAsksForASubscribersSeatAudioOnly) {
-  hop_multiaddr_ = [](const std::string& hop) { return "/ip4/10.0.0.9/tcp/4001/p2p/" + hop; };
+  hop_multiaddr_ = [](const std::string& hop) { return "/ip4/10.0.0.9/udp/4001/adp/2/p2p/" + hop; };
   PreferVideoLevel(2);
   admission_.emplace("hop1", Admit("hop1"));
   ASSERT_TRUE(workflow_->Watch(Target({"hop1"})));
@@ -241,7 +241,7 @@ TEST_F(BroadcastViewerWorkflowTest, AttachAsksForASubscribersSeatAudioOnly) {
   ASSERT_EQ(workflow_->CurrentStatus().video_level, 0);
   EXPECT_EQ(relay_.last_quote_hop, "hop1");
   EXPECT_EQ(relay_.attach_hops, std::vector<std::string>{"hop1"});
-  EXPECT_EQ(dial_.registered["hop1"], "/ip4/10.0.0.9/tcp/4001/p2p/hop1") << "the request's dial hint";
+  EXPECT_EQ(dial_.registered["hop1"], "/ip4/10.0.0.9/udp/4001/adp/2/p2p/hop1") << "the request's dial hint";
   EXPECT_EQ(relay_.last_session, kJoin);
   EXPECT_EQ(relay_.last_auth, kJoin);
   EXPECT_EQ(relay_.last_quote.session_id, kJoin);
