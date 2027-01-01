@@ -49,8 +49,8 @@ public final class PpPushBridge {
      * FCM {@code call_wake}: "Incoming call" rings now (PpCallNotifications) unless the app is in front, and the app
      * syncs to find the ring when it runs; not running, the full-screen notification starts it.
      */
-    public static void onCallPush(Context context) {
-        PpCallNotifications.onCallPush(context, MainActivity.isAppInFront());
+    public static void onCallPush(Context context, long sentAtMs) {
+        PpCallNotifications.onCallPush(context, MainActivity.isAppInFront(), sentAtMs);
         if (MainActivity.isAppRunning()) {
             onCallWake();
         }
