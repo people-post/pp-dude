@@ -203,6 +203,23 @@ TEST_F(PastedFilesTest, ACleanExitTakesEveryFileItCanWhenOneIsRefused) {
   EXPECT_TRUE(RemovePastedRunDir(dir_, mine));
 }
 
+// The answer is whether the run's folder went: emptied but still there is not gone.
+TEST_F(PastedFilesTest, ACleanExitSaysAnEmptiedFolderThatStaysIsNotGone) {
+#ifdef _WIN32
+  GTEST_SKIP() << "a folder is refused here only through the root's permission, which Windows does not use that way";
+#else
+  const fs::path mine = dir_ / "run-a";
+  Touch(mine / "Pasted image 1.png");
+  test_files::RefusedFile root_refuses(dir_ / "another run's file.png"); // the root takes no remove: run-a stays
+  ASSERT_TRUE(root_refuses.Holds()) << "the refusal this test is about is not made on this machine";
+
+  EXPECT_FALSE(RemovePastedRunDir(dir_, mine)) << "an emptied folder that stays is not gone";
+  EXPECT_FALSE(fs::exists(mine / "Pasted image 1.png"));
+  EXPECT_TRUE(fs::exists(mine));
+  root_refuses.Release();
+#endif
+}
+
 TEST_F(PastedFilesTest, ACleanExitRefusesTheRootAnythingDeeperAndAnythingOutside) {
   Touch(dir_ / "run-a" / "deep" / "f.png");
   Touch(outside_ / "mine.txt");

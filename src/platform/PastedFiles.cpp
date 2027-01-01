@@ -106,7 +106,10 @@ bool RemovePastedRunDir(const fs::path& root, const fs::path& run_dir) {
     return false; // missing, or a link (even one that points at a folder)
   }
   // Each file on its own (a link inside is removed as itself, never followed): one that is refused leaves the rest to go.
-  return RemoveEachFile(run_dir) == 0;
+  // The answer is whether the folder is gone: an empty folder that stays counts as no file, but it is still there.
+  (void)RemoveEachFile(run_dir);
+  std::error_code gone_ec;
+  return fs::symlink_status(run_dir, gone_ec).type() == fs::file_type::not_found;
 }
 
 namespace {
@@ -159,8 +162,9 @@ size_t SweepStalePastedRuns(const fs::path& root, const fs::path& own_run_dir, c
     if (!link && now - NewestWrite(entry, now) <= limit) {
       continue;
     }
-    if (RemoveEachFile(entry) == 0) {
-      ++removed;
+    (void)RemoveEachFile(entry);
+    if (std::error_code gone_ec; fs::symlink_status(entry, gone_ec).type() == fs::file_type::not_found) {
+      ++removed; // gone, not only emptied
     }
   }
   return removed;
