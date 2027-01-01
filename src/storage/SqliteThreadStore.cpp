@@ -416,21 +416,26 @@ Roe<void> SqliteThreadStore::UpdateThreadCatalogFromMessage(const ThreadMessage&
   if (!preview_enc) {
     return preview_enc.error();
   }
+  // The chat's place (OT003): the message's time, never ahead of this device's clock, and never earlier than the place
+  // the chat has, until the time of receipt from comms. A message that said a time to come is placed now; one dated
+  // earlier leaves the chat where it is.
   sqlite3_stmt* stmt = nullptr;
   const char* sql =
-      "UPDATE threads SET updated_at = ?, preview_enc = ?, unread_count = unread_count + ?, listed = 1 WHERE id = ?;";
+      "UPDATE threads SET updated_at = MAX(updated_at, MIN(?, ?)), preview_enc = ?, "
+      "unread_count = unread_count + ?, listed = 1 WHERE id = ?;";
   if (sqlite3_prepare_v2(db_.profile_db(), sql, -1, &stmt, nullptr) != SQLITE_OK) {
     return Error(std::string("Failed to prepare catalog update: ") + sqlite3_errmsg(db_.profile_db()));
   }
   sqlite3_bind_int64(stmt, 1, message.timestamp);
+  sqlite3_bind_int64(stmt, 2, util::NowUnixMs());
   if (preview_enc->has_value()) {
-    sqlite3_bind_blob(stmt, 2, preview_enc->value().data(), static_cast<int>(preview_enc->value().size()),
+    sqlite3_bind_blob(stmt, 3, preview_enc->value().data(), static_cast<int>(preview_enc->value().size()),
                       SQLITE_TRANSIENT);
   } else {
-    sqlite3_bind_null(stmt, 2);
+    sqlite3_bind_null(stmt, 3);
   }
-  sqlite3_bind_int(stmt, 3, increment_unread ? 1 : 0);
-  sqlite3_bind_text(stmt, 4, message.thread_id.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_int(stmt, 4, increment_unread ? 1 : 0);
+  sqlite3_bind_text(stmt, 5, message.thread_id.c_str(), -1, SQLITE_TRANSIENT);
   const int rc = sqlite3_step(stmt);
   if (rc != SQLITE_DONE) {
     const std::string err = sqlite3_errmsg(db_.profile_db());

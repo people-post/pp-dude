@@ -214,6 +214,15 @@ Roe<void> SqliteThreadDb::OpenProfileDbUnguarded(std::vector<PeerSessionRecord> 
       return taken;
     }
   }
+  // A chat's place in the list is never ahead of this device's clock (OT003): one kept from a message that said a time
+  // to come is held to now, where it stays until something newer comes.
+  sqlite3_stmt* hold = nullptr;
+  if (sqlite3_prepare_v2(profile_db_, "UPDATE threads SET updated_at = ?1 WHERE updated_at > ?1;", -1, &hold,
+                         nullptr) == SQLITE_OK) {
+    sqlite3_bind_int64(hold, 1, util::NowUnixMs());
+    (void)sqlite3_step(hold);
+  }
+  sqlite3_finalize(hold);
   // The ids no relay can still hold a record of go (they are also pruned at every removal).
   sqlite3_stmt* prune = nullptr;
   if (sqlite3_prepare_v2(profile_db_, "DELETE FROM removed_message_ids WHERE removed_at < ?;", -1, &prune, nullptr) ==
