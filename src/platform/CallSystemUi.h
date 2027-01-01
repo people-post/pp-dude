@@ -117,6 +117,11 @@ public:
    * beside the push's, the answer's and the audio session's timing lines, on their clock; elsewhere nothing.
    */
   virtual void NoteCallStep(const char* step) { (void)step; }
+  /**
+   * `call_id`'s media connected (the call page's timer starts). iOS: a call answered on the call screen shows "{name} ·
+   * Connecting…" there from the answer until this, then the name alone.
+   */
+  virtual void ReportMediaConnected(const std::string& call_id) { (void)call_id; }
 
   static ICallSystemUi& Instance();
   static void SetInstance(ICallSystemUi* ui);

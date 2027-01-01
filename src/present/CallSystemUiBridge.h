@@ -117,6 +117,8 @@ public:
    * once a step.
    */
   void NoteMediaStep(const std::string& call_id, const char* step);
+  /** `call_id`'s media connected: the system screen's line for it goes back to the name (and its timing line). */
+  void OnMediaConnected(const std::string& call_id);
 
   // ICallSystemUi::Callbacks (public for tests).
   void OnAnswer(const std::string& call_id);

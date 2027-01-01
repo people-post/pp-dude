@@ -2374,7 +2374,7 @@ void CallController::NoteSystemCallSteps(CallUiBackend& backend, const CallMedia
   }
   if (!steps_connected_ && backend.MediaChromeLive()) {
     steps_connected_ = true;
-    system_call_screen_.NoteMediaStep(call_id, "media_connected"); // the call page's timer starts here
+    system_call_screen_.OnMediaConnected(call_id); // the call page's timer starts here
   }
   if (!steps_audio_ && rx_audio > steps_rx_audio_base_) {
     steps_audio_ = true;

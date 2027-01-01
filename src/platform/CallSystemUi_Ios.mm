@@ -51,6 +51,8 @@ constexpr double kPendingAnsweredSec = 45;
  */
 constexpr double kPendingLockedRingSec = 75;
 constexpr double kPendingMaxSec = 180;
+/** An answered push's call still without its ring this long after the answer, on a locked phone: "Unlock to connect". */
+constexpr double kUnlockLineAfterSec = 4;
 
 std::mutex g_voip_token_mu;
 std::string g_voip_token;
@@ -74,6 +76,26 @@ std::string HexOf(NSData* data) {
 /** Words for the push's call before its caller is known (the bundle's Localizable.strings). */
 NSString* UnknownCallerName() {
   return [[NSBundle mainBundle] localizedStringForKey:@"CALL_INCOMING_TITLE" value:@"Incoming call" table:nil];
+}
+
+/**
+ * The caller's line on the call screen while an answered call is not connected yet: `name` then the state, so a
+ * shortened line still says who calls (the bundle's Localizable.strings, as UnknownCallerName).
+ */
+NSString* ConnectingLine(NSString* name, const bool unlock) {
+  NSString* format = unlock ? [[NSBundle mainBundle] localizedStringForKey:@"CALLKIT_UNLOCK_TO_CONNECT"
+                                                                     value:@"%@ · Unlock to connect"
+                                                                     table:nil]
+                            : [[NSBundle mainBundle] localizedStringForKey:@"CALLKIT_CONNECTING"
+                                                                     value:@"%@ · Connecting…"
+                                                                     table:nil];
+  // Not a format string: the bundle's words are read as text, the name goes in at "%@" (a name may hold a "%").
+  return [format stringByReplacingOccurrencesOfString:@"%@" withString:name];
+}
+
+/** The phone's protected data can't be read: it is locked (AfterFirstUnlock items may still be, once unlocked since boot). */
+bool PhoneLocked() {
+  return ![UIApplication sharedApplication].isProtectedDataAvailable;
 }
 
 void Note(const logging::ShareWord what, const double wait_sec = -1) {
@@ -193,13 +215,20 @@ public:
     app_ready_ = true;
     if (pending_ != nil) {
       RearmPending();
+      if (pending_answered_) {
+        ShowLine(pending_, ConnectingLine(UnknownCallerName(), false));
+      }
     }
   }
 
   void ReportIncoming(const std::string& call_id, const std::string& caller_name, const bool video,
                       const bool /*full_screen*/) override {
+    names_[call_id] = caller_name;
     CXCallUpdate* update = Update(caller_name, video);
     if (auto it = calls_.find(call_id); it != calls_.end()) {
+      if (connecting_.count(call_id) > 0) {
+        update.localizedCallerName = ConnectingLine(update.localizedCallerName, false);
+      }
       [provider_ reportCallWithUUID:it->second updated:update];
       return;
     }
@@ -209,6 +238,8 @@ public:
       NSUUID* uuid = pending_;
       if (pending_answered_) {
         answered_.insert(call_id); // answered on the system screen before its ring was known
+        connecting_.insert(call_id);
+        update.localizedCallerName = ConnectingLine(update.localizedCallerName, false);
       }
       pending_ = nil;
       pending_answered_ = false;
@@ -250,6 +281,15 @@ public:
 
   /** `since_ms` from the answer on this screen; none when the call was not answered here. */
   void NoteCallStep(const char* step) override { CallKitDiag(step, answered_at_); }
+
+  /** The call's line goes back to the caller's name alone. */
+  void ReportMediaConnected(const std::string& call_id) override {
+    auto it = calls_.find(call_id);
+    if (it == calls_.end() || connecting_.erase(call_id) == 0) {
+      return;
+    }
+    ShowLine(it->second, CallerName(call_id));
+  }
 
   // --- the push ------------------------------------------------------------------------------
 
@@ -351,6 +391,8 @@ public:
     }
     calls_.clear();
     answered_.clear();
+    names_.clear();
+    connecting_.clear();
     ClearPending();
     NoteSystemCall();
     logging::DiagLine("call.system").Add("what", "provider_reset").Add("calls", static_cast<int64_t>(calls)).Emit();
@@ -370,11 +412,17 @@ public:
     CallKitDiag("answer", push_call ? pending_since_ : -1, push_call ? "push_call" : "ring");
     if (push_call) {
       pending_answered_ = true;
+      ShowLine(pending_, ConnectingLine(UnknownCallerName(), false));
+      if (!app_ready_) {
+        CheckUnlockLater();
+      }
       RearmPending();
       NoteSystemCall();                       // the call's own before the accept: the system gives it the session
       Call(callbacks_.answer, std::string()); // empty: the push's call, its ring not known yet
     } else if (const std::string call_id = IdOf(action.callUUID); !call_id.empty()) {
       answered_.insert(call_id);
+      connecting_.insert(call_id);
+      ShowLine(action.callUUID, ConnectingLine(CallerName(call_id), false));
       NoteSystemCall();
       Call(callbacks_.answer, call_id);
     }
@@ -493,7 +541,40 @@ private:
       calls_.erase(it);
     }
     answered_.erase(call_id);
+    names_.erase(call_id);
+    connecting_.erase(call_id);
     NoteSystemCall();
+  }
+
+  /** The caller's name as the call screen shows it (reported with the ring). */
+  NSString* CallerName(const std::string& call_id) const {
+    auto it = names_.find(call_id);
+    return it == names_.end() || it->second.empty() ? UnknownCallerName() : ToNs(it->second);
+  }
+
+  /** The call's line on the call screen, alone (nothing else of the call changes). */
+  void ShowLine(NSUUID* uuid, NSString* line) {
+    CXCallUpdate* update = [[[CXCallUpdate alloc] init] autorelease];
+    update.localizedCallerName = line;
+    [provider_ reportCallWithUUID:uuid updated:update];
+  }
+
+  /**
+   * The push's call was answered before rings can be found. Most often the profile opens in the background in a moment;
+   * on a phone locked since it started it cannot until the person unlocks it. Still waiting a little later, on a locked
+   * phone, the line says so.
+   */
+  void CheckUnlockLater() {
+    const uint64_t check = ++unlock_check_;
+    dispatch_after(
+        dispatch_time(DISPATCH_TIME_NOW, static_cast<int64_t>(kUnlockLineAfterSec * NSEC_PER_SEC)),
+        dispatch_get_main_queue(), ^{
+          if (check != unlock_check_ || pending_ == nil || !pending_answered_ || app_ready_ || !PhoneLocked()) {
+            return;
+          }
+          ShowLine(pending_, ConnectingLine(UnknownCallerName(), true));
+          CallKitDiag("unlock_line", answered_at_);
+        });
   }
 
   /** The system call up now, from what is on the system screen: the call's own first, then one shown, then a push's. */
@@ -579,6 +660,12 @@ private:
   std::unordered_map<std::string, NSUUID*> calls_;
   /** Those of calls_ answered on the system screen (the call's own). */
   std::unordered_set<std::string> answered_;
+  /** The caller's name each call on the screen was reported with (ReportIncoming). */
+  std::unordered_map<std::string, std::string> names_;
+  /** Answered on the screen, its media not connected yet: the line says "Connecting…" (ReportMediaConnected). */
+  std::unordered_set<std::string> connecting_;
+  /** CheckUnlockLater's current check; an older one does nothing. */
+  uint64_t unlock_check_ = 0;
   /** Push calls reported to end at once whose completion has not run yet. */
   int ending_at_once_ = 0;
   /** The system call last told (NoteSystemCall). */
