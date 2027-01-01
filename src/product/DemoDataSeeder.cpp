@@ -490,6 +490,9 @@ Thread ThreadFor(const std::string& id, const ThreadKind kind, const std::string
   thread.listed = true;
   const Line& last = lines.back();
   thread.updated_at = TimeOf(deps, last.at);
+  // The chat's times as its last line's message gives them: written back after the messages, it is not older than
+  // they left it, so its preview (a composed quote) is kept (IThreadCatalog::UpsertThread).
+  thread.last_sent_at = thread.updated_at;
   thread.preview =
       last.pic != Pic::None || last.quote == nullptr ? last.text : ComposeQuoteReply(last.text, last.quote);
   return thread;
@@ -695,7 +698,10 @@ Roe<bool> DemoDataSeeder::SeedOnce(const DemoSeedDeps& deps) {
 
   if (deps.mentions) {
     const std::vector<Line>& lines = Groups()[1].lines;
-    if (auto put = deps.mentions->Add(kMentionThreadId, kMentionMessageId, TimeOf(deps, lines.back().at)); !put) {
+    const int64_t at = TimeOf(deps, lines.back().at);
+    if (auto put = deps.mentions->Add(
+            {.thread_id = kMentionThreadId, .message_id = kMentionMessageId, .received_at = at, .sent_at = at});
+        !put) {
       return put.error();
     }
   }

@@ -135,8 +135,9 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
                             # feed cn|en, items[] of title / category (the site) / time_ms / url); plaintext, refetched when over
                             # 3 h old while the widget is on; device-only, never synced; optional
   threads/
-    profile.db              # thread catalog, outbox, chat_targets (PSK + preview_enc encrypted; user_version 10, floor 9 — § Schema
-                            # versions; restart_pending: a public session kept through a chat reset — Reset chats, or a profile.db below its floor — starts its next epoch on the next send);
+    profile.db              # thread catalog, outbox, chat_targets (PSK + preview_enc encrypted; user_version 11, floor 9 — § Schema
+                            # versions; threads.updated_at, last_sent_at: when this device got the chat's last message (our clock)
+                            # and when it was sent, never later than it came — the list's order, never moved back; restart_pending: a public session kept through a chat reset — Reset chats, or a profile.db below its floor — starts its next epoch on the next send);
                             # thread_local_prefs (pin / mute / archive per thread — device-only, plaintext)
                             # removed_message_ids (sender, message_id, removed_at unix ms; PRIMARY KEY (sender, message_id)) — per sender
                             # (chat-storage D107), the messages of a 1:1 or group chat cleared or deleted here (every row, whatever time its
@@ -155,11 +156,12 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
                             # profile_steps_done (name PRIMARY KEY, done_at unix ms) — the one-time steps on the data this file took, which
                             # change no table's shape: `places_held_to_now`, the chats' places kept ahead of this device's clock held to now
                             # in the order they have (OT003). Created on open (additive, no version step): an older app ignores it
-                            # thread_mentions (thread_id, message_id, created_at; PRIMARY KEY (thread_id, message_id)) — a live group message
+                            # thread_mentions (thread_id, message_id, sent_at, received_at; PRIMARY KEY (thread_id, message_id); ordered by
+                            # received_at, our clock, then sent_at, the sender's) — a live group message
                             # that mentions this account, unread: a row on arrival (or when a held mention is decided, G015), all of a thread's
                             # rows dropped when it is opened, a message's row when that message is deleted (for everyone or here), the thread's
                             # when it goes; never written by history sync; per device. "You were mentioned" and jump-to-mention read it (additive)
-                            # thread_mentions_read (thread_id PRIMARY KEY, message_id, created_at) — the newest read mention of a thread: written
+                            # thread_mentions_read (thread_id PRIMARY KEY, message_id, sent_at, received_at) — the newest read mention of a thread: written
                             # when the thread is opened (its newest unread row, if newer), dropped with that message or the thread / its
                             # history; Home's Mentions widget reads the newest over both tables to stay up 7 days (additive)
                             # thread_local_prefs.mute_mentions INTEGER NOT NULL DEFAULT 0 (1: while the thread is muted, mentions are silent too;
@@ -223,7 +225,8 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
                             # post_entries, post_heads, post_own_lanes — public posts: signed entries, each author's head, our own lanes
                             # (social-posts; SqlitePostStore)
     {thread_id}/
-      thread.db             # messages.content_enc, memory.value_enc encrypted; sync_state + metadata plaintext (user_version 5, floor 4 — D102, § Schema versions)
+      thread.db             # messages.content_enc, memory.value_enc encrypted; sync_state + metadata plaintext (user_version 6, floor 4 — D102, § Schema versions;
+                            # messages.received_at: when this device got the message, our clock, kept as first stored; 0 on a row from before)
                             # messages.relays (5): the relays that carried a message (ThreadMessage::relays), a JSON array of relay keys
                             # (an https relay's origin key, a node relay's `node-relay:<hex>`), each once; NULL: none known. Ours: each relay
                             # that accepted a copy (a node's background copy later); received: each inbox it was read from. Plaintext, like
@@ -450,7 +453,7 @@ its data directory, the same format.
 | Below the floor | Too old to upgrade: the store is reset — `profile.db`: the whole chat store (`threads/`, as Me → Storage → Reset chats; the account, contacts and settings stay) but its public sessions, which Reset chats keeps too: the `e2e_public` sessions with a key (account and device pair, `SessionsAChatResetKeeps`) are read from the old file before it goes — straight from its tables, whatever columns its version has, their keys still sealed (the AAD names the profile, not the file) — and written into the new one `restart_pending`; if that fails, none are kept and the reset goes on; a `thread.db`: that chat's messages (its place in the catalog stays). An error line is logged and `chat_store_reset` is written beside `threads/`; the app takes it once after start-up and says "your chats were reset". A reset (this one or Reset chats) writes `chat_store_reset_unfinished` beside `threads/` before it removes anything and takes it when nothing is left; if a file stayed, the next open removes the old `profile.db` (and its `-wal`, `-shm`, `-journal`) before it opens anything, stays shut while one of them stays, lists every folder left under `threads/` in the new catalog's `removed_threads`, and then takes the mark |
 | Newer than this build's | Left alone and shut; the app shows the start-up recovery ("This data is from a newer version of the app": update the app, or Reset chats…) |
 
-Today: `profile.db` 10 (floor 9: the signed-format cutover, release-compatibility SIGNED_FORMATS § 2.4–2.5, moved it with roster statements v4, roster changes v2 and relay grants v2; 9 → 10 adds `call_participants.removal_n`), `thread.db` 5 (floor 4; 4 → 5 adds `messages.relays`). **Release 1 is every store's start** ([release-compatibility RC017](../../projects/release-compatibility/DECISIONS.md#rc017--p0s-decisions-a-clean-local-start-the-currency-id-fixed-two-features-after-release-1)): every tester deletes the app and installs release 1, so each floor is release 1's schema and no step from before it is kept (the baseline, the Account ID and the account card steps went with it); a pre-release file is below the floor. A store still creates a table that is new to it (`CREATE TABLE IF NOT EXISTS`, at the current shape); any change to a table that may already exist is a ladder step, never an `ALTER` on open.
+Today: `profile.db` 11 (floor 9: the signed-format cutover, release-compatibility SIGNED_FORMATS § 2.4–2.5, moved it with roster statements v4, roster changes v2 and relay grants v2; 9 → 10 adds `call_participants.removal_n`; 10 → 11 adds `threads.last_sent_at`, kept as the chat's `updated_at`, and gives each mention its two times, `created_at` as both, the time it came held to now), `thread.db` 6 (floor 4; 4 → 5 adds `messages.relays`; 5 → 6 adds `messages.received_at`). **Release 1 is every store's start** ([release-compatibility RC017](../../projects/release-compatibility/DECISIONS.md#rc017--p0s-decisions-a-clean-local-start-the-currency-id-fixed-two-features-after-release-1)): every tester deletes the app and installs release 1, so each floor is release 1's schema and no step from before it is kept (the baseline, the Account ID and the account card steps went with it); a pre-release file is below the floor. A store still creates a table that is new to it (`CREATE TABLE IF NOT EXISTS`, at the current shape); any change to a table that may already exist is a ladder step, never an `ALTER` on open.
 
 A card of our own account is kept in `peer_cards` only from our own devices (`self`, `sibling`), or as `OwnCards` got it
 back from our relays' directories after checking it against our own account keys (`recovered`,

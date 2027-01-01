@@ -136,6 +136,10 @@ public:
     messages.push_back(stored);
     return stored;
   }
+  /** An AI chat has no numbering to fill: as AppendMessage. */
+  Roe<ThreadMessage> InsertMessageBefore(const ThreadMessage& message, const std::string&) override {
+    return AppendMessage(message);
+  }
   Roe<bool> UpdateMessage(const ThreadMessage& message) override {
     std::lock_guard lock(mu_);
     for (ThreadMessage& stored : messages) {

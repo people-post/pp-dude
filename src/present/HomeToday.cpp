@@ -148,8 +148,9 @@ HomeTodaySummary SummarizeHomeToday(const std::vector<ChatSessionRow>& rows, con
         latest = &row;
       }
     }
-    // The newest mention's chat, read or not, while it is recent: the widget stays after the chat is opened.
-    if (latest_mention && now_ms - latest_mention->created_at <= kHomeMentionsRecentMs) {
+    // The newest mention's chat, read or not, while it is recent (from when this device got it): the widget stays
+    // after the chat is opened.
+    if (latest_mention && now_ms - latest_mention->received_at <= kHomeMentionsRecentMs) {
       for (const ChatSessionRow& row : rows) {
         if (row.id == latest_mention->thread_id) {
           latest = &row;

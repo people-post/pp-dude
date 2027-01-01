@@ -1,11 +1,8 @@
 #include "storage/SqliteThreadMentionsStore.h"
 #include "storage/SqliteChatStoreGate.h"
 
-#include "common/Utilities.h"
-
 #include <sqlite3.h>
 
-#include <algorithm>
 #include <iterator>
 
 #include "storage/types/Names.h"
@@ -17,13 +14,15 @@ constexpr const char* kThreadMentionsSchemaSql = R"sql(
 CREATE TABLE IF NOT EXISTS thread_mentions (
   thread_id TEXT NOT NULL,
   message_id TEXT NOT NULL,
-  created_at INTEGER NOT NULL DEFAULT 0,
+  sent_at INTEGER NOT NULL DEFAULT 0,
+  received_at INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (thread_id, message_id)
 );
 CREATE TABLE IF NOT EXISTS thread_mentions_read (
   thread_id TEXT NOT NULL PRIMARY KEY,
   message_id TEXT NOT NULL,
-  created_at INTEGER NOT NULL DEFAULT 0
+  sent_at INTEGER NOT NULL DEFAULT 0,
+  received_at INTEGER NOT NULL DEFAULT 0
 );
 )sql";
 
@@ -60,8 +59,7 @@ Roe<void> SqliteThreadMentionsStore::EnsureSchema(sqlite3* profile_db) const {
   return {};
 }
 
-Roe<void> SqliteThreadMentionsStore::Exec(const char* sql, const std::string& a, const std::string& b,
-                                          const int64_t n) const {
+Roe<void> SqliteThreadMentionsStore::Exec(const char* sql, const std::string& a, const std::string& b) const {
   auto db = OpenDb();
   if (!db) {
     return db.error();
@@ -75,9 +73,6 @@ Roe<void> SqliteThreadMentionsStore::Exec(const char* sql, const std::string& a,
   if (sqlite3_bind_parameter_count(stmt) >= 2) {
     sqlite3_bind_text(stmt, 2, b.c_str(), -1, SQLITE_TRANSIENT);
   }
-  if (sqlite3_bind_parameter_count(stmt) >= 3) {
-    sqlite3_bind_int64(stmt, 3, static_cast<sqlite3_int64>(n));
-  }
   const bool ok = sqlite3_step(stmt) == SQLITE_DONE;
   sqlite3_finalize(stmt);
   sqlite3_close(*db);
@@ -87,16 +82,35 @@ Roe<void> SqliteThreadMentionsStore::Exec(const char* sql, const std::string& a,
   return {};
 }
 
-Roe<void> SqliteThreadMentionsStore::Add(const std::string& thread_id, const std::string& message_id,
-                                         const int64_t created_at) const {
-  // The message's time, never ahead of this device's clock (OT003): one that says a time to come is kept as now, so it
-  // is not Home's latest for good nor keeps a newer mention from becoming the read one.
-  return Exec("INSERT OR IGNORE INTO thread_mentions (thread_id, message_id, created_at) VALUES (?, ?, ?);", thread_id,
-              message_id, std::min(created_at, util::NowUnixMs()));
+Roe<void> SqliteThreadMentionsStore::Add(const Mention& mention) const {
+  // Placed by when this device got it (our own clock); the sender's time only orders mentions that came at one time.
+  auto db = OpenDb();
+  if (!db) {
+    return db.error();
+  }
+  sqlite3_stmt* stmt = nullptr;
+  if (sqlite3_prepare_v2(*db,
+                         "INSERT OR IGNORE INTO thread_mentions (thread_id, message_id, received_at, sent_at) "
+                         "VALUES (?, ?, ?, ?);",
+                         -1, &stmt, nullptr) != SQLITE_OK) {
+    sqlite3_close(*db);
+    return Error("Failed to prepare a thread mention");
+  }
+  sqlite3_bind_text(stmt, 1, mention.thread_id.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_text(stmt, 2, mention.message_id.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_int64(stmt, 3, static_cast<sqlite3_int64>(mention.received_at));
+  sqlite3_bind_int64(stmt, 4, static_cast<sqlite3_int64>(mention.sent_at));
+  const bool ok = sqlite3_step(stmt) == SQLITE_DONE;
+  sqlite3_finalize(stmt);
+  sqlite3_close(*db);
+  if (!ok) {
+    return Error("Failed to note a thread mention");
+  }
+  return {};
 }
 
 Roe<void> SqliteThreadMentionsStore::ExecThreadScript(const char* const* statements, const size_t count,
-                                                      const std::string& thread_id, const int64_t now_ms) const {
+                                                      const std::string& thread_id) const {
   auto db = OpenDb();
   if (!db) {
     return db.error();
@@ -107,9 +121,6 @@ Roe<void> SqliteThreadMentionsStore::ExecThreadScript(const char* const* stateme
     ok = sqlite3_prepare_v2(*db, statements[i], -1, &stmt, nullptr) == SQLITE_OK;
     if (ok) {
       sqlite3_bind_text(stmt, 1, thread_id.c_str(), -1, SQLITE_TRANSIENT);
-      if (sqlite3_bind_parameter_count(stmt) >= 2) {
-        sqlite3_bind_int64(stmt, 2, static_cast<sqlite3_int64>(now_ms));
-      }
       ok = sqlite3_step(stmt) == SQLITE_DONE;
     }
     sqlite3_finalize(stmt);
@@ -123,20 +134,18 @@ Roe<void> SqliteThreadMentionsStore::ExecThreadScript(const char* const* stateme
 }
 
 Roe<void> SqliteThreadMentionsStore::MarkThreadRead(const std::string& thread_id) const {
-  // The thread's newest mention replaces its read row unless that row is newer; then its unread rows go.
-  // A time kept from before ahead of this device's clock is held to now first, so it never keeps a newer mention from
-  // becoming the read one.
+  // The thread's newest mention replaces its read row unless that row is newer; then its unread rows go. Newer: by
+  // when it came, then when it was sent, then its id.
   static constexpr const char* kStatements[] = {
-      "UPDATE thread_mentions_read SET created_at = ?2 WHERE thread_id = ?1 AND created_at > ?2;",
-      "UPDATE thread_mentions SET created_at = ?2 WHERE thread_id = ?1 AND created_at > ?2;",
-      "INSERT INTO thread_mentions_read (thread_id, message_id, created_at) "
-      "SELECT thread_id, message_id, created_at FROM thread_mentions WHERE thread_id = ?1 "
-      "ORDER BY created_at DESC, message_id DESC LIMIT 1 "
-      "ON CONFLICT(thread_id) DO UPDATE SET message_id = excluded.message_id, created_at = excluded.created_at "
-      "WHERE excluded.created_at >= thread_mentions_read.created_at;",
+      "INSERT INTO thread_mentions_read (thread_id, message_id, received_at, sent_at) "
+      "SELECT thread_id, message_id, received_at, sent_at FROM thread_mentions WHERE thread_id = ?1 "
+      "ORDER BY received_at DESC, sent_at DESC, message_id DESC LIMIT 1 "
+      "ON CONFLICT(thread_id) DO UPDATE SET message_id = excluded.message_id, received_at = excluded.received_at, "
+      "sent_at = excluded.sent_at WHERE (excluded.received_at, excluded.sent_at, excluded.message_id) > "
+      "(thread_mentions_read.received_at, thread_mentions_read.sent_at, thread_mentions_read.message_id);",
       "DELETE FROM thread_mentions WHERE thread_id = ?1;",
   };
-  return ExecThreadScript(kStatements, std::size(kStatements), thread_id, util::NowUnixMs());
+  return ExecThreadScript(kStatements, std::size(kStatements), thread_id);
 }
 
 Roe<void> SqliteThreadMentionsStore::DropThread(const std::string& thread_id) const {
@@ -206,7 +215,9 @@ Roe<std::optional<std::string>> SqliteThreadMentionsStore::Oldest(const std::str
   }
   sqlite3_stmt* stmt = nullptr;
   const char* sql =
-      "SELECT message_id FROM thread_mentions WHERE thread_id = ? ORDER BY created_at ASC, message_id ASC LIMIT 1;";
+      "SELECT message_id FROM thread_mentions WHERE thread_id = ? ORDER BY received_at ASC, sent_at ASC, message_id "
+      "ASC "
+      "LIMIT 1;";
   if (sqlite3_prepare_v2(*db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
     sqlite3_close(*db);
     return Error("Failed to read thread mentions");
@@ -230,15 +241,14 @@ Roe<std::optional<IThreadMentionsStore::Mention>> SqliteThreadMentionsStore::Lat
   }
   sqlite3_stmt* stmt = nullptr;
   const char* sql =
-      "SELECT thread_id, message_id, MIN(created_at, ?1) AS at FROM ("
-      "SELECT thread_id, message_id, created_at FROM thread_mentions UNION ALL "
-      "SELECT thread_id, message_id, created_at FROM thread_mentions_read) "
-      "ORDER BY at DESC, message_id DESC LIMIT 1;"; // a time kept from before is never ahead of now
+      "SELECT thread_id, message_id, received_at, sent_at FROM ("
+      "SELECT thread_id, message_id, received_at, sent_at FROM thread_mentions UNION ALL "
+      "SELECT thread_id, message_id, received_at, sent_at FROM thread_mentions_read) "
+      "ORDER BY received_at DESC, sent_at DESC, message_id DESC LIMIT 1;";
   if (sqlite3_prepare_v2(*db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
     sqlite3_close(*db);
     return Error("Failed to read thread mentions");
   }
-  sqlite3_bind_int64(stmt, 1, static_cast<sqlite3_int64>(util::NowUnixMs()));
   std::optional<Mention> latest;
   if (sqlite3_step(stmt) == SQLITE_ROW) {
     const unsigned char* thread = sqlite3_column_text(stmt, 0);
@@ -246,7 +256,8 @@ Roe<std::optional<IThreadMentionsStore::Mention>> SqliteThreadMentionsStore::Lat
     if (thread && message) {
       latest = Mention{.thread_id = reinterpret_cast<const char*>(thread),
                        .message_id = reinterpret_cast<const char*>(message),
-                       .created_at = static_cast<int64_t>(sqlite3_column_int64(stmt, 2))};
+                       .received_at = static_cast<int64_t>(sqlite3_column_int64(stmt, 2)),
+                       .sent_at = static_cast<int64_t>(sqlite3_column_int64(stmt, 3))};
     }
   }
   sqlite3_finalize(stmt);

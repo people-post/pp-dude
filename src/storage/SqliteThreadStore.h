@@ -51,6 +51,7 @@ public:
                                                                   int64_t after_display_order) const override;
   Roe<ThreadMessage> AppendMessage(const ThreadMessage& message) override;
   Roe<ThreadMessage> UpsertMessage(const ThreadMessage& message) override;
+  Roe<ThreadMessage> InsertMessageBefore(const ThreadMessage& message, const std::string& next_id) override;
   Roe<bool> UpdateMessage(const ThreadMessage& message) override;
   /** One statement on the two columns: the row's content is neither read nor written. */
   Roe<bool> UpdateMessageDelivery(const std::string& thread_id, const std::string& message_id, MessageDelivery delivery,
@@ -102,7 +103,10 @@ public:
   Roe<void> Open() const;
 
 private:
-  Roe<ThreadMessage> AppendMessageImpl(const ThreadMessage& message, bool upsert);
+  /** `next_id` set (InsertMessageBefore): the message takes that row's place, which with every later one moves by one. */
+  Roe<ThreadMessage> AppendMessageImpl(const ThreadMessage& message, bool upsert, const std::string& next_id = {});
+  /** Under profile_mutex, in the chat's write: rows at or after `display_order` move by one; a summary there goes. */
+  Roe<void> MakePlaceUnlocked(sqlite3* thread_db, const std::string& thread_id, int64_t display_order) const;
   Roe<ThreadMessage> ReadMessageRow(const std::string& thread_id, sqlite3_stmt* stmt) const;
   /** The chat's messages still to go out (delivery Pending, relay-visible), oldest first: ReconcileOutbox. */
   Roe<std::vector<ThreadMessage>> PendingRelayVisibleMessages(const std::string& thread_id) const;
@@ -110,7 +114,9 @@ private:
   Roe<std::optional<ByteVector>> EncryptPreviewBlob(const std::string& thread_id, const std::string& preview) const;
   Roe<std::string> DecryptPreviewBlob(const std::string& thread_id, const void* blob, int blob_size) const;
   Roe<int64_t> NextDisplayOrder(sqlite3* thread_db) const;
-  Roe<void> UpdateThreadCatalogFromMessage(const ThreadMessage& message, bool increment_unread) const;
+  /** `in_place`: a message put before a later one (InsertMessageBefore) moves only a chat not listed yet. */
+  Roe<void> UpdateThreadCatalogFromMessage(const ThreadMessage& message, bool increment_unread,
+                                           bool in_place = false) const;
   Roe<void> BindMessageInsert(sqlite3_stmt* stmt, const std::string& thread_id, const ThreadMessage& message,
                               const ByteVector& content_enc) const;
   Roe<void> BindMessageUpdate(sqlite3_stmt* stmt, const std::string& thread_id, const ThreadMessage& message,

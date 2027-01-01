@@ -1,5 +1,6 @@
 // The unread-mention marker (group-chat G015): per message, dropped with the message, the opened thread or the
-// deleted one.
+// deleted one; comms' cases for every mentions store (messaging/testing/ThreadMentionsConformance.h) on SQLite.
+#include "messaging/testing/ThreadMentionsConformance.h"
 #include "storage/SqliteThreadMentionsStore.h"
 
 #include "common/Utilities.h"
@@ -7,11 +8,52 @@
 #include "UnlockedThreadStore.h"
 
 #include <filesystem>
+#include <memory>
+#include <string>
+#include <utility>
 #include <gtest/gtest.h>
 #include "storage/types/Names.h"
 
 namespace pp::dude::storage {
 namespace {
+
+using ::pp::messaging::ThreadMentionsConformance;
+using ::pp::messaging::ThreadMentionsKind;
+using ::pp::messaging::ThreadMentionsKindName;
+using Mention = IThreadMentionsStore::Mention;
+
+/** A mention got and sent at `at`. */
+Mention At(const std::string& thread_id, const std::string& message_id, const int64_t at) {
+  return {.thread_id = thread_id, .message_id = message_id, .received_at = at, .sent_at = at};
+}
+
+/** A mentions store on an unlocked profile of its own, whose folder goes with it. */
+class FolderMentionsStore : public SqliteThreadMentionsStore {
+public:
+  FolderMentionsStore(std::filesystem::path dir, std::unique_ptr<SqliteThreadStore> threads)
+      : SqliteThreadMentionsStore(threads->ProfileDbPath()), dir_(std::move(dir)), threads_(std::move(threads)) {}
+  ~FolderMentionsStore() override {
+    threads_.reset();
+    std::error_code ec;
+    std::filesystem::remove_all(dir_, ec);
+  }
+
+private:
+  std::filesystem::path dir_;
+  std::unique_ptr<SqliteThreadStore> threads_;
+};
+
+std::shared_ptr<IThreadMentionsStore> MakeMentionsStore() {
+  const auto dir = std::filesystem::temp_directory_path() / ("pp_thread_mentions_" + util::GenerateUuid());
+  auto threads = test::MakeUnlockedThreadStore(dir.string());
+  if (!threads->ListThreads()) {
+    return nullptr;
+  }
+  return std::make_shared<FolderMentionsStore>(dir, std::move(threads));
+}
+
+INSTANTIATE_TEST_SUITE_P(Sqlite, ThreadMentionsConformance,
+                         ::testing::Values(ThreadMentionsKind{"Sqlite", MakeMentionsStore}), ThreadMentionsKindName);
 
 class ThreadMentionsStoreTest : public ::testing::Test {
 protected:
@@ -37,37 +79,17 @@ protected:
 TEST_F(ThreadMentionsStoreTest, TheOldestUnreadMentionIsWhereTheChatOpens) {
   EXPECT_TRUE(mentions_->Threads()->empty());
   EXPECT_FALSE(mentions_->Oldest("hike").value());
-  ASSERT_TRUE(mentions_->Add("hike", "m-later", 2000));
-  ASSERT_TRUE(mentions_->Add("hike", "m-first", 1000));
-  ASSERT_TRUE(mentions_->Add("hike", "m-first", 1000)) << "the same message twice: one row";
-  ASSERT_TRUE(mentions_->Add("books", "m-x", 1500));
+  ASSERT_TRUE(mentions_->Add(At("hike", "m-later", 2000)));
+  ASSERT_TRUE(mentions_->Add(At("hike", "m-first", 1000)));
+  ASSERT_TRUE(mentions_->Add(At("hike", "m-first", 1000))) << "the same message twice: one row";
+  ASSERT_TRUE(mentions_->Add(At("books", "m-x", 1500)));
   EXPECT_EQ(*mentions_->Threads(), (std::set<std::string>{"books", "hike"}));
   EXPECT_EQ(mentions_->Oldest("hike").value(), std::optional<std::string>("m-first"));
 }
 
-// A mention whose message says a time to come is kept as now: it is not Home's latest for good, and a mention read
-// after it becomes the newest read one.
-TEST_F(ThreadMentionsStoreTest, AMentionIsNeverAheadOfThisDevicesClock) {
-  constexpr int64_t kYearMs = 365LL * 24 * 60 * 60 * 1000;
-  const int64_t before = util::NowUnixMs();
-  ASSERT_TRUE(mentions_->Add("hike", "m-ahead", before + kYearMs));
-  auto latest = mentions_->Latest();
-  const int64_t after = util::NowUnixMs();
-  ASSERT_TRUE(latest && latest->has_value());
-  EXPECT_GE((*latest)->created_at, before);
-  EXPECT_LE((*latest)->created_at, after) << "not the message's time to come";
-
-  ASSERT_TRUE(mentions_->MarkThreadRead("hike"));
-  ASSERT_TRUE(mentions_->Add("hike", "m-next", util::NowUnixMs()));
-  ASSERT_TRUE(mentions_->MarkThreadRead("hike"));
-  latest = mentions_->Latest();
-  ASSERT_TRUE(latest && latest->has_value());
-  EXPECT_EQ((*latest)->message_id, "m-next") << "read after it, so the newest read";
-}
-
 TEST_F(ThreadMentionsStoreTest, ADeletedMessageOrAnOpenedChatLeavesNoMarker) {
-  ASSERT_TRUE(mentions_->Add("hike", "m-1", 1000));
-  ASSERT_TRUE(mentions_->Add("hike", "m-2", 2000));
+  ASSERT_TRUE(mentions_->Add(At("hike", "m-1", 1000)));
+  ASSERT_TRUE(mentions_->Add(At("hike", "m-2", 2000)));
   ASSERT_TRUE(mentions_->DropMessage("hike", "m-1"));
   EXPECT_EQ(mentions_->Oldest("hike").value(), std::optional<std::string>("m-2"));
   ASSERT_TRUE(mentions_->DropThread("hike"));

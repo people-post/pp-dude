@@ -1,9 +1,11 @@
 #include "core/people/IdentityStore.h"
 #include "core/people/CardKeys.h"
 #include "storage/SqliteCallSessionStore.h"
+#include "common/Utilities.h"
 #include "storage/SqliteChatDbLadders.h"
 #include "storage/SqliteChatStoreGate.h"
 #include "storage/SqliteThreadLocalPrefsStore.h"
+#include "storage/SqliteThreadMentionsStore.h"
 #include "storage/SqliteMigrations.h"
 #include "storage/SqlitePeerSessionStore.h"
 #include "storage/SqliteThreadSchema.h"
@@ -442,7 +444,9 @@ TEST_F(SqliteMigrationsTest, AThreadDbBelowItsFloorLosesItsMessagesNotItsChat) {
 TEST_F(SqliteMigrationsTest, AVersion4ThreadDbKeepsItsMessagesAndGainsTheirRelays) {
   WriteProfileWithAChat();
   const std::string thread_db = SqliteThreadDbFile(data_dir_.string(), "thread-kept");
-  Exec(Db(thread_db), "ALTER TABLE messages DROP COLUMN relays; PRAGMA user_version = 4;"); // version 4's shape
+  Exec(Db(thread_db),
+       "ALTER TABLE messages DROP COLUMN relays; ALTER TABLE messages DROP COLUMN received_at; "
+       "PRAGMA user_version = 4;"); // version 4's shape
   EXPECT_FALSE(*SqliteColumnExists(db_, "messages", "relays"));
   CloseDb();
 
@@ -457,10 +461,36 @@ TEST_F(SqliteMigrationsTest, AVersion4ThreadDbKeepsItsMessagesAndGainsTheirRelay
   EXPECT_TRUE(*added);
   CloseStore();
   EXPECT_EQ(Version(thread_db), kSqliteThreadUserVersion);
-  EXPECT_EQ(kSqliteThreadUserVersion, 5);
   EXPECT_TRUE(*SqliteColumnExists(Db(thread_db), "messages", "relays"));
   CloseDb();
   EXPECT_FALSE(std::filesystem::exists(thread_db + ".pre-migration"));
+  EXPECT_FALSE(TakeChatStoreResetNotice(data_dir_.string())) << "nothing reset";
+}
+
+// thread.db 5 → 6 adds `messages.received_at`: a version-5 chat keeps its rows, each with none (a row kept from
+// before: MessageGotMs gives its timestamp, held to now); a row written after has the time it is given.
+TEST_F(SqliteMigrationsTest, AVersion5ThreadDbKeepsItsMessagesWithNoTimeOfReceipt) {
+  WriteProfileWithAChat();
+  const std::string thread_db = SqliteThreadDbFile(data_dir_.string(), "thread-kept");
+  Exec(Db(thread_db), "ALTER TABLE messages DROP COLUMN received_at; PRAGMA user_version = 5;"); // version 5's shape
+  CloseDb();
+
+  SqliteThreadStore& store = OpenStore();
+  auto row = store.GetMessage("thread-kept", "msg-kept");
+  ASSERT_TRUE(row && row->has_value());
+  EXPECT_EQ((*row)->text, "still here");
+  EXPECT_EQ((*row)->received_at, 0);
+  ThreadMessage got;
+  got.id = "msg-got";
+  got.thread_id = "thread-kept";
+  got.sender_contact_id = "account:bob";
+  got.text = "got";
+  got.timestamp = 8;
+  got.received_at = 9;
+  ASSERT_TRUE(store.AppendMessage(got));
+  EXPECT_EQ(store.GetMessage("thread-kept", "msg-got").value()->received_at, 9);
+  CloseStore();
+  EXPECT_EQ(Version(thread_db), kSqliteThreadUserVersion);
   EXPECT_FALSE(TakeChatStoreResetNotice(data_dir_.string())) << "nothing reset";
 }
 
@@ -491,7 +521,8 @@ TEST_F(SqliteMigrationsTest, AVersion9ProfileDbKeepsItsCallRowsAndGainsTheirRemo
   sqlite3* db = Db(ProfileDb());
   Exec(db,
        "INSERT INTO call_participants (call_id, identity, state) VALUES ('call:kept', 'account:bob', 'removed');"
-       "ALTER TABLE call_participants DROP COLUMN removal_n; PRAGMA user_version = 9;"); // version 9's shape
+       "ALTER TABLE call_participants DROP COLUMN removal_n; ALTER TABLE threads DROP COLUMN last_sent_at; "
+       "PRAGMA user_version = 9;"); // version 9's shape
   EXPECT_FALSE(*SqliteColumnExists(db, "call_participants", "removal_n"));
   CloseDb();
 
@@ -509,6 +540,46 @@ TEST_F(SqliteMigrationsTest, AVersion9ProfileDbKeepsItsCallRowsAndGainsTheirRemo
   EXPECT_EQ(sqlite3_column_int64(stmt, 1), 0) << "comms counts a removed row stored with 0 as one removal";
   sqlite3_finalize(stmt);
   CloseDb();
+}
+
+// profile.db 10 → 11: a chat's `last_sent_at` is kept as its `updated_at`, and a mention's one time (`created_at`,
+// the message's) becomes both of its times, the time it came held to now.
+TEST_F(SqliteMigrationsTest, AVersion10ProfileDbKeepsItsChatsPlacesAndItsMentions) {
+  WriteProfileWithAChat();
+  const int64_t ahead = util::NowUnixMs() + 365LL * 24 * 60 * 60 * 1000;
+  sqlite3* db = Db(ProfileDb());
+  Exec(db,
+       "ALTER TABLE threads DROP COLUMN last_sent_at;"
+       "DROP TABLE IF EXISTS thread_mentions; DROP TABLE IF EXISTS thread_mentions_read;"
+       "CREATE TABLE thread_mentions (thread_id TEXT NOT NULL, message_id TEXT NOT NULL, "
+       "created_at INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (thread_id, message_id));"
+       "CREATE TABLE thread_mentions_read (thread_id TEXT NOT NULL PRIMARY KEY, message_id TEXT NOT NULL, "
+       "created_at INTEGER NOT NULL DEFAULT 0);"
+       "INSERT INTO thread_mentions VALUES ('thread-kept', 'm-kept', 5);"
+       "INSERT INTO thread_mentions_read VALUES ('thread-read', 'm-ahead', " +
+           std::to_string(ahead) +
+           ");"
+           "PRAGMA user_version = 10;"); // version 10's shape
+  CloseDb();
+
+  const int64_t before = util::NowUnixMs();
+  SqliteThreadStore& store = OpenStore();
+  const auto threads = store.ListThreads();
+  ASSERT_TRUE(threads && threads->size() == 1u);
+  EXPECT_EQ(threads->front().updated_at, 7);
+  EXPECT_EQ(threads->front().last_sent_at, 7);
+  SqliteThreadMentionsStore mentions(ProfileDb());
+  EXPECT_EQ(mentions.Oldest("thread-kept").value(), std::optional<std::string>("m-kept"));
+  const auto latest = mentions.Latest().value();
+  ASSERT_TRUE(latest);
+  EXPECT_EQ(latest->message_id, "m-ahead") << "got last: held to now";
+  EXPECT_EQ(latest->sent_at, ahead);
+  EXPECT_GE(latest->received_at, before);
+  EXPECT_LE(latest->received_at, util::NowUnixMs());
+  ASSERT_TRUE(mentions.MarkThreadRead("thread-kept"));
+  CloseStore();
+  EXPECT_EQ(Version(ProfileDb()), kSqliteThreadProfileUserVersion);
+  EXPECT_FALSE(TakeChatStoreResetNotice(data_dir_.string())) << "nothing reset";
 }
 
 // Release 1 is every store's start (RC017): the floors are its schemas, profile.db 9 and thread.db 4, and no step
