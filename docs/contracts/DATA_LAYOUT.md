@@ -139,9 +139,9 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
                             # versions; restart_pending: a public session kept through a chat reset — Reset chats, or a profile.db below its floor — starts its next epoch on the next send);
                             # thread_local_prefs (pin / mute / archive per thread — device-only, plaintext)
                             # removed_message_ids (sender, message_id, removed_at unix ms; PRIMARY KEY (sender, message_id)) — per sender
-                            # (chat-storage D107), the messages of a 1:1 or group chat cleared or deleted here (its newest 5000 rows in the
-                            # order stored here, never chosen by a time a sender wrote), written before the rows go; sender = the writer's
-                            # Account ID (in a 1:1 chat, any row but ours is the peer's)
+                            # (chat-storage D107), the messages of a 1:1 or group chat cleared or deleted here (every row, whatever time its
+                            # sender wrote on it), written before the rows go; sender = the writer's Account ID (in a 1:1 chat, any row
+                            # but ours is the peer's)
                             # or local:self for ours. A copy that comes again from that sender (a relay mailbox read from its start, a
                             # sibling's sent copy, a peer's history) is dropped before the receive pipeline and never stored again.
                             # Plaintext like the other metadata; pruned 91 days after removed_at (the relay keeps a record 90 days).
