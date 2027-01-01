@@ -93,6 +93,13 @@ else()
   list(APPEND _pp_platform_core_sources os/OsAppState_Default.cpp)
 endif()
 
+# The pasteboard's change count (a copy seen without reading the pasteboard): iOS UIPasteboard; none elsewhere.
+if(PP_IS_IOS)
+  list(APPEND _pp_platform_core_sources os/OsClipboardCount_Ios.mm)
+else()
+  list(APPEND _pp_platform_core_sources os/OsClipboardCount_Default.cpp)
+endif()
+
 # Developer builds' switches set from a computer (OsDebugFlag): Android system properties; false elsewhere.
 if(PP_IS_ANDROID)
   list(APPEND _pp_platform_core_sources os/OsDebugFlag_Android.cpp)

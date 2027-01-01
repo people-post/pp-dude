@@ -8,6 +8,7 @@
 #include "platform/Haptics.h"
 #include "platform/IAssetLocator.h"
 #include "platform/ui/DesktopWindowChrome.h"
+#include "platform/os/OsClipboardCount.h"
 
 #include "core/product/Platform.h"
 
@@ -70,6 +71,10 @@ bool ViewOnMac() {
 
 bool SystemPrefersDark() {
   return SDL_GetSystemTheme() == SDL_SYSTEM_THEME_DARK;
+}
+
+std::optional<long> ClipboardChangeCount() {
+  return platform::os::ClipboardChangeCount();
 }
 
 void SetWindowFrameDark(bool dark) {

@@ -1,6 +1,8 @@
 #include "view/shell/ShellHostPorts.h"
 
 #include "view/shell/ShellHost.h"
+#include "view/shell/PastedWordsClipboard.h"
+#include "view/ViewSystem.h"
 
 #include <ui/base/SystemInterface.h>
 #include "view/types/Names.h"
@@ -20,15 +22,9 @@ ShellPinGatePorts MakeShellPinGatePorts(ShellHost& shell) {
   ports.remount_pin_gate = [&shell]() { shell.RemountPinGateChrome(); };
   ports.settle_startup_cover = [&shell]() { shell.SettleStartupCoverArm(); };
   ports.show_toast = [&shell](const std::string& message) { shell.ShowPinGateToast(message); };
-  ports.clear_clipboard_if_equals = [](const std::string& text) {
-    ui::SystemInterface* system = ui::GetSystemInterface();
-    if (system == nullptr || text.empty()) {
-      return;
-    }
-    ui::String now;
-    system->GetClipboardText(now);
-    if (std::string(now.c_str(), now.size()) == text) {
-      system->SetClipboardText("");
+  ports.clear_clipboard_if_equals = [&shell](const std::string& text) {
+    if (ui::SystemInterface* system = ui::GetSystemInterface()) {
+      ClearClipboardIfStillPasted(*system, shell.PhrasePasteMark(), ClipboardChangeCount(), text);
     }
   };
   return ports;
