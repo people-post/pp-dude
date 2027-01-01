@@ -117,13 +117,21 @@ TEST(SqliteThreadStoreTest, AChatsPlaceIsNeverAheadOfNowNorMovedDownByAnOlderMes
 }
 
 // A place kept from before (a message that said a time to come) is held to now when the store opens.
-// Places kept ahead of this device's clock are held to now at open, in the order they have: a clock behind at one
-// start (every place ahead of it) keeps the list's order, and the next start with the clock right changes nothing.
-TEST(SqliteThreadStoreTest, KeptPlacesAheadOfNowAreHeldToNowAtOpenInTheirOrder) {
+// profile.db 10 → 11 (OT003): the places kept from before are held to now once, in the order they have: a clock
+// behind at that start (every place but one ahead of it) keeps the list's order. From then on an open writes no place,
+// so a later start with a clock wrong either way leaves every place, and the date it shows, as it is.
+TEST(SqliteThreadStoreTest, KeptPlacesAheadOfNowAreHeldToNowOnceInTheirOrder) {
   const std::filesystem::path data_dir = std::filesystem::temp_directory_path() / "pp_browser_sqlite_kept_place_test";
   std::filesystem::remove_all(data_dir);
   constexpr int64_t kDayMs = 24LL * 60 * 60 * 1000;
   const std::vector<std::string> order = {"thread-a", "thread-b", "thread-c", "thread-d", "thread-e"};
+  const std::filesystem::path profile_db = data_dir / "threads" / "profile.db";
+  const auto on_file = [&profile_db](const std::string& sql) {
+    sqlite3* db = nullptr;
+    ASSERT_EQ(sqlite3_open(profile_db.string().c_str(), &db), SQLITE_OK);
+    EXPECT_EQ(sqlite3_exec(db, sql.c_str(), nullptr, nullptr, nullptr), SQLITE_OK) << sql;
+    sqlite3_close(db);
+  };
   {
     SqliteThreadStore store(data_dir.string());
     AssertStoreUnlocked(store);
@@ -140,6 +148,7 @@ TEST(SqliteThreadStoreTest, KeptPlacesAheadOfNowAreHeldToNowAtOpenInTheirOrder) 
     }
     store.Flush();
   }
+  on_file("PRAGMA user_version = 10;"); // a file from before the rule
   const auto places_of = [&order](SqliteThreadStore& store) {
     std::vector<int64_t> places;
     for (const std::string& id : order) {
@@ -160,9 +169,13 @@ TEST(SqliteThreadStoreTest, KeptPlacesAheadOfNowAreHeldToNowAtOpenInTheirOrder) 
     EXPECT_EQ(first.back(), 1000) << "a place not ahead of now is kept as it is";
     store.Flush();
   }
+  // A place ahead of now at a later open (our clock ran ahead, then back): left as it is, as every other.
+  const int64_t ahead = util::NowUnixMs() + kDayMs;
+  on_file("UPDATE threads SET updated_at = " + std::to_string(ahead) + " WHERE id = 'thread-e';");
+  first.back() = ahead;
   SqliteThreadStore store(data_dir.string());
   AssertStoreUnlocked(store);
-  EXPECT_EQ(places_of(store), first) << "with nothing ahead, an open changes nothing";
+  EXPECT_EQ(places_of(store), first) << "an open at this version writes no place";
 }
 
 // The AI chat screen looks one message up by id (a chat button's entry, the answer it stores): GetMessage finds it

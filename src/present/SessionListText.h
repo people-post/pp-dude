@@ -4,6 +4,7 @@
 #include "i18n/LocalizationService.h"
 #include "messaging/AiThreadTitle.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -183,7 +184,8 @@ inline std::string SessionDateLabel(const int64_t updated_at_ms, const int64_t n
   if (updated_at_ms <= 0) {
     return {};
   }
-  const std::time_t when_s = static_cast<std::time_t>(updated_at_ms / 1000);
+  // A time shown is never ahead of this device's clock (OT003): a place kept from a clock that ran ahead reads now.
+  const std::time_t when_s = static_cast<std::time_t>(std::min(updated_at_ms, now_ms) / 1000);
   const std::time_t now_s = static_cast<std::time_t>(now_ms / 1000);
   std::tm when{};
   std::tm now{};

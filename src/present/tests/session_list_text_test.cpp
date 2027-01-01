@@ -63,6 +63,13 @@ TEST_F(LabelsEnglish, WhatsAppStyleDays) {
   EXPECT_EQ(SessionDateLabel(Day(2026, 10, 27, 299, 8, 0), now), "星期二");
 }
 
+// A chat's place ahead of this device's clock (kept from a clock that ran ahead) reads as now, never as a day to come.
+TEST(SessionListTextTest, APlaceAheadOfNowShowsNow) {
+  const int64_t now_ms = 1'790'000'000'000; // a fixed instant
+  constexpr int64_t kYearMs = 365LL * 24 * 60 * 60 * 1000;
+  EXPECT_EQ(SessionDateLabel(now_ms + kYearMs, now_ms), SessionDateLabel(now_ms, now_ms));
+}
+
 TEST(SessionListTextTest, DateLabelShowsTimeTodayDateThisYearAndFullDateBefore) {
   const std::tm now = Day(2026, 10, 3, 275, 18, 30);
   EXPECT_EQ(SessionDateLabel(Day(2026, 10, 3, 275, 9, 5), now), "09:05");
