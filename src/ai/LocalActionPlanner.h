@@ -29,6 +29,9 @@ struct LocalPlanContact {
   int64_t last_contact_ms = 0;
 };
 
+/** The day a candidate's row shows for `last_contact_ms` (local time, YYYY-MM-DD); empty when it cannot be told. */
+std::string LastContactDateText(int64_t ms);
+
 struct LocalPlanContext {
   std::vector<LocalPlanContact> contacts;
   /** Shipped UI locales as (tag, label), from list_locales. Empty: "zh-Hans" / "en" are assumed. */

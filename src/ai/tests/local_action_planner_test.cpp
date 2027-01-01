@@ -459,10 +459,17 @@ TEST(LocalActionPlannerTest, IdenticalRowsAreFlagged) {
   EXPECT_TRUE(std::get<LocalAmbiguous>(same).identical_rows);
   EXPECT_EQ(std::get<LocalAmbiguous>(same).candidates.size(), 2u);
 
+  // The rows show the last contact's day, not its time: two on the same day read the same.
   ctx.contacts = {PlanContact("c1", "老王", "", 100), PlanContact("c2", "老王", "", 200)};
+  const LocalPlan same_day = PlanFor("打开和 老王 的聊天", ctx);
+  ASSERT_TRUE(std::holds_alternative<LocalAmbiguous>(same_day));
+  EXPECT_TRUE(std::get<LocalAmbiguous>(same_day).identical_rows) << "only the time within one day differs";
+
+  constexpr int64_t kDayMs = 24LL * 60 * 60 * 1000;
+  ctx.contacts = {PlanContact("c1", "老王", "", 100), PlanContact("c2", "老王", "", 100 + 2 * kDayMs)};
   const LocalPlan differ = PlanFor("打开和 老王 的聊天", ctx);
   ASSERT_TRUE(std::holds_alternative<LocalAmbiguous>(differ));
-  EXPECT_FALSE(std::get<LocalAmbiguous>(differ).identical_rows) << "only the last-contact time differs";
+  EXPECT_FALSE(std::get<LocalAmbiguous>(differ).identical_rows) << "the rows show two days";
 
   ctx.contacts = {PlanContact("c1", "老王", "Wang", 100), PlanContact("c2", "老王", "", 100)};
   EXPECT_FALSE(std::get<LocalAmbiguous>(PlanFor("打开和 老王 的聊天", ctx)).identical_rows) << "nickname differs";
