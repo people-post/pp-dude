@@ -4,6 +4,7 @@
 #include "core/base/PathUtf8.h"
 #include "present/chat/TranscriptRml.h"
 #include "messaging/AttachmentCache.h"
+#include "platform/RemoveEachFile.h"
 
 #include <algorithm>
 #include <cctype>
@@ -47,8 +48,7 @@ constexpr int kSwipeDp = 48;
 constexpr int kCellDp = 64;
 
 void RemoveWhole(const std::string& path) {
-  std::error_code ec;
-  std::filesystem::remove_all(PathFromUtf8(path), ec);
+  platform::RemoveEachFileOrLog(PathFromUtf8(path), "picture previews");
 }
 
 } // namespace

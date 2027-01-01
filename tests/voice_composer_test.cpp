@@ -5,6 +5,7 @@
 #include "messaging/testing/voice_test_support.h"
 
 #include <gtest/gtest.h>
+#include "platform/testing/RefusedFile.h"
 
 #include <deque>
 #include <filesystem>
@@ -505,6 +506,51 @@ TEST(VoiceComposer, ANewRecordingDoesNotWipeAFailedOneWaitingForRetry) {
   ASSERT_TRUE(h.WaitTimer("0:03"));
   EXPECT_TRUE(std::filesystem::exists(kept));
   EXPECT_FALSE(std::filesystem::exists(other));
+}
+
+// The earlier recordings go each on its own: one another program holds open leaves only itself (the waiting ones stay,
+// as above).
+TEST(VoiceComposer, ANewRecordingTakesEveryEarlierOneItCan) {
+  SKIP_WITHOUT_VOICE();
+  Harness h;
+  const auto dir = h.dir.path / "voice-rec";
+  // Enough earlier recordings that some are read after the refused one, whatever order the folder is read in.
+  std::vector<std::filesystem::path> earlier;
+  for (int i = 1; i <= 16; ++i) {
+    earlier.push_back(dir / ("r" + std::to_string(i)) / "voice-1000.ogg");
+    pp::dude::platform::test_files::Touch(earlier.back());
+  }
+  const auto held = dir / "r17" / "voice-1000.ogg";
+  pp::dude::platform::test_files::RefusedFile refused(held);
+  ASSERT_TRUE(refused.Holds()) << "the refusal this test is about is not made on this machine";
+  h.composer->BeginAt(0, 0, /*follow=*/false, false);
+  ASSERT_TRUE(h.WaitTimer("0:03"));
+  for (const auto& path : earlier) {
+    EXPECT_FALSE(std::filesystem::exists(path)) << path;
+  }
+  EXPECT_TRUE(std::filesystem::exists(held));
+  refused.Release();
+}
+
+// Leaving the composer takes every recording it can, one held open by another program staying alone.
+TEST(VoiceComposer, LeavingTakesEveryRecordingItCan) {
+  Harness h;
+  const auto dir = h.dir.path / "voice-rec";
+  // Enough recordings that some are read after the refused one, whatever order the folder is read in.
+  std::vector<std::filesystem::path> recordings;
+  for (int i = 1; i <= 16; ++i) {
+    recordings.push_back(dir / ("r" + std::to_string(i)) / "voice-1000.ogg");
+    pp::dude::platform::test_files::Touch(recordings.back());
+  }
+  const auto held = dir / "r17" / "voice-1000.ogg";
+  pp::dude::platform::test_files::RefusedFile refused(held);
+  ASSERT_TRUE(refused.Holds()) << "the refusal this test is about is not made on this machine";
+  h.composer->Shutdown();
+  for (const auto& path : recordings) {
+    EXPECT_FALSE(std::filesystem::exists(path)) << path;
+  }
+  EXPECT_TRUE(std::filesystem::exists(held));
+  refused.Release();
 }
 
 // Device test of 66b4bede: recordings made while an earlier voice message was still uploading failed with "cannot read

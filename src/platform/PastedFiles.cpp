@@ -1,5 +1,6 @@
 #include "platform/PastedFiles.h"
 #include "core/base/PathUtf8.h"
+#include "platform/RemoveEachFile.h"
 
 #include <atomic>
 #include <chrono>
@@ -104,8 +105,11 @@ bool RemovePastedRunDir(const fs::path& root, const fs::path& run_dir) {
   if (ec || status.type() != fs::file_type::directory) {
     return false; // missing, or a link (even one that points at a folder)
   }
-  fs::remove_all(run_dir, ec); // a link inside is removed as itself, never followed
-  return !ec && !fs::exists(fs::symlink_status(run_dir, ec));
+  // Each file on its own (a link inside is removed as itself, never followed): one that is refused leaves the rest to go.
+  // The answer is whether the folder is gone: an empty folder that stays counts as no file, but it is still there.
+  (void)RemoveEachFile(run_dir);
+  std::error_code gone_ec;
+  return fs::symlink_status(run_dir, gone_ec).type() == fs::file_type::not_found;
 }
 
 namespace {
@@ -158,9 +162,9 @@ size_t SweepStalePastedRuns(const fs::path& root, const fs::path& own_run_dir, c
     if (!link && now - NewestWrite(entry, now) <= limit) {
       continue;
     }
-    fs::remove_all(entry, entry_ec);
-    if (!entry_ec) {
-      ++removed;
+    (void)RemoveEachFile(entry);
+    if (std::error_code gone_ec; fs::symlink_status(entry, gone_ec).type() == fs::file_type::not_found) {
+      ++removed; // gone, not only emptied
     }
   }
   return removed;

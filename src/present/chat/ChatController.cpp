@@ -3882,11 +3882,6 @@ void ChatController::WireMessagingBindings() {
   // A new session: results of tasks the last one sent off are dropped when they come back. A run still out keeps its
   // slot (one at a time); what is triggered below runs once more after it.
   ++messaging_session_;
-  // Pre-send image previews are session files; a crash or a kill leaves them behind, so start clean.
-  if (const std::string profile_dir = facade_ ? facade_->ProfileDataDir() : std::string(); !profile_dir.empty()) {
-    std::error_code ec;
-    std::filesystem::remove_all(AttachmentViewRoot(profile_dir, kAiImageViewThread), ec);
-  }
   {
     logging::StartupPhase phase("ChatController::WireMessagingBindings/EnsureBriefGuestLlmKey");
     agent_.EnsureBriefGuestLlmKey();

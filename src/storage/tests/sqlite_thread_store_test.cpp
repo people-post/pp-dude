@@ -3,6 +3,8 @@
 #include "messaging/EditMessage.h"
 #include "storage/SqliteThreadSchema.h"
 #include "storage/SqliteThreadStore.h"
+#include "platform/testing/RefusedFile.h"
+#include "common/Utilities.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -833,6 +835,52 @@ TEST(ChatPayloadCodecTest, VectorATextRoundTrip) {
   ThreadMessage message;
   ASSERT_TRUE(ChatPayloadCodec::ApplyRowToMessage(*encoded, message));
   EXPECT_EQ(message.text, "Hello");
+}
+
+class DeleteThreadFilesTest : public ::testing::Test {
+protected:
+  void SetUp() override {
+    data_dir_ = std::filesystem::temp_directory_path() / ("pp_browser_delete_thread_files_" + util::GenerateUuid());
+    store_ = std::make_unique<SqliteThreadStore>(data_dir_.string());
+    AssertStoreUnlocked(*store_);
+  }
+
+  void TearDown() override {
+    store_.reset();
+    std::error_code ec;
+    std::filesystem::remove_all(data_dir_, ec);
+  }
+
+  std::filesystem::path data_dir_;
+  std::unique_ptr<SqliteThreadStore> store_;
+};
+
+// A chat's folder goes file by file: one that is refused (a view another program holds open) leaves only itself, and
+// the chat's rows are gone either way.
+TEST_F(DeleteThreadFilesTest, AFileThatCannotBeRemovedLeavesOnlyItself) {
+  Thread thread;
+  thread.id = "thread-delete-1";
+  thread.kind = ThreadKind::Ai;
+  thread.title = "AI";
+  thread.updated_at = 1;
+  ASSERT_TRUE(store_->UpsertThread(thread));
+  const std::filesystem::path folder = SqliteThreadDir(data_dir_.string(), thread.id);
+  using platform::test_files::Touch;
+  Touch(folder / "blobs_view" / "a.jpg");
+  Touch(folder / "blobs_view" / "b.jpg");
+  platform::test_files::RefusedFile refused(folder / "blobs_view" / "held" / "c.jpg");
+  ASSERT_TRUE(refused.Holds()) << "the refusal this test is about is not made on this machine";
+
+  auto deleted = store_->DeleteThread(thread.id);
+  ASSERT_TRUE(deleted);
+  EXPECT_TRUE(*deleted);
+  EXPECT_FALSE(std::filesystem::exists(SqliteThreadDbFile(data_dir_.string(), thread.id)));
+  EXPECT_FALSE(std::filesystem::exists(folder / "blobs_view" / "a.jpg"));
+  EXPECT_FALSE(std::filesystem::exists(folder / "blobs_view" / "b.jpg"));
+  EXPECT_TRUE(std::filesystem::exists(folder / "blobs_view" / "held" / "c.jpg"));
+  auto found = store_->GetThread(thread.id);
+  ASSERT_TRUE(found);
+  EXPECT_FALSE(found->has_value()) << "the rows went";
 }
 
 class IncompatibleProfileDbTest : public ::testing::Test {

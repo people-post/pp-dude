@@ -2,6 +2,7 @@
 
 #include "messaging/AttachmentCache.h"
 #include "messaging/testing/voice_test_support.h"
+#include "platform/testing/RefusedFile.h"
 
 #include <gtest/gtest.h>
 
@@ -56,6 +57,27 @@ TEST(ForwardPreviewFilesTest, ForwardPreviewFilesAreRemovedWhenThePickerCloses) 
   EXPECT_EQ(FilesUnder(profile.path), 0u);
   files.RemoveAll(); // nothing there: no trouble
   EXPECT_FALSE(files.Put(JpegOfSize(160, 120), 1).empty()) << "a new page can make new files after the old ones went";
+}
+
+TEST(ForwardPreviewFilesTest, AFileThatCannotBeRemovedLeavesOnlyItself) {
+  voice_test::TempDir profile;
+  ForwardPreviewFiles files(profile.path.string());
+  // Enough tiles that some are read after the refused one, whatever order the folder is read in.
+  std::vector<std::string> tiles;
+  for (size_t i = 0; i < 16; ++i) {
+    tiles.push_back(files.Put(JpegOfSize(160, 120), i));
+    ASSERT_FALSE(tiles.back().empty());
+  }
+  const fs::path held =
+      fs::path(AttachmentViewRoot(profile.path.string(), kForwardPreviewViewThread)) / "held" / "x.jpg";
+  pp::dude::platform::test_files::RefusedFile refused(held);
+  ASSERT_TRUE(refused.Holds()) << "the refusal this test is about is not made on this machine";
+
+  files.RemoveAll();
+  for (const std::string& tile : tiles) {
+    EXPECT_FALSE(fs::exists(tile)) << tile;
+  }
+  EXPECT_TRUE(fs::exists(held));
 }
 
 TEST(ForwardPreviewFilesTest, ASecondForwardNeverShowsTheFirstForwardsPicture) {

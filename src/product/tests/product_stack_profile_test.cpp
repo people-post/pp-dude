@@ -13,6 +13,7 @@
 
 #include <chrono>
 #include <filesystem>
+#include <fstream>
 #include <gtest/gtest.h>
 #include <memory>
 #include <string>
@@ -419,6 +420,20 @@ TEST_F(ProductStackProfileTest, TheSessionOwnsTheRuntimesTheHubAndTheCallsBorrow
   EXPECT_EQ(runtimes.directory_shadows, nullptr);
   EXPECT_EQ(stack_->Profile(), nullptr);
   EXPECT_EQ(runtimes.own_account.Locker(pp::delivery::kOwner), nullptr);
+}
+
+// The readable files of the last session go when a profile opens, the pictures sent to the AI assistant's thumbnails
+// with them (their pseudo chat "ai-images", the app's kAiImageViewThread): the app does not remove them again.
+TEST_F(ProductStackProfileTest, OpeningAProfileRemovesTheLastSessionsReadableViews) {
+  const std::filesystem::path ai_view = dir_ / "threads" / "ai-images" / "blobs_view" / "thumb.jpg";
+  const std::filesystem::path chat_view = dir_ / "threads" / "some-chat" / "blobs_view" / "picture.jpg";
+  for (const std::filesystem::path& file : {ai_view, chat_view}) {
+    std::filesystem::create_directories(file.parent_path());
+    std::ofstream(file, std::ios::binary) << "x";
+  }
+  ASSERT_TRUE(Open(dir_));
+  EXPECT_FALSE(std::filesystem::exists(ai_view));
+  EXPECT_FALSE(std::filesystem::exists(chat_view));
 }
 
 TEST_F(ProductStackProfileTest, AResetOpensTheSameRuntimesOnTheNewProfile) {

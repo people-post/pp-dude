@@ -21,6 +21,8 @@
 #include "platform/ProfileIconImagePrep.h"
 #include "platform/PlatformAppBadge.h"
 #include "platform/PlatformUserHints.h"
+#include "platform/RemoveEachFile.h"
+#include "core/base/PathUtf8.h"
 #include "core/types/Localized.h"
 #include "core/net/BackendGuestLlmClient.h"
 #include "core/net/AccountKeyResolver.h"
@@ -961,11 +963,11 @@ Roe<void> Application::ResetActiveProfile() {
     secrets_->DisableBiometric();
   }
 
-  std::error_code ec;
-  std::filesystem::remove_all(profile_dir, ec);
-  if (ec) {
-    log().error << "remove_all(" << profile_dir << "): " << ec.message();
-    return AppError::Storage(Err::Storage::Failed, "Failed to delete profile data: " + ec.message());
+  // Each file on its own: one that is refused leaves only itself, and a reset again takes it.
+  if (const size_t stayed = pp::dude::platform::RemoveEachFile(PathFromUtf8(profile_dir)); stayed > 0) {
+    log().error << "profile reset: " << stayed << " file(s) could not be removed";
+    return AppError::Storage(Err::Storage::Failed,
+                             "Failed to delete profile data: " + std::to_string(stayed) + " file(s) stayed");
   }
 
   // A new profile (a new id) takes the old one's place for this backend (profile-model PM003): nothing rewrites a
@@ -1136,11 +1138,11 @@ Roe<void> Application::ResetChatData() {
 
   // profile.db (catalog, outbox, peer sessions, group rosters) and one thread.db per chat; the
   // account (identity.enc, vault.bin), contacts.json and the preferences live beside threads/.
-  std::error_code ec;
-  std::filesystem::remove_all(chats_dir, ec);
-  if (ec) {
-    log().error << "remove_all(" << chats_dir << "): " << ec.message();
-    return AppError::Storage(Err::Storage::Failed, "Failed to delete chat data: " + ec.message());
+  // Each file on its own: one that is refused leaves only itself, and a reset again takes it. The reset goes on either
+  // way (the store opens again and the kept sessions go back), and the person is told that files stayed.
+  const size_t stayed = pp::dude::storage::RemoveChatStoreFiles(profile_dir);
+  if (stayed > 0) {
+    log().error << "chat reset: " << stayed << " file(s) could not be removed";
   }
 
   if (auto hub = product_->OpenProfile(HubSettingsFor(config, profile_dir), profile_dir); !hub) {
@@ -1163,6 +1165,10 @@ Roe<void> Application::ResetChatData() {
       }
     }
   });
+  if (stayed > 0) {
+    return AppError::Storage(Err::Storage::Failed,
+                             "Failed to delete chat data: " + std::to_string(stayed) + " file(s) stayed");
+  }
   return {};
 }
 

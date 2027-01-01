@@ -4,6 +4,7 @@
 #include "view/chat/ChatPictureTextures.h"
 #include "messaging/AttachmentCache.h"
 #include "messaging/voice/VoiceFile.h"
+#include "platform/RemoveEachFile.h"
 
 #include <algorithm>
 #include <atomic>
@@ -108,11 +109,11 @@ std::string ForwardPreviewFiles::Put(const std::vector<uint8_t>& jpeg, const siz
   if (side <= 0 || side > kForwardPreviewMaxLongSidePx) {
     return {};
   }
-  std::error_code ec;
   if (!started_) {
-    std::filesystem::remove_all(dir_, ec); // leftovers of a page that was killed
+    platform::RemoveEachFileOrLog(dir_, "forward previews"); // leftovers of a page that was killed
     started_ = true;
   }
+  std::error_code ec;
   std::filesystem::create_directories(dir_, ec);
   // Another name for every page that opens: the UI library keeps an <img> by its path until its texture is released,
   // so a second page that wrote the same name would show the first page's picture. Counters only, never an id or a hash.
@@ -132,8 +133,7 @@ std::string ForwardPreviewFiles::Put(const std::vector<uint8_t>& jpeg, const siz
 }
 
 void ForwardPreviewFiles::RemoveAll() {
-  std::error_code ec;
-  std::filesystem::remove_all(dir_, ec);
+  platform::RemoveEachFileOrLog(dir_, "forward previews");
   started_ = false;
   // The files are gone: let the library drop what it drew from them.
   for (const std::string& path : std::exchange(made_, {})) {

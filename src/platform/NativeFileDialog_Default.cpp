@@ -7,6 +7,7 @@
 #include "platform/CameraCapture.h"
 #include "platform/CapturePathRules.h"
 #include "platform/PickedFileName.h"
+#include "platform/RemoveEachFile.h"
 #include "core/base/PathUtf8.h"
 
 #include <cstdio>
@@ -213,7 +214,7 @@ std::optional<ImportedPick> ImportPickedFile(const std::string& picked, const st
   }
   SDL_CloseIO(in);
   if (!ok) {
-    std::filesystem::remove_all(dir, ec);
+    RemoveEachFileOrLog(dir, "a picked file's copy");
     return std::nullopt;
   }
   pick.path = dest.string();
@@ -225,8 +226,7 @@ void RemoveImportedPick(const ImportedPick& pick) {
   if (!pick.copied || pick.path.empty()) {
     return;
   }
-  std::error_code ec;
-  std::filesystem::remove_all(std::filesystem::path(pick.path).parent_path(), ec);
+  RemoveEachFileOrLog(std::filesystem::path(pick.path).parent_path(), "a picked file's copy");
 }
 
 std::optional<std::string> ReadPickedFile(const std::string& path, const size_t max_bytes) {
