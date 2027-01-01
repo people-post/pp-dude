@@ -788,17 +788,30 @@ std::string TextBubbleRml(const TranscriptTextBubble& bubble) {
   return body;
 }
 
+constexpr size_t kReactionChipsPerLine = 6;
+constexpr size_t kReactionMaxLines = 4;
+
+size_t ReactionChipsPerLine(const size_t chips) {
+  return std::max(kReactionChipsPerLine, (chips + kReactionMaxLines - 1) / kReactionMaxLines);
+}
+
 // Reaction chips. `overlay`: the row sits inside the bubble / card, drawn as small pills over its bottom edge
-// (position: absolute, so the row's height is the bubble's and avatar, tail and bubble bottom line up). Otherwise
-// (no bubble or card to hang it on) it follows the content as a line of its own, which marks where the body ends.
-// Each chip is a 32dp-tall button whose pill is drawn smaller inside it.
+// (position: absolute, so the row's height is the bubble's and avatar, tail and bubble bottom line up), in lines of
+// ReactionChipsPerLine going down from there. Otherwise (no bubble or card to hang it on) it follows the content as a
+// line of its own, which marks where the body ends, and wraps at its width. Each chip is a button whose pill is drawn
+// smaller inside it.
 std::string ReactionsRml(const std::string& target_id, const std::vector<TranscriptReactionChip>& reactions,
                          const bool overlay) {
   std::ostringstream rml;
   // menu-anchor-end: the message menu opens right under the bubble, over this row (ContextMenuHost).
   rml << (overlay ? "<div class=\"chat-reaction-row chat-reaction-row--overlay\">"
                   : "<div class=\"chat-reaction-row\" menu-anchor-end=\"\">");
-  for (const TranscriptReactionChip& chip : reactions) {
+  const size_t per_line = ReactionChipsPerLine(reactions.size());
+  for (size_t i = 0; i < reactions.size(); ++i) {
+    const TranscriptReactionChip& chip = reactions[i];
+    if (overlay && i % per_line == 0) {
+      rml << (i == 0 ? "" : "</div>") << "<div class=\"chat-reaction-line\">";
+    }
     rml << "<button class=\"chat-reaction-chip";
     if (chip.mine) {
       rml << " chat-reaction-chip--mine";
@@ -810,7 +823,7 @@ std::string ReactionsRml(const std::string& target_id, const std::vector<Transcr
     }
     rml << "</span></button>";
   }
-  rml << "</div>";
+  rml << (overlay && !reactions.empty() ? "</div></div>" : "</div>");
   return rml.str();
 }
 
@@ -1043,6 +1056,10 @@ std::string TranscriptBodyRml(const TranscriptBody& body) {
 
 bool TranscriptBodyIsDeleted(const std::string& content_rml) {
   return content_rml.find("bubble-deleted") != std::string::npos;
+}
+
+size_t ReactionLineCount(const size_t chips) {
+  return chips == 0 ? 0 : (chips + ReactionChipsPerLine(chips) - 1) / ReactionChipsPerLine(chips);
 }
 
 void DressTranscriptRow(std::string& content, const TranscriptRowDress& dress) {

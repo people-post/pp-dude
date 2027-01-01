@@ -391,6 +391,12 @@ struct TranscriptRowDress {
   std::vector<TranscriptReactionChip> reactions;
   std::vector<std::string> badges;
 };
+/**
+ * How many lines `chips` reaction chips hung on a bubble or card take: six to a line, so a row fits a phone's width,
+ * and at most four lines (a row of more than 24 chips puts more on each line). 0 for none. The row keeps room below
+ * for them (MessageDisplayRow::reaction_lines).
+ */
+size_t ReactionLineCount(size_t chips);
 /** Puts the asked question on top of `content`, the reaction chips in or after its bubble, the badges after it. */
 void DressTranscriptRow(std::string& content, const TranscriptRowDress& dress);
 /** An annotation whose message is not in the transcript, on its own line. */
