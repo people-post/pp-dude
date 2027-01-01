@@ -161,10 +161,13 @@ Roe<void> SqliteThreadDb::OpenProfileDbUnguarded() const {
   const std::string path = SqliteThreadProfileDbFile(data_dir_);
   std::error_code mark_ec;
   const bool finishing_reset = std::filesystem::exists(PathFromUtf8(SqliteChatStoreResetMark(data_dir_)), mark_ec);
+  std::vector<PeerSessionRecord> kept_through_reset;
   if (finishing_reset) {
-    if (auto removed = RemoveOldCatalogBeforeOpen(path); !removed) {
-      return removed;
+    auto removed = RemoveOldCatalogBeforeOpen(path);
+    if (!removed) {
+      return removed.error();
     }
+    kept_through_reset = std::move(*removed);
   }
   if (sqlite3_open(path.c_str(), &profile_db_) != SQLITE_OK) {
     return Error("Failed to open profile.db");
@@ -197,6 +200,14 @@ Roe<void> SqliteThreadDb::OpenProfileDbUnguarded() const {
     if (auto listed = ListLeftFoldersAsRemoved(); !listed) {
       return listed;
     }
+    if (!kept_through_reset.empty()) {
+      if (auto written = WriteSessionsKeptBelowFloor(profile_db_, kept_through_reset); !written) {
+        log().warning << "chat store reset: public sessions not kept: " << written.error().message;
+      }
+    }
+    if (auto taken = TakeResetMark(); !taken) { // last: until then a next start redoes all of it
+      return taken;
+    }
   }
   // The ids no relay can still hold a record of go (they are also pruned at every removal).
   sqlite3_stmt* prune = nullptr;
@@ -227,14 +238,16 @@ Roe<void> SqliteThreadDb::ResetBelowFloor() const {
   if (const size_t stayed = RemoveChatStoreFiles(data_dir_); stayed > 0) {
     log().warning << "chat store reset: " << stayed << " file(s) stayed";
   }
+  // Said now: if the catalog stays below, the reset mark finishes the reset at the next start (with these sessions).
+  NoteChatStoreReset(data_dir_, "profile.db");
   std::error_code stayed_ec;
   if (std::filesystem::exists(ProfileDbPath(), stayed_ec) || stayed_ec) {
     return RecordOpenFailure(ChatStoreProblem::NotUpgraded,
-                             "profile.db too old to upgrade, and it could not be removed: the chats were not reset");
+                             "profile.db too old to upgrade, and it could not be removed: the reset finishes at the "
+                             "next start");
   }
   std::error_code ec;
   std::filesystem::create_directories(SqliteThreadsRoot(data_dir_), ec);
-  NoteChatStoreReset(data_dir_, "profile.db");
   if (auto created = OpenProfileDbUnguarded(); !created) { // a new, empty file: created at the current schema
     return created;
   }
@@ -275,6 +288,9 @@ Roe<sqlite3*> SqliteThreadDb::OpenThreadDbIfListed(const std::string& thread_id)
     return init.error();
   }
   {
+    // An open handle answers without the catalog: DeleteThread closes a chat's handle under the profile lock in the
+    // same step that deletes its row, so a handle here always has its row. A change that lets a row go another way
+    // closes the handle there too.
     std::lock_guard lock(thread_cache_mutex_);
     if (auto it = thread_dbs_.find(thread_id); it != thread_dbs_.end() && it->second.db != nullptr) {
       TouchThreadLru(thread_id);
@@ -516,9 +532,27 @@ std::vector<std::string> SqliteThreadDb::RemovedThreadIds() const {
   return ids;
 }
 
-Roe<void> SqliteThreadDb::RemoveOldCatalogBeforeOpen(const std::string& path) const {
-  // A reset that left files: this catalog (or what is left of it) is the old one, never read again. Plain removals, no
-  // waits: the init lock is held; a file that stays keeps the store shut, and a reset or the next start tries again.
+Roe<std::vector<PeerSessionRecord>> SqliteThreadDb::RemoveOldCatalogBeforeOpen(const std::string& path) const {
+  // A reset that left files: this catalog (or what is left of it) is the old one. Only the public sessions a reset keeps
+  // are read from it (as a profile.db below its floor: whatever its schema, still sealed); nothing else of it is read.
+  std::vector<PeerSessionRecord> kept;
+  std::error_code there_ec;
+  if (std::filesystem::exists(PathFromUtf8(path), there_ec)) {
+    sqlite3* old_db = nullptr;
+    if (sqlite3_open_v2(path.c_str(), &old_db, SQLITE_OPEN_READWRITE, nullptr) == SQLITE_OK) {
+      sqlite3_busy_timeout(old_db, 5000);
+      if (auto read = ReadSessionsKeptBelowFloor(old_db); read) {
+        kept = std::move(*read);
+      } else {
+        log().warning << "chat store reset: public sessions not kept: " << read.error().message;
+      }
+    } else {
+      log().warning << "chat store reset: public sessions not kept: the old catalog could not be read";
+    }
+    sqlite3_close(old_db);
+  }
+  // Plain removals, no waits: the init lock is held; a file that stays keeps the store shut, and a reset or the next
+  // start tries again (and reads the sessions again).
   for (const char* suffix : {"", "-wal", "-shm", "-journal"}) {
     const std::filesystem::path file = PathFromUtf8(path + suffix);
     std::error_code ec;
@@ -528,7 +562,7 @@ Roe<void> SqliteThreadDb::RemoveOldCatalogBeforeOpen(const std::string& path) co
                                "The chat reset did not finish: a file of the old catalog could not be removed");
     }
   }
-  return {};
+  return kept;
 }
 
 Roe<void> SqliteThreadDb::ListLeftFoldersAsRemoved() const {
@@ -557,10 +591,15 @@ Roe<void> SqliteThreadDb::ListLeftFoldersAsRemoved() const {
     return RecordOpenFailure(ChatStoreProblem::NotUpgraded,
                              "The chat reset did not finish: its folder could not be read");
   }
+  return {};
+}
+
+Roe<void> SqliteThreadDb::TakeResetMark() const {
   const std::filesystem::path mark = PathFromUtf8(SqliteChatStoreResetMark(data_dir_));
+  std::error_code ec;
   std::filesystem::remove(mark, ec);
   if (std::filesystem::exists(mark, ec)) {
-    // Shut rather than open: the next start would take this catalog for the old one.
+    // Shut rather than open: the next start takes this catalog for the old one (its kept sessions read from it again).
     return RecordOpenFailure(ChatStoreProblem::NotUpgraded,
                              "The chat reset did not finish: its mark could not be removed");
   }

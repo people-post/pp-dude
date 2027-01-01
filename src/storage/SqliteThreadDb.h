@@ -1,6 +1,7 @@
 #pragma once
 
 #include "core/crypto/CryptoTypes.h"
+#include "delivery/types/IPeerSessionStore.h"
 
 #include "common/Error.h"
 #include "storage/SqliteChatStoreGate.h"
@@ -101,10 +102,16 @@ private:
   Roe<sqlite3*> OpenThreadDbMaking(const std::string& thread_id) const;
   Roe<bool> HasThreadRowUnlocked(const std::string& thread_id) const;
   Roe<void> RepairOrphanThreadDirs() const;
-  /** A reset that left files: the old catalog's files go before anything is opened; refused while one stays. */
-  Roe<void> RemoveOldCatalogBeforeOpen(const std::string& path) const;
+  /**
+   * A reset that left files: the public sessions a reset keeps are read from the old catalog (whatever its schema, as
+   * below the floor; none when it cannot be read), then its files go before anything is opened; refused while one
+   * stays. The sessions read are what the new catalog takes.
+   */
+  Roe<std::vector<PeerSessionRecord>> RemoveOldCatalogBeforeOpen(const std::string& path) const;
   /** A reset that left files: every folder under `threads/` is listed in the new catalog's `removed_threads`. */
   Roe<void> ListLeftFoldersAsRemoved() const;
+  /** The reset is finished: its mark goes, last. Refused (the store shut) while the mark stays. */
+  Roe<void> TakeResetMark() const;
   std::vector<std::string> RemovedThreadIds() const;
   void TouchThreadLru(const std::string& thread_id) const;
   void EvictThreadDbsIfNeeded() const;

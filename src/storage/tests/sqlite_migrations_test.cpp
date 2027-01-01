@@ -11,6 +11,7 @@
 #include "platform/testing/RefusedFile.h"
 
 #include <filesystem>
+#include <fstream>
 #include <gtest/gtest.h>
 #include <memory>
 #include <sqlite3.h>
@@ -277,6 +278,31 @@ TEST_F(SqliteMigrationsTest, BelowTheFloorAFileWithoutSessionTablesResetsCleanly
   SetProfileBelowTheFloor();
 
   ExpectResetKeeping({});
+}
+
+// A reset below the floor whose profile.db stayed (or an app stopped between the reset mark and the removal): the
+// next start finishes it from the mark, and keeps the public sessions the old file holds.
+TEST_F(SqliteMigrationsTest, AResetFinishedFromItsMarkKeepsThePublicSessionsBelowTheFloor) {
+  WriteProfileWithSessions();
+  SetProfileBelowTheFloor();
+  NoteChatStoreReset(data_dir_.string(), "profile.db"); // as the reset below the floor says it
+  std::ofstream(SqliteChatStoreResetMark(data_dir_.string())) << "";
+
+  const PeerSessionKey account{"account", "account:ann", CryptoChannel::E2ePublic, ""};
+  const PeerSessionKey device{"account", "account:ann", CryptoChannel::E2ePublic, "QmAnnPhone"};
+  ExpectResetKeeping({{account, 7}, {device, 3}});
+  EXPECT_FALSE(platform::test_files::Exists(SqliteChatStoreResetMark(data_dir_.string())));
+}
+
+// Reset chats stopped between its mark and the removal, at today's schema: the next start keeps the public sessions.
+TEST_F(SqliteMigrationsTest, AResetFinishedFromItsMarkKeepsThePublicSessions) {
+  WriteProfileWithSessions();
+  std::ofstream(SqliteChatStoreResetMark(data_dir_.string())) << "";
+  NoteChatStoreReset(data_dir_.string(), "profile.db"); // ExpectResetKeeping takes the notice
+
+  const PeerSessionKey account{"account", "account:ann", CryptoChannel::E2ePublic, ""};
+  const PeerSessionKey device{"account", "account:ann", CryptoChannel::E2ePublic, "QmAnnPhone"};
+  ExpectResetKeeping({{account, 7}, {device, 3}});
 }
 
 // The reset takes every file it can: one that is refused (a file another program holds open) leaves only itself.
