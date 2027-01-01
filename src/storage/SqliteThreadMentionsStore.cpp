@@ -1,8 +1,11 @@
 #include "storage/SqliteThreadMentionsStore.h"
 #include "storage/SqliteChatStoreGate.h"
 
+#include "common/Utilities.h"
+
 #include <sqlite3.h>
 
+#include <algorithm>
 #include <iterator>
 
 #include "storage/types/Names.h"
@@ -86,8 +89,10 @@ Roe<void> SqliteThreadMentionsStore::Exec(const char* sql, const std::string& a,
 
 Roe<void> SqliteThreadMentionsStore::Add(const std::string& thread_id, const std::string& message_id,
                                          const int64_t created_at) const {
+  // The message's time, never ahead of this device's clock (OT003): one that says a time to come is kept as now, so it
+  // is not Home's latest for good nor keeps a newer mention from becoming the read one.
   return Exec("INSERT OR IGNORE INTO thread_mentions (thread_id, message_id, created_at) VALUES (?, ?, ?);", thread_id,
-              message_id, created_at);
+              message_id, std::min(created_at, util::NowUnixMs()));
 }
 
 Roe<void> SqliteThreadMentionsStore::ExecThreadScript(const char* const* statements, const size_t count,
@@ -116,7 +121,13 @@ Roe<void> SqliteThreadMentionsStore::ExecThreadScript(const char* const* stateme
 
 Roe<void> SqliteThreadMentionsStore::MarkThreadRead(const std::string& thread_id) const {
   // The thread's newest mention replaces its read row unless that row is newer; then its unread rows go.
+  // A time kept from before ahead of this device's clock is held to now first, so it never keeps a newer mention from
+  // becoming the read one.
   static constexpr const char* kStatements[] = {
+      "UPDATE thread_mentions_read SET created_at = CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER) "
+      "WHERE thread_id = ?1 AND created_at > CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER);",
+      "UPDATE thread_mentions SET created_at = CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER) "
+      "WHERE thread_id = ?1 AND created_at > CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER);",
       "INSERT INTO thread_mentions_read (thread_id, message_id, created_at) "
       "SELECT thread_id, message_id, created_at FROM thread_mentions WHERE thread_id = ?1 "
       "ORDER BY created_at DESC, message_id DESC LIMIT 1 "
@@ -218,10 +229,11 @@ Roe<std::optional<IThreadMentionsStore::Mention>> SqliteThreadMentionsStore::Lat
   }
   sqlite3_stmt* stmt = nullptr;
   const char* sql =
-      "SELECT thread_id, message_id, created_at FROM ("
+      "SELECT thread_id, message_id, MIN(created_at, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)) AS at "
+      "FROM ("
       "SELECT thread_id, message_id, created_at FROM thread_mentions UNION ALL "
       "SELECT thread_id, message_id, created_at FROM thread_mentions_read) "
-      "ORDER BY created_at DESC, message_id DESC LIMIT 1;";
+      "ORDER BY at DESC, message_id DESC LIMIT 1;"; // a time kept from before is never ahead of now
   if (sqlite3_prepare_v2(*db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
     sqlite3_close(*db);
     return Error("Failed to read thread mentions");

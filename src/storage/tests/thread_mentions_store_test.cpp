@@ -45,6 +45,26 @@ TEST_F(ThreadMentionsStoreTest, TheOldestUnreadMentionIsWhereTheChatOpens) {
   EXPECT_EQ(mentions_->Oldest("hike").value(), std::optional<std::string>("m-first"));
 }
 
+// A mention whose message says a time to come is kept as now: it is not Home's latest for good, and a mention read
+// after it becomes the newest read one.
+TEST_F(ThreadMentionsStoreTest, AMentionIsNeverAheadOfThisDevicesClock) {
+  constexpr int64_t kYearMs = 365LL * 24 * 60 * 60 * 1000;
+  const int64_t before = util::NowUnixMs();
+  ASSERT_TRUE(mentions_->Add("hike", "m-ahead", before + kYearMs));
+  auto latest = mentions_->Latest();
+  const int64_t after = util::NowUnixMs();
+  ASSERT_TRUE(latest && latest->has_value());
+  EXPECT_GE((*latest)->created_at, before);
+  EXPECT_LE((*latest)->created_at, after) << "not the message's time to come";
+
+  ASSERT_TRUE(mentions_->MarkThreadRead("hike"));
+  ASSERT_TRUE(mentions_->Add("hike", "m-next", util::NowUnixMs()));
+  ASSERT_TRUE(mentions_->MarkThreadRead("hike"));
+  latest = mentions_->Latest();
+  ASSERT_TRUE(latest && latest->has_value());
+  EXPECT_EQ((*latest)->message_id, "m-next") << "read after it, so the newest read";
+}
+
 TEST_F(ThreadMentionsStoreTest, ADeletedMessageOrAnOpenedChatLeavesNoMarker) {
   ASSERT_TRUE(mentions_->Add("hike", "m-1", 1000));
   ASSERT_TRUE(mentions_->Add("hike", "m-2", 2000));
