@@ -144,14 +144,19 @@ TEST_F(RemovedMessagesStoreTest, AnAiChatsClearRemembersNothing) {
   EXPECT_FALSE(Removed(kLocalSelfContactId, "ai-1")) << "nobody sends an AI chat's messages again";
 }
 
-TEST_F(RemovedMessagesStoreTest, RowsOlderThanAnyRelayRecordAreNotRemembered) {
+// Which rows are remembered is the chat's newest in the order this device stored them, never a time a sender wrote:
+// a row whose message says it is old is remembered like any other (OT003).
+TEST_F(RemovedMessagesStoreTest, AChatsNewestRowsAreRememberedWhateverTimeTheySay) {
   const Thread chat = PublicChat("peer-c");
-  const int64_t old = util::NowUnixMs() - kRemovedMessageRowHorizonMs - 24LL * 60 * 60 * 1000;
-  ASSERT_TRUE(store_->AppendMessage(Received(chat, "ancient", old)));
+  constexpr int64_t kYearMs = 365LL * 24 * 60 * 60 * 1000;
+  store_->SetRemovedRowsRememberedForTest(2);
+  ASSERT_TRUE(store_->AppendMessage(Received(chat, "first")));
+  ASSERT_TRUE(store_->AppendMessage(Received(chat, "says-old", util::NowUnixMs() - kYearMs)));
   ASSERT_TRUE(store_->AppendMessage(Received(chat, "recent")));
   ASSERT_TRUE(store_->ClearMessages(chat.id, ClearMessagesOptions{}));
-  EXPECT_FALSE(Removed("peer-c", "ancient"));
+  EXPECT_TRUE(Removed("peer-c", "says-old")) << "its own time says a year ago: still among the newest stored";
   EXPECT_TRUE(Removed("peer-c", "recent"));
+  EXPECT_FALSE(Removed("peer-c", "first")) << "older than the newest two";
 }
 
 TEST_F(RemovedMessagesStoreTest, IdsPastTheRelaysWindowArePrunedOnOpenAndAtTheNextRemoval) {

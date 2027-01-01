@@ -1245,11 +1245,12 @@ Roe<void> SqliteThreadStore::RememberRemovedRowsUnlocked(const Thread& thread, s
   const int64_t now_ms = util::NowUnixMs();
   std::vector<std::pair<std::string, std::string>> ids; // (sender, id)
   sqlite3_stmt* read = nullptr;
-  if (sqlite3_prepare_v2(thread_db, "SELECT sender_contact_id, id FROM messages WHERE timestamp >= ?;", -1, &read,
-                         nullptr) != SQLITE_OK) {
+  // Its newest rows in the order this device stored them (OT003: no time a sender wrote decides which).
+  if (sqlite3_prepare_v2(thread_db, "SELECT sender_contact_id, id FROM messages ORDER BY display_order DESC LIMIT ?;",
+                         -1, &read, nullptr) != SQLITE_OK) {
     return Error("Failed to read the messages of a chat being removed");
   }
-  sqlite3_bind_int64(read, 1, now_ms - kRemovedMessageRowHorizonMs);
+  sqlite3_bind_int64(read, 1, static_cast<int64_t>(removed_rows_remembered_));
   while (sqlite3_step(read) == SQLITE_ROW) {
     const std::string sender = RemovedMessageSenderOfRow(thread, SqlText(read, 0));
     if (std::string id = SqlText(read, 1); !sender.empty() && !id.empty()) {

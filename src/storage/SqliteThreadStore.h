@@ -7,6 +7,7 @@
 #include "common/Module.h"
 #include "conversation/types/IThreadStore.h"
 
+#include <cstddef>
 #include <functional>
 #include <optional>
 #include <string>
@@ -101,6 +102,14 @@ public:
   /** Opens profile.db: creates it, or brings an older one to the current schema. */
   Roe<void> Open() const;
 
+  /**
+   * How many of a removed chat's rows are remembered (WasMessageRemoved): its newest by the order this device stored
+   * them in, never by a time a sender wrote. More than a relay's mailbox holds for an account, so what a relay can
+   * send again is among them.
+   */
+  static constexpr size_t kRemovedRowsRemembered = 5000;
+  void SetRemovedRowsRememberedForTest(const size_t rows) { removed_rows_remembered_ = rows; }
+
 private:
   Roe<ThreadMessage> AppendMessageImpl(const ThreadMessage& message, bool upsert);
   Roe<ThreadMessage> ReadMessageRow(const std::string& thread_id, sqlite3_stmt* stmt) const;
@@ -133,7 +142,7 @@ private:
   Roe<void> UpsertPeerSyncStateUnlocked(sqlite3* thread_db, const DirectChatTarget& target, uint32_t session_epoch,
                                         const PeerSyncState& state) const;
   /**
-   * Under profile_mutex: the (sender, id) of `thread`'s rows (newer than kRemovedMessageRowHorizonMs) go into
+   * Under profile_mutex: the (sender, id) of `thread`'s newest rows (kRemovedRowsRemembered) go into
    * `removed_message_ids` before the rows go — a chat with a peer or a group; nothing for another (an AI chat). Prunes
    * the ids past kRemovedMessageIdKeepMs.
    */
@@ -142,6 +151,7 @@ private:
   bool WasMessageRemovedUnlocked(const std::string& sender, const std::string& message_id) const;
 
   mutable SqliteThreadDb db_;
+  size_t removed_rows_remembered_ = kRemovedRowsRemembered;
 };
 
 } // namespace pp::dude::storage
