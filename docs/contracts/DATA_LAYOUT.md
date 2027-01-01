@@ -204,6 +204,11 @@ Override data root with `data_dir` in config (supports `~` expansion). How confi
                             # the member once a card is known (comms' IGroupMissedStore; SqliteGroupMissedStore). The newest 50 per group
                             # and member; a row leaves once the member has the message, or after 7 days. Ids and times only, plaintext.
                             # Not in the account locker. Additive table
+                            # owed_copies (account_id, device, group_id, message_id, sent_at; PRIMARY KEY (account_id, device, message_id)):
+                            # our messages a recipient's device did not get while the message went out (a group's chats and the public
+                            # 1:1 chat; group_id empty for the 1:1); the same message goes to that device later (comms' IOwedCopyStore;
+                            # SqliteOwedCopyStore). The newest 50 per device and 2000 in all; a row leaves once the copy went, or can go
+                            # no more, or after 7 days. Ids and times only, plaintext. Not in the account locker. Additive table
                             # device_sessions — device-pair sessions with their own numbering (M021; PSK columns under the DEK; SqlitePeerSessionStore)
                             # group_member_seq — per member, the newest roster sequence seen (SqliteGroupRosterStore)
                             # post_entries, post_heads, post_own_lanes — public posts: signed entries, each author's head, our own lanes
