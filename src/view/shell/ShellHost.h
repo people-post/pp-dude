@@ -486,7 +486,7 @@ public:
   void SetSecretLegible(std::function<bool()> showing);
 
   bool RegisterWindowModel(ui::Context* context);
-  /** Where the recovery phrase's Paste button last read the clipboard (none: no count there, or never). */
+  /** Where the recovery phrase's last paste that read the clipboard itself read it (none: no count there, or never). */
   const std::optional<PastedClipboardMark>& PhrasePasteMark() const { return phrase_paste_mark_; }
 
   friend struct ShellHostTestAccess;     // tests press the call answer handlers

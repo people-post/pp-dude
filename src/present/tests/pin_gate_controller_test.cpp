@@ -502,7 +502,20 @@ TEST_F(PinGateControllerTest, ARestoreThatGoesThroughAfterTheButtonsPasteTakesTh
   EXPECT_EQ(cleared_clipboard_.front(), TwentyFourWords());
 }
 
-TEST_F(PinGateControllerTest, AFailedOrAbandonedRestoreOrAKeyboardPasteLeavesTheClipboardAlone) {
+TEST_F(PinGateControllerTest, ARestoreThatGoesThroughAfterAKeyboardPasteTakesTheTextOffTheClipboard) {
+  // Cmd/Ctrl+V in a cell: the shell's port decides whether the clipboard still holds these words.
+  controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
+  controller_.OnIdentityPhrase();
+  controller_.OnPhrasePaste(TwentyFourWords(), 0);
+  controller_.OnSubmit();
+  ASSERT_TRUE(phrase_restore_);
+  EXPECT_TRUE(cleared_clipboard_.empty()) << "not before it went through";
+  controller_.Dismiss(); // the gate's success
+  ASSERT_EQ(cleared_clipboard_.size(), 1u);
+  EXPECT_EQ(cleared_clipboard_.front(), TwentyFourWords());
+}
+
+TEST_F(PinGateControllerTest, AFailedOrAbandonedRestoreLeavesTheClipboardAlone) {
   controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityPhrase();
   controller_.OnPhrasePaste(TwentyFourWords());
@@ -512,8 +525,8 @@ TEST_F(PinGateControllerTest, AFailedOrAbandonedRestoreOrAKeyboardPasteLeavesThe
   EXPECT_TRUE(cleared_clipboard_.empty());
   controller_.ShowIdentityFork(IdentityForkMode::RestoreOnly);
   controller_.OnIdentityPhrase();
-  controller_.OnPhrasePaste(TwentyFourWords(), 0); // Cmd/Ctrl+V: the person's own paste
-  controller_.OnSubmit();
+  controller_.OnPhrasePaste(TwentyFourWords(), 0);
+  controller_.OnIdentityBack(); // left without a restore
   controller_.Dismiss();
   EXPECT_TRUE(cleared_clipboard_.empty());
 }

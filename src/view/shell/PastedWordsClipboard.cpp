@@ -25,6 +25,15 @@ std::optional<PastedClipboardMark> MarkPastedClipboard(const std::optional<long>
   return PastedClipboardMark{*count_after, HashOf(text)};
 }
 
+MarkedClipboardText ReadClipboardMarked(ui::SystemInterface& system,
+                                        const std::function<std::optional<long>()>& change_count) {
+  MarkedClipboardText read;
+  const std::optional<long> before = change_count();
+  system.GetClipboardText(read.text);
+  read.mark = MarkPastedClipboard(before, std::string_view(read.text.c_str(), read.text.size()), change_count());
+  return read;
+}
+
 void ClearClipboardIfStillPasted(ui::SystemInterface& system, const std::optional<PastedClipboardMark>& mark,
                                  const std::optional<long> count_now, const std::string_view text) {
   if (text.empty()) {

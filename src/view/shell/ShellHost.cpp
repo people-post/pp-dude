@@ -457,13 +457,15 @@ bool ShellHost::RegisterWindowModel(ui::Context* context) {
               ev.GetParameter<int>("alt_key", 0) == 0) {
             // Cmd/Ctrl+V: a whole phrase fills the cells from this one on. The field would cut it and
             // drop its line breaks; one word is left to the field (it goes in at the caret).
-            ui::String clip;
+            MarkedClipboardText clip;
             if (ui::SystemInterface* system = ui::GetSystemInterface()) {
-              system->GetClipboardText(clip);
+              clip = ReadClipboardMarked(*system, ClipboardChangeCount);
             }
-            if (PhraseCells::HasSeveralWords(std::string_view(clip.c_str(), clip.size()))) {
+            if (PhraseCells::HasSeveralWords(std::string_view(clip.text.c_str(), clip.text.size()))) {
+              // Its mark lets a restore that goes through empty the clipboard without reading it again.
+              phrase_paste_mark_ = clip.mark;
               ev.StopImmediatePropagation();
-              PostPhraseCellPaste(*n - 1, std::string(clip.c_str(), clip.size()));
+              PostPhraseCellPaste(*n - 1, std::string(clip.text.c_str(), clip.text.size()));
             }
             return;
           }
@@ -5175,15 +5177,13 @@ void ShellHost::PinGatePaste() {
   if (!system) {
     return;
   }
-  const std::optional<long> count_before = ClipboardChangeCount();
-  ui::String text;
-  system->GetClipboardText(text);
+  MarkedClipboardText read = ReadClipboardMarked(*system, ClipboardChangeCount);
+  const ui::String& text = read.text;
   if (state_.pin_gate.link_paste_mode && state_.pin_gate.phrase_flow) {
     // The recovery phrase's 24 cells fill from the cell used last (the first when none), queued behind the cells' own
     // pending tasks (a blur from the tap on this button); the words are not kept anywhere else. The mark lets a restore
     // that goes through empty the clipboard without reading it again.
-    phrase_paste_mark_ =
-        MarkPastedClipboard(count_before, std::string_view(text.c_str(), text.size()), ClipboardChangeCount());
+    phrase_paste_mark_ = read.mark;
     if (!text.empty()) {
       PostPhraseCellPaste(-1, std::string(text.c_str(), text.size()));
     }
