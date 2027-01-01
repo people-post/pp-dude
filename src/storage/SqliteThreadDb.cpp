@@ -23,6 +23,50 @@
 
 namespace pp::dude::storage {
 
+namespace {
+
+/**
+ * A chat's place in the list is never ahead of this device's clock (OT003), and the chats keep the order they have:
+ * from the top down, each place ahead of `now_ms`, or not below the one above it, goes to just below that one (the
+ * first to `now_ms`). It stops at the first place below all of that, so nothing changes when no place is ahead. A
+ * clock behind at one start keeps the order, and costs nothing once it is right: what arrives next goes above.
+ */
+void HoldPlacesToNow(sqlite3* db, const int64_t now_ms) {
+  std::vector<std::pair<int64_t, int64_t>> held; // (rowid, place)
+  sqlite3_stmt* read = nullptr;
+  if (sqlite3_prepare_v2(db, "SELECT rowid, updated_at FROM threads ORDER BY updated_at DESC, rowid ASC;", -1, &read,
+                         nullptr) != SQLITE_OK) {
+    sqlite3_finalize(read);
+    return;
+  }
+  int64_t cap = now_ms;
+  while (sqlite3_step(read) == SQLITE_ROW) {
+    const int64_t place = sqlite3_column_int64(read, 1);
+    if (place <= cap) {
+      break;
+    }
+    held.emplace_back(sqlite3_column_int64(read, 0), cap);
+    --cap;
+  }
+  sqlite3_finalize(read);
+  if (held.empty() || sqlite3_exec(db, "BEGIN IMMEDIATE;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+    return;
+  }
+  sqlite3_stmt* write = nullptr;
+  bool ok =
+      sqlite3_prepare_v2(db, "UPDATE threads SET updated_at = ? WHERE rowid = ?;", -1, &write, nullptr) == SQLITE_OK;
+  for (size_t i = 0; ok && i < held.size(); ++i) {
+    sqlite3_reset(write);
+    sqlite3_bind_int64(write, 1, held[i].second);
+    sqlite3_bind_int64(write, 2, held[i].first);
+    ok = sqlite3_step(write) == SQLITE_DONE;
+  }
+  sqlite3_finalize(write);
+  sqlite3_exec(db, ok ? "COMMIT;" : "ROLLBACK;", nullptr, nullptr, nullptr);
+}
+
+} // namespace
+
 SqliteThreadDb::SqliteThreadDb(std::string data_dir) : data_dir_(std::move(data_dir)) {
   redirectLogger("SqliteThreadDb");
   profile_id_ = std::filesystem::path(data_dir_).filename().string();
@@ -214,15 +258,7 @@ Roe<void> SqliteThreadDb::OpenProfileDbUnguarded(std::vector<PeerSessionRecord> 
       return taken;
     }
   }
-  // A chat's place in the list is never ahead of this device's clock (OT003): one kept from a message that said a time
-  // to come is held to now, where it stays until something newer comes.
-  sqlite3_stmt* hold = nullptr;
-  if (sqlite3_prepare_v2(profile_db_, "UPDATE threads SET updated_at = ?1 WHERE updated_at > ?1;", -1, &hold,
-                         nullptr) == SQLITE_OK) {
-    sqlite3_bind_int64(hold, 1, util::NowUnixMs());
-    (void)sqlite3_step(hold);
-  }
-  sqlite3_finalize(hold);
+  HoldPlacesToNow(profile_db_, util::NowUnixMs());
   // The ids no relay can still hold a record of go (they are also pruned at every removal).
   sqlite3_stmt* prune = nullptr;
   if (sqlite3_prepare_v2(profile_db_, "DELETE FROM removed_message_ids WHERE removed_at < ?;", -1, &prune, nullptr) ==

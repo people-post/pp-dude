@@ -13,6 +13,8 @@
 #include <memory>
 #include <set>
 #include <sqlite3.h>
+#include <string>
+#include <vector>
 #include "storage/types/Names.h"
 
 namespace pp::dude::storage {
@@ -115,30 +117,52 @@ TEST(SqliteThreadStoreTest, AChatsPlaceIsNeverAheadOfNowNorMovedDownByAnOlderMes
 }
 
 // A place kept from before (a message that said a time to come) is held to now when the store opens.
-TEST(SqliteThreadStoreTest, AKeptPlaceAheadOfNowIsHeldToNowAtOpen) {
+// Places kept ahead of this device's clock are held to now at open, in the order they have: a clock behind at one
+// start (every place ahead of it) keeps the list's order, and the next start with the clock right changes nothing.
+TEST(SqliteThreadStoreTest, KeptPlacesAheadOfNowAreHeldToNowAtOpenInTheirOrder) {
   const std::filesystem::path data_dir = std::filesystem::temp_directory_path() / "pp_browser_sqlite_kept_place_test";
   std::filesystem::remove_all(data_dir);
-  Thread ahead;
-  ahead.id = "thread-ahead";
-  ahead.kind = ThreadKind::Direct;
-  ahead.title = "Ahead";
-  Thread past = ahead;
-  past.id = "thread-past";
-  past.title = "Past";
-  past.updated_at = 1000;
+  constexpr int64_t kDayMs = 24LL * 60 * 60 * 1000;
+  const std::vector<std::string> order = {"thread-a", "thread-b", "thread-c", "thread-d", "thread-e"};
   {
     SqliteThreadStore store(data_dir.string());
     AssertStoreUnlocked(store);
-    ahead.updated_at = util::NowUnixMs() + 365LL * 24 * 60 * 60 * 1000;
-    ASSERT_TRUE(store.UpsertThread(ahead));
-    ASSERT_TRUE(store.UpsertThread(past));
+    const int64_t now = util::NowUnixMs();
+    // All but the last ahead of now, as with a clock behind: two a year ahead at one time, the others apart.
+    const std::vector<int64_t> places = {now + 365 * kDayMs, now + 365 * kDayMs, now + kDayMs, now + 60'000, 1000};
+    for (size_t i = 0; i < order.size(); ++i) {
+      Thread thread;
+      thread.id = order[i];
+      thread.kind = ThreadKind::Direct;
+      thread.title = order[i];
+      thread.updated_at = places[i];
+      ASSERT_TRUE(store.UpsertThread(thread));
+    }
+    store.Flush();
+  }
+  const auto places_of = [&order](SqliteThreadStore& store) {
+    std::vector<int64_t> places;
+    for (const std::string& id : order) {
+      places.push_back(store.GetThread(id).value()->updated_at);
+    }
+    return places;
+  };
+  std::vector<int64_t> first;
+  {
+    SqliteThreadStore store(data_dir.string());
+    AssertStoreUnlocked(store);
+    const int64_t after_open = util::NowUnixMs();
+    first = places_of(store);
+    EXPECT_LE(first[0], after_open) << "none ahead of now";
+    for (size_t i = 1; i < first.size(); ++i) {
+      EXPECT_GT(first[i - 1], first[i]) << order[i - 1] << " stays above " << order[i];
+    }
+    EXPECT_EQ(first.back(), 1000) << "a place not ahead of now is kept as it is";
     store.Flush();
   }
   SqliteThreadStore store(data_dir.string());
   AssertStoreUnlocked(store);
-  const int64_t after_open = util::NowUnixMs();
-  EXPECT_LE(store.GetThread(ahead.id).value()->updated_at, after_open);
-  EXPECT_EQ(store.GetThread(past.id).value()->updated_at, 1000) << "a place not ahead of now is kept as it is";
+  EXPECT_EQ(places_of(store), first) << "with nothing ahead, an open changes nothing";
 }
 
 // The AI chat screen looks one message up by id (a chat button's entry, the answer it stores): GetMessage finds it
