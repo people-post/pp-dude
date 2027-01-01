@@ -16,26 +16,32 @@
 #endif
 
 #include <ui/base/Log.h>
-#include <ui/base/Math.h>
-#include <ui/paint/MeshUtilities.h>
 #include <ui/paint/RenderManager.h>
 
 #include <algorithm>
-#include <vector>
+
+#include "platform/ui/renderer/TextLoupeGeometry.h"
 
 namespace {
 
-constexpr float kLoupeRadiusDp = 60.f;
-// The anchor is the centre of the magnified line; the loupe (radius 60dp) sits clear above it.
-constexpr float kLoupeOffsetYDp = 80.f;
-constexpr float kLoupeZoom = 2.f;
-constexpr float kLoupeEdgeSoftness = 0.04f;
+using pp::dude::platform::LoupeCapture;
+using pp::dude::platform::LoupeCaptureFor;
+using pp::dude::platform::LoupeCentre;
+using pp::dude::platform::LoupePoint;
+using pp::dude::platform::LoupeShape;
+using pp::dude::platform::LoupeShapePx;
+
+constexpr float kLoupeEdgeSoftnessDp = 1.5f;
+constexpr float kLoupeShadowSpreadDp = 4.f;
+constexpr float kLoupeShadowBlurDp = 8.f;
+constexpr float kLoupeShadowAlpha = 0.28f;
 
 struct LoupeGpuState {
   bool initialized = false;
   GLuint capture_framebuffer = 0;
   GLuint capture_texture = 0;
-  int capture_texture_size = 0;
+  int capture_texture_width = 0;
+  int capture_texture_height = 0;
 
   GLuint program = 0;
   GLuint shadow_program = 0;
@@ -43,12 +49,15 @@ struct LoupeGpuState {
   GLuint vbo = 0;
   GLint uniform_projection = -1;
   GLint uniform_center = -1;
-  GLint uniform_radius = -1;
+  GLint uniform_half_size = -1;
+  GLint uniform_corner_radius = -1;
   GLint uniform_capture_texture = -1;
-  GLint uniform_zoom = -1;
   GLint uniform_edge_softness = -1;
+  GLint uniform_shadow_projection = -1;
   GLint uniform_shadow_center = -1;
-  GLint uniform_shadow_radius = -1;
+  GLint uniform_shadow_half_size = -1;
+  GLint uniform_shadow_corner_radius = -1;
+  GLint uniform_shadow_blur = -1;
   GLint uniform_shadow_color = -1;
 };
 
@@ -64,43 +73,52 @@ void main() {
 }
 )";
 
-const char* kLoupeFragmentShader = LOUPE_SHADER_HEADER R"(
+// Signed distance to a rounded box (negative inside). With the corner radius at half the height, it is a capsule.
+#define LOUPE_ROUNDED_BOX_SDF                                     \
+  "float RoundedBoxDistance(vec2 p, vec2 half_size, float r) {\n" \
+  "	vec2 q = abs(p) - (half_size - vec2(r));\n"                   \
+  "	return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;\n"  \
+  "}\n"
+
+// The capture holds the loupe's size over the zoom, so its edges map to the loupe's edges.
+const char* kLoupeFragmentShader = LOUPE_SHADER_HEADER LOUPE_ROUNDED_BOX_SDF R"(
 uniform vec2 u_center;
-uniform float u_radius;
+uniform vec2 u_half_size;
+uniform float u_corner_radius;
 uniform sampler2D u_capture_texture;
-uniform float u_zoom;
 uniform float u_edge_softness;
 in vec2 v_screen_pos;
 out vec4 frag_color;
 
 void main() {
 	vec2 delta = v_screen_pos - u_center;
-	float dist = length(delta);
-	float alpha = 1.0 - smoothstep(u_radius * (1.0 - u_edge_softness), u_radius, dist);
+	float dist = RoundedBoxDistance(delta, u_half_size, u_corner_radius);
+	float alpha = 1.0 - smoothstep(-u_edge_softness, 0.0, dist);
 	if (alpha <= 0.0)
 		discard;
 
-	vec2 local = delta / u_radius;
-	vec2 uv = vec2(0.5 + 0.5 * local.x / u_zoom, 0.5 - 0.5 * local.y / u_zoom);
+	vec2 uv = vec2(0.5 + 0.5 * delta.x / u_half_size.x, 0.5 - 0.5 * delta.y / u_half_size.y);
 	vec3 color = texture(u_capture_texture, uv).rgb;
 
-	float rim = smoothstep(u_radius - 2.0, u_radius - 1.0, dist) * (1.0 - smoothstep(u_radius - 1.0, u_radius, dist));
+	float rim = smoothstep(-2.0, -1.0, dist) * (1.0 - smoothstep(-1.0, 0.0, dist));
 	color = mix(color, vec3(1.0), rim);
 
 	frag_color = vec4(color, alpha);
 }
 )";
 
-const char* kShadowFragmentShader = LOUPE_SHADER_HEADER R"(
+const char* kShadowFragmentShader = LOUPE_SHADER_HEADER LOUPE_ROUNDED_BOX_SDF R"(
 uniform vec2 u_center;
-uniform float u_radius;
+uniform vec2 u_half_size;
+uniform float u_corner_radius;
+uniform float u_blur;
 uniform vec4 u_color;
 in vec2 v_screen_pos;
 out vec4 frag_color;
 
 void main() {
-	float dist = length(v_screen_pos - u_center);
-	float alpha = u_color.a * (1.0 - smoothstep(u_radius * 0.85, u_radius, dist));
+	float dist = RoundedBoxDistance(v_screen_pos - u_center, u_half_size, u_corner_radius);
+	float alpha = u_color.a * (1.0 - smoothstep(-u_blur, 0.0, dist));
 	if (alpha <= 0.0)
 		discard;
 	frag_color = vec4(u_color.rgb, alpha);
@@ -124,9 +142,11 @@ GLuint LinkProgram(GLuint vertex_shader, GLuint fragment_shader) {
   return program;
 }
 
-void EnsureCaptureTarget(int texture_size) {
-  texture_size = std::max(texture_size, 1);
-  if (g_state.initialized && g_state.capture_texture_size == texture_size)
+void EnsureCaptureTarget(int texture_width, int texture_height) {
+  texture_width = std::max(texture_width, 1);
+  texture_height = std::max(texture_height, 1);
+  if (g_state.initialized && g_state.capture_texture_width == texture_width &&
+      g_state.capture_texture_height == texture_height)
     return;
 
   if (g_state.capture_framebuffer) {
@@ -140,7 +160,7 @@ void EnsureCaptureTarget(int texture_size) {
 
   glGenTextures(1, &g_state.capture_texture);
   glBindTexture(GL_TEXTURE_2D, g_state.capture_texture);
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, texture_size, texture_size, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, texture_width, texture_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
   glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -161,7 +181,8 @@ void EnsureCaptureTarget(int texture_size) {
   glBindFramebuffer(GL_FRAMEBUFFER, 0);
   glBindTexture(GL_TEXTURE_2D, 0);
 
-  g_state.capture_texture_size = texture_size;
+  g_state.capture_texture_width = texture_width;
+  g_state.capture_texture_height = texture_height;
 }
 
 void EnsurePrograms() {
@@ -175,13 +196,16 @@ void EnsurePrograms() {
 
   g_state.uniform_projection = glGetUniformLocation(g_state.program, "u_projection");
   g_state.uniform_center = glGetUniformLocation(g_state.program, "u_center");
-  g_state.uniform_radius = glGetUniformLocation(g_state.program, "u_radius");
+  g_state.uniform_half_size = glGetUniformLocation(g_state.program, "u_half_size");
+  g_state.uniform_corner_radius = glGetUniformLocation(g_state.program, "u_corner_radius");
   g_state.uniform_capture_texture = glGetUniformLocation(g_state.program, "u_capture_texture");
-  g_state.uniform_zoom = glGetUniformLocation(g_state.program, "u_zoom");
   g_state.uniform_edge_softness = glGetUniformLocation(g_state.program, "u_edge_softness");
 
+  g_state.uniform_shadow_projection = glGetUniformLocation(g_state.shadow_program, "u_projection");
   g_state.uniform_shadow_center = glGetUniformLocation(g_state.shadow_program, "u_center");
-  g_state.uniform_shadow_radius = glGetUniformLocation(g_state.shadow_program, "u_radius");
+  g_state.uniform_shadow_half_size = glGetUniformLocation(g_state.shadow_program, "u_half_size");
+  g_state.uniform_shadow_corner_radius = glGetUniformLocation(g_state.shadow_program, "u_corner_radius");
+  g_state.uniform_shadow_blur = glGetUniformLocation(g_state.shadow_program, "u_blur");
   g_state.uniform_shadow_color = glGetUniformLocation(g_state.shadow_program, "u_color");
 
   glGenVertexArrays(1, &g_state.vao);
@@ -195,68 +219,17 @@ void EnsurePrograms() {
   g_state.initialized = true;
 }
 
-void BuildCircleMesh(float center_x, float center_y, float radius, int segments, std::vector<float>& out_vertices) {
-  out_vertices.clear();
-  out_vertices.reserve(size_t(segments) * 4);
-  for (int i = 0; i < segments; ++i) {
-    const float angle0 = float(i) / float(segments) * ui::Math::UI_PI * 2.f;
-    const float angle1 = float(i + 1) / float(segments) * ui::Math::UI_PI * 2.f;
-    const float x0 = center_x + ui::Math::Cos(angle0) * radius;
-    const float y0 = center_y + ui::Math::Sin(angle0) * radius;
-    const float x1 = center_x + ui::Math::Cos(angle1) * radius;
-    const float y1 = center_y + ui::Math::Sin(angle1) * radius;
-    out_vertices.push_back(center_x);
-    out_vertices.push_back(center_y);
-    out_vertices.push_back(x0);
-    out_vertices.push_back(y0);
-    out_vertices.push_back(x1);
-    out_vertices.push_back(y1);
-  }
-}
-
-ui::Rectanglei ComputeCaptureRegion(const ui::TextLoupeState& state, float dp_ratio, int viewport_width,
-                                    int viewport_height, int& out_capture_size) {
-  const float radius_px = kLoupeRadiusDp * dp_ratio;
-  const int capture_size = ui::Math::Max(1, ui::Math::RoundUpToInteger((radius_px * 2.f) / kLoupeZoom));
-  out_capture_size = capture_size;
-
-  const int center_x = int(state.anchor.x);
-  const int center_y = int(state.anchor.y);
-  ui::Rectanglei region;
-  region.p0.x = center_x - capture_size / 2;
-  region.p0.y = center_y - capture_size / 2;
-  region.p1.x = region.p0.x + capture_size;
-  region.p1.y = region.p0.y + capture_size;
-
-  region.p0.x = ui::Math::Clamp(region.p0.x, 0, viewport_width);
-  region.p0.y = ui::Math::Clamp(region.p0.y, 0, viewport_height);
-  region.p1.x = ui::Math::Clamp(region.p1.x, 0, viewport_width);
-  region.p1.y = ui::Math::Clamp(region.p1.y, 0, viewport_height);
-  return region;
-}
-
-float ComputeLoupeCenterY(const ui::TextLoupeState& state, float dp_ratio, int viewport_height) {
-  const float center_y = state.anchor.y - (kLoupeOffsetYDp * dp_ratio);
-  return ui::Math::Clamp(center_y, kLoupeRadiusDp * dp_ratio, float(viewport_height) - kLoupeRadiusDp * dp_ratio);
-}
-
-void DrawCircle(GLuint program, GLint projection_location, GLint center_location, GLint radius_location,
-                GLint color_location, const float projection[16], ui::Vector2f center, float radius, float r, float g,
-                float b, float a) {
-  static std::vector<float> vertices;
-  BuildCircleMesh(center.x, center.y, radius, 48, vertices);
-
-  glUseProgram(program);
-  glUniformMatrix4fv(projection_location, 1, GL_FALSE, projection);
-  glUniform2f(center_location, center.x, center.y);
-  glUniform1f(radius_location, radius);
-  if (color_location >= 0)
-    glUniform4f(color_location, r, g, b, a);
-
+// Two triangles over the box; the fragment shader cuts the capsule out of it.
+void DrawBox(LoupePoint center, float half_width, float half_height) {
+  const float x0 = center.x - half_width;
+  const float x1 = center.x + half_width;
+  const float y0 = center.y - half_height;
+  const float y1 = center.y + half_height;
+  const float vertices[12] = {x0, y0, x1, y0, x1, y1, x0, y0, x1, y1, x0, y1};
   glBindVertexArray(g_state.vao);
   glBindBuffer(GL_ARRAY_BUFFER, g_state.vbo);
-  glBufferData(GL_ARRAY_BUFFER, GLsizei(vertices.size() * sizeof(float)), vertices.data(), GL_STREAM_DRAW);
-  glDrawArrays(GL_TRIANGLES, 0, GLsizei(vertices.size() / 2));
+  glBufferData(GL_ARRAY_BUFFER, GLsizei(sizeof(vertices)), vertices, GL_STREAM_DRAW);
+  glDrawArrays(GL_TRIANGLES, 0, 6);
   glBindVertexArray(0);
 }
 
@@ -277,16 +250,20 @@ void Render(ui::TextLoupePhase phase, const ui::TextLoupeState& state, RenderInt
 
   const int viewport_width = renderer.GetViewportWidth();
   const int viewport_height = renderer.GetViewportHeight();
-  int capture_size = 0;
-  const ui::Rectanglei capture_region =
-      ComputeCaptureRegion(state, dp_ratio, viewport_width, viewport_height, capture_size);
+  const LoupePoint anchor{state.anchor.x, state.anchor.y};
+  const LoupeCapture capture = LoupeCaptureFor(anchor, dp_ratio, viewport_width, viewport_height);
+  ui::Rectanglei capture_region;
+  capture_region.p0.x = capture.region.x0;
+  capture_region.p0.y = capture.region.y0;
+  capture_region.p1.x = capture.region.x1;
+  capture_region.p1.y = capture.region.y1;
   if (!capture_region.Valid())
     return;
 
-  EnsureCaptureTarget(capture_size);
+  EnsureCaptureTarget(capture.width, capture.height);
 
   if (phase == ui::TextLoupePhase::Capture) {
-    renderer.BlitTopLayerRegion(capture_region, g_state.capture_framebuffer, capture_size, capture_size);
+    renderer.BlitTopLayerRegion(capture_region, g_state.capture_framebuffer, capture.width, capture.height);
     return;
   }
 
@@ -316,30 +293,29 @@ void Render(ui::TextLoupePhase phase, const ui::TextLoupeState& state, RenderInt
       1.f,
   };
 
-  const float radius_px = kLoupeRadiusDp * dp_ratio;
-  const ui::Vector2f loupe_center(state.anchor.x, ComputeLoupeCenterY(state, dp_ratio, viewport_height));
+  const LoupeShape shape = LoupeShapePx(dp_ratio);
+  const LoupePoint center = LoupeCentre(anchor, dp_ratio, viewport_width, viewport_height);
 
-  DrawCircle(g_state.shadow_program, g_state.uniform_projection, g_state.uniform_shadow_center,
-             g_state.uniform_shadow_radius, g_state.uniform_shadow_color, projection, loupe_center,
-             radius_px + 4.f * dp_ratio, 0.f, 0.f, 0.f, 0.28f);
+  const float spread = kLoupeShadowSpreadDp * dp_ratio;
+  glUseProgram(g_state.shadow_program);
+  glUniformMatrix4fv(g_state.uniform_shadow_projection, 1, GL_FALSE, projection);
+  glUniform2f(g_state.uniform_shadow_center, center.x, center.y);
+  glUniform2f(g_state.uniform_shadow_half_size, shape.half_width_px + spread, shape.half_height_px + spread);
+  glUniform1f(g_state.uniform_shadow_corner_radius, shape.corner_radius_px + spread);
+  glUniform1f(g_state.uniform_shadow_blur, kLoupeShadowBlurDp * dp_ratio);
+  glUniform4f(g_state.uniform_shadow_color, 0.f, 0.f, 0.f, kLoupeShadowAlpha);
+  DrawBox(center, shape.half_width_px + spread, shape.half_height_px + spread);
 
   glUseProgram(g_state.program);
   glUniformMatrix4fv(g_state.uniform_projection, 1, GL_FALSE, projection);
-  glUniform2f(g_state.uniform_center, loupe_center.x, loupe_center.y);
-  glUniform1f(g_state.uniform_radius, radius_px);
-  glUniform1f(g_state.uniform_zoom, kLoupeZoom);
-  glUniform1f(g_state.uniform_edge_softness, kLoupeEdgeSoftness);
+  glUniform2f(g_state.uniform_center, center.x, center.y);
+  glUniform2f(g_state.uniform_half_size, shape.half_width_px, shape.half_height_px);
+  glUniform1f(g_state.uniform_corner_radius, shape.corner_radius_px);
+  glUniform1f(g_state.uniform_edge_softness, kLoupeEdgeSoftnessDp * dp_ratio);
   glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, g_state.capture_texture);
   glUniform1i(g_state.uniform_capture_texture, 0);
-
-  static std::vector<float> vertices;
-  BuildCircleMesh(loupe_center.x, loupe_center.y, radius_px, 48, vertices);
-  glBindVertexArray(g_state.vao);
-  glBindBuffer(GL_ARRAY_BUFFER, g_state.vbo);
-  glBufferData(GL_ARRAY_BUFFER, GLsizei(vertices.size() * sizeof(float)), vertices.data(), GL_STREAM_DRAW);
-  glDrawArrays(GL_TRIANGLES, 0, GLsizei(vertices.size() / 2));
-  glBindVertexArray(0);
+  DrawBox(center, shape.half_width_px, shape.half_height_px);
   glBindTexture(GL_TEXTURE_2D, 0);
 }
 
