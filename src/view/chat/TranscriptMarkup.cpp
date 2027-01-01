@@ -788,17 +788,56 @@ std::string TextBubbleRml(const TranscriptTextBubble& bubble) {
   return body;
 }
 
+// A line of reaction chips hung on a bubble, in dp: six chips without counts, which fits beside a bubble on a 360dp
+// screen. A chip's share, as components.rcss draws one: a pill with a 2dp ring and 7dp padding on each side around an
+// 18dp emoji (about 41dp), and for a count of more than one a 3dp margin and about 8dp a 14dp digit.
+constexpr int kReactionLineDp = 246;
+constexpr int kReactionChipDp = 41;
+constexpr int kReactionCountMarginDp = 3;
+constexpr int kReactionDigitDp = 8;
+
+int ReactionChipDp(const TranscriptReactionChip& chip) {
+  if (chip.count <= 1) {
+    return kReactionChipDp;
+  }
+  return kReactionChipDp + kReactionCountMarginDp +
+         kReactionDigitDp * static_cast<int>(std::to_string(chip.count).size());
+}
+
+// The index of each line's first chip: a line takes chips while they fit in kReactionLineDp (one chip at least).
+std::vector<size_t> ReactionLineStarts(const std::vector<TranscriptReactionChip>& chips) {
+  std::vector<size_t> starts;
+  int used = 0;
+  for (size_t i = 0; i < chips.size(); ++i) {
+    const int width = ReactionChipDp(chips[i]);
+    if (starts.empty() || used + width > kReactionLineDp) {
+      starts.push_back(i);
+      used = 0;
+    }
+    used += width;
+  }
+  return starts;
+}
+
 // Reaction chips. `overlay`: the row sits inside the bubble / card, drawn as small pills over its bottom edge
-// (position: absolute, so the row's height is the bubble's and avatar, tail and bubble bottom line up). Otherwise
-// (no bubble or card to hang it on) it follows the content as a line of its own, which marks where the body ends.
-// Each chip is a 32dp-tall button whose pill is drawn smaller inside it.
+// (position: absolute, so the row's height is the bubble's and avatar, tail and bubble bottom line up), in lines
+// (ReactionLineStarts) going down from there. Otherwise (no bubble or card to hang it on) it follows the content as a
+// line of its own, which marks where the body ends, and wraps at its width. Each chip is a button whose pill is drawn
+// smaller inside it.
 std::string ReactionsRml(const std::string& target_id, const std::vector<TranscriptReactionChip>& reactions,
                          const bool overlay) {
   std::ostringstream rml;
   // menu-anchor-end: the message menu opens right under the bubble, over this row (ContextMenuHost).
   rml << (overlay ? "<div class=\"chat-reaction-row chat-reaction-row--overlay\">"
                   : "<div class=\"chat-reaction-row\" menu-anchor-end=\"\">");
-  for (const TranscriptReactionChip& chip : reactions) {
+  const std::vector<size_t> line_starts = overlay ? ReactionLineStarts(reactions) : std::vector<size_t>();
+  size_t next_line = 0;
+  for (size_t i = 0; i < reactions.size(); ++i) {
+    const TranscriptReactionChip& chip = reactions[i];
+    if (next_line < line_starts.size() && line_starts[next_line] == i) {
+      rml << (i == 0 ? "" : "</div>") << "<div class=\"chat-reaction-line\">";
+      ++next_line;
+    }
     rml << "<button class=\"chat-reaction-chip";
     if (chip.mine) {
       rml << " chat-reaction-chip--mine";
@@ -810,7 +849,7 @@ std::string ReactionsRml(const std::string& target_id, const std::vector<Transcr
     }
     rml << "</span></button>";
   }
-  rml << "</div>";
+  rml << (overlay && !reactions.empty() ? "</div></div>" : "</div>");
   return rml.str();
 }
 
@@ -1045,18 +1084,28 @@ bool TranscriptBodyIsDeleted(const std::string& content_rml) {
   return content_rml.find("bubble-deleted") != std::string::npos;
 }
 
-void DressTranscriptRow(std::string& content, const TranscriptRowDress& dress) {
+size_t ReactionLineCount(const std::vector<TranscriptReactionChip>& chips) {
+  return ReactionLineStarts(chips).size();
+}
+
+size_t DressTranscriptRow(std::string& content, const TranscriptRowDress& dress) {
   if (dress.asked_question) {
     content = "<div class=\"chat-quote chat-quote--asked\"><p class=\"chat-quote-text\">" +
               EscapeRml(OneLine(*dress.asked_question)) + "</p></div>" + content;
   }
-  if (!dress.reactions.empty() && !AddReactionsToHost(content, dress.message_id, dress.reactions)) {
-    content += ReactionsRml(dress.message_id, dress.reactions, false);
+  size_t hung_lines = 0;
+  if (!dress.reactions.empty()) {
+    if (AddReactionsToHost(content, dress.message_id, dress.reactions)) {
+      hung_lines = ReactionLineCount(dress.reactions);
+    } else {
+      content += ReactionsRml(dress.message_id, dress.reactions, false);
+    }
   }
   for (const std::string& badge : dress.badges) {
     content +=
         "<span class=\"chat-annotation-badge\" title=\"" + EscapeRml(badge) + "\">" + EscapeRml(badge) + "</span>";
   }
+  return hung_lines;
 }
 
 std::string OrphanAnnotationRml(const std::string& text) {

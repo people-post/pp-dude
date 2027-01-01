@@ -1181,6 +1181,11 @@
   border-width: 0;
 }
 
+/* With reactions: room below the time for the pills (components.rcss, .chat-reaction-host). */
+.shell-body--rail .bubble.chat-reaction-host {
+  padding-bottom: 18dp;
+}
+
 .shell-body--rail .bubble-time {
   display: block;
   margin-top: 2dp;

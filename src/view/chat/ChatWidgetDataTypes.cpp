@@ -75,6 +75,7 @@ void RegisterChatWidgetDataTypes(ui::DataModelConstructor& ctor) {
     message_handle.RegisterMember("row_class", &MessageDisplayRow::row_class);
     message_handle.RegisterMember("mentions_me", &MessageDisplayRow::mentions_me);
     message_handle.RegisterMember("has_reactions", &MessageDisplayRow::has_reactions);
+    message_handle.RegisterMember("reaction_lines", &MessageDisplayRow::reaction_lines);
     message_handle.RegisterMember("has_actions", &MessageDisplayRow::has_actions);
     message_handle.RegisterMember("can_edit", &MessageDisplayRow::can_edit);
     message_handle.RegisterMember("bar_react", &MessageDisplayRow::bar_react);

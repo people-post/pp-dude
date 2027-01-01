@@ -360,9 +360,11 @@ select selectbox option {
   flex-shrink: 0;
 }
 
+/* No opacity of its own here or in the bar: the engine inherits opacity rather than multiplying it, so a line with its
+   own would stay drawn while the stack bar fades the chat's block out under a page pushed over the chat. Its tint is
+   its colour (colors-*). */
 .chat-peer-link {
   margin: 0;
-  opacity: 0.85;
 }
 
 /* The route icon in the header is the bubbles' (.route-icon); the row's gap spaces it from the text. */
@@ -4975,7 +4977,6 @@ select selectbox option {
 .shell-stack-bar .chat-bar .chat-peer-link {
   font-size: 13dp;
   line-height: 16dp;
-  opacity: 1;
   white-space: nowrap;
 }
 
@@ -9867,27 +9868,61 @@ input.checkbox {
   background-color: rgba(64, 128, 255, 0.18);
 }
 
-/* Reactions hung on a bubble or card (WhatsApp style): small pills over its bottom edge, inset from its start side.
-   Absolute, so the row's height stays the bubble's (avatar, tail and bubble bottom line up); the row keeps the room
-   below (message-row-has-reactions). Each chip is a 40dp hit box; the 30dp pill is drawn inside it. Tint: colors-*. */
+/* Reactions hung on a bubble or card (WhatsApp style): small pills over its bottom edge, inset 10dp from its left
+   side (a received message) or ending clear of its time (ours, so the row stays on the screen however short the
+   bubble). The first line's centre is on the edge; more lines (filled by width, about six chips without counts,
+   ReactionsRml) go down from it, 34dp apart. Absolute, so the row's height stays the bubble's (avatar, tail and bubble
+   bottom line up); the row keeps the room below (message-row-has-reactions, and chat-reaction-room for more lines).
+   Each chip is a 40dp hit box; the 30dp pill is drawn inside it, the next pill 4dp away (its 2dp ring in the chat's
+   colour on each). Tint: colors-*. */
 .chat-reaction-host {
   position: relative;
 }
 
 .chat-reaction-row--overlay {
   position: absolute;
+  top: 100%;
   left: 10dp;
-  bottom: -20dp;
   z-index: 1;
-  margin: 0;
+  margin: -20dp 0 0 0;
   white-space: nowrap;
   text-align: left;
+}
+
+/* Ours: a row wider than a line, its lines at its right, ending 76dp in from the bubble's right side (clear of the
+   time and the send mark there, a video's too), so they grow to the left of a short bubble and stay on the screen.
+   Only the chips take touches: the rest of the row, beside the bubble, is the chat's. */
+.message-row-user .chat-reaction-row--overlay {
+  left: auto;
+  right: 76dp;
+  width: 320dp;
+  text-align: right;
+  pointer-events: none;
+}
+
+.message-row-user .chat-reaction-row--overlay .chat-reaction-chip {
+  pointer-events: auto;
+}
+
+/* A bubble with reactions, ours or received, keeps 8dp more below its time: the pills reach 15dp up over its bottom
+   edge, and the time (right) stays clear of them however many chips the first line has. */
+.shell-chat-overlay .bubble.chat-reaction-host {
+  padding-bottom: 18dp;
+}
+
+.chat-reaction-line {
+  display: block;
+  height: 40dp;
+}
+
+.chat-reaction-line + .chat-reaction-line {
+  margin-top: -6dp;
 }
 
 .chat-reaction-row--overlay .chat-reaction-chip {
   height: 40dp;
   min-height: 40dp;
-  margin: 0 2dp 0 0;
+  margin: 0;
   padding: 5dp 0;
   border-radius: 0;
   box-sizing: border-box;
@@ -9899,7 +9934,7 @@ input.checkbox {
 .chat-reaction-row--overlay .chat-reaction-pill {
   display: inline-block;
   height: 30dp;
-  padding: 2dp 9dp;
+  padding: 2dp 7dp;
   border-width: 2dp;
   border-radius: 15dp;
   box-sizing: border-box;
@@ -9912,8 +9947,14 @@ input.checkbox {
   font-size: 14dp;
 }
 
-.message-row-has-reactions {
+/* Two classes, so a tinted row (.message-row-mentions-me, its own padding) keeps the room too. */
+.message-row.message-row-has-reactions {
   padding-bottom: 18dp;
+}
+
+/* Below a row's body: 34dp for each line of reaction chips after the first (its height is set in chat.rml). */
+.chat-reaction-room {
+  display: block;
 }
 
 .chat-system-line {

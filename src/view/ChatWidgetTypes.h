@@ -74,6 +74,9 @@ struct MessageDisplayRow {
   bool mentions_me = false;
   /** The message has reaction chips: drawn over its bubble's bottom edge, so the row keeps room below for them. */
   bool has_reactions = false;
+  /** The lines of chips hung on its bubble or card (DressTranscriptRow): the room below grows by a line's height for
+   *  each after the first. 0 when the chips follow in the flow. */
+  int reaction_lines = 0;
   /** The row is a message the pointer menu works on (not a system line, a call record or a deleted one): the wide layout
    *  shows its hover bar. */
   bool has_actions = false;

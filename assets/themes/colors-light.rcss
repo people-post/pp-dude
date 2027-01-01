@@ -2810,7 +2810,8 @@ input.checkbox:checked {
   image-color: #3c3c4399;
 }
 
-.shell-stack-bar .chat-bar .chat-peer-link {
+/* The link line's words, in every header: the icon's colour (no opacity, components.rcss). */
+.chat-peer-link {
   color: #3c3c4399;
 }
 

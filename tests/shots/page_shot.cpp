@@ -12,8 +12,9 @@
 // attachment's page says), `settings_section ID` (a Settings section, e.g. profile, with placeholder values) and
 // `group_info` (a group's page with a few members), `new_group` (a new group's pick, two of three people ticked) and
 // `new_group_name` (the page naming it), `chat_ai_mode LEVEL [DRAFT]` (a chat in its AI mode: me, answer, all, or
-// off), `chat_fold` (a chat whose long messages fold behind Show more) and `chat_files` (a chat with files, card
-// files among them), `node_add_ask` (Add a node… asking whether the node is the person's own) and `node_page_ask`
+// off), `chat_fold` (a chat whose long messages fold behind Show more), `chat_files` (a chat with files, card
+// files among them), `chat_reactions` (messages with a few reactions and with many), `contact_detail` (a person's
+// page), `node_add_ask` (Add a node… asking whether the node is the person's own) and `node_page_ask`
 // (an own node's page with that question above its tools). Another page is one more branch of Scene below.
 //
 // `--layout split` draws the page in a split's detail column beside a 64dp rail (a tablet), as a list's pick for a
@@ -30,6 +31,7 @@
 #include "present/CardFileNote.h"
 #include "present/chat/ChatAiMode.h"
 #include "present/chat/GroupInfoPage.h"
+#include "present/contacts/ContactsController.h"
 #include "present/contacts/PeoplePickerController.h"
 #include "present/settings/SettingsCommands.h"
 #include "present/settings/SettingsController.h"
@@ -162,12 +164,26 @@ void LoadAppFonts() {
   }
 }
 
+/** The phone's stack bar over a pushed page (ShellLayoutRml::StackBar): its back and `title`; none when empty. */
+std::string StackBarRml(const std::string& title) {
+  if (title.empty()) {
+    return {};
+  }
+  return "<div class=\"shell-stack-bar-host shell-layer-compact\" id=\"shell-stack-bar-host\"><div "
+         "class=\"shell-stack-bar\" id=\"shell-stack-bar\"><div class=\"bar-material\"></div><div "
+         "class=\"bar-fade\"></div><button class=\"shell-stack-back shell-circle-btn\" id=\"shell-stack-back\" "
+         "type=\"button\"><span class=\"shell-circle-btn-face\"><svg src=\"../icons/v2/back.svg\"></svg></span>"
+         "</button><p class=\"shell-stack-title\" id=\"shell-stack-title\">" +
+         title + "</p></div></div>";
+}
+
 /**
  * A page's view as a pushed page, with the app's stylesheets in `theme`: the frames ShellLayoutRml makes (TransientPage
  * on a phone; ColumnPage in a split, beside the rail and the list), with the window's touch class. `picked`: a list's
- * pick in a split (no back).
+ * pick in a split (no back). `stack_title`: on a phone, the stack bar over it with that title.
  */
-std::string PageRml(const std::string& view_key, const Options& options, const bool picked) {
+std::string PageRml(const std::string& view_key, const Options& options, const bool picked,
+                    const std::string& stack_title) {
   const std::string size =
       "width: " + std::to_string(options.width_dp) + "dp; height: " + std::to_string(options.height_dp) + "dp;";
   const std::string head = "<rml><head><style>" + Asset("themes/foundation.rcss") + Asset("themes/components.rcss") +
@@ -183,7 +199,7 @@ std::string PageRml(const std::string& view_key, const Options& options, const b
            "\"><div class=\"shell-layer shell-layer-transient shell-layer-compact\" style=\"position: absolute; "
            "top: 0; left: 0; " +
            size + "\"><div class=\"shell-pane shell-pane-transient shell-page\" style=\"" + size + "\">" + body +
-           "</div></div></div></body></rml>";
+           "</div></div>" + StackBarRml(stack_title) + "</div></body></rml>";
   }
   const std::string back = picked ? std::string()
                                   : "<div class=\"shell-transient-chrome surface-chrome\"><button "
@@ -413,6 +429,45 @@ void FillFilesChat(view::ChatScreenState& chat) {
   };
 }
 
+/**
+ * `chat_reactions`: a chat with Ada where messages carry reactions: a few on a short bubble, many on a long one and on
+ * one of ours (more than fit on one line), a few on a short one of ours, as DressTranscriptRow hangs them.
+ */
+void FillReactionsChat(view::ChatScreenState& chat) {
+  FillAiModeChat(chat, "off", "");
+  // The bar's second line: the link path, as a 1:1 chat with a direct link has it.
+  chat.show_peer_link = true;
+  chat.peer_link_direct = true;
+  chat.peer_link_status = view::ViewText("chat.link.direct").c_str();
+  auto dressed = [](const std::string& id, const bool ours, const std::string& text,
+                    const std::vector<view::TranscriptReactionChip>& chips) {
+    std::string content = TextBubble(id, ours, text);
+    view::TranscriptRowDress dress;
+    dress.message_id = id;
+    dress.reactions = chips;
+    const size_t lines = view::DressTranscriptRow(content, dress);
+    view::MessageDisplayRow row = ChatRow(id, ours ? "message-row-user" : "message-row-peer", content, ours, true);
+    row.has_reactions = true;
+    row.reaction_lines = static_cast<int>(lines);
+    return row;
+  };
+  const std::vector<view::TranscriptReactionChip> few = {{"👍", 2, true}, {"❤️", 1, false}};
+  const std::vector<view::TranscriptReactionChip> many = {
+      {"👍", 3, true},  {"❤️", 2, false},  {"😂", 1, false}, {"😮", 1, false}, {"😢", 1, false}, {"🙏", 4, false},
+      {"🔥", 1, false}, {"🎉", 2, false}, {"👏", 1, false}, {"💯", 1, false}, {"🤔", 1, false}, {"😍", 1, false}};
+  const std::vector<view::TranscriptReactionChip> some = {{"🎉", 12, false}, {"🙌", 1, false}, {"😄", 1, false},
+                                                          {"👍", 24, false}, {"❤️", 1, true},   {"🔥", 15, false},
+                                                          {"😮", 1, false}};
+  chat.messages = {
+      dressed("m1", false, "Still on for the hike on Saturday?", few),
+      dressed("m2", false,
+              "We meet at the Eagle Falls trailhead at 7:30. Parking fills up early, so please share rides.", many),
+      dressed("m3", true, "Great, see you all there!", some),
+      dressed("m4", true, "Ok!", few),
+      ChatRow("m5", "message-row-peer", TextBubble("m5", false, "Bring a warm layer."), false, true),
+  };
+}
+
 /** A group with a few members, for `group_info`. */
 class ShotGroupHost : public present::GroupInfoPageHost {
 public:
@@ -459,6 +514,7 @@ struct Scene {
   ShotGroupHost group_host;
   std::unique_ptr<present::GroupInfoPage> group_info;
   std::unique_ptr<present::PeoplePickerController> picker;
+  std::unique_ptr<present::ContactsController> contacts;
   /** `node_add_ask`, `node_page_ask`: the node pages' models, bound into the "settings" model as the app does. */
   std::unique_ptr<view::NodeModels> nodes;
   /** `chat_ai_mode`: the chat's state, on the "chat" model; the page is the chat's frame (ChatRml). */
@@ -469,6 +525,8 @@ struct Scene {
   /** Filled into the loaded page: a Settings section's rows into its mount. */
   std::string section_key;
   std::string section_title;
+  /** On a phone, the stack bar's title over the page (none: no bar is drawn). */
+  std::string stack_title;
 };
 
 /** Fills the page's model for `options.scene` and returns its view key; empty when the scene is unknown. */
@@ -564,9 +622,11 @@ std::string StartScene(ui::Context* context, const Options& options, Scene& scen
     return present::PeoplePickerController::kNamePageKey;
   }
   if ((args[0] == "chat_ai_mode" && (args.size() == 2 || args.size() == 3)) ||
-      ((args[0] == "chat_fold" || args[0] == "chat_files") && args.size() == 1)) {
+      ((args[0] == "chat_fold" || args[0] == "chat_files" || args[0] == "chat_reactions") && args.size() == 1)) {
     if (args[0] == "chat_fold") {
       FillFoldChat(scene.chat);
+    } else if (args[0] == "chat_reactions") {
+      FillReactionsChat(scene.chat);
     } else if (args[0] == "chat_files") {
       FillFilesChat(scene.chat);
     } else {
@@ -612,6 +672,33 @@ std::string StartScene(ui::Context* context, const Options& options, Scene& scen
     page.ask_owner = true;
     scene.nodes->page.Show(std::move(page));
     return "node_page";
+  }
+  if (args[0] == "contact_detail" && args.size() == 1) {
+    using pbr::Contact, pbr::MessagingContactsPorts, pbr::MessagingView, pbr::Roe;
+    Contact ada;
+    ada.id = "c-Ada";
+    ada.display_name = "Ada Lovelace";
+    ada.local.display_name = ada.display_name;
+    ada.trust = pp::core::TrustLevel::Friendly;
+    ada.ids.push_back(pp::core::ContactId{pp::core::ContactIdKind::Account, "account:9F8E7D6C5B4A3928QWERTYZX", true});
+    MessagingContactsPorts ports;
+    ports.snapshot = []() {
+      MessagingView view;
+      view.initialized = true;
+      return view;
+    };
+    ports.list_contacts = [ada]() { return Roe<std::vector<Contact>>(std::vector<Contact>{ada}); };
+    ports.get_contact = [ada](const std::string& id) {
+      return Roe<std::optional<Contact>>(id == ada.id ? std::optional<Contact>(ada) : std::optional<Contact>());
+    };
+    scene.contacts = std::make_unique<present::ContactsController>();
+    scene.contacts->BindContactsPorts(ports);
+    if (!scene.contacts->RegisterModel(context)) {
+      return {};
+    }
+    scene.contacts->OnSelectContact(ada.id);
+    scene.stack_title = scene.contacts->Selected().title.c_str();
+    return "contact_detail";
   }
   if (args[0] == "group_info" && args.size() == 1) {
     scene.group_info = std::make_unique<present::GroupInfoPage>(scene.group_host);
@@ -685,10 +772,11 @@ int main(int argc, char** argv) {
     Scene scene;
     const std::string view_key = StartScene(context, options, scene);
     ui::ElementDocument* document =
-        view_key.empty() ? nullptr
-                         : context->LoadDocumentFromMemory(
-                               scene.chat_page ? ChatRml(options) : PageRml(view_key, options, scene.picked),
-                               std::string(PP_BROWSER_ASSETS_DIR) + "/views/page_shot.rml");
+        view_key.empty()
+            ? nullptr
+            : context->LoadDocumentFromMemory(
+                  scene.chat_page ? ChatRml(options) : PageRml(view_key, options, scene.picked, scene.stack_title),
+                  std::string(PP_BROWSER_ASSETS_DIR) + "/views/page_shot.rml");
     if (document == nullptr) {
       std::cerr << "unknown page or no view: " << options.scene[0] << "\n";
       status = 2;
