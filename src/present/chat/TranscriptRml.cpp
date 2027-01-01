@@ -851,10 +851,10 @@ std::vector<MessageDisplayRow> RenderTranscript(const std::vector<TranscriptRow>
     if (content.empty()) {
       continue;
     }
-    DressTranscriptRow(content, TranscriptRowDress{.message_id = message.id,
-                                                   .asked_question = entry.asked_question,
-                                                   .reactions = ChipsOf(entry.reactions),
-                                                   .badges = entry.annotation_badges});
+    const size_t reaction_lines = DressTranscriptRow(content, TranscriptRowDress{.message_id = message.id,
+                                                                                 .asked_question = entry.asked_question,
+                                                                                 .reactions = ChipsOf(entry.reactions),
+                                                                                 .badges = entry.annotation_badges});
     MessageDisplayRow row;
     row.message_id = message.id.c_str();
     row.display_order = message.display_order;
@@ -867,7 +867,7 @@ std::vector<MessageDisplayRow> RenderTranscript(const std::vector<TranscriptRow>
                              : RowClass(message.sender_contact_id).c_str();
     row.mentions_me = mentions_me;
     row.has_reactions = !entry.reactions.empty();
-    row.reaction_lines = static_cast<int>(view::ReactionLineCount(entry.reactions.size()));
+    row.reaction_lines = static_cast<int>(reaction_lines);
     row.forwardable = CanForwardMessage(message); // choosing messages to forward reads this, not the store
     if (!entry.control) {
       row.time_label = EditedTimeLabel(message, MessageTimeLabel(message.timestamp, now_ms)).c_str();

@@ -218,6 +218,30 @@ TEST(TranscriptRmlTest, ReactionsWithoutABubbleFollowTheLine) {
   EXPECT_GT(rml.find("chat-reaction-row"), rml.find("chat-system-line"));
 }
 
+// Lines of chips hung on a bubble keep room below the row; chips that follow a line in the flow wrap there instead.
+TEST(TranscriptRmlTest, OnlyChipsOnABubbleCountTheirLines) {
+  TranscriptRow text;
+  text.message.id = "m1";
+  text.message.thread_id = "t";
+  text.message.sender_contact_id = "account:peer";
+  text.message.content_type = ChatContentType::Text;
+  text.message.text = "hi";
+  text.message.timestamp = 1;
+  for (int i = 0; i < 7; ++i) {
+    text.reactions.push_back(TranscriptReaction{"r" + std::to_string(i), 1, false});
+  }
+  TranscriptRow system = text;
+  system.message.id = "s1";
+  system.message.content_type = ChatContentType::System;
+  system.message.text = "Alice joined";
+  system.message.timestamp = 2;
+  const auto rows = RenderTranscript({text, system}, TranscriptFacts{});
+  ASSERT_EQ(rows.size(), 2u);
+  EXPECT_EQ(rows[0].reaction_lines, 2);
+  EXPECT_EQ(rows[1].reaction_lines, 0) << rows[1].content_rml.c_str();
+  EXPECT_TRUE(rows[1].has_reactions);
+}
+
 TEST(TranscriptRmlTest, AnAiAnswerShowsTheQuestionAndAControlLineHasNoSenderChip) {
   TranscriptRow answer;
   answer.message.id = "a1";

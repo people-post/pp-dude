@@ -97,7 +97,7 @@ TEST(ChatReactionLinesTest, TheChipsOnABubbleGoInLinesOfSix) {
   TranscriptRowDress dress;
   dress.message_id = "m1";
   dress.reactions = Chips(7);
-  DressTranscriptRow(content, dress);
+  EXPECT_EQ(DressTranscriptRow(content, dress), 2u);
   EXPECT_EQ(Count(content, "<div class=\"chat-reaction-line\">"), 2u) << content;
   const size_t second = content.find("<div class=\"chat-reaction-line\">", content.find("chat-reaction-line") + 1);
   EXPECT_EQ(Count(content.substr(0, second), "<button class=\"chat-reaction-chip"), 6u) << content;
@@ -109,7 +109,7 @@ TEST(ChatReactionLinesTest, AChatWithoutABubbleKeepsOneWrappingRow) {
   TranscriptRowDress dress;
   dress.message_id = "m1";
   dress.reactions = Chips(7);
-  DressTranscriptRow(content, dress);
+  EXPECT_EQ(DressTranscriptRow(content, dress), 0u) << "they wrap in the row: no room below for lines";
   EXPECT_EQ(content.find("chat-reaction-line"), std::string::npos) << content;
   EXPECT_NE(content.find("<div class=\"chat-reaction-row\" menu-anchor-end=\"\">"), std::string::npos) << content;
 }

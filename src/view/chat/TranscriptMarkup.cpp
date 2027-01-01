@@ -1062,18 +1062,24 @@ size_t ReactionLineCount(const size_t chips) {
   return chips == 0 ? 0 : (chips + ReactionChipsPerLine(chips) - 1) / ReactionChipsPerLine(chips);
 }
 
-void DressTranscriptRow(std::string& content, const TranscriptRowDress& dress) {
+size_t DressTranscriptRow(std::string& content, const TranscriptRowDress& dress) {
   if (dress.asked_question) {
     content = "<div class=\"chat-quote chat-quote--asked\"><p class=\"chat-quote-text\">" +
               EscapeRml(OneLine(*dress.asked_question)) + "</p></div>" + content;
   }
-  if (!dress.reactions.empty() && !AddReactionsToHost(content, dress.message_id, dress.reactions)) {
-    content += ReactionsRml(dress.message_id, dress.reactions, false);
+  size_t hung_lines = 0;
+  if (!dress.reactions.empty()) {
+    if (AddReactionsToHost(content, dress.message_id, dress.reactions)) {
+      hung_lines = ReactionLineCount(dress.reactions.size());
+    } else {
+      content += ReactionsRml(dress.message_id, dress.reactions, false);
+    }
   }
   for (const std::string& badge : dress.badges) {
     content +=
         "<span class=\"chat-annotation-badge\" title=\"" + EscapeRml(badge) + "\">" + EscapeRml(badge) + "</span>";
   }
+  return hung_lines;
 }
 
 std::string OrphanAnnotationRml(const std::string& text) {

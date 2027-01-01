@@ -397,8 +397,12 @@ struct TranscriptRowDress {
  * for them (MessageDisplayRow::reaction_lines).
  */
 size_t ReactionLineCount(size_t chips);
-/** Puts the asked question on top of `content`, the reaction chips in or after its bubble, the badges after it. */
-void DressTranscriptRow(std::string& content, const TranscriptRowDress& dress);
+/**
+ * Puts the asked question on top of `content`, the reaction chips in or after its bubble, the badges after it. Returns
+ * the lines of chips hung on a bubble or card (ReactionLineCount); 0 when there are none or they follow in the flow,
+ * where they wrap in the row and need no room below.
+ */
+size_t DressTranscriptRow(std::string& content, const TranscriptRowDress& dress);
 /** An annotation whose message is not in the transcript, on its own line. */
 std::string OrphanAnnotationRml(const std::string& text);
 /**
