@@ -90,7 +90,15 @@ void VoicePlayback::Say(const std::string& text) const {
 
 VoiceBubbleState VoicePlayback::State(const std::string& message_id) const {
   VoiceBubbleState state;
-  if (message_id.empty() || message_id != current_) {
+  if (message_id.empty()) {
+    return state;
+  }
+  if (message_id != current_) {
+    if (auto it = spots_.find(message_id); it != spots_.end()) {
+      state.paused = true; // a sound file stopped before its end: shown paused at its spot
+      state.position_ms = it->second.position_ms;
+      state.duration_ms = it->second.duration_ms;
+    }
     return state;
   }
   state.playing = !paused_;
@@ -165,6 +173,9 @@ void VoicePlayback::ToggleImpl(const std::string& message_id, const bool file) {
 void VoicePlayback::Start(const std::string& message_id, const std::string& path, const bool file) {
   const std::string before = current_;
   const std::string before_length = duration_ms_ > 0 ? FormatVoiceDuration(duration_ms_) : std::string();
+  if (!before.empty() && before != message_id && current_is_file_) {
+    KeepSpot(before, position_ms_, duration_ms_); // replaced before its end: StopFile reports nothing
+  }
   // One at a time across both players: a file playing goes now; a voice clip is replaced by the voice player itself,
   // or stopped here when a file takes over (its late end is ignored: another id is current by then).
   StopFile();
@@ -209,6 +220,35 @@ void VoicePlayback::Start(const std::string& message_id, const std::string& path
   if (!file_player_->Play(path, std::move(callbacks))) {
     Log().warning << "sound attachment: the player did not start";
     OnEnded(message_id, serial, VoicePlayEnd::Unplayable);
+    return;
+  }
+  auto spot = spots_.find(message_id);
+  if (spot == spots_.end()) {
+    return;
+  }
+  const Spot from = spot->second;
+  spots_.erase(spot);
+  std::erase(spot_order_, message_id);
+  // On from where it stopped; a refused jump plays it from its start.
+  if (auto sought = file_player_->Seek(static_cast<double>(from.position_ms) / 1000.0); !sought) {
+    Log().warning << "sound attachment: its spot could not be taken up again";
+    return;
+  }
+  position_ms_ = from.position_ms;
+  duration_ms_ = from.duration_ms;
+  Update(message_id);
+}
+
+void VoicePlayback::KeepSpot(const std::string& message_id, const int64_t position_ms, const int64_t duration_ms) {
+  if (message_id.empty() || position_ms <= 0 || duration_ms <= 0) {
+    return; // nothing heard yet, or the length not known: it starts again from the beginning
+  }
+  if (spots_.insert_or_assign(message_id, Spot{.position_ms = position_ms, .duration_ms = duration_ms}).second) {
+    spot_order_.push_back(message_id);
+  }
+  while (spot_order_.size() > kMaxSpots) {
+    spots_.erase(spot_order_.front());
+    spot_order_.pop_front();
   }
 }
 
@@ -251,6 +291,43 @@ void VoicePlayback::OnCallLive() {
   Stop();
 }
 
+void VoicePlayback::OnLeftScreen() {
+  // With nobody there: a drag's release may never come, and a file arriving late does not start by itself.
+  DropWaiting();
+  if (ports_.plays_off_screen && ports_.plays_off_screen()) {
+    if (!current_.empty() && !paused_) {
+      Log().info << "playback goes on off screen file=" << (current_is_file_ ? 1 : 0);
+    }
+    return;
+  }
+  PauseHere();
+}
+
+void VoicePlayback::OnOutputLost() {
+  if (!current_.empty() && !paused_) {
+    Log().info << "playback paused: its output went away";
+  }
+  PauseHere();
+}
+
+void VoicePlayback::DropWaiting() {
+  EndSeek(false, std::nullopt);
+  if (!resolving_.empty()) {
+    resolving_.clear(); // its file is not played late
+    ++resolve_generation_;
+  }
+}
+
+void VoicePlayback::PauseHere() {
+  DropWaiting();
+  if (current_.empty() || paused_ || !player_) {
+    return;
+  }
+  current_is_file_ ? file_player_->Pause() : player_->Pause();
+  paused_ = true;
+  Update(current_);
+}
+
 void VoicePlayback::OnProgress(const std::string& message_id, const uint64_t serial, const int64_t position_ms,
                                const int64_t duration_ms) {
   if (message_id != current_ || serial != serial_) {
@@ -272,6 +349,12 @@ void VoicePlayback::OnEnded(const std::string& message_id, const uint64_t serial
   const std::string length = duration_ms_ > 0 ? FormatVoiceDuration(duration_ms_) : std::string();
   const bool by_user = stopped_by_user_;
   const bool was_file = current_is_file_;
+  if (was_file && (end == VoicePlayEnd::Finished || end == VoicePlayEnd::Unplayable)) {
+    spots_.erase(message_id);
+    std::erase(spot_order_, message_id);
+  } else if (was_file) {
+    KeepSpot(message_id, position_ms_, duration_ms_); // stopped before its end: a later tap goes on from here
+  }
   if (current_is_file_) {
     if (end != VoicePlayEnd::Interrupted) {
       ports_.file_session(false); // taken over by another player: the session is that one's now

@@ -80,6 +80,7 @@ struct Env {
     };
     ports.make_file_player = [f = files]() { return std::make_unique<FakeFilePlayer>(f); };
     ports.file_session = [this](const bool playing) { session.push_back(playing); };
+    ports.plays_off_screen = [this]() { return off_screen; };
     playback = std::make_unique<VoicePlayback>(std::move(ports), arbiter);
   }
   void Pump() {
@@ -99,6 +100,7 @@ struct Env {
   std::shared_ptr<Queue> queue = std::make_shared<Queue>();
   MediaDeviceArbiter arbiter{CreateNullMediaDeviceBackend()};
   bool call_live = false;
+  bool off_screen = false; // the platform plays on off screen
   std::vector<std::function<void(std::optional<std::string>)>> pending;
   std::vector<std::string> said;
   std::shared_ptr<FakeFiles> files = std::make_shared<FakeFiles>();
@@ -259,6 +261,153 @@ TEST(VoicePlayback, SeekingASoundFileJumpsToTheFractionOfItsLength) {
   EXPECT_DOUBLE_EQ(env.files->seeks[3], 30.0);
   EXPECT_FALSE(env.playback->SeekFile("other", 0.5)) << "not the one playing";
   EXPECT_EQ(env.files->seeks.size(), 4u);
+}
+
+// A sound file stopped before its end (another chat, a tab, a call, the picker) keeps its spot: its card shows it paused
+// there, and the next tap plays it on from there.
+TEST(VoicePlayback, ASoundFileStoppedBeforeItsEndGoesOnFromItsSpot) {
+  Env env;
+  env.playback->ToggleFile("f1");
+  env.pending[0](std::string("/views/a.mp3"));
+  env.files->callbacks.on_progress(30000, 120000);
+  env.Pump();
+  env.playback->Stop();
+  env.Pump();
+  EXPECT_FALSE(env.playback->Active());
+  VoiceBubbleState kept = env.playback->State("f1");
+  EXPECT_TRUE(kept.paused);
+  EXPECT_FALSE(kept.playing);
+  EXPECT_EQ(kept.position_ms, 30000);
+  EXPECT_EQ(kept.duration_ms, 120000);
+
+  env.playback->ToggleFile("f1");
+  ASSERT_EQ(env.pending.size(), 2u);
+  env.pending[1](std::string("/views/a.mp3"));
+  ASSERT_EQ(env.files->seeks.size(), 1u);
+  EXPECT_DOUBLE_EQ(env.files->seeks[0], 30.0);
+  EXPECT_TRUE(env.playback->State("f1").playing);
+  EXPECT_EQ(env.playback->State("f1").position_ms, 30000);
+
+  env.files->callbacks.on_ended(VoicePlayEnd::Finished); // played to its end: the next tap starts it again
+  env.Pump();
+  EXPECT_FALSE(env.playback->State("f1").paused);
+  env.playback->ToggleFile("f1");
+  env.pending[2](std::string("/views/a.mp3"));
+  EXPECT_EQ(env.files->seeks.size(), 1u);
+}
+
+TEST(VoicePlayback, AnotherClipKeepsTheSpotOfTheSoundFileItReplaced) {
+  Env env;
+  env.playback->ToggleFile("f1");
+  env.pending[0](std::string("/views/a.mp3"));
+  env.files->callbacks.on_progress(20000, 60000);
+  env.Pump();
+  env.playback->ToggleFile("f2");
+  env.pending[1](std::string("/views/b.mp3"));
+  EXPECT_TRUE(env.playback->State("f1").paused);
+  EXPECT_EQ(env.playback->State("f1").position_ms, 20000);
+  EXPECT_TRUE(env.playback->State("f2").playing);
+  EXPECT_TRUE(env.files->seeks.empty()) << "f2 had no spot";
+}
+
+TEST(VoicePlayback, NothingHeardKeepsNoSpot) {
+  Env env;
+  env.playback->ToggleFile("f1");
+  env.pending[0](std::string("/views/a.mp3"));
+  env.playback->Stop(); // before any progress: the length is not known
+  env.Pump();
+  EXPECT_FALSE(env.playback->State("f1").paused);
+}
+
+TEST(VoicePlayback, TheOldestSpotsGo) {
+  Env env;
+  for (int i = 0; i < 33; ++i) {
+    const std::string id = "f" + std::to_string(i);
+    env.playback->ToggleFile(id);
+    env.pending.back()(std::string("/views/" + id + ".mp3"));
+    env.files->callbacks.on_progress(1000, 60000);
+    env.Pump();
+  }
+  env.playback->Stop();
+  env.Pump();
+  EXPECT_FALSE(env.playback->State("f0").paused) << "33 stopped, 32 kept: the first is gone";
+  EXPECT_TRUE(env.playback->State("f1").paused);
+  EXPECT_TRUE(env.playback->State("f32").paused);
+}
+
+// Off screen (the screen off, another app): a platform that plays on there leaves the clip alone.
+TEST(VoicePlayback, OffScreenTheClipPlaysOnWhereThePlatformDoes) {
+  Env env;
+  env.off_screen = true;
+  env.playback->ToggleFile("f1");
+  env.pending[0](std::string("/views/a.mp3"));
+  env.playback->OnLeftScreen();
+  EXPECT_TRUE(env.playback->State("f1").playing);
+  EXPECT_TRUE(env.files->calls.empty());
+}
+
+// Elsewhere it pauses where it is, and a tap goes on: not stopped, so not from the beginning.
+TEST(VoicePlayback, OffScreenElsewhereTheClipPausesWhereItIs) {
+  Env env;
+  env.playback->ToggleFile("f1");
+  env.pending[0](std::string("/views/a.mp3"));
+  env.files->callbacks.on_progress(45000, 120000);
+  env.Pump();
+  env.playback->OnLeftScreen();
+  EXPECT_TRUE(env.playback->State("f1").paused);
+  EXPECT_EQ(env.playback->State("f1").position_ms, 45000);
+  EXPECT_TRUE(env.playback->Active());
+  EXPECT_EQ(env.files->calls, std::vector<std::string>{"pause"});
+  env.playback->ToggleFile("f1");
+  EXPECT_EQ(env.files->calls, (std::vector<std::string>{"pause", "resume"}));
+  EXPECT_TRUE(env.playback->State("f1").playing);
+  EXPECT_EQ(env.session, std::vector<bool>{true}) << "the session stays with the paused clip";
+}
+
+TEST(VoicePlayback, OffScreenATapWaitingForItsFileIsDropped) {
+  for (const bool plays_on : {false, true}) {
+    Env env;
+    env.off_screen = plays_on;
+    env.playback->ToggleFile("f1");
+    env.playback->OnLeftScreen();
+    EXPECT_FALSE(env.playback->Active()) << "plays on: " << plays_on;
+    env.pending[0](std::string("/views/a.mp3"));
+    EXPECT_TRUE(env.files->played.empty()) << "nothing starts by itself off screen; plays on: " << plays_on;
+  }
+}
+
+// A finger on the bar when the app leaves the screen may never lift: the drag ends, and progress moves the bar again.
+TEST(VoicePlayback, OffScreenADragEndsAndTheBarFollowsThePlayerAgain) {
+  for (const bool plays_on : {false, true}) {
+    Env env;
+    env.off_screen = plays_on;
+    env.playback->ToggleFile("f1");
+    env.pending[0](std::string("/views/a.mp3"));
+    env.files->callbacks.on_progress(10000, 120000);
+    env.Pump();
+    ASSERT_EQ(env.playback->SeekTarget(), "f1");
+    env.playback->SeekStarted("f1", 0.5);
+    env.playback->OnLeftScreen();
+    EXPECT_TRUE(env.files->seeks.empty()) << "the drag is dropped, not applied; plays on: " << plays_on;
+    env.files->callbacks.on_progress(20000, 120000);
+    env.Pump();
+    EXPECT_EQ(env.playback->State("f1").position_ms, 20000) << "plays on: " << plays_on;
+    env.playback->SeekReleased(0.9); // a late release: no drag is going on
+    EXPECT_TRUE(env.files->seeks.empty()) << "plays on: " << plays_on;
+  }
+}
+
+// Headphones pulled out: the clip pauses where it is (it would go on from the loudspeaker), on every platform.
+TEST(VoicePlayback, ALostOutputPausesTheClip) {
+  Env env;
+  env.off_screen = true;
+  env.playback->ToggleFile("f1");
+  env.pending[0](std::string("/views/a.mp3"));
+  env.playback->OnOutputLost();
+  EXPECT_TRUE(env.playback->State("f1").paused);
+  EXPECT_EQ(env.files->calls, std::vector<std::string>{"pause"});
+  env.playback->OnOutputLost(); // again: nothing more
+  EXPECT_EQ(env.files->calls, std::vector<std::string>{"pause"});
 }
 
 class NullRender : public ui::RenderInterface {
