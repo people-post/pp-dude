@@ -189,8 +189,9 @@ void PinGateController::OnPhrasePaste(const std::string& clipboard, const int in
   if (!OnPhrasePage()) {
     return;
   }
-  const PhraseCells::Result result = phrase_cells_.Paste(clipboard, index < 0 ? phrase_last_cell_ : index);
-  if (result.focus >= 0) {
+  const bool from_button = index < 0;
+  const PhraseCells::Result result = phrase_cells_.Paste(clipboard, from_button ? phrase_last_cell_ : index);
+  if (from_button && result.focus >= 0) {
     pasted_text_ = clipboard; // so a restore that goes through can take it off the clipboard again
   }
   PushPhraseCells(result.focus);

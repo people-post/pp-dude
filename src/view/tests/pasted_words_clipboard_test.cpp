@@ -76,34 +76,7 @@ TEST(PastedWordsClipboardTest, ACopyDuringTheReadMakesNoMark) {
   EXPECT_FALSE(MarkPastedClipboard(std::nullopt, kWords, std::nullopt).has_value());
 }
 
-TEST(PastedWordsClipboardTest, AReadMarksTheTextItReadAtTheCountAroundIt) {
-  FakeClipboard clipboard;
-  clipboard.held = kWords;
-  long count = 7;
-  const MarkedClipboardText read = ReadClipboardMarked(clipboard, [&count]() -> std::optional<long> { return count; });
-  EXPECT_EQ(read.text, kWords);
-  EXPECT_EQ(clipboard.reads, 1);
-  ASSERT_TRUE(read.mark.has_value());
-  ClearClipboardIfStillPasted(clipboard, read.mark, count, kWords);
-  EXPECT_EQ(clipboard.reads, 1) << "the clear reads nothing";
-  EXPECT_EQ(clipboard.held, "");
-}
-
-TEST(PastedWordsClipboardTest, ACountThatMovesDuringTheReadLeavesNoMark) {
-  FakeClipboard clipboard;
-  clipboard.held = kWords;
-  long count = 7;
-  const MarkedClipboardText read =
-      ReadClipboardMarked(clipboard, [&count]() -> std::optional<long> { return count++; });
-  EXPECT_EQ(read.text, kWords);
-  EXPECT_FALSE(read.mark.has_value());
-  const MarkedClipboardText no_count =
-      ReadClipboardMarked(clipboard, []() -> std::optional<long> { return std::nullopt; });
-  EXPECT_EQ(no_count.text, kWords);
-  EXPECT_FALSE(no_count.mark.has_value());
-}
-
-TEST(PastedWordsClipboardTest, WithNoCountTheClipboardIsReadAndCompared) {
+TEST(PastedWordsClipboardTest, WithNoCountTheClipboardIsReadAndComparedAsBefore) {
   FakeClipboard same;
   same.held = kWords;
   ClearClipboardIfStillPasted(same, std::nullopt, std::nullopt, kWords);

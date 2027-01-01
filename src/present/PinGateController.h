@@ -149,8 +149,8 @@ public:
   void OnPhraseCellFocus(int index);
   /**
    * `index` >= 0: a paste (Cmd/Ctrl+V, the system's menu) into that cell, its words filling from there. -1: the Paste
-   * button, from the cell used last (the first when none). A paste that fills cells remembers the text, so that a
-   * restore that goes through takes it off the clipboard again (the shell's port decides whether it still holds it).
+   * button, from the cell used last (the first when none); it also remembers the text, so that a restore that goes
+   * through takes it off the clipboard again.
    */
   void OnPhrasePaste(const std::string& clipboard, int index = -1);
   /** The link page's "Next": from the code to the reply screen (the camera opens at once where it is the first choice). */
