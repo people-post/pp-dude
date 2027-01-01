@@ -360,9 +360,11 @@ select selectbox option {
   flex-shrink: 0;
 }
 
+/* No opacity of its own here or in the bar: the engine inherits opacity rather than multiplying it, so a line with its
+   own would stay drawn while the stack bar fades the chat's block out under a page pushed over the chat. Its tint is
+   its colour (colors-*). */
 .chat-peer-link {
   margin: 0;
-  opacity: 0.85;
 }
 
 /* The route icon in the header is the bubbles' (.route-icon); the row's gap spaces it from the text. */
@@ -4975,7 +4977,6 @@ select selectbox option {
 .shell-stack-bar .chat-bar .chat-peer-link {
   font-size: 13dp;
   line-height: 16dp;
-  opacity: 1;
   white-space: nowrap;
 }
 
