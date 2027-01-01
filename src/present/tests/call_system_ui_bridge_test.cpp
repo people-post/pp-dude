@@ -35,6 +35,8 @@ public:
     pending_push = false;
   }
   void ReportEnded(const std::string& call_id) override { log.push_back("ended " + call_id); }
+  void NoteCallStep(const char* step) override { steps.emplace_back(step); }
+  void ReportMediaConnected(const std::string& call_id) override { log.push_back("connected " + call_id); }
 
   void NotifyMessagingReady() override { log.push_back("ready"); }
   void EndPendingPushCall() override {
@@ -51,6 +53,8 @@ public:
   int rechecks = 0;
   bool pending_push = false;
   std::vector<std::string> log;
+  /** NoteCallStep, in order (diagnostics only). */
+  std::vector<std::string> steps;
   Callbacks callbacks_;
 };
 
@@ -202,6 +206,30 @@ TEST_F(CallSystemUiBridgeTest, AnsweredOnTheSystemScreenItKeepsTheCallUntilItEnd
   EXPECT_EQ(did.back(), "leave");
   bridge_.Sync(CallScreen{}, "", false);
   EXPECT_EQ(ui_.log.size(), 1u); // the system screen ended it itself
+}
+
+// The media's steps go with the call the system screen shows (its "Connecting…" line ends at the connect): one the app
+// took, or another call, tells it nothing.
+TEST_F(CallSystemUiBridgeTest, OnlyTheCallOnTheSystemScreenTellsItsSteps) {
+  bridge_.OnMediaConnected("c1");
+  EXPECT_TRUE(ui_.steps.empty()) << "nothing on the system screen yet";
+  bridge_.Sync(Ring("c1"), "", false);
+  ui_.callbacks_.answer("c1");
+  bridge_.Sync(InCall("c1"), "c1", false);
+  bridge_.OnMediaConnected("c2");
+  bridge_.OnMediaConnected("c1");
+  bridge_.NoteMediaStep("c1", "first_audio");
+  EXPECT_EQ(ui_.steps, (std::vector<std::string>{"media_connected", "first_audio"}));
+  EXPECT_EQ(ui_.log.back(), "connected c1");
+
+  ui_.steps.clear();
+  const size_t told = ui_.log.size();
+  bridge_.Sync(Ring("c3"), "", /*app_foreground=*/true); // the app rings it, and takes it in the app
+  bridge_.OnMediaConnected("c3");
+  EXPECT_TRUE(ui_.steps.empty());
+  for (size_t i = told; i < ui_.log.size(); ++i) {
+    EXPECT_NE(ui_.log[i], "connected c3");
+  }
 }
 
 // The bug answered calls had: Accept redraws inside the system screen's answer (CallPresenter::Accept, Changed),

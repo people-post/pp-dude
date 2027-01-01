@@ -6,3 +6,7 @@
 "MESSAGE_INCOMING_BODY" = "加密訊息";
 /* Over the app while the recovery phrase shows and the screen is recorded or mirrored (SecureScreen_Ios.mm). */
 "SECRET_HIDDEN_WHILE_CAPTURED" = "螢幕錄製或分享時已隱藏";
+/* The caller's line on the call screen (CallKit) after the answer, until the call connects; %@ is the caller's name. */
+"CALLKIT_CONNECTING" = "%@ · 正在連線…";
+/* The same while the phone must be unlocked before the call can connect. */
+"CALLKIT_UNLOCK_TO_CONNECT" = "%@ · 解鎖以接通";

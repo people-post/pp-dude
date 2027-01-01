@@ -96,6 +96,16 @@ void NoteSystemCall(const ICallSystemUi::SystemCall call) {
   }
 }
 
+/**
+ * The user can see the app's screen: for the ring's place (the app's ring page or the phone's call screen). Visible,
+ * not foreground: an overlay (the system's own call screen, Control Center) resigns the app active without hiding it.
+ * AppLifecycle starts visible and a process the system started in the background (a background refresh, a push) hears
+ * no did-enter-background: the OS's own answer is the other half.
+ */
+bool AppSeen() {
+  return AppLifecycle::IsVisible() && os::AppShownNow();
+}
+
 } // namespace
 
 CallController::CallController()
@@ -359,9 +369,7 @@ void CallController::SyncLocalHold() {
   local_hold_.Sync({.call_id = in_call ? presenter_.ActiveCallId() : std::string(),
                     .audio_taken = in_call && AudioSession::IsInterrupted(),
                     .foreground = !mobile || AppLifecycle::IsForeground(),
-                    // AppLifecycle starts visible and iOS sends no did-enter-background to a app launched in the
-                    // background (a VoIP push while locked): the OS's own answer is the other half.
-                    .visible = !mobile || (AppLifecycle::IsVisible() && os::AppShownNow()),
+                    .visible = !mobile || AppSeen(),
                     .open_needs_active = CurrentViewPlatform() == ViewPlatform::IOS,
                     .now_ms = util::MonotonicNowMs(),
                     .mono_ms = PlatformLifecycleEvents::MonoMs()});
@@ -381,7 +389,7 @@ void CallController::OnAppForeground() {
   // The call may have ended while in the background: write the current wanted value once, whatever was compared last.
   SetProximityScreenOff(proximity_wanted_);
   // Back in front with the phone's call screen ringing for us: its settle time counts from now (the timer hands over).
-  system_call_screen_.Reevaluate(AppLifecycle::IsVisible());
+  system_call_screen_.Reevaluate(AppSeen());
 }
 
 void CallController::OnDidEnterBackground() {
@@ -1246,7 +1254,7 @@ void CallController::OnRingTimer() {
   if (ring_timer_ == 0) {
     return; // stopped after this tick was posted
   }
-  system_call_screen_.Reevaluate(AppLifecycle::IsVisible()); // may redraw (Render): the ring moved
+  system_call_screen_.Reevaluate(AppSeen()); // may redraw (Render): the ring moved
   ringtone_.Refresh();
   SyncRingTimer();
 }
@@ -1374,7 +1382,7 @@ void CallController::ShowNotice(const CallNotice& notice) {
     case CallNotice::Kind::IncomingCall: {
       // A window the close button hid (macOS) comes back: an incoming ring is always visible and answerable.
       AppRuntime::PostUI([]() { DesktopWindowChrome::ShowIfHidden(); });
-      if (system_call_screen_.TakesRing(AppLifecycle::IsVisible(), notice.conflict)) {
+      if (system_call_screen_.TakesRing(AppSeen(), notice.conflict)) {
         return; // the phone's own call screen rings it (Android's call notification)
       }
       const std::string caller = DisplayNameForIdentity(notice.identity);
@@ -1433,9 +1441,7 @@ void CallController::Render() {
   phone_layout_ = shell_call_chrome_.phone_layout && shell_call_chrome_.phone_layout();
   const CallScreen& screen = presenter_.Screen();
   const int64_t now_ms = util::MonotonicNowMs(); // one clock for everything this render words (the call's times)
-  // Visible, not foreground: an overlay (the system's own call screen, Control Center) makes iOS resign the app
-  // active, which is not a reason to move a ring to the system screen.
-  system_call_screen_.Sync(screen, presenter_.ActiveCallId(), AppLifecycle::IsVisible());
+  system_call_screen_.Sync(screen, presenter_.ActiveCallId(), AppSeen());
   // The chat header shows "In call": tell it when the call on screen changes.
   if (screen.kind != header_kind_ || presenter_.ActiveCallId() != header_call_id_) {
     header_kind_ = screen.kind;
@@ -2305,6 +2311,7 @@ void CallController::ApplyMediaHealth(IMediaView& media, CallUiBackend& backend,
   auto& in_call = in_call_;
   const LiveHealthView& view = frame.health;
   NoteActiveSpeaker(view.engine, in_call.muted ? 0.f : media.LocalInputLevel(), now_ms);
+  NoteSystemCallSteps(backend, frame);
   NoteMediaMetrics(backend, frame, now_ms);
   in_call.quality_bars = view.quality_bars;
   // The network's grade, not the page's: a closed microphone (NoMic) is not a bad line (B233).
@@ -2356,6 +2363,28 @@ void CallController::ApplyMediaHealth(IMediaView& media, CallUiBackend& backend,
     } else if (label_key && label_key[0]) {
       UserFeedback::Fail(ViewText(label_key));
     }
+  }
+}
+
+void CallController::NoteSystemCallSteps(CallUiBackend& backend, const CallMediaScreen& frame) {
+  const std::string& call_id = presenter_.ActiveCallId();
+  const uint64_t rx_audio = frame.health.engine.rx_audio_frames;
+  if (call_id != steps_call_id_) {
+    steps_call_id_ = call_id;
+    steps_rx_audio_base_ = rx_audio;
+    steps_connected_ = false;
+    steps_audio_ = false;
+  }
+  if (call_id.empty()) {
+    return;
+  }
+  if (!steps_connected_ && backend.MediaChromeLive()) {
+    steps_connected_ = true;
+    system_call_screen_.OnMediaConnected(call_id); // the call page's timer starts here
+  }
+  if (!steps_audio_ && rx_audio > steps_rx_audio_base_) {
+    steps_audio_ = true;
+    system_call_screen_.NoteMediaStep(call_id, "first_audio");
   }
 }
 

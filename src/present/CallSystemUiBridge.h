@@ -86,7 +86,8 @@ public:
   CallSystemUiBridge(const CallSystemUiBridge&) = delete;
   CallSystemUiBridge& operator=(const CallSystemUiBridge&) = delete;
 
-  /** After every change of the presenter's screen. `app_foreground`: the app's screen is up (AppLifecycle::IsVisible). */
+  /** After every change of the presenter's screen. `app_foreground`: the app's screen is up (visible, and the OS does
+   * not hold it in the background). */
   void Sync(const CallScreen& screen, const std::string& active_call_id, bool app_foreground);
   /**
    * Is the ring where the user can see it? Called every 300 ms while WantsReevaluation(), and on foreground: a ring the
@@ -111,6 +112,14 @@ public:
 
   /** Messaging is up (after the PIN): the pending choices' window counts from now. */
   void OnMessagingReady();
+
+  /**
+   * Diagnostics: `call_id` reached `step` (ICallSystemUi::NoteCallStep). Told only for the call on the system screen,
+   * once a step.
+   */
+  void NoteMediaStep(const std::string& call_id, const char* step);
+  /** `call_id`'s media connected: the system screen's line for it goes back to the name (and its timing line). */
+  void OnMediaConnected(const std::string& call_id);
 
   // ICallSystemUi::Callbacks (public for tests).
   void OnAnswer(const std::string& call_id);

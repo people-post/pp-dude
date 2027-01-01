@@ -295,6 +295,19 @@ bool CallSystemUiBridge::SystemRings(const std::string& call_id) const {
   return !call_id.empty() && shown_ == call_id && !shown_answered_ && !handing_back_;
 }
 
+void CallSystemUiBridge::NoteMediaStep(const std::string& call_id, const char* step) {
+  if (!shown_.empty() && call_id == shown_) {
+    ui_.NoteCallStep(step);
+  }
+}
+
+void CallSystemUiBridge::OnMediaConnected(const std::string& call_id) {
+  if (!shown_.empty() && call_id == shown_) {
+    ui_.NoteCallStep("media_connected");
+    ui_.ReportMediaConnected(call_id);
+  }
+}
+
 void CallSystemUiBridge::OnMessagingReady() {
   ready_at_ms_ = Now();
   Note("messaging_ready");
