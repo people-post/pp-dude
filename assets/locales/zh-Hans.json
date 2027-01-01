@@ -658,6 +658,7 @@
     "settings.node_relays.error.owner_word_needed": "这个节点将你列为其所有者。如果是你自己架设的，请在“添加节点…”中用它的链接添加。",
     "settings.node_relays.error.no_invite": "该邀请已不在。",
     "settings.node_relays.error.invite_ended": "该邀请已结束。请向对方要一个新的邀请。",
+    "settings.node_relays.error.revoke_under_way": "从你的节点移除此人的操作还没有完成。等节点有回应后再邀请。",
     "settings.node_relays.error.not_a_contact": "你只能邀请联系人。",
     "settings.node_relays.error.newer_list": "你的节点列表由更新版本的应用保存。请先更新应用再修改。",
     "settings.node_relays.error.not_ready": "尚未连接。请稍后再试。",

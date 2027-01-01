@@ -662,6 +662,7 @@
     "settings.node_relays.error.owner_word_needed": "This node names you as its owner. If you set it up yourself, add it with its link in Add a node…",
     "settings.node_relays.error.no_invite": "That invite is no longer here.",
     "settings.node_relays.error.invite_ended": "That invite has ended. Ask its owner for a new one.",
+    "settings.node_relays.error.revoke_under_way": "Removing this person from your node hasn't finished yet. Invite them again once the node answers.",
     "settings.node_relays.error.not_a_contact": "You can only invite your contacts.",
     "settings.node_relays.error.newer_list": "A newer version of the app saved your node list. Update the app to change it.",
     "settings.node_relays.error.not_ready": "Not connected yet. Try again in a moment.",
