@@ -1015,8 +1015,11 @@ TEST_F(ContextMenuDoubleClickTest, DisabledAtTheSecondPressButClearedBeforeTheOp
   plain->SetAttribute("disabled", "");
   context_->ProcessTouchStart(FingerAt({centre.x + 20, centre.y}), 0);
   Frame();
-  context_->ProcessTouchEnd(FingerAt({centre.x + 20, centre.y}), 0);
+  // Enabled again before the release: a tap may focus the field only on its release (an engine that holds a
+  // touch's focus back until then), and a field disabled there stays unfocused, so no menu would open.
   plain->RemoveAttribute("disabled");
+  Frame();
+  context_->ProcessTouchEnd(FingerAt({centre.x + 20, centre.y}), 0);
   Frame();
   EXPECT_TRUE(Host().IsOpen()) << Trace().last_drop;
 }
@@ -1164,8 +1167,10 @@ TEST_F(ContextMenuDoubleClickTest, DisabledAtTheSecondPressOfACloseDoubleTapClea
   plain->SetAttribute("disabled", "");
   context_->ProcessTouchStart(finger, 0);
   Frame();
-  context_->ProcessTouchEnd(finger, 0);
+  // Enabled again before the release, as in the test above.
   plain->RemoveAttribute("disabled");
+  Frame();
+  context_->ProcessTouchEnd(finger, 0);
   Frame();
   EXPECT_TRUE(Host().IsOpen()) << Trace().last_drop;
 }

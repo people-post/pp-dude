@@ -108,17 +108,30 @@
   white-space: nowrap;
 }
 
-/* The touch text bar of an input field keeps its own shape. */
+/* A text field's menu keeps its own shape (components.rcss, .context-menu-layer--bar): the same row as on a phone. */
 .shell-body--rail .context-menu-layer--bar #context-menu-panel {
   min-width: 0;
-  padding: 4dp;
-  border-radius: 8dp;
+  padding: 0;
+  border-width: 0;
+  border-radius: 10dp;
 }
 
 .shell-body--rail .context-menu-layer--bar #context-menu-panel .context-menu-item {
-  min-height: 36dp;
-  padding: 6dp 12dp;
-  border-radius: 6dp;
+  min-height: 38dp;
+  padding: 0 14dp;
+  border-radius: 0;
+}
+
+.shell-body--rail .context-menu-layer--bar #context-menu-panel .context-menu-item:first-child {
+  border-radius: 10dp 0 0 10dp;
+}
+
+.shell-body--rail .context-menu-layer--bar #context-menu-panel .context-menu-item:last-child {
+  border-radius: 0 10dp 10dp 0;
+}
+
+.shell-body--rail .context-menu-layer--bar #context-menu-panel .context-menu-item:first-child:last-child {
+  border-radius: 10dp;
 }
 
 /* ---- Result pill: a white pill at the bottom of the content area, centred, up to 480dp wide, one at a time.
