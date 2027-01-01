@@ -292,6 +292,8 @@ void VoicePlayback::OnCallLive() {
 }
 
 void VoicePlayback::OnLeftScreen() {
+  // With nobody there: a drag's release may never come, and a file arriving late does not start by itself.
+  DropWaiting();
   if (ports_.plays_off_screen && ports_.plays_off_screen()) {
     if (!current_.empty() && !paused_) {
       Log().info << "playback goes on off screen file=" << (current_is_file_ ? 1 : 0);
@@ -308,12 +310,16 @@ void VoicePlayback::OnOutputLost() {
   PauseHere();
 }
 
-void VoicePlayback::PauseHere() {
+void VoicePlayback::DropWaiting() {
   EndSeek(false, std::nullopt);
   if (!resolving_.empty()) {
-    resolving_.clear(); // its file is not played late, with nobody there
+    resolving_.clear(); // its file is not played late
     ++resolve_generation_;
   }
+}
+
+void VoicePlayback::PauseHere() {
+  DropWaiting();
   if (current_.empty() || paused_ || !player_) {
     return;
   }

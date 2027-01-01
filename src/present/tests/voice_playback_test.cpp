@@ -365,12 +365,36 @@ TEST(VoicePlayback, OffScreenElsewhereTheClipPausesWhereItIs) {
 }
 
 TEST(VoicePlayback, OffScreenATapWaitingForItsFileIsDropped) {
-  Env env;
-  env.playback->ToggleFile("f1");
-  env.playback->OnLeftScreen();
-  EXPECT_FALSE(env.playback->Active());
-  env.pending[0](std::string("/views/a.mp3"));
-  EXPECT_TRUE(env.files->played.empty());
+  for (const bool plays_on : {false, true}) {
+    Env env;
+    env.off_screen = plays_on;
+    env.playback->ToggleFile("f1");
+    env.playback->OnLeftScreen();
+    EXPECT_FALSE(env.playback->Active()) << "plays on: " << plays_on;
+    env.pending[0](std::string("/views/a.mp3"));
+    EXPECT_TRUE(env.files->played.empty()) << "nothing starts by itself off screen; plays on: " << plays_on;
+  }
+}
+
+// A finger on the bar when the app leaves the screen may never lift: the drag ends, and progress moves the bar again.
+TEST(VoicePlayback, OffScreenADragEndsAndTheBarFollowsThePlayerAgain) {
+  for (const bool plays_on : {false, true}) {
+    Env env;
+    env.off_screen = plays_on;
+    env.playback->ToggleFile("f1");
+    env.pending[0](std::string("/views/a.mp3"));
+    env.files->callbacks.on_progress(10000, 120000);
+    env.Pump();
+    ASSERT_EQ(env.playback->SeekTarget(), "f1");
+    env.playback->SeekStarted("f1", 0.5);
+    env.playback->OnLeftScreen();
+    EXPECT_TRUE(env.files->seeks.empty()) << "the drag is dropped, not applied; plays on: " << plays_on;
+    env.files->callbacks.on_progress(20000, 120000);
+    env.Pump();
+    EXPECT_EQ(env.playback->State("f1").position_ms, 20000) << "plays on: " << plays_on;
+    env.playback->SeekReleased(0.9); // a late release: no drag is going on
+    EXPECT_TRUE(env.files->seeks.empty()) << "plays on: " << plays_on;
+  }
 }
 
 // Headphones pulled out: the clip pauses where it is (it would go on from the loudspeaker), on every platform.

@@ -111,7 +111,9 @@ private:
   /** `idle_text`: what the time line says once the bubble is not playing (its length), when known. */
   void Update(const std::string& message_id, const std::string& idle_text = {});
   void Say(const std::string& text) const;
-  /** Pauses the clip where it is (a tap goes on); a tap waiting for its file is dropped. */
+  /** A drag on the bar ends where the player is, and a tap waiting for its file is dropped. */
+  void DropWaiting();
+  /** Pauses the clip where it is (a tap goes on), after DropWaiting. */
   void PauseHere();
   /** A sound file stopped before its end: its spot, kept for a later tap (the oldest go past kMaxSpots). */
   void KeepSpot(const std::string& message_id, int64_t position_ms, int64_t duration_ms);
