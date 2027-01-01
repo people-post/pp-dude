@@ -43,4 +43,23 @@ TEST(RemovesEachFileWiringTest, TheResetsAndThePickCopyRemoveFileByFile) {
                         "void RemoveImportedPick(const ImportedPick& pick) {", "RemoveEachFileOrLog(");
 }
 
+// Reset chats goes on when a file stays: the store opens again and the kept public sessions go back before it says
+// files stayed (the storage tests show the same for a profile.db below its floor).
+TEST(RemovesEachFileWiringTest, ResetChatsKeepsThePublicSessionsWhenAFileStays) {
+  const std::string body =
+      FunctionBody(ReadSource("src/app/Application.cpp"), "Roe<void> Application::ResetChatData() {");
+  ASSERT_FALSE(body.empty());
+  const size_t removed = body.find("storage::RemoveChatStoreFiles(profile_dir)");
+  const size_t reopened = body.find("product_->OpenProfile(", removed);
+  const size_t saved = body.find("psk->Save(record)", removed);
+  const size_t said = body.find("file(s) stayed", removed);
+  ASSERT_NE(removed, std::string::npos);
+  ASSERT_NE(reopened, std::string::npos);
+  ASSERT_NE(saved, std::string::npos);
+  ASSERT_NE(said, std::string::npos);
+  EXPECT_LT(saved, said) << "the sessions go back before the reset says files stayed";
+  const std::string between = body.substr(removed, reopened - removed);
+  EXPECT_EQ(between.find("return "), std::string::npos) << "nothing returns between the removal and the reopen";
+}
+
 } // namespace

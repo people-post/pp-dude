@@ -290,11 +290,30 @@ TEST_F(SqliteMigrationsTest, BelowTheFloorAFileThatCannotBeRemovedLeavesOnlyItse
 
   {
     SqliteThreadStore store(data_dir_.string());
-    EXPECT_TRUE(store.SetDek(TestDek())) << "the unlock goes on; the log says the reset did not finish";
+    EXPECT_TRUE(store.SetDek(TestDek())) << "the unlock goes on; the log says files stayed";
   }
   EXPECT_FALSE(std::filesystem::exists(SqliteThreadDbFile(data_dir_.string(), "thread-kept")));
   EXPECT_FALSE(std::filesystem::exists(chat / "blobs_view" / "a.jpg"));
   EXPECT_TRUE(std::filesystem::exists(chat / "blobs_view" / "held" / "b.jpg"));
+}
+
+// A file that stays does not stop the reset below the floor: the public sessions it keeps are kept, and the person is
+// told the chats were reset.
+TEST_F(SqliteMigrationsTest, BelowTheFloorAFileThatStaysCostsNoPublicSession) {
+  WriteProfileWithSessions();
+  const std::filesystem::path chat = SqliteThreadDir(data_dir_.string(), "thread-kept");
+  {
+    platform::test_files::RefusedFile refused(chat / "blobs_view" / "held" / "b.jpg");
+    ASSERT_TRUE(refused.Holds()) << "the refusal this test is about is not made on this machine";
+    SetProfileBelowTheFloor();
+    SqliteThreadStore store(data_dir_.string());
+    ASSERT_TRUE(store.SetDek(TestDek()));
+  }
+  OpenStore(); // the next start
+  auto sessions = Sessions().List();
+  ASSERT_TRUE(sessions);
+  EXPECT_EQ(sessions->size(), 2u);
+  EXPECT_TRUE(TakeChatStoreResetNotice(data_dir_.string())) << "the person is told";
 }
 
 // Me → Storage → Reset chats removes the chat store through RemoveChatStoreFiles once its stores are closed: a file

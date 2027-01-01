@@ -45,6 +45,7 @@ public:
       return 0;
     }
     if (ec) {
+      retryable_ = retryable_ || Transient(ec);
       return 1; // cannot be told what it is: it stays
     }
     if (status.type() != fs::file_type::directory) {
@@ -54,6 +55,7 @@ public:
     for (fs::directory_iterator it(path, ec), end; !ec && it != end; it.increment(ec)) {
       children.push_back(it->path());
     }
+    retryable_ = retryable_ || Transient(ec);
     size_t stayed = ec ? 1 : 0;
     for (const fs::path& child : children) {
       stayed += Tree(child);

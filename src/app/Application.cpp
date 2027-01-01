@@ -1138,11 +1138,11 @@ Roe<void> Application::ResetChatData() {
 
   // profile.db (catalog, outbox, peer sessions, group rosters) and one thread.db per chat; the
   // account (identity.enc, vault.bin), contacts.json and the preferences live beside threads/.
-  // Each file on its own: one that is refused leaves only itself, and a reset again takes it.
-  if (const size_t stayed = pp::dude::storage::RemoveChatStoreFiles(profile_dir); stayed > 0) {
+  // Each file on its own: one that is refused leaves only itself, and a reset again takes it. The reset goes on either
+  // way (the store opens again and the kept sessions go back), and the person is told that files stayed.
+  const size_t stayed = pp::dude::storage::RemoveChatStoreFiles(profile_dir);
+  if (stayed > 0) {
     log().error << "chat reset: " << stayed << " file(s) could not be removed";
-    return AppError::Storage(Err::Storage::Failed,
-                             "Failed to delete chat data: " + std::to_string(stayed) + " file(s) stayed");
   }
 
   if (auto hub = product_->OpenProfile(HubSettingsFor(config, profile_dir), profile_dir); !hub) {
@@ -1165,6 +1165,10 @@ Roe<void> Application::ResetChatData() {
       }
     }
   });
+  if (stayed > 0) {
+    return AppError::Storage(Err::Storage::Failed,
+                             "Failed to delete chat data: " + std::to_string(stayed) + " file(s) stayed");
+  }
   return {};
 }
 

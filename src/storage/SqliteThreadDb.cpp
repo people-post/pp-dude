@@ -191,10 +191,15 @@ Roe<void> SqliteThreadDb::ResetBelowFloor() const {
   profile_db_ = nullptr;
   log().error << "profile.db is from a version too old to upgrade (below schema " << kSqliteThreadProfileFloorVersion
               << "): the chats were reset";
-  // Each file on its own: one that is refused leaves only itself.
+  // Each file on its own: one that is refused leaves only itself, and the reset goes on (the public sessions are kept,
+  // the person is told). Only the catalog itself staying stops it: it would be read again, and reset again.
   if (const size_t stayed = RemoveChatStoreFiles(data_dir_); stayed > 0) {
-    return Error("profile.db too old to upgrade, and the chats could not be reset: " + std::to_string(stayed) +
-                 " file(s) stayed");
+    log().warning << "chat store reset: " << stayed << " file(s) stayed";
+  }
+  std::error_code stayed_ec;
+  if (std::filesystem::exists(ProfileDbPath(), stayed_ec) || stayed_ec) {
+    return RecordOpenFailure(ChatStoreProblem::NotUpgraded,
+                             "profile.db too old to upgrade, and it could not be removed: the chats were not reset");
   }
   std::error_code ec;
   std::filesystem::create_directories(SqliteThreadsRoot(data_dir_), ec);
