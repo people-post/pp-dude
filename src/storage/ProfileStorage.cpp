@@ -8,6 +8,7 @@
 #include "storage/SqliteGroupMissedStore.h"
 #include "storage/SqliteGroupRosterStore.h"
 #include "storage/SqliteObjectIndex.h"
+#include "storage/SqliteOwedCopyStore.h"
 #include "storage/SqlitePeerCardStore.h"
 #include "storage/SqlitePeerSessionStore.h"
 #include "storage/SqliteThreadLocalPrefsStore.h"
@@ -71,6 +72,7 @@ Roe<ProfileStores> OpenSqliteProfileStores(const std::string& profile_data_dir, 
   stores.relay_grants = std::make_unique<SqliteRelayGrantStore>(profile_db);
   stores.rosters = std::make_unique<SqliteGroupRosterStore>(profile_db);
   stores.group_missed = std::make_unique<SqliteGroupMissedStore>(profile_db);
+  stores.owed_copies = std::make_unique<SqliteOwedCopyStore>(profile_db);
   stores.thread_prefs = std::make_unique<SqliteThreadLocalPrefsStore>(profile_db);
   stores.thread_mentions = std::make_unique<SqliteThreadMentionsStore>(profile_db);
   stores.peer_cards = std::make_unique<SqlitePeerCardStore>(profile_db);

@@ -17,6 +17,7 @@ pp_browser_add_lib_library(pp_dude_storage
     SqliteGroupRosterStore.cpp
     SqliteMigrations.cpp
     SqliteObjectIndex.cpp
+    SqliteOwedCopyStore.cpp
     SqlitePeerCardStore.cpp
     SqlitePeerSessionStore.cpp
     SqlitePostStore.cpp
