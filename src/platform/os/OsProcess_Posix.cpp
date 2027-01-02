@@ -74,6 +74,7 @@ bool OsProcessPipe::Start(const std::string& command, const std::vector<std::str
     close(stdout_pipe[1]);
     close(exec_status_pipe[0]);
     IsolateChild(exec_status_pipe[1]);
+    signal(SIGPIPE, SIG_DFL); // the app ignores it (OsBrokenPipe), and exec would keep that
 
     std::vector<char*> argv;
     argv.push_back(const_cast<char*>(command.c_str()));
