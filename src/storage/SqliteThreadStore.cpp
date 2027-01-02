@@ -2295,7 +2295,7 @@ Roe<void> SqliteThreadStore::RaisePrivateFloorUnlocked(const Thread& thread, con
   sqlite3_bind_text(stmt, 2, thread.peer_identity_kind.c_str(), -1, SQLITE_TRANSIENT);
   sqlite3_bind_text(stmt, 3, thread.peer_identity_value.c_str(), -1, SQLITE_TRANSIENT);
   sqlite3_bind_text(stmt, 4, channel.c_str(), -1, SQLITE_TRANSIENT);
-  sqlite3_bind_int64(stmt, 5, static_cast<sqlite3_int64>(session_epoch));
+  sqlite3_bind_int(stmt, 5, static_cast<int>(session_epoch)); // as every other row binds an epoch
   const int step = sqlite3_step(stmt);
   sqlite3_finalize(stmt);
   if (step != SQLITE_DONE) {

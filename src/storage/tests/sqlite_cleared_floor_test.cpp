@@ -107,5 +107,34 @@ TEST(SqliteClearedFloorTest, ASessionSavedAtAnotherEpochBeginsWithNone) {
   EXPECT_EQ(state->history_floor_seq, 0u);
 }
 
+/** An epoch past 2^31 is stored as every other row stores one: a delete keeps its floor, and the chat opened again has it. */
+TEST(SqliteClearedFloorTest, AFloorAtAnEpochPastTwoToTheThirtyOneStaysThroughADelete) {
+  auto folder = std::make_shared<Folder>();
+  FolderStore store(folder);
+  const DirectChatTarget bob{
+      .peer_identity_kind = "account", .peer_identity_value = "account:bob", .channel = ThreadChannel::E2e};
+  const auto chat = store.FindOrCreateDirectThread(bob, "contact:account:bob", "Bob");
+  ASSERT_TRUE(chat);
+  constexpr uint32_t kEpoch = 3'000'000'000u;
+  SqlitePeerSessionStore sessions(SqliteThreadProfileDbFile(folder->path.string()), "profile");
+  ASSERT_TRUE(sessions.SetDek(core::test::TestStoreDek()));
+  PeerSessionRecord record;
+  record.key = PeerSessionKey{.peer_identity_kind = "account",
+                              .peer_identity_value = "account:bob",
+                              .channel = CryptoChannel::E2e,
+                              .peer_device = ""};
+  record.session_epoch = kEpoch;
+  record.master_psk_b64 = "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=";
+  ASSERT_TRUE(sessions.Save(record));
+  ASSERT_EQ(store.GetChatTargetSessionEpoch(chat->id).value(), kEpoch);
+  PeerSyncState seen;
+  seen.contiguous_peer_seq = seen.loaded_min_seq = seen.loaded_max_seq = 6;
+  ASSERT_TRUE(store.SetPeerSyncState(chat->id, kEpoch, seen));
+  ASSERT_TRUE(store.DeleteThread(chat->id));
+  const auto again = store.FindOrCreateDirectThread(bob, "contact:account:bob", "Bob");
+  ASSERT_TRUE(again);
+  EXPECT_EQ(store.GetPeerSyncState(again->id, kEpoch).value().history_floor_seq, 6u);
+}
+
 } // namespace
 } // namespace pp::dude::storage
