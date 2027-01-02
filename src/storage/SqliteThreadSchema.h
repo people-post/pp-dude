@@ -22,16 +22,19 @@ namespace pp::dude::storage {
 // 9: the signed-format cutover (release-compatibility SIGNED_FORMATS § 2.4–2.5): roster statements and changes v4 /
 // v2, relay grants v2 (`relay_grants.ext_b64`). A milestone: the floor moves with it, and an older file starts clean.
 // 10: `call_participants.removal_n`, a guest's removals from a call (MC007; CallParticipant::removal_n). Step 9 → 10.
-inline constexpr int kSqliteThreadProfileUserVersion = 10;
+// 11: `threads.last_sent_at` (Thread::last_sent_at), and a mention's two times (`thread_mentions` and
+// `thread_mentions_read`: `received_at`, `sent_at`, IThreadMentionsStore::Mention). Step 10 → 11.
+inline constexpr int kSqliteThreadProfileUserVersion = 11;
 inline constexpr int kSqliteThreadProfileFloorVersion = 9;
 // thread.db 5: `messages.relays`, the relays that carried a message (ThreadMessage::relays). Step 4 → 5 adds it.
-inline constexpr int kSqliteThreadUserVersion = 5;
+// 6: `messages.received_at`, when this device got the message (ThreadMessage::received_at). Step 5 → 6 adds it.
+inline constexpr int kSqliteThreadUserVersion = 6;
 inline constexpr int kSqliteThreadFloorVersion = 4;
 
 inline constexpr const char* kSqliteThreadMessageSelectColumns =
     "id, display_order, sender_contact_id, content_enc, content_type, control_type, timestamp, relay_visible, "
     "delivery, transport, sender_seq, session_epoch, target_message_id, generation, seq_owner_contact_id, "
-    "ai_invoke_mode, sender_device, relays";
+    "ai_invoke_mode, sender_device, relays, received_at";
 
 inline constexpr const char* kSqliteThreadProfileSchemaV1 = R"sql(
 CREATE TABLE IF NOT EXISTS threads (
@@ -46,6 +49,7 @@ CREATE TABLE IF NOT EXISTS threads (
   participant_contact_ids TEXT NOT NULL,
   preview_enc BLOB,
   updated_at INTEGER NOT NULL,
+  last_sent_at INTEGER NOT NULL DEFAULT 0,
   unread_count INTEGER NOT NULL DEFAULT 0,
   session_epoch INTEGER,
   listed INTEGER NOT NULL DEFAULT 1
@@ -153,7 +157,8 @@ CREATE TABLE IF NOT EXISTS messages (
   seq_owner_contact_id TEXT,
   ai_invoke_mode TEXT,
   sender_device TEXT,
-  relays TEXT
+  relays TEXT,
+  received_at INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_messages_display ON messages(display_order DESC);
 CREATE INDEX IF NOT EXISTS idx_messages_seq ON messages(session_epoch, sender_contact_id, sender_seq)

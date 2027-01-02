@@ -94,7 +94,8 @@ TEST(HomeTodayTest, ARecentReadMentionKeepsTheWidgetWithNoNumber) {
   ChatSessionRow work = Row("work", 0, false, now - day);
   work.preview = "Bob: thanks";
   const std::vector<ChatSessionRow> rows = {Row("quiet", 0, false, now), work};
-  const IThreadMentionsStore::Mention read{.thread_id = "work", .message_id = "m1", .created_at = now - 2 * day};
+  const IThreadMentionsStore::Mention read{
+      .thread_id = "work", .message_id = "m1", .received_at = now - 2 * day, .sent_at = now - 2 * day};
 
   const HomeTodaySummary summary = SummarizeHomeToday(rows, kAll, read, now);
   EXPECT_EQ(summary.mentions.count, 0);
@@ -104,7 +105,8 @@ TEST(HomeTodayTest, ARecentReadMentionKeepsTheWidgetWithNoNumber) {
   EXPECT_TRUE(HomeWidgetDataOf(summary, {}, 0).mentions);
 
   // Older than 7 days: hidden.
-  const IThreadMentionsStore::Mention old{.thread_id = "work", .message_id = "m1", .created_at = now - 8 * day};
+  const IThreadMentionsStore::Mention old{
+      .thread_id = "work", .message_id = "m1", .received_at = now - 8 * day, .sent_at = now - 8 * day};
   const HomeTodaySummary stale = SummarizeHomeToday(rows, kAll, old, now);
   EXPECT_TRUE(stale.mentions.thread_id.empty());
   EXPECT_FALSE(HomeWidgetDataOf(stale, {}, 0).mentions);
@@ -112,6 +114,11 @@ TEST(HomeTodayTest, ARecentReadMentionKeepsTheWidgetWithNoNumber) {
             (std::vector<std::string>{kHomeWidgetFavorites, kHomeWidgetCalls, kHomeWidgetMentions,
                                       kHomeWidgetRecentChats, kHomeWidgetNewPeople, kHomeWidgetSecurity}))
       << "no mention to show: the widget stays, with 0";
+
+  // Sent long ago, got here lately: recent, from when it came.
+  const IThreadMentionsStore::Mention late{
+      .thread_id = "work", .message_id = "m1", .received_at = now - day, .sent_at = now - 30 * day};
+  EXPECT_EQ(SummarizeHomeToday(rows, kAll, late, now).mentions.thread_id, "work");
 
   // Its chat deleted (not in the list): hidden too.
   EXPECT_TRUE(SummarizeHomeToday({Row("quiet", 0, false, now)}, kAll, read, now).mentions.thread_id.empty());
@@ -124,7 +131,8 @@ TEST(HomeTodayTest, TheNewestMentionNamesTheChatWhileOthersAreUnread) {
   ChatSessionRow work = Row("work", 0, false, now - 100);
   // A newer mention in "work", already read; one unread in "hiking": the number counts the unread one, the chat
   // named is the newest mention's.
-  const IThreadMentionsStore::Mention newest{.thread_id = "work", .message_id = "m9", .created_at = now - 100};
+  const IThreadMentionsStore::Mention newest{
+      .thread_id = "work", .message_id = "m9", .received_at = now - 100, .sent_at = now - 100};
   const HomeTodaySummary summary = SummarizeHomeToday({hiking, work}, kAll, newest, now);
   EXPECT_EQ(summary.mentions.count, 1);
   EXPECT_EQ(summary.mentions.thread_id, "work");

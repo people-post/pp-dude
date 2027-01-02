@@ -27,6 +27,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
+#include <mutex>
 #include <optional>
 #include <set>
 #include <string>
@@ -183,6 +184,7 @@ Roe<ThreadMessage> SqliteThreadStore::ReadMessageRow(const std::string& thread_i
   message.ai_invoke_mode = SqlTextOpt(stmt, 15);
   message.sender_device = SqlTextOpt(stmt, 16);
   message.relays = RelaysFromDb(stmt, 17);
+  message.received_at = sqlite3_column_int64(stmt, 18);
   message.content_type = row_type;
   if (auto applied = TranscriptBodyCodec::ApplyToMessage(*body, message); !applied) {
     return applied.error();
@@ -298,6 +300,7 @@ Roe<void> SqliteThreadStore::BindMessageInsert(sqlite3_stmt* stmt, const std::st
     sqlite3_bind_null(stmt, 17);
   }
   BindRelays(stmt, 18, message.relays);
+  sqlite3_bind_int64(stmt, 19, message.received_at);
   return {};
 }
 
@@ -374,8 +377,8 @@ Roe<int64_t> SqliteThreadStore::NextDisplayOrder(sqlite3* thread_db) const {
   return next;
 }
 
-Roe<void> SqliteThreadStore::UpdateThreadCatalogFromMessage(const ThreadMessage& message,
-                                                            const bool increment_unread) const {
+Roe<void> SqliteThreadStore::UpdateThreadCatalogFromMessage(const ThreadMessage& message, const bool increment_unread,
+                                                            const bool in_place) const {
   // A local "this message did not go out" line is a note under the message, not a new message: the chat's
   // preview and place in the list stay as the failed message left them.
   if (SendFailureRowReason(message) || StrangerHeldRowProbe(message)) {
@@ -416,18 +419,21 @@ Roe<void> SqliteThreadStore::UpdateThreadCatalogFromMessage(const ThreadMessage&
   if (!preview_enc) {
     return preview_enc.error();
   }
-  // The chat's place (OT003): the message's time, never ahead of this device's clock, and never earlier than the place
-  // the chat has, until the time of receipt from comms. A message that said a time to come is placed now; one dated
-  // earlier leaves the chat where it is.
+  // The chat's place (OT003, IMessageRows::AppendMessage): when this device got the message, then when it was sent, as
+  // one pair (MessageGotMs, MessageShownMs) never lower than the chat has, but for a chat not listed yet, which takes
+  // it as it is. A message put before a later one (`in_place`) is not the chat's news: a listed chat stays as it is.
+  const int64_t now_ms = util::NowUnixMs();
   sqlite3_stmt* stmt = nullptr;
   const char* sql =
-      "UPDATE threads SET updated_at = MAX(updated_at, MIN(?, ?)), preview_enc = ?, "
-      "unread_count = unread_count + ?, listed = 1 WHERE id = ?;";
+      "UPDATE threads SET "
+      "updated_at = CASE WHEN listed = 0 OR (?1, ?2) > (updated_at, last_sent_at) THEN ?1 ELSE updated_at END, "
+      "last_sent_at = CASE WHEN listed = 0 OR (?1, ?2) > (updated_at, last_sent_at) THEN ?2 ELSE last_sent_at END, "
+      "preview_enc = ?3, unread_count = unread_count + ?4, listed = 1 WHERE id = ?5 AND (?6 = 0 OR listed = 0);";
   if (sqlite3_prepare_v2(db_.profile_db(), sql, -1, &stmt, nullptr) != SQLITE_OK) {
     return Error(std::string("Failed to prepare catalog update: ") + sqlite3_errmsg(db_.profile_db()));
   }
-  sqlite3_bind_int64(stmt, 1, message.timestamp);
-  sqlite3_bind_int64(stmt, 2, util::NowUnixMs());
+  sqlite3_bind_int64(stmt, 1, delivery::MessageGotMs(message, now_ms));
+  sqlite3_bind_int64(stmt, 2, delivery::MessageShownMs(message, now_ms));
   if (preview_enc->has_value()) {
     sqlite3_bind_blob(stmt, 3, preview_enc->value().data(), static_cast<int>(preview_enc->value().size()),
                       SQLITE_TRANSIENT);
@@ -436,6 +442,7 @@ Roe<void> SqliteThreadStore::UpdateThreadCatalogFromMessage(const ThreadMessage&
   }
   sqlite3_bind_int(stmt, 4, increment_unread ? 1 : 0);
   sqlite3_bind_text(stmt, 5, message.thread_id.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_int(stmt, 6, in_place ? 1 : 0);
   const int rc = sqlite3_step(stmt);
   if (rc != SQLITE_DONE) {
     const std::string err = sqlite3_errmsg(db_.profile_db());
@@ -455,8 +462,8 @@ Roe<std::vector<Thread>> SqliteThreadStore::ListThreads() const {
   if (sqlite3_prepare_v2(
           db_.profile_db(),
           "SELECT id, kind, channel, title, participant_contact_ids, updated_at, unread_count, "
-          "preview_enc, peer_identity_kind, peer_identity_value, group_id, local_title, listed FROM threads "
-          "ORDER BY updated_at DESC;",
+          "preview_enc, peer_identity_kind, peer_identity_value, group_id, local_title, listed, last_sent_at FROM "
+          "threads ORDER BY updated_at DESC, last_sent_at DESC;",
           -1, &stmt, nullptr) != SQLITE_OK) {
     return Error("Failed to list threads");
   }
@@ -507,6 +514,7 @@ Roe<Thread> SqliteThreadStore::ReadThreadRow(sqlite3_stmt* stmt) const {
   }
   thread.local_title = SqlText(stmt, 11);
   thread.listed = sqlite3_column_int(stmt, 12) != 0;
+  thread.last_sent_at = sqlite3_column_int64(stmt, 13);
   thread.encrypted = thread.kind == ThreadKind::Group || ThreadChannelIsE2e(thread.channel);
   return thread;
 }
@@ -541,17 +549,23 @@ Roe<Thread> SqliteThreadStore::UpsertThread(const Thread& thread) {
   const std::string participants_json = DumpJson(ArrayValue(std::move(participant_values)));
   sqlite3_stmt* stmt = nullptr;
   const std::string channel_text = ThreadChannelToString(thread.channel);
-  const char* sql =
+  // A listed chat's row read before a newer message came keeps that message's times and preview (IThreadCatalog).
+  const std::string older =
+      "threads.listed = 1 AND (excluded.updated_at, excluded.last_sent_at) < (threads.updated_at, "
+      "threads.last_sent_at)";
+  const std::string sql =
       "INSERT INTO threads (id, kind, channel, title, local_title, participant_contact_ids, preview_enc, updated_at, "
-      "unread_count, peer_identity_kind, peer_identity_value, group_id, listed) "
-      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+      "unread_count, peer_identity_kind, peer_identity_value, group_id, listed, last_sent_at) "
+      "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
       "ON CONFLICT(id) DO UPDATE SET kind=excluded.kind, channel=excluded.channel, title=excluded.title, "
-      "local_title=excluded.local_title, "
-      "participant_contact_ids=excluded.participant_contact_ids, preview_enc=excluded.preview_enc, "
-      "updated_at=excluded.updated_at, unread_count=excluded.unread_count, "
+      "local_title=excluded.local_title, participant_contact_ids=excluded.participant_contact_ids, "
+      "preview_enc = CASE WHEN " +
+      older + " THEN threads.preview_enc ELSE excluded.preview_enc END, updated_at = CASE WHEN " + older +
+      " THEN threads.updated_at ELSE excluded.updated_at END, last_sent_at = CASE WHEN " + older +
+      " THEN threads.last_sent_at ELSE excluded.last_sent_at END, unread_count=excluded.unread_count, "
       "peer_identity_kind=excluded.peer_identity_kind, peer_identity_value=excluded.peer_identity_value, "
       "group_id=excluded.group_id, listed=MAX(threads.listed, excluded.listed);";
-  if (sqlite3_prepare_v2(db_.profile_db(), sql, -1, &stmt, nullptr) != SQLITE_OK) {
+  if (sqlite3_prepare_v2(db_.profile_db(), sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
     return Error("Failed to upsert thread");
   }
   auto preview_enc = EncryptPreviewBlob(thread.id, thread.preview);
@@ -580,6 +594,7 @@ Roe<Thread> SqliteThreadStore::UpsertThread(const Thread& thread) {
     sqlite3_bind_null(stmt, 12);
   }
   sqlite3_bind_int(stmt, 13, thread.listed ? 1 : 0);
+  sqlite3_bind_int64(stmt, 14, thread.last_sent_at);
   if (sqlite3_step(stmt) != SQLITE_DONE) {
     sqlite3_finalize(stmt);
     return Error("Failed to upsert thread row");
@@ -882,13 +897,56 @@ Roe<ThreadMessage> SqliteThreadStore::UpsertMessage(const ThreadMessage& message
   return AppendMessageImpl(message, true);
 }
 
-Roe<ThreadMessage> SqliteThreadStore::AppendMessageImpl(const ThreadMessage& message, const bool upsert) {
+Roe<ThreadMessage> SqliteThreadStore::InsertMessageBefore(const ThreadMessage& message, const std::string& next_id) {
+  return AppendMessageImpl(message, false, next_id);
+}
+
+Roe<void> SqliteThreadStore::MakePlaceUnlocked(sqlite3* thread_db, const std::string& thread_id,
+                                               const int64_t display_order) const {
+  sqlite3_stmt* stmt = nullptr;
+  if (sqlite3_prepare_v2(thread_db, "UPDATE messages SET display_order = display_order + 1 WHERE display_order >= ?;",
+                         -1, &stmt, nullptr) != SQLITE_OK) {
+    return Error("Failed to prepare the rows' move");
+  }
+  sqlite3_bind_int64(stmt, 1, display_order);
+  const int moved = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+  if (moved != SQLITE_DONE) {
+    return Error("Failed to move the rows");
+  }
+  // A summary through the place or after it never had the message's words: it is made again (IThreadTranscript).
+  auto summary = GetThreadMemory(thread_id);
+  if (!summary) {
+    return summary.error();
+  }
+  if (*summary && (*summary)->compacted_through_display_order &&
+      *(*summary)->compacted_through_display_order >= display_order) {
+    if (sqlite3_prepare_v2(thread_db, "DELETE FROM memory WHERE key = ?;", -1, &stmt, nullptr) != SQLITE_OK) {
+      return Error("Failed to prepare memory clear");
+    }
+    sqlite3_bind_text(stmt, 1, ConversationSummaryCodec::kSummaryKey, -1, SQLITE_STATIC);
+    const int cleared = sqlite3_step(stmt);
+    sqlite3_finalize(stmt);
+    if (cleared != SQLITE_DONE) {
+      return Error("Failed to clear memory");
+    }
+  }
+  return {};
+}
+
+Roe<ThreadMessage> SqliteThreadStore::AppendMessageImpl(const ThreadMessage& message, const bool upsert,
+                                                        const std::string& next_id) {
   if (message.text.size() > kMaxComposeTextBytes) {
     return Error("Message text exceeds compose limit");
   }
   if (auto init = db_.EnsureInitialized(); !init) {
     return init.error();
   }
+  // From the check of what was removed to the row written, under the profile lock, as ClearMessages and DeleteThread
+  // write and close the chat's file: the handle stays open, a copy that waited behind a clear is still refused, no two
+  // appends take one place, and none runs inside a fill's transaction. Let go before the catalog is updated.
+  std::optional<std::lock_guard<std::recursive_mutex>> place_lock;
+  place_lock.emplace(db_.profile_mutex());
   {
     auto thread = GetThread(message.thread_id);
     const std::string sender =
@@ -903,7 +961,25 @@ Roe<ThreadMessage> SqliteThreadStore::AppendMessageImpl(const ThreadMessage& mes
   }
 
   ThreadMessage stored = message;
-  if (stored.display_order <= 0) {
+  // Before a later row (InsertMessageBefore): its place, once the message is known not to be held. The rows move and
+  // the row goes in in one transaction.
+  bool in_place = false;
+  if (!next_id.empty()) {
+    if (auto held = HasMessageId(message.thread_id, message.id); !held || *held) {
+      return held ? Roe<ThreadMessage>(Error("Message id already in thread: " + message.id)) : held.error();
+    }
+    sqlite3_stmt* probe = nullptr;
+    if (sqlite3_prepare_v2(*thread_db, "SELECT display_order FROM messages WHERE id = ?;", -1, &probe, nullptr) ==
+        SQLITE_OK) {
+      sqlite3_bind_text(probe, 1, next_id.c_str(), -1, SQLITE_TRANSIENT);
+      if (sqlite3_step(probe) == SQLITE_ROW) {
+        stored.display_order = sqlite3_column_int64(probe, 0);
+        in_place = true;
+      }
+    }
+    sqlite3_finalize(probe);
+  }
+  if (!in_place && stored.display_order <= 0) {
     auto next = NextDisplayOrder(*thread_db);
     if (!next) {
       return next.error();
@@ -934,8 +1010,8 @@ Roe<ThreadMessage> SqliteThreadStore::AppendMessageImpl(const ThreadMessage& mes
       std::string(
           "INSERT INTO messages (id, display_order, sender_contact_id, content_enc, content_type, "
           "control_type, timestamp, relay_visible, delivery, transport, sender_seq, session_epoch, "
-          "target_message_id, generation, seq_owner_contact_id, ai_invoke_mode, sender_device, relays) "
-          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)") +
+          "target_message_id, generation, seq_owner_contact_id, ai_invoke_mode, sender_device, relays, received_at) "
+          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)") +
       (upsert ? " ON CONFLICT(id) DO UPDATE SET sender_contact_id = excluded.sender_contact_id, "
                 "content_enc = excluded.content_enc, content_type = excluded.content_type, "
                 "control_type = excluded.control_type, timestamp = excluded.timestamp, "
@@ -948,25 +1024,47 @@ Roe<ThreadMessage> SqliteThreadStore::AppendMessageImpl(const ThreadMessage& mes
                     MergedRelaysSql("excluded.relays") + " WHERE messages.content_type != 'deleted'"
               : "") +
       ";";
+  if (in_place && sqlite3_exec(*thread_db, "BEGIN IMMEDIATE;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+    return Error("Failed to begin thread txn");
+  }
+  const auto fail = [&](const char* what) {
+    if (in_place) {
+      sqlite3_exec(*thread_db, "ROLLBACK;", nullptr, nullptr, nullptr);
+    }
+    return Roe<ThreadMessage>(Error(what));
+  };
+  if (in_place) {
+    if (auto made = MakePlaceUnlocked(*thread_db, message.thread_id, stored.display_order); !made) {
+      sqlite3_exec(*thread_db, "ROLLBACK;", nullptr, nullptr, nullptr);
+      return made.error();
+    }
+  }
   if (sqlite3_prepare_v2(*thread_db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
-    return Error("Failed to prepare append");
+    return fail("Failed to prepare append");
   }
   if (auto bound = BindMessageInsert(stmt, message.thread_id, stored, *content_enc); !bound) {
     sqlite3_finalize(stmt);
+    if (in_place) {
+      sqlite3_exec(*thread_db, "ROLLBACK;", nullptr, nullptr, nullptr);
+    }
     return bound.error();
   }
   if (sqlite3_step(stmt) != SQLITE_DONE) {
     sqlite3_finalize(stmt);
-    return Error("Failed to append message");
+    return fail("Failed to append message");
   }
   sqlite3_finalize(stmt);
+  if (in_place && sqlite3_exec(*thread_db, "COMMIT;", nullptr, nullptr, nullptr) != SQLITE_OK) {
+    return fail("Failed to commit the message's place");
+  }
+  place_lock.reset();
   if (existed) {
     return stored;
   }
 
   // Catalog is UX-only; never fail call-control / E2E sends on a busy/missing catalog row
   // (Samsung↔moto dogfood: FanOut roster / CallMediaKey aborted with catalog errors).
-  if (auto catalog = UpdateThreadCatalogFromMessage(stored, false); !catalog) {
+  if (auto catalog = UpdateThreadCatalogFromMessage(stored, false, in_place); !catalog) {
     // Keep going — message row is durable.
   }
   if (stored.delivery == MessageDelivery::Pending && stored.relay_visible) {
@@ -2170,8 +2268,8 @@ Roe<ThreadMessage> SqliteThreadStore::AppendMessageWithPassiveEpochAdopt(const T
     const char* sql =
         "INSERT INTO messages (id, display_order, sender_contact_id, content_enc, content_type, control_type, "
         "timestamp, relay_visible, delivery, transport, sender_seq, session_epoch, target_message_id, generation, "
-        "seq_owner_contact_id, ai_invoke_mode, sender_device, relays) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
+        "seq_owner_contact_id, ai_invoke_mode, sender_device, relays, received_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
     if (sqlite3_prepare_v2(*thread_db, sql, -1, &stmt, nullptr) != SQLITE_OK) {
       return Error("Failed to prepare passive-adopt append");
     }
