@@ -2583,6 +2583,57 @@ Roe<std::vector<ThreadMessage>> SqliteThreadStore::GetMessagesBySeqRange(const s
   return messages;
 }
 
+Roe<uint64_t> SqliteThreadStore::LastHeldInTurn(const std::string& thread_id, const SeqRangeQuery& query) const {
+  const uint64_t first = std::max<uint64_t>(query.min_sender_seq.value_or(1), 1);
+  if (query.max_sender_seq && *query.max_sender_seq < first) {
+    return first - 1; // no number is asked about
+  }
+  auto thread_db = db_.OpenThreadDbIfListed(thread_id);
+  if (!thread_db) {
+    return thread_db.error();
+  }
+  if (*thread_db == nullptr) {
+    return first - 1; // a chat the catalog does not list holds nothing
+  }
+  // The rows GetMessagesBySeqRange gives, their numbers only, in order: the run goes on while each is the next.
+  std::string sql =
+      "SELECT sender_seq FROM messages WHERE relay_visible = 1 AND session_epoch = ? AND "
+      "sender_contact_id = ? AND IFNULL(sender_device, '') = ? AND sender_seq IS NOT NULL AND "
+      "sender_seq >= ?";
+  if (query.max_sender_seq) {
+    sql += " AND sender_seq <= ?";
+  }
+  sql += " ORDER BY sender_seq ASC;";
+  sqlite3_stmt* stmt = nullptr;
+  if (sqlite3_prepare_v2(*thread_db, sql.c_str(), -1, &stmt, nullptr) != SQLITE_OK) {
+    return Error("Failed to prepare the numbers held in turn");
+  }
+  sqlite3_bind_int(stmt, 1, static_cast<int>(query.session_epoch)); // as every other row binds an epoch
+  sqlite3_bind_text(stmt, 2, query.seq_owner_contact_id.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_text(stmt, 3, query.sender_device.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_int64(stmt, 4, static_cast<sqlite3_int64>(first));
+  if (query.max_sender_seq) {
+    sqlite3_bind_int64(stmt, 5, static_cast<sqlite3_int64>(*query.max_sender_seq));
+  }
+  uint64_t next = first;
+  int rc = SQLITE_ROW;
+  while ((rc = sqlite3_step(stmt)) == SQLITE_ROW) {
+    const auto seq = static_cast<uint64_t>(sqlite3_column_int64(stmt, 0));
+    if (seq < next) {
+      continue; // two messages at one number
+    }
+    if (seq > next) {
+      break;
+    }
+    ++next; // a stored number is at most kMaxSenderSeq: never past what a uint64_t holds
+  }
+  sqlite3_finalize(stmt);
+  if (rc != SQLITE_ROW && rc != SQLITE_DONE) {
+    return Error("Failed to read the numbers held in turn");
+  }
+  return next - 1;
+}
+
 Roe<std::vector<ThreadMessage>> SqliteThreadStore::PendingRelayVisibleMessages(const std::string& thread_id) const {
   auto thread_db = db_.OpenThreadDbIfListed(thread_id);
   if (!thread_db) {

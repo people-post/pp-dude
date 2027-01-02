@@ -84,6 +84,8 @@ public:
   Roe<uint32_t> GetChatTargetSessionEpoch(const std::string& thread_id) const override;
   Roe<std::vector<ThreadMessage>> GetMessagesBySeqRange(const std::string& thread_id,
                                                         const SeqRangeQuery& query) const override;
+  /** From the numbers alone (the seq index): no message is read or opened. */
+  Roe<uint64_t> LastHeldInTurn(const std::string& thread_id, const SeqRangeQuery& query) const override;
   Roe<PeerSyncState> GetPeerSyncState(const std::string& thread_id, uint32_t session_epoch,
                                       const std::string& sender_device = {}) const override;
   Roe<void> SetPeerSyncState(const std::string& thread_id, uint32_t session_epoch, const PeerSyncState& state,

@@ -619,6 +619,24 @@ void ChatThreadChrome::OnRetryGapSync() {
   });
 }
 
+void ChatThreadChrome::OnContinueWithoutMissing() {
+  if (!messaging_ready_ || view_.sync_in_progress || !facade_) {
+    return;
+  }
+  const std::string thread_id = ActiveThreadId(facade_);
+  if (thread_id.empty()) {
+    return;
+  }
+  if (auto ended = facade_->ContinueWithoutMissing(thread_id); !ended) {
+    view_.status = ended.error().message.c_str();
+  }
+  if (refresh_) {
+    refresh_();
+  }
+  DirtyChatChrome();
+  NotifySurfaceChanged(notify_surface_changed_);
+}
+
 void ChatThreadChrome::OnStartNewSecureChat() {
   if (!messaging_ready_ || !with_secrets_) {
     return;

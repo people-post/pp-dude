@@ -130,6 +130,8 @@ Record significant choices here so future sessions (human or agent) do not re-li
 **Rationale:** Strict seq integrity on private direct; public/group tiers use same machinery with relaxed soft-failure policy (D046) when shipped.  
 **Alternatives:** Strict ingest on both channels (original D013/D018).
 
+**Amended:** 2027-01-01 (accepted, Hongwei, 2027-01-01): in a private direct chat only two different messages at one `sender_seq` of an epoch mark the chat compromised (D038). The mark also appears when the other person uses the chat from a second device. A `sender_seq` far ahead, or a lower one where no row is held, is kept, and the chat shows "Some of their messages may be missing." The same message again and a number at or below the floor (D037) are dropped silently; a number above 2^62 is refused; none of these marks. The mark rests on the rows this device keeps: where it kept none at a number, a message there is taken as late.
+
 ---
 
 ## D014 — Peer reset requires `session_epoch` bump
@@ -201,6 +203,8 @@ Record significant choices here so future sessions (human or agent) do not re-li
 **Decision:** E2E only. Hold out-of-order messages in **`kReorderWindow = 32`** slots via `base/crypto` **`ReplayWindow`**; feature-layer **D013 classifier is authoritative** — helper does not override compromise policy.  
 **Rationale:** Benign reorder during multi-path delivery should not false-alarm.  
 **Alternatives:** Inline buffer only in feature layer.
+
+**Amended:** 2027-01-01 (accepted, Hongwei, 2027-01-01): distance never marks a private chat. A number beyond the window is a gap, and one that comes late is a late message (D013 as amended).
 
 ---
 
@@ -429,6 +433,8 @@ Hard failures: pause + **Pause only** until delete thread or key rotation.
 **Rationale:** Strict recovery avoids dual classifier and ambiguous outbound interop.  
 **Alternatives:** Continue anyway with relaxed ingest (original D038). Full rules: [DESIGN.md § Relaxed ingest](DESIGN.md#relaxed-ingest--continue-anyway--public-direct-and-group-d046).
 
+**Amended:** 2027-01-01 (accepted, Hongwei, 2027-01-01): the pause and the choice sheet follow only the mark of D013 as amended, and a marked chat stays marked. Missing messages pause nothing: receiving, sending and sync go on under the banner "Some of their messages may be missing.", whose action "Continue without them" ends the gap on this device.
+
 ---
 
 ## D039 — Agent context: tail read + memory summary (no full-thread load)
@@ -477,6 +483,8 @@ Hard failures: pause + **Pause only** until delete thread or key rotation.
 After **`kMaxOutboxRetryAttempts`**: set `delivery=failed`, keep row, show persistent send-failure affordance; user may retry manually (resets attempt counter). After **`kMaxGapRepairRounds`** of **transport failures** (not authoritative empty success per D061): pause + integrity choice sheet (D038). If startup `ListPendingOutbox` returns more than **`kMaxRetryQueueItems`** (D029), process first 500 in **`outbox.updated_at ASC`** order and log warning — do not drop rows.  
 **Rationale:** “Cap attempts” and “repair exhaustion” in DESIGN were qualitative; implementers need constants; D061 empty close does not consume repair rounds toward compromise.  
 **Alternatives:** Unlimited retries; immediate compromised on first repair miss; empty fetch counts as failed round (rejected — D061).
+
+**Amended:** 2027-01-01 (accepted, Hongwei, 2027-01-01): in a private chat no count of failed repair rounds and no length of time turns a gap into a mark: `kMaxGapRepairRounds` does not apply there. Neither does `kMaxGapRepairSeqSpan`: one ask names the whole gap, from the nearest message held below it to the nearest above, and the page's limit bounds the answer.
 
 ---
 
@@ -708,6 +716,8 @@ Inner plaintext is a versioned **`TranscriptBodyCodec` v1** envelope (chat paylo
 **Rationale:** Seq is assigned pre-network (D010); abandoned outbound must not compromise the peer; empty authoritative fetch distinguishes skip from attack; guard prevents closing a hole while a higher seq proves lower may still be in sender's outbox.  
 **Alternatives:** Block new sends until prior succeeds (rejected); always compromised after N empty rounds (rejected).
 
+**Amended:** 2027-01-01 (accepted, Hongwei, 2027-01-01): while a private chat is neither cleared, deleted nor started over, a gap in it ends in one of three ways. The missing messages arrive. Or the sender's own device answers: over its own link, the device on the sender's kept card gives one page with two neighbouring messages it signed itself, and the numbers between them are closed. Or the person chooses "Continue without them". An empty answer closes nothing, whoever gives it, and no gap closes by time. A device's history answer for a private chat leaves out its own failed and waiting messages, so a message that never left its sender's device does not arrive by a later sync from that device. A message that arrives all the same is taken like any other.
+
 ---
 
 ## D062 — Inbound direct routing: private find-only; public auto-create at persist
@@ -794,6 +804,8 @@ Inner plaintext is a versioned **`TranscriptBodyCodec` v1** envelope (chat paylo
 **Rationale:** D061 + monotonic pre-send seq assignment (D010) conflict without guard; late fill covers legitimate retry after tail-only empty close.  
 **Alternatives:** Serialize relay-visible sends — block seq N+1 while N is pending (rejected — stalls UX); empty-close always (rejected — false rewind).
 
+**Amended:** 2027-01-01 (accepted, Hongwei, 2027-01-01): for a private chat the closings are D061's as amended. The guard against closing below a higher number held is not needed there: a number is closed only between two neighbouring messages of the signing device, or by the person. Late fill stays: a message above the floor (D037) at a closed number, with an unseen id, is accepted.
+
 ---
 
 ## D068 — Compromised thread: outbox freeze, sync pause, epoch pending cancel
@@ -837,6 +849,8 @@ Inner plaintext is a versioned **`TranscriptBodyCodec` v1** envelope (chat paylo
 **Decision:** Track authoritative empty gap closes (D061/D067) with **`empty_closed_seqs[]`** (singletons) and **`empty_closed_ranges[]`** (`{min,max}` inclusive). **`kMaxEmptyClosedSeqs = 128`** — before append, **coalesce consecutive** closed seqs into ranges. **Late fill** checks both structures.  
 **Rationale:** Unbounded `empty_closed_seqs[]` grows with abandoned pre-send seq assignments (D010/D017).  
 **Alternatives:** Unlimited array (rejected); normalized `closed_seq` SQL table (deferred).
+
+**Amended:** 2027-01-01 (accepted, Hongwei, 2027-01-01): for a private chat no closed numbers are kept. Closing a gap (D061's two closings: the sender's own device, the person) moves the run of numbers past it; a message that comes late at one of them is taken because no row is held there (D013 as amended).
 
 ---
 

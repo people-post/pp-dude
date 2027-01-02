@@ -128,6 +128,8 @@ struct ChatActions {
   std::function<void(ui::Vector2i at)> open_peer_sheet;
   std::function<void()> sync_with_peer;
   std::function<void()> retry_gap_sync;
+  /** The gap banner's other choice: go on without the missing messages. */
+  std::function<void()> continue_without_missing;
   std::function<void()> start_new_secure_chat;
   std::function<void()> pause_integrity_only;
   std::function<void()> copy_psk_key;

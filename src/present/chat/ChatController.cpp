@@ -1801,6 +1801,10 @@ void ChatController::OnRetryGapSync() {
   chrome_.OnRetryGapSync();
 }
 
+void ChatController::OnContinueWithoutMissing() {
+  chrome_.OnContinueWithoutMissing();
+}
+
 void ChatController::OnStartNewSecureChat() {
   chrome_.OnStartNewSecureChat();
 }
@@ -4326,6 +4330,7 @@ ChatActions ChatController::MakeChatActions() {
   a.open_peer_sheet = [this](const ui::Vector2i at) { OpenPeerSheet(at); };
   a.sync_with_peer = [this] { OnSyncWithPeer(); };
   a.retry_gap_sync = [this] { OnRetryGapSync(); };
+  a.continue_without_missing = [this] { OnContinueWithoutMissing(); };
   a.start_new_secure_chat = [this] { OnStartNewSecureChat(); };
   a.pause_integrity_only = [this] { OnPauseIntegrityOnly(); };
   a.copy_psk_key = [this] { OnCopyPskKey(); };

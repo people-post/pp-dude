@@ -119,6 +119,8 @@ public:
 
   void OnSyncWithPeer();
   void OnRetryGapSync();
+  /** The gap banner's "Continue without them": the private chat's gap ends here; what comes of it later is taken. */
+  void OnContinueWithoutMissing();
   void OnStartNewSecureChat();
   void OnPauseIntegrityOnly();
   void OnCopyPskKey();

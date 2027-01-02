@@ -455,6 +455,7 @@ private:
   void OnForgetMemory() override;
   void OnSyncWithPeer() override;
   void OnRetryGapSync();
+  void OnContinueWithoutMissing();
   void OnStartNewSecureChat();
   void OnPauseIntegrityOnly();
   void OnCopyPskKey();
