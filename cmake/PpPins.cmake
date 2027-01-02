@@ -21,7 +21,7 @@ pp_pin(pp-cpp-mesh        TAG v16.37.0)        # both: the mesh host, its servic
 pp_pin(pp-cpp-core        TAG v9.7.1)          # both: base, product, people, payment, net (cmake/PpCore.cmake)
 pp_pin(pp-cpp-media       TAG v1.0.2)          # pp-browser: media, its devices and codecs (added by pp-cpp-realtime)
 pp_pin(pp-cpp-comms       TAG v0.117.0)        # pp-browser: the records, content to net_binding (PpCppComms)
-pp_pin(pp-cpp-realtime    TAG v2.2.0)          # pp-browser: live and calls (cmake/PpCppRealtime.cmake)
+pp_pin(pp-cpp-realtime    TAG v2.3.0)          # pp-browser: live and calls (cmake/PpCppRealtime.cmake)
 pp_pin(pp-node            TAG lib-v5.5.0)      # pp-node's library (include/node/, pp::node), pp-node RELEASE.md § Library tags
 pp_pin(pp-cpp-ui          TAG v0.14.1)         # pp-browser (GUI configures): the UI engine
 pp_pin(pp-cpp-sdl         TAG v1.1.3)          # pp-browser (GUI configures): SDL3, SDL3_image (CS022)
