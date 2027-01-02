@@ -942,6 +942,11 @@ Roe<ThreadMessage> SqliteThreadStore::AppendMessageImpl(const ThreadMessage& mes
   if (auto init = db_.EnsureInitialized(); !init) {
     return init.error();
   }
+  // From the check of what was removed to the row written, under the profile lock, as ClearMessages and DeleteThread
+  // write and close the chat's file: the handle stays open, a copy that waited behind a clear is still refused, no two
+  // appends take one place, and none runs inside a fill's transaction. Let go before the catalog is updated.
+  std::optional<std::lock_guard<std::recursive_mutex>> place_lock;
+  place_lock.emplace(db_.profile_mutex());
   {
     auto thread = GetThread(message.thread_id);
     const std::string sender =
@@ -956,10 +961,6 @@ Roe<ThreadMessage> SqliteThreadStore::AppendMessageImpl(const ThreadMessage& mes
   }
 
   ThreadMessage stored = message;
-  // A row's place is chosen and the row written under the profile lock, as ClearMessages writes the chat's file: two
-  // writers never take one place, and none writes inside another's transaction.
-  std::optional<std::lock_guard<std::recursive_mutex>> place_lock;
-  place_lock.emplace(db_.profile_mutex());
   // Before a later row (InsertMessageBefore): its place, once the message is known not to be held. The rows move and
   // the row goes in in one transaction.
   bool in_place = false;

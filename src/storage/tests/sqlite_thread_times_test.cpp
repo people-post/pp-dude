@@ -11,6 +11,7 @@
 #include <atomic>
 #include <filesystem>
 #include <memory>
+#include <mutex>
 #include <set>
 #include <string>
 #include <thread>
@@ -107,6 +108,61 @@ TEST(SqliteThreadTimesTest, AFillAndAnAppendAtOnceKeepEveryMessageInAPlaceOfItsO
 
 TEST(SqliteThreadTimesTest, TwoAppendsAtOnceKeepEveryMessageInAPlaceOfItsOwn) {
   WriteAtOnce(false);
+}
+
+// Appends into a chat while it is cleared, deleted and made again, many times: an append either writes into a chat that
+// is there or is refused, and a chat's file is never written after it was closed (this row runs under ASan too).
+TEST(SqliteThreadTimesTest, AppendsBesideAClearAndADeleteWriteOnlyIntoAChatThatIsThere) {
+  const auto store = MakeStore();
+  const auto make = [&](const int round) {
+    const std::string peer = "account:peer" + std::to_string(round);
+    const DirectChatTarget target{
+        .peer_identity_kind = "account", .peer_identity_value = peer, .channel = ThreadChannel::E2ePublic};
+    const auto chat = store->FindOrCreateDirectThread(target, peer, peer);
+    EXPECT_TRUE(chat);
+    return chat ? chat->id : std::string();
+  };
+  std::mutex mu;
+  std::string current = make(0);
+  std::atomic<bool> done{false};
+  std::thread writer([&] {
+    for (int i = 0; i < 200; ++i) {
+      std::string chat;
+      {
+        std::lock_guard lock(mu);
+        chat = current;
+      }
+      (void)store->AppendMessage(Peer(chat, "m" + std::to_string(i)));
+      (void)store->InsertMessageBefore(Peer(chat, "f" + std::to_string(i)), "m0");
+    }
+    done = true;
+  });
+  for (int round = 1; !done.load(); ++round) {
+    std::string chat;
+    {
+      std::lock_guard lock(mu);
+      chat = current;
+    }
+    EXPECT_TRUE(store->ClearMessages(chat, ClearMessagesOptions{}));
+    EXPECT_TRUE(store->DeleteThread(chat));
+    const std::string next = make(round);
+    std::lock_guard lock(mu);
+    current = next;
+  }
+  writer.join();
+  std::string last;
+  {
+    std::lock_guard lock(mu);
+    last = current;
+  }
+  ASSERT_TRUE(store->AppendMessage(Peer(last, "after")));
+  const auto rows = store->GetMessages(last);
+  ASSERT_TRUE(rows);
+  std::set<int64_t> places;
+  for (const ThreadMessage& row : *rows) {
+    places.insert(row.display_order);
+  }
+  EXPECT_EQ(places.size(), rows->size());
 }
 
 } // namespace
