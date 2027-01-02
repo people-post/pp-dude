@@ -39,6 +39,7 @@
   <div class="chat-gap-banner stack" data-if="show_gap_banner && !sync_in_progress">
     <p class="text muted">{{i18n:chat.banner.gap}}</p>
     <button class="chat-suggestion" data-event-click="retry_gap_sync()">{{i18n:chat.banner.retry_sync}}</button>
+    <button class="chat-suggestion" data-event-click="continue_without_missing()">{{i18n:chat.banner.continue_without}}</button>
   </div>
   <div class="chat-gap-banner stack" data-if="show_compromised_banner && !sync_in_progress">
     <p class="text muted">{{i18n:chat.banner.integrity}}</p>

@@ -204,6 +204,7 @@ bool RegisterChatModel(ui::Context* context, ChatScreenState& state, ChatActions
         At(ctor, "open_peer_sheet", [f = a.open_peer_sheet](ui::Event& ev) { Run(f, MenuPositionBelowEvent(ev)); });
         Bind(ctor, "sync_with_peer", a.sync_with_peer);
         Bind(ctor, "retry_gap_sync", a.retry_gap_sync);
+        Bind(ctor, "continue_without_missing", a.continue_without_missing);
         Bind(ctor, "start_new_secure_chat", a.start_new_secure_chat);
         Bind(ctor, "pause_integrity_only", a.pause_integrity_only);
         Bind(ctor, "copy_psk_key", a.copy_psk_key);
