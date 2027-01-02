@@ -956,15 +956,17 @@ Roe<ThreadMessage> SqliteThreadStore::AppendMessageImpl(const ThreadMessage& mes
   }
 
   ThreadMessage stored = message;
-  // Before a later row (InsertMessageBefore): its place, once the message is known not to be held. The rows move and
-  // the row goes in in one transaction, under the profile lock as ClearMessages writes the chat's file.
+  // A row's place is chosen and the row written under the profile lock, as ClearMessages writes the chat's file: two
+  // writers never take one place, and none writes inside another's transaction.
   std::optional<std::lock_guard<std::recursive_mutex>> place_lock;
+  place_lock.emplace(db_.profile_mutex());
+  // Before a later row (InsertMessageBefore): its place, once the message is known not to be held. The rows move and
+  // the row goes in in one transaction.
   bool in_place = false;
   if (!next_id.empty()) {
     if (auto held = HasMessageId(message.thread_id, message.id); !held || *held) {
       return held ? Roe<ThreadMessage>(Error("Message id already in thread: " + message.id)) : held.error();
     }
-    place_lock.emplace(db_.profile_mutex());
     sqlite3_stmt* probe = nullptr;
     if (sqlite3_prepare_v2(*thread_db, "SELECT display_order FROM messages WHERE id = ?;", -1, &probe, nullptr) ==
         SQLITE_OK) {
