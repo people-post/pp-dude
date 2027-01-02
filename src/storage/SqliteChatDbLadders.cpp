@@ -141,6 +141,23 @@ Roe<void> AddSentTimes(const SqliteMigrationContext& context) {
   return {};
 }
 
+/**
+ * profile.db 11 → 12: `chat_targets.history_floor_seq`, a private chat's floor at the target's epoch (as a signed 64-bit
+ * value, the way the store keeps numbers). Every row of a version-11 file has 0; a floor an earlier clear left in the
+ * chat's receive state still counts (SqliteThreadStore::GetPeerSyncState takes the higher of the two).
+ */
+Roe<void> AddChatTargetFloorColumn(const SqliteMigrationContext& context) {
+  auto has = SqliteColumnExists(context.db, "chat_targets", "history_floor_seq");
+  if (!has) {
+    return has.error();
+  }
+  if (*has) {
+    return {};
+  }
+  return SqliteThreadExecSql(context.db,
+                             "ALTER TABLE chat_targets ADD COLUMN history_floor_seq INTEGER NOT NULL DEFAULT 0;");
+}
+
 std::filesystem::path ResetNotePath(const std::string& profile_data_dir) {
   return std::filesystem::path(profile_data_dir) / "chat_store_reset";
 }
@@ -156,6 +173,7 @@ const SqliteSchemaLadder& ProfileDbLadder() {
       {
           {9, AddCallRemovalCountColumn},
           {10, AddSentTimes},
+          {11, AddChatTargetFloorColumn},
       },
   };
   return ladder;

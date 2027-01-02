@@ -25,6 +25,7 @@
 #include <sodium.h>
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <mutex>
@@ -39,6 +40,63 @@
 namespace pp::dude::storage {
 
 namespace {
+
+bool IsPrivateChat(const Thread& thread) {
+  return thread.kind == ThreadKind::Direct && thread.channel == ThreadChannel::E2e &&
+         !thread.peer_identity_kind.empty() && !thread.peer_identity_value.empty();
+}
+
+/** The highest number seen of the peer in the chat's rows at `session_epoch`: a number is unsigned, kept as int64. */
+Roe<uint64_t> HighestPeerRowSeq(sqlite3* thread_db, const uint32_t session_epoch) {
+  sqlite3_stmt* stmt = nullptr;
+  if (sqlite3_prepare_v2(thread_db,
+                         "SELECT COALESCE(MAX(CASE WHEN sender_seq < 0 THEN sender_seq END), MAX(sender_seq)) FROM "
+                         "messages WHERE sender_contact_id != ? AND sender_seq IS NOT NULL AND session_epoch = ?;",
+                         -1, &stmt, nullptr) != SQLITE_OK) {
+    return Error("Failed to prepare the peer's highest number");
+  }
+  sqlite3_bind_text(stmt, 1, kLocalSelfContactId, -1, SQLITE_STATIC);
+  sqlite3_bind_int(stmt, 2, static_cast<int>(session_epoch));
+  uint64_t highest = 0;
+  const int step = sqlite3_step(stmt);
+  if (step == SQLITE_ROW && sqlite3_column_type(stmt, 0) != SQLITE_NULL) {
+    highest = static_cast<uint64_t>(sqlite3_column_int64(stmt, 0));
+  }
+  sqlite3_finalize(stmt);
+  if (step != SQLITE_ROW) {
+    return Error("Failed to read the peer's highest number");
+  }
+  return highest;
+}
+
+/**
+ * The highest number the receive states at `session_epoch` (every device's) have seen. A state that cannot be read is
+ * passed over and counted in `unreadable`; the rows still count.
+ */
+Roe<uint64_t> HighestStateSeq(sqlite3* thread_db, const uint32_t session_epoch, size_t& unreadable) {
+  sqlite3_stmt* stmt = nullptr;
+  if (sqlite3_prepare_v2(thread_db, "SELECT state_json FROM sync_state WHERE session_epoch = ?;", -1, &stmt, nullptr) !=
+      SQLITE_OK) {
+    return Error("Failed to prepare the receive states' read");
+  }
+  sqlite3_bind_int(stmt, 1, static_cast<int>(session_epoch));
+  uint64_t highest = 0;
+  int step = SQLITE_ROW;
+  while ((step = sqlite3_step(stmt)) == SQLITE_ROW) {
+    const unsigned char* text = sqlite3_column_text(stmt, 0);
+    auto state = PeerSyncStateFromJson(text ? reinterpret_cast<const char*>(text) : "");
+    if (!state) {
+      ++unreadable;
+      continue;
+    }
+    highest = std::max({highest, state->history_floor_seq, state->contiguous_peer_seq, state->loaded_max_seq});
+  }
+  sqlite3_finalize(stmt);
+  if (step != SQLITE_DONE) {
+    return Error("Failed to read the receive states");
+  }
+  return highest;
+}
 
 std::optional<std::string> ControlTypeForDb(const ThreadMessage& message) {
   if (message.content_type != ChatContentType::System) {
@@ -1442,7 +1500,8 @@ Roe<void> SqliteThreadStore::ClearMessages(const std::string& thread_id, const C
     return {}; // a chat the catalog does not list: nothing in it, nothing made
   }
 
-  if ((*thread)->kind == ThreadKind::Direct && ThreadChannelIsE2e((*thread)->channel)) {
+  const bool is_private = IsPrivateChat(**thread);
+  if (!is_private && (*thread)->kind == ThreadKind::Direct && ThreadChannelIsE2e((*thread)->channel)) {
     auto session_epoch = GetChatTargetSessionEpoch(thread_id);
     if (session_epoch) {
       uint64_t loaded_max_seq = 0;
@@ -1479,8 +1538,35 @@ Roe<void> SqliteThreadStore::ClearMessages(const std::string& thread_id, const C
     if (auto remembered = RememberRemovedRowsUnlocked(**thread, *thread_db); !remembered) {
       return remembered.error(); // cleared without it, the relay's copies would bring the messages back
     }
+    // A private chat: the floor rises in profile.db before the rows go; the receive states begin again with it.
+    std::optional<PrivateFloor> floor;
+    if (is_private) {
+      auto raised = RaisePrivateFloorToSeenUnlocked(**thread, *thread_db);
+      if (!raised) {
+        return raised.error(); // cleared without it, the peer's copies would come back as new
+      }
+      floor = *raised;
+    }
     if (sqlite3_exec(*thread_db, "BEGIN IMMEDIATE;", nullptr, nullptr, nullptr) != SQLITE_OK) {
       return Error("Failed to begin thread txn");
+    }
+    if (floor) {
+      PeerSyncState reset = DefaultPeerSyncState();
+      reset.history_floor_seq = floor->floor;
+      const std::string reset_json = PeerSyncStateToJson(reset);
+      sqlite3_stmt* stmt = nullptr;
+      bool reset_done = false;
+      if (sqlite3_prepare_v2(*thread_db, "UPDATE sync_state SET state_json = ? WHERE session_epoch = ?;", -1, &stmt,
+                             nullptr) == SQLITE_OK) {
+        sqlite3_bind_text(stmt, 1, reset_json.c_str(), -1, SQLITE_TRANSIENT);
+        sqlite3_bind_int(stmt, 2, static_cast<int>(floor->session_epoch));
+        reset_done = sqlite3_step(stmt) == SQLITE_DONE;
+        sqlite3_finalize(stmt);
+      }
+      if (!reset_done) {
+        sqlite3_exec(*thread_db, "ROLLBACK;", nullptr, nullptr, nullptr);
+        return Error("Failed to reset the receive states");
+      }
     }
     if (sqlite3_exec(*thread_db, "DELETE FROM messages;", nullptr, nullptr, nullptr) != SQLITE_OK) {
       sqlite3_exec(*thread_db, "ROLLBACK;", nullptr, nullptr, nullptr);
@@ -1534,6 +1620,10 @@ Roe<bool> SqliteThreadStore::DeleteThread(const std::string& thread_id) {
       }
       if (auto remembered = RememberRemovedRowsUnlocked(**thread, *thread_db); !remembered) {
         return remembered.error(); // deleted without it, the relay's copies would bring the chat back
+      }
+      // A private chat's floor stays with its target, which stays: a chat opened again with the peer has it.
+      if (auto raised = RaisePrivateFloorToSeenUnlocked(**thread, *thread_db); !raised) {
+        return raised.error();
       }
     }
     ClearChatTargetThreadLinkUnlocked(thread_id);
@@ -1969,6 +2059,13 @@ Roe<PeerSyncState> SqliteThreadStore::GetPeerSyncState(const std::string& thread
     return target.error();
   }
 
+  std::lock_guard profile_lock(db_.profile_mutex()); // the chat's floor, then its rows (SqliteThreadDb's order)
+  auto floor = PrivateFloorUnlocked(**thread);
+  if (!floor) {
+    return floor.error();
+  }
+  // A private chat's floor is its target's at the target's epoch: answered also where nothing was read yet.
+  const bool floor_here = *floor && (*floor)->session_epoch == session_epoch;
   auto thread_db = db_.OpenThreadDb(thread_id);
   if (!thread_db) {
     return thread_db.error();
@@ -1986,11 +2083,20 @@ Roe<PeerSyncState> SqliteThreadStore::GetPeerSyncState(const std::string& thread
   sqlite3_bind_int(stmt, 3, static_cast<int>(session_epoch));
   if (sqlite3_step(stmt) != SQLITE_ROW) {
     sqlite3_finalize(stmt);
+    if (floor_here) {
+      PeerSyncState none = DefaultPeerSyncState();
+      none.history_floor_seq = (*floor)->floor;
+      return none;
+    }
     return Error("sync_state not found");
   }
   const std::string json = reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0));
   sqlite3_finalize(stmt);
-  return PeerSyncStateFromJson(json);
+  auto state = PeerSyncStateFromJson(json);
+  if (state && floor_here) {
+    state->history_floor_seq = std::max(state->history_floor_seq, (*floor)->floor);
+  }
+  return state;
 }
 
 Roe<void> SqliteThreadStore::SetPeerSyncState(const std::string& thread_id, const uint32_t session_epoch,
@@ -2007,6 +2113,7 @@ Roe<void> SqliteThreadStore::SetPeerSyncState(const std::string& thread_id, cons
     return target.error();
   }
 
+  std::lock_guard profile_lock(db_.profile_mutex()); // the chat's floor, then its rows (SqliteThreadDb's order)
   auto thread_db = db_.OpenThreadDb(thread_id);
   if (!thread_db) {
     return thread_db.error();
@@ -2031,6 +2138,10 @@ Roe<void> SqliteThreadStore::SetPeerSyncState(const std::string& thread_id, cons
     return Error("Failed to upsert sync_state");
   }
   sqlite3_finalize(stmt);
+  // A private chat: a floor above the target's at its epoch raises that (RaisePrivateFloorUnlocked passes over the rest).
+  if (IsPrivateChat(**thread)) {
+    return RaisePrivateFloorUnlocked(**thread, session_epoch, state.history_floor_seq);
+  }
   return {};
 }
 
@@ -2081,7 +2192,9 @@ Roe<void> SqliteThreadStore::AdoptChatTargetEpochUnlocked(const std::string& thr
                                                           const uint32_t new_session_epoch) const {
   sqlite3_stmt* stmt = nullptr;
   if (sqlite3_prepare_v2(db_.profile_db(),
-                         "UPDATE chat_targets SET session_epoch = ?, next_outgoing_seq = 1 WHERE local_thread_id = ?;",
+                         "UPDATE chat_targets SET history_floor_seq = CASE WHEN session_epoch = ?1 THEN "
+                         "history_floor_seq ELSE 0 END, session_epoch = ?1, next_outgoing_seq = 1 WHERE "
+                         "local_thread_id = ?2;",
                          -1, &stmt, nullptr) != SQLITE_OK) {
     return Error("Failed to prepare chat_targets epoch adopt");
   }
@@ -2130,6 +2243,91 @@ Roe<void> SqliteThreadStore::UpsertPeerSyncStateUnlocked(sqlite3* thread_db, con
   }
   sqlite3_finalize(stmt);
   return {};
+}
+
+Roe<std::optional<SqliteThreadStore::PrivateFloor>> SqliteThreadStore::PrivateFloorUnlocked(
+    const Thread& thread) const {
+  if (!IsPrivateChat(thread)) {
+    return std::optional<PrivateFloor>{};
+  }
+  sqlite3_stmt* stmt = nullptr;
+  if (sqlite3_prepare_v2(db_.profile_db(),
+                         "SELECT session_epoch, history_floor_seq FROM chat_targets WHERE peer_identity_kind = ? AND "
+                         "peer_identity_value = ? AND channel = ? LIMIT 1;",
+                         -1, &stmt, nullptr) != SQLITE_OK) {
+    return Error("Failed to prepare the chat's floor read");
+  }
+  const std::string channel = ThreadChannelToString(thread.channel);
+  sqlite3_bind_text(stmt, 1, thread.peer_identity_kind.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_text(stmt, 2, thread.peer_identity_value.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_text(stmt, 3, channel.c_str(), -1, SQLITE_TRANSIENT);
+  const int step = sqlite3_step(stmt);
+  std::optional<PrivateFloor> floor;
+  if (step == SQLITE_ROW) {
+    floor = PrivateFloor{.session_epoch = static_cast<uint32_t>(sqlite3_column_int64(stmt, 0)),
+                         .floor = static_cast<uint64_t>(sqlite3_column_int64(stmt, 1))};
+  }
+  sqlite3_finalize(stmt);
+  if (step != SQLITE_ROW && step != SQLITE_DONE) {
+    return Error("Failed to read the chat's floor");
+  }
+  return floor;
+}
+
+Roe<void> SqliteThreadStore::RaisePrivateFloorUnlocked(const Thread& thread, const uint32_t session_epoch,
+                                                       const uint64_t floor) const {
+  auto current = PrivateFloorUnlocked(thread);
+  if (!current) {
+    return current.error();
+  }
+  if (!*current || (*current)->session_epoch != session_epoch || (*current)->floor >= floor) {
+    return {};
+  }
+  sqlite3_stmt* stmt = nullptr;
+  if (sqlite3_prepare_v2(db_.profile_db(),
+                         "UPDATE chat_targets SET history_floor_seq = ? WHERE peer_identity_kind = ? AND "
+                         "peer_identity_value = ? AND channel = ? AND session_epoch = ?;",
+                         -1, &stmt, nullptr) != SQLITE_OK) {
+    return Error("Failed to prepare the chat's floor update");
+  }
+  const std::string channel = ThreadChannelToString(thread.channel);
+  sqlite3_bind_int64(stmt, 1, static_cast<sqlite3_int64>(floor));
+  sqlite3_bind_text(stmt, 2, thread.peer_identity_kind.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_text(stmt, 3, thread.peer_identity_value.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_text(stmt, 4, channel.c_str(), -1, SQLITE_TRANSIENT);
+  sqlite3_bind_int(stmt, 5, static_cast<int>(session_epoch)); // as every other row binds an epoch
+  const int step = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+  if (step != SQLITE_DONE) {
+    return Error("Failed to raise the chat's floor");
+  }
+  return {};
+}
+
+Roe<std::optional<SqliteThreadStore::PrivateFloor>> SqliteThreadStore::RaisePrivateFloorToSeenUnlocked(
+    const Thread& thread, sqlite3* thread_db) const {
+  auto floor = PrivateFloorUnlocked(thread);
+  if (!floor || !*floor) {
+    return floor;
+  }
+  PrivateFloor& raised = **floor;
+  size_t unreadable = 0;
+  auto states = HighestStateSeq(thread_db, raised.session_epoch, unreadable);
+  if (!states) {
+    return states.error();
+  }
+  if (unreadable > 0) {
+    log().warning << "The chat's floor: " << unreadable << " receive state(s) could not be read, passed over";
+  }
+  auto rows = HighestPeerRowSeq(thread_db, raised.session_epoch);
+  if (!rows) {
+    return rows.error();
+  }
+  raised.floor = std::max({raised.floor, *states, *rows});
+  if (auto stored = RaisePrivateFloorUnlocked(thread, raised.session_epoch, raised.floor); !stored) {
+    return stored.error();
+  }
+  return floor;
 }
 
 Roe<void> SqliteThreadStore::CancelOldEpochPending(const std::string& thread_id, const uint32_t old_session_epoch) {

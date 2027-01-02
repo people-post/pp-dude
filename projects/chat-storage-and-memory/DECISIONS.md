@@ -409,6 +409,8 @@ No hard cap on messages per thread or threads per profile in v1 — monitor via 
 **Rationale:** Contiguous-only floor allowed tail sync to repopulate gap-repaired messages after clear; max-seen floor matches “clear what I saw”; outbox purge aligns with deleted pending rows.  
 **Alternatives:** Floor = contiguous only (rejected — tail sync resurrection bug); below-floor → compromised (original D013 wording).
 
+**Amended:** 2027-01-01 (accepted, Hongwei, 2027-01-01): the floor is kept per chat and epoch beside the chat's key (`chat_targets`), not in the chat's own file. Within an epoch it is never lowered; a clear and a delete raise it to the highest `sender_seq` seen; a new epoch starts it at 0. A chat cleared or deleted on this device stays cleared: also when it is cleared again with nothing new, and when it is deleted and opened again with the same key.
+
 ---
 
 ## D038 — E2E integrity recovery (no continue-anyway)
